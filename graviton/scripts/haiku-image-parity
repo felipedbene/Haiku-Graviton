@@ -10,9 +10,11 @@ that differ by a few bytes in the compiled packages, and repacked (revendored)
 containers differ by 0.1-2% with identical payloads. A hash comparison would
 therefore always fail. What must match is the *shape* of the image:
 
-  1. the image's file list (every path, with its type: file, dir or symlink),
+  1. the image's file list (every path, with its type: file, dir or symlink,
+     and a symlink's target),
   2. the set of packages in system/packages (name + version),
-  3. the list of entry names inside each of those hpkgs.
+  3. the list of entry names inside each of those hpkgs (with each entry's
+     type and, for a symlink, its target).
 
 Any difference in 1-3 is a FAILURE (exit 1). Size drift -- container size,
 payload size, entries whose size differs -- is reported per package as
@@ -37,12 +39,20 @@ Each of <A> and <B> is one of:
   * a manifest JSON written earlier by `--manifest`, so two images that live on
     different hosts can be compared anywhere.
 
-Hpkg contents are read with Haiku's own `package list` (src/bin/package/
-command_list.cpp): entry lines are `%*s%-*s  %8llu  <date>  <type><perms>`,
-indented two spaces per level (command_list.cpp:105-144), preceded by a
-`package-attributes:` block whose `\\tname:` / `\\tversion:` lines come from
-PackageInfoPrinter.h:229,279. The tool is `$HAIKU_PACKAGE_TOOL` if set, else
-`package` on PATH (on a Linux build host: the host tool under
+Hpkg contents are read with Haiku's own `package` tool (src/bin/package/
+command_list.cpp), twice per package:
+  * `package list -p` gives the entry NAMES: one joined path per entry and
+    nothing else (PackageContentListPathsHandler, command_list.cpp:231-272);
+  * `package list` gives each entry's type, size and symlink target: lines
+    `%*s%-*s  %8llu  <date>  <type><perms>[  -> target]`, indented two spaces
+    per level (command_list.cpp:105-144), preceded by a `package-attributes:`
+    block whose `\\tname:` / `\\tversion:` lines come from
+    PackageInfoPrinter.h:229,279.
+The two listings walk the same TOC in the same order, so they are paired entry
+by entry; if they disagree (count, depth or name), or an hpkg lists no entries,
+that is exit 2 -- the gate fails closed, it never reads an unparsed listing as
+"no entries". The tool is `$HAIKU_PACKAGE_TOOL` if set, else `package` on PATH
+(on a Linux build host: the host tool under
 `objects/linux/.../tools/package/package`, with its *_build.so on
 LD_LIBRARY_PATH).
 
@@ -51,7 +61,8 @@ Usage
   haiku-image-parity <A> <B>                  compare; exit 0 parity, 1 differ
   haiku-image-parity --manifest <A> -o a.json write A's manifest and exit
   haiku-image-parity --json <A> <B>           machine-readable report on stdout
-Exit codes: 0 parity, 1 list/set difference, 2 usage or tool error.
+Exit codes: 0 parity, 1 list/set difference, 2 usage, tool or input error
+(including an unreadable directory, an unparsable listing and a bad manifest).
 """
 
 import argparse
@@ -63,16 +74,19 @@ import subprocess
 import sys
 import tempfile
 
-MANIFEST_FORMAT = "haiku-image-parity/1"
+MANIFEST_FORMAT = "haiku-image-parity/2"
 PACKAGES_DIR = "system/packages"
 
 # One entry line of `package list` (command_list.cpp:105-144). The name is
 # left-padded to 32 - indentation columns, then two spaces and %8llu; with a long
 # name there are just the two spaces. Attribute lines (`<name ...>`) only appear
-# with -a, which we never pass.
+# with -a, which we never pass. This long listing is used ONLY for each entry's
+# type, size and symlink target; the entry NAMES come from `package list -p`
+# (see read_hpkg), so a line this regex cannot read can never make an entry
+# silently disappear.
 _ENTRY_RE = re.compile(
     r"^(?P<indent> *)(?P<name>.+?) +(?P<size>\d+)  "
-    r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  (?P<type>[-dl?])[-rwxsSt]{9}"
+    r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  (?P<type>[-dl?])[-rwxs]{9}"
     r"(?:  -> (?P<target>.*))?$")
 
 
@@ -92,12 +106,15 @@ def package_tool():
 
 
 def parse_package_list(text):
-    """Parse `package list <hpkg>` output into (entries, name, version).
+    """Parse the long `package list <hpkg>` output.
 
-    entries maps the full in-package path to {"type", "size"}.
+    Returns (rows, name, version): rows is the list, in listing order, of
+    {"level", "name", "type", "size", "target"} for every line that has the
+    entry format. Lines that do not are skipped here; read_hpkg cross-checks
+    the rows against `package list -p` one for one, so a skipped entry line is
+    an exit-2 error there, never a silently dropped entry.
     """
-    entries = {}
-    stack = []
+    rows = []
     name = version = None
     for line in text.splitlines():
         # The package-attributes block is printed BEFORE the entries:
@@ -112,49 +129,99 @@ def parse_package_list(text):
             continue
         m = _ENTRY_RE.match(line)
         if not m:
-            # A multi-line description/copyright continues on untabbed lines;
-            # those can only appear in the attributes block, before any entry.
-            if line.strip() and entries:
-                raise ParityError("unparsable `package list` line: %r" % line)
+            # e.g. an untabbed continuation line of a multi-line description
             continue
         indent = len(m.group("indent"))
         if indent % 2:
             raise ParityError("odd indentation in `package list`: %r" % line)
-        level = indent // 2
-        if level > len(stack):
-            raise ParityError("indentation jumps a level: %r" % line)
-        del stack[level:]
-        stack.append(m.group("name"))
-        entries["/".join(stack)] = {"type": m.group("type"),
-                                    "size": int(m.group("size"))}
+        rows.append({"level": indent // 2, "name": m.group("name"),
+                     "type": m.group("type"), "size": int(m.group("size")),
+                     "target": m.group("target")})
     if name is None or version is None:
         raise ParityError("`package list` printed no name/version")
-    return entries, name, version
+    return rows, name, version
+
+
+def merge_listings(paths, rows, label):
+    """Pair the `package list -p` paths with the long-listing rows.
+
+    Both listings come from the same depth-first walk of the package TOC
+    (PackageContentListPathsHandler and PackageContentListHandler,
+    command_list.cpp:89-272), so entry i of one is entry i of the other. The
+    pairing is checked line by line -- same count, same depth, same name --
+    and any disagreement is an exit-2 error: the names are only trusted when
+    both listings agree on them.
+    """
+    if not paths:
+        raise ParityError("%s: `package list -p` printed no entries" % label)
+    if len(paths) != len(rows):
+        raise ParityError(
+            "%s: `package list -p` printed %d entries but %d long-listing "
+            "lines have the entry format -- the long listing has a line this "
+            "parser cannot read" % (label, len(paths), len(rows)))
+    entries = {}
+    for path, row in zip(paths, rows):
+        parts = path.split("/")
+        base = parts[-1]
+        # The long listing pads the name with spaces (`%-*s`), so a name that
+        # really ends in spaces reads back without them; -p has it exactly.
+        if row["level"] != len(parts) - 1 or (
+                row["name"] != base and row["name"] != base.rstrip(" ")):
+            raise ParityError("%s: `package list -p` entry %r does not match "
+                              "long-listing entry %r at depth %d"
+                              % (label, path, row["name"], row["level"]))
+        if path in entries:
+            raise ParityError("%s: entry %r listed twice" % (label, path))
+        e = {"type": row["type"], "size": row["size"]}
+        if row["type"] == "l":
+            e["target"] = row["target"]
+        entries[path] = e
+    return entries
+
+
+def _package_list(tool, args, path):
+    proc = subprocess.run([tool, "list"] + args + [path],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          universal_newlines=True, errors="surrogateescape")
+    if proc.returncode != 0:
+        raise ParityError("`package list %s%s` failed (rc %d): %s"
+                          % ("".join(a + " " for a in args), path,
+                             proc.returncode, proc.stderr.strip()))
+    return proc.stdout
 
 
 def read_hpkg(tool, path):
-    proc = subprocess.run([tool, "list", path], stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, universal_newlines=True,
-                          errors="surrogateescape")
-    if proc.returncode != 0:
-        raise ParityError("`package list %s` failed (rc %d): %s"
-                          % (path, proc.returncode, proc.stderr.strip()))
-    entries, name, version = parse_package_list(proc.stdout)
+    # Entry names: `package list -p` prints one joined path per entry and
+    # nothing else (PackageContentListPathsHandler, command_list.cpp:231-272),
+    # so there is no column format to misread.
+    paths = _package_list(tool, ["-p"], path).split("\n")
+    if paths and paths[-1] == "":
+        paths.pop()
+    rows, name, version = parse_package_list(_package_list(tool, [], path))
+    entries = merge_listings(paths, rows, path)
     return {"file": os.path.basename(path), "name": name, "version": version,
             "container_size": os.path.getsize(path), "entries": entries}
 
 
 def walk_tree(root):
     """Every path under root, relative, with its type. Symlinks are not
-    followed. Returns {relpath: "f"|"d"|"l"|"?"}."""
+    followed; their target is kept. Returns {relpath: "f"|"d"|"?"|"l -> t"}.
+
+    A directory that cannot be listed is an error (exit 2), not a silently
+    missing subtree.
+    """
+    def fail(err):
+        raise ParityError("cannot list %s: %s" % (err.filename, err.strerror))
+
     files = {}
-    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+    for dirpath, dirnames, filenames in os.walk(root, onerror=fail,
+                                                followlinks=False):
         dirnames.sort()
         for n in dirnames + sorted(filenames):
             full = os.path.join(dirpath, n)
             rel = os.path.relpath(full, root)
             if os.path.islink(full):
-                kind = "l"
+                kind = "l -> " + os.readlink(full)
             elif os.path.isdir(full):
                 kind = "d"
             elif os.path.isfile(full):
@@ -226,6 +293,33 @@ def manifest_of_image(path):
             pass
 
 
+def validate_manifest(man, src):
+    """A truncated or hand-edited manifest is an input error (exit 2), never
+    a parity verdict."""
+    def bad(why):
+        raise ParityError("%s: not a valid %s manifest: %s"
+                          % (src, MANIFEST_FORMAT, why))
+    if not isinstance(man, dict) or man.get("format") != MANIFEST_FORMAT:
+        bad("format is not %r" % MANIFEST_FORMAT)
+    if not isinstance(man.get("files"), dict) or not man["files"]:
+        bad("no files")
+    if not isinstance(man.get("packages"), dict):
+        bad("no packages")
+    for n, p in man["packages"].items():
+        if not isinstance(p, dict):
+            bad("package %r is not an object" % n)
+        for k, t in (("version", str), ("container_size", int),
+                     ("entries", dict)):
+            if not isinstance(p.get(k), t):
+                bad("package %r: %s missing or wrong type" % (n, k))
+        if not p["entries"]:
+            bad("package %r has no entries" % n)
+        for e, v in p["entries"].items():
+            if not isinstance(v, dict) or not isinstance(v.get("size"), int) \
+                    or v.get("type") not in ("-", "d", "l", "?"):
+                bad("package %r entry %r malformed" % (n, e))
+
+
 def load_source(src):
     if os.path.isdir(src):
         return manifest_of_tree(src, src)
@@ -234,10 +328,12 @@ def load_source(src):
     with open(src, "rb") as f:
         head = f.read(64).lstrip()
     if head.startswith(b"{"):
-        with open(src) as f:
-            man = json.load(f)
-        if man.get("format") != MANIFEST_FORMAT:
-            raise ParityError("%s: not a %s manifest" % (src, MANIFEST_FORMAT))
+        try:
+            with open(src) as f:
+                man = json.load(f)
+        except ValueError as e:
+            raise ParityError("%s: unreadable manifest: %s" % (src, e))
+        validate_manifest(man, src)
         return man
     return manifest_of_image(src)
 
@@ -257,7 +353,7 @@ def compare(a, b):
         failures.append("file only in B: %s (%s)" % (p, fb[p]))
     for p in sorted(set(fa) & set(fb)):
         if fa[p] != fb[p]:
-            failures.append("file type differs: %s (A %s, B %s)"
+            failures.append("file type/target differs: %s (A %s, B %s)"
                             % (p, fa[p], fb[p]))
 
     pa, pb = a["packages"], b["packages"]
@@ -282,6 +378,10 @@ def compare(a, b):
             if ea[e]["type"] != eb[e]["type"]:
                 failures.append("entry type differs: %s: %s (A %s, B %s)"
                                 % (n, e, ea[e]["type"], eb[e]["type"]))
+            elif ea[e].get("target") != eb[e].get("target"):
+                failures.append("entry symlink target differs: %s: %s "
+                                "(A -> %s, B -> %s)" % (n, e, ea[e].get("target"),
+                                                        eb[e].get("target")))
         same = sum(1 for e in common if ea[e]["size"] == eb[e]["size"])
         pay_a = sum(v["size"] for v in ea.values())
         pay_b = sum(v["size"] for v in eb.values())

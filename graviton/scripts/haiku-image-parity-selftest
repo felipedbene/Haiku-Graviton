@@ -8,13 +8,31 @@ CodeBuild drift measured on 1133) and FAIL on any list or set difference. A
 gate that has never been shown to find a defect is not known to find one, so
 every case below except the baseline is a mutation that must go red:
 
-  baseline      same shape, entry sizes and container sizes drift  -> exit 0
-  missing-file  B lacks one image file                             -> exit 1
-  extra-package B carries one more hpkg                            -> exit 1
-  renamed-entry one entry inside one hpkg is renamed in B          -> exit 1
-  removed-entry one entry inside one hpkg is gone from B           -> exit 1
-  version       one package has another version in B               -> exit 1
-  manifest      A written with --manifest, compared with B's tree  -> exit 0
+  baseline        same shape, entry sizes and container sizes drift   -> 0
+  missing-file    B lacks one image file                              -> 1
+  file-type       one image file is a symlink in B                    -> 1
+  file-symlink    one image symlink points elsewhere in B             -> 1
+  extra-package   B carries one more hpkg                             -> 1
+  missing-package B lacks one hpkg                                    -> 1
+  renamed-entry   one entry inside one hpkg is renamed in B           -> 1
+  trailing-space  one entry gains a trailing space in B (only -p sees
+                  it: the long listing pads names with spaces)        -> 1
+  removed-entry   one entry inside one hpkg is gone from B            -> 1
+  entry-type      one file entry is a directory in B                  -> 1
+  entry-symlink   one symlink entry points elsewhere in B             -> 1
+  version         one package has another version in B                -> 1
+  manifest        A written with --manifest, compared with B's tree   -> 0
+  unparsable-listing  every long-listing entry line in another format
+                  (the review's fail-open: the old parser read it as
+                  "no entries" on both sides and said PASS)           -> 2
+  no-entries      `package list -p` prints nothing for every hpkg     -> 2
+  bad-manifest    a truncated manifest                                -> 2
+  partial-manifest  a manifest without "packages"                     -> 2
+  unreadable-dir  B has a directory that cannot be listed (skipped,
+                  and reported as such, when running as root)         -> 2
+
+The two listing cases run the checker through a wrapper `package` that
+rewrites the real (or stub) tool's output, so they work on both backends.
 
 Hpkg backends
 -------------
@@ -45,31 +63,55 @@ CHECKER = os.path.join(HERE, "haiku-image-parity")
 # sys.executable is empty when Python runs under the DeBeOS SSM agent.
 PYTHON = sys.executable or shutil.which("python3") or "python3"
 
-STUB = r'''#!/usr/bin/env python3
+STUB = r'''
 import json, sys
 assert sys.argv[1] == "list", sys.argv
-pkg = json.load(open(sys.argv[2]))
-print("package-attributes:")
-print("\tname: %s" % pkg["name"])
-print("\tsummary: fixture")
-print("\tdescription: a fixture package")
-print("first line of a multi-line description continues untabbed")
-print("\tversion: %s" % pkg["version"])
-print("\tarchitecture: any")
-def walk(node, level):
+paths_only = sys.argv[2] == "-p"
+pkg = json.load(open(sys.argv[-1]))
+if not paths_only:
+    print("package-attributes:")
+    print("\tname: %s" % pkg["name"])
+    print("\tsummary: fixture")
+    print("\tdescription: a fixture package")
+    print("first line of a multi-line description continues untabbed")
+    print("\tversion: %s" % pkg["version"])
+    print("\tarchitecture: any")
+def walk(node, level, prefix):
     for name in sorted(node):
         e = node[name]
-        ind = (level - 1) * 2
-        line = "%*s%-*s  %8d  2026-12-11 12:00:00  " % (
-            ind, "", 32 - ind if ind < 32 else 0, name, e.get("size", 0))
-        if "children" in e:
-            print(line + "drwxr-xr-x")
-            walk(e["children"], level + 1)
-        elif "target" in e:
-            print(line + "lrwxrwxrwx  -> " + e["target"])
+        if paths_only:
+            # PackageContentListPathsHandler, command_list.cpp:231-272
+            print(prefix + name)
         else:
-            print(line + "-rw-r--r--")
-walk(pkg["tree"], 1)
+            ind = (level - 1) * 2
+            line = "%*s%-*s  %8d  2026-12-11 12:00:00  " % (
+                ind, "", 32 - ind if ind < 32 else 0, name, e.get("size", 0))
+            if "children" in e:
+                print(line + "drwxr-xr-x")
+            elif "target" in e:
+                print(line + "lrwxrwxrwx  -> " + e["target"])
+            else:
+                print(line + "-rw-r--r--")
+        if "children" in e:
+            walk(e["children"], level + 1, prefix + name + "/")
+walk(pkg["tree"], 1, "")
+'''
+
+# Wraps the backend's `package` and rewrites its output; MANGLE selects how.
+MANGLER = r'''
+import os, re, subprocess, sys
+out = subprocess.run([os.environ["PARITY_REAL_TOOL"]] + sys.argv[1:],
+                     stdout=subprocess.PIPE, universal_newlines=True)
+mode = os.environ["PARITY_MANGLE"]
+paths_only = len(sys.argv) > 2 and sys.argv[2] == "-p"
+for line in out.stdout.splitlines():
+    if mode == "time" and not paths_only:
+        # a listing format change: times without seconds
+        line = re.sub(r"(\d{4}-\d\d-\d\d \d\d:\d\d):\d\d  ", r"\1  ", line)
+    elif mode == "noentries" and paths_only:
+        continue
+    print(line)
+sys.exit(out.returncode)
 '''
 
 # One package = name, version, and a tree {name: {"size": n} | {"children": {}}
@@ -161,11 +203,18 @@ def drifted(packages):
     return p
 
 
-def run_checker(checker, a, b, extra=()):
-    proc = subprocess.run([PYTHON, checker] + list(extra) + [a, b],
+def run_checker(checker, a, b, env=None):
+    proc = subprocess.run([PYTHON, checker, a, b], env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           universal_newlines=True)
     return proc.returncode, proc.stdout
+
+
+def write_script(path, body):
+    # An absolute interpreter: /usr/bin/env is not where it is on every host.
+    with open(path, "w") as f:
+        f.write("#!%s\n%s" % (PYTHON, body))
+    os.chmod(path, 0o755)
 
 
 def main():
@@ -176,6 +225,7 @@ def main():
     args = ap.parse_args()
 
     work = tempfile.mkdtemp(prefix="image-parity-selftest-")
+    locked = []
     try:
         real_tool = os.environ.get("HAIKU_PACKAGE_TOOL") or shutil.which(
             "package")
@@ -187,11 +237,18 @@ def main():
             os.environ["HAIKU_PACKAGE_TOOL"] = real_tool
         else:
             stub = os.path.join(work, "package-stub")
-            with open(stub, "w") as f:
-                f.write(STUB)
-            os.chmod(stub, 0o755)
+            write_script(stub, STUB)
             os.environ["HAIKU_PACKAGE_TOOL"] = stub
         print("backend: %s (%s)" % (backend, os.environ["HAIKU_PACKAGE_TOOL"]))
+        mangler = os.path.join(work, "package-mangler")
+        write_script(mangler, MANGLER)
+
+        def mangled_env(mode):
+            env = dict(os.environ)
+            env["PARITY_REAL_TOOL"] = os.environ["HAIKU_PACKAGE_TOOL"]
+            env["PARITY_MANGLE"] = mode
+            env["HAIKU_PACKAGE_TOOL"] = mangler
+            return env
 
         base = base_packages()
         a = os.path.join(work, "A")
@@ -204,69 +261,152 @@ def main():
                 mutate_tree(b)
             return b
 
-        cases = []
-        cases.append(("baseline", image_b("baseline", drifted(base)), 0,
-                      ["PASS", "size drift", "haiku", "openssh_debeos"]))
+        def mutated(fn):
+            p = drifted(base)
+            fn(p)
+            return p
 
-        cases.append(("missing-file", image_b(
-            "missing", drifted(base), lambda b: os.unlink(os.path.join(
-                b, "home", "config", "settings", "ssh.conf"))), 1,
-            ["file only in A: home/config/settings/ssh.conf"]))
+        settings = ("home", "config", "settings")
+        cases = []   # (name, A, B, want_rc, needles, env)
 
-        extra = drifted(base)
-        extra["which"] = ("2.21-1", {"bin": {"children": {
-            "which": {"size": 20000}}}})
-        cases.append(("extra-package", image_b("extra", extra), 1,
-                      ["package only in B: which-2.21-1",
-                       "file only in B: system/packages/which-2.21-1-any.hpkg"]))
+        def case(name, b, rc, needles, src_a=None, env=None):
+            cases.append((name, src_a or a, b, rc, needles, env))
 
-        ren = drifted(base)
-        lib = ren["haiku"][1]["lib"]["children"]
-        lib["libroot2.so"] = lib.pop("libroot.so")
-        cases.append(("renamed-entry", image_b("renamed", ren), 1,
-                      ["entry only in A: haiku: lib/libroot.so",
-                       "entry only in B: haiku: lib/libroot2.so"]))
+        baseline = image_b("baseline", drifted(base))
+        case("baseline", baseline, 0,
+             ["PASS", "size drift", "haiku", "openssh_debeos"])
 
-        rem = drifted(base)
-        del rem["bash"][1]["data"]["children"]["doc"]["children"]["README"]
-        cases.append(("removed-entry", image_b("removed", rem), 1,
-                      ["entry only in A: bash: data/doc/README"]))
+        case("missing-file", image_b("missing", drifted(base), lambda b: os.unlink(
+            os.path.join(b, *settings, "ssh.conf"))), 1,
+            ["file only in A: home/config/settings/ssh.conf"])
 
-        ver = drifted(base)
-        ver["bash"] = ("5.2.037-1", ver["bash"][1])
-        cases.append(("version", image_b("version", ver), 1,
-                      ["package version differs: bash (A 5.2.026-1, B "
-                       "5.2.037-1)"]))
+        def to_symlink(b):
+            f = os.path.join(b, *settings, "ssh.conf")
+            os.unlink(f)
+            os.symlink("ssh.conf.real", f)
+        case("file-type", image_b("ftype", drifted(base), to_symlink), 1,
+             ["file type/target differs: home/config/settings/ssh.conf "
+              "(A f, B l -> ssh.conf.real)"])
+
+        def retarget(b):
+            os.unlink(os.path.join(b, "pkgs"))
+            os.symlink("system", os.path.join(b, "pkgs"))
+        case("file-symlink", image_b("fsym", drifted(base), retarget), 1,
+             ["file type/target differs: pkgs (A l -> system/packages, "
+              "B l -> system)"])
+
+        def add_which(p):
+            p["which"] = ("2.21-1", {"bin": {"children": {
+                "which": {"size": 20000}}}})
+        case("extra-package", image_b("extra", mutated(add_which)), 1,
+             ["package only in B: which-2.21-1",
+              "file only in B: system/packages/which-2.21-1-any.hpkg"])
+
+        case("missing-package", image_b("nopkg", mutated(
+            lambda p: p.pop("bash"))), 1,
+            ["package only in A: bash-5.2.026-1",
+             "file only in A: system/packages/bash-5.2.026-1-any.hpkg"])
+
+        def rename(p):
+            lib = p["haiku"][1]["lib"]["children"]
+            lib["libroot2.so"] = lib.pop("libroot.so")
+        case("renamed-entry", image_b("renamed", mutated(rename)), 1,
+             ["entry only in A: haiku: lib/libroot.so",
+              "entry only in B: haiku: lib/libroot2.so"])
+
+        def trailing(p):
+            lib = p["haiku"][1]["lib"]["children"]
+            lib["with space.so "] = lib.pop("with space.so")
+        case("trailing-space", image_b("trail", mutated(trailing)), 1,
+             ["entry only in A: haiku: lib/with space.so\n",
+              "entry only in B: haiku: lib/with space.so \n"])
+
+        def remove(p):
+            del p["bash"][1]["data"]["children"]["doc"]["children"]["README"]
+        case("removed-entry", image_b("removed", mutated(remove)), 1,
+             ["entry only in A: bash: data/doc/README"])
+
+        def etype(p):
+            p["bash"][1]["data"]["children"]["doc"]["children"]["README"] = {
+                "children": {"x": {"size": 1}}}
+        case("entry-type", image_b("etype", mutated(etype)), 1,
+             ["entry type differs: bash: data/doc/README (A -, B d)"])
+
+        def esym(p):
+            p["haiku"][1]["bin"]["children"]["sh"] = {"target": "dash"}
+        case("entry-symlink", image_b("esym", mutated(esym)), 1,
+             ["entry symlink target differs: haiku: bin/sh "
+              "(A -> bash, B -> dash)"])
+
+        def ver(p):
+            p["bash"] = ("5.2.037-1", p["bash"][1])
+        case("version", image_b("version", mutated(ver)), 1,
+             ["package version differs: bash (A 5.2.026-1, B 5.2.037-1)"])
 
         manifest = os.path.join(work, "A.json")
-        rc, out = subprocess.run(
+        mrc = subprocess.run(
             [PYTHON, args.checker, "--manifest", a, "-o", manifest],
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            universal_newlines=True).returncode, ""
-        cases.append(("manifest", None, 0, ["PASS"]))
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT).returncode
+        case("manifest", baseline, 0, ["PASS"], src_a=manifest)
+
+        case("unparsable-listing", baseline, 2,
+             ["long-listing lines have the entry format"],
+             env=mangled_env("time"))
+        case("no-entries", baseline, 2, ["printed no entries"],
+             env=mangled_env("noentries"))
+
+        truncated = os.path.join(work, "truncated.json")
+        partial = os.path.join(work, "partial.json")
+        if os.path.isfile(manifest):
+            with open(manifest) as f:
+                text = f.read()
+            with open(truncated, "w") as f:
+                f.write(text[:len(text) // 2])
+            m = json.loads(text)
+            del m["packages"]
+            with open(partial, "w") as f:
+                json.dump(m, f)
+        case("bad-manifest", baseline, 2, ["unreadable manifest"],
+             src_a=truncated)
+        case("partial-manifest", baseline, 2, ["no packages"], src_a=partial)
+
+        skipped = []
+        if os.geteuid() == 0:
+            skipped.append("unreadable-dir (running as root: chmod 000 does "
+                           "not stop root from listing a directory)")
+        else:
+            def lock(b):
+                d = os.path.join(b, "home", "config")
+                os.chmod(d, 0)
+                locked.append(d)
+            case("unreadable-dir", image_b("locked", drifted(base), lock), 2,
+                 ["cannot list"])
 
         fails = 0
-        for name, b, want_rc, needles in cases:
-            src_a = a
-            if name == "manifest":
-                src_a, b = manifest, os.path.join(work, "B-baseline")
-                if rc != 0 or not os.path.isfile(manifest):
-                    print("FAIL %-14s --manifest rc %d" % (name, rc))
-                    fails += 1
-                    continue
-            got_rc, out = run_checker(args.checker, src_a, b)
+        for name, src_a, b, want_rc, needles, env in cases:
+            if name == "manifest" and (mrc != 0 or not os.path.isfile(manifest)):
+                print("FAIL %-18s --manifest rc %d" % (name, mrc))
+                fails += 1
+                continue
+            got_rc, out = run_checker(args.checker, src_a, b, env)
+            out += "\n"
             missing = [n for n in needles if n not in out]
             ok = got_rc == want_rc and not missing
-            print("%s %-14s rc %d (want %d)%s" % (
+            print("%s %-18s rc %d (want %d)%s" % (
                 "PASS" if ok else "FAIL", name, got_rc, want_rc,
                 "" if not missing else "  missing in output: %r" % missing))
             if args.verbose or not ok:
                 sys.stdout.write("".join("    | " + l + "\n"
                                          for l in out.splitlines()))
             fails += not ok
-        print("%d/%d cases passed" % (len(cases) - fails, len(cases)))
+        for sk in skipped:
+            print("SKIP %s" % sk)
+        print("%d/%d cases passed%s" % (len(cases) - fails, len(cases),
+              ", %d skipped" % len(skipped) if skipped else ""))
         return 1 if fails else 0
     finally:
+        for d in locked:
+            os.chmod(d, 0o755)
         shutil.rmtree(work, ignore_errors=True)
 
 

@@ -1,0 +1,56 @@
+# against a checker that always prints PASS and exits 0
+backend: stub (/home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-2o6_nm5f/package-stub)
+FAIL baseline           rc 0 (want 0)  missing in output: ['size drift', 'haiku', 'openssh_debeos']
+    | PASS
+    | 
+FAIL missing-file       rc 0 (want 1)  missing in output: ['file only in A: home/config/settings/ssh.conf']
+    | PASS
+    | 
+FAIL file-type          rc 0 (want 1)  missing in output: ['file type/target differs: home/config/settings/ssh.conf (A f, B l -> ssh.conf.real)']
+    | PASS
+    | 
+FAIL file-symlink       rc 0 (want 1)  missing in output: ['file type/target differs: pkgs (A l -> system/packages, B l -> system)']
+    | PASS
+    | 
+FAIL extra-package      rc 0 (want 1)  missing in output: ['package only in B: which-2.21-1', 'file only in B: system/packages/which-2.21-1-any.hpkg']
+    | PASS
+    | 
+FAIL missing-package    rc 0 (want 1)  missing in output: ['package only in A: bash-5.2.026-1', 'file only in A: system/packages/bash-5.2.026-1-any.hpkg']
+    | PASS
+    | 
+FAIL renamed-entry      rc 0 (want 1)  missing in output: ['entry only in A: haiku: lib/libroot.so', 'entry only in B: haiku: lib/libroot2.so']
+    | PASS
+    | 
+FAIL trailing-space     rc 0 (want 1)  missing in output: ['entry only in A: haiku: lib/with space.so\n', 'entry only in B: haiku: lib/with space.so \n']
+    | PASS
+    | 
+FAIL removed-entry      rc 0 (want 1)  missing in output: ['entry only in A: bash: data/doc/README']
+    | PASS
+    | 
+FAIL entry-type         rc 0 (want 1)  missing in output: ['entry type differs: bash: data/doc/README (A -, B d)']
+    | PASS
+    | 
+FAIL entry-symlink      rc 0 (want 1)  missing in output: ['entry symlink target differs: haiku: bin/sh (A -> bash, B -> dash)']
+    | PASS
+    | 
+FAIL version            rc 0 (want 1)  missing in output: ['package version differs: bash (A 5.2.026-1, B 5.2.037-1)']
+    | PASS
+    | 
+FAIL manifest           --manifest rc 0
+FAIL unparsable-listing rc 0 (want 2)  missing in output: ['long-listing lines have the entry format']
+    | PASS
+    | 
+FAIL no-entries         rc 0 (want 2)  missing in output: ['printed no entries']
+    | PASS
+    | 
+FAIL bad-manifest       rc 0 (want 2)  missing in output: ['unreadable manifest']
+    | PASS
+    | 
+FAIL partial-manifest   rc 0 (want 2)  missing in output: ['no packages']
+    | PASS
+    | 
+FAIL unreadable-dir     rc 0 (want 2)  missing in output: ['cannot list']
+    | PASS
+    | 
+0/18 cases passed
+rc=1
