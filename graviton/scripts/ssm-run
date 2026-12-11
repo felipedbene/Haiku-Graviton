@@ -179,13 +179,34 @@ done"
 # -t runs out, so a script that hangs still returns what it printed: a hung
 # bake or publish step must come back with its log, not with nothing (the review
 # of #1145 caught that a capture-then-print wrapper loses it all on timeout).
-# `sleep 1` granularity; the kill is TERM, then KILL 5 s later.
-epilogue="bash -o pipefail \"\$R.sh\" > \"\$R.out\" 2> \"\$R.err\" < /dev/null &
+# `sleep 1` granularity.
+#
+# The kill takes the script's whole process tree, not just its top bash: the
+# wrapper now exits before SSM's own executionTimeout, so the agent never gets
+# to kill the tree, and an orphaned child (a haiku-repo-add, a pkgman) would
+# otherwise keep running -- and could still publish -- after ssm-run reported
+# the timeout (review of #1145). So the script runs as a job of a small bash
+# launcher with job control on (`set -m`), which puts it in a process group of
+# its own (pgid = its pid, written to $R.pg). The wrapper itself stays POSIX:
+# it may be dash, whose `set -m` turns itself off without a tty, whereas bash
+# does setpgid for every job whenever monitor mode is on, tty or not. Haiku has
+# process groups (_user_setpgid, src/system/kernel/team.cpp:4088; kill(-pgid)
+# goes to send_signal_to_process_group, src/system/kernel/signal.cpp:2089) and
+# DeBeOS has no setsid binary, hence bash. On the deadline the
+# group gets TERM, then KILL 5 s later. The launcher's stderr (job-status
+# chatter) is discarded; the script's own stderr goes to $R.err.
+epilogue="bash -c 'set -m; bash -o pipefail \"\$1\" > \"\$2\" 2> \"\$3\" < /dev/null & echo \$! > \"\$4\"; wait \$!' ssm-run-job \"\$R.sh\" \"\$R.out\" \"\$R.err\" \"\$R.pg\" 2> /dev/null &
 _pid=\$!
 _t=0; rc=''
 while kill -0 \"\$_pid\" 2> /dev/null; do
   if [ \"\$_t\" -ge $DEADLINE_SECS ]; then
-    kill \"\$_pid\" 2> /dev/null; sleep 5; kill -9 \"\$_pid\" 2> /dev/null
+    _pg=\$(cat \"\$R.pg\" 2> /dev/null)
+    if [ -n \"\$_pg\" ]; then
+      kill -TERM -\"\$_pg\" 2> /dev/null; sleep 5; kill -KILL -\"\$_pg\" 2> /dev/null
+    else
+      kill \"\$_pid\" 2> /dev/null; sleep 5; kill -9 \"\$_pid\" 2> /dev/null
+    fi
+    wait \"\$_pid\" 2> /dev/null
     rc=124
     echo \"ssm-run: TIMEOUT: killed the script after ${DEADLINE_SECS}s (-t); the output above is what it printed until then\" >> \"\$R.err\"
     break
@@ -202,7 +223,7 @@ if [ -n \"\$S3C\" ]; then
     cat \"\$R.up\" >&2
   fi
 fi
-rm -f \"\$R.sh\" \"\$R.out\" \"\$R.err\" \"\$R.up\"
+rm -f \"\$R.sh\" \"\$R.out\" \"\$R.err\" \"\$R.up\" \"\$R.pg\"
 exit \$rc"
 
 if [ "${#payload}" -le "$kInlinePayloadMax" ]; then

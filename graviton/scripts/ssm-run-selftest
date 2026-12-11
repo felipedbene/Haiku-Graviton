@@ -236,5 +236,19 @@ else
 	fail "10 client list: ssm-run '$sh_list' vs run_ssm.py '$py'"
 fi
 
+# 11. a timed-out script's children die with it: the whole process group is
+# killed, so no orphan (a haiku-repo-add, say) keeps running after exit 124.
+reset; client on
+tag="ssm-run-selftest-orphan-$$"
+printf 'echo started\n(exec -a %s sleep 47) &\nsleep 30 & wait\n' "$tag" > "$T/s11.sh"
+run -t 2 -f "$T/s11.sh"
+sleep 1
+if [ "$(cat "$T/rc")" = 124 ] && grep -qx started "$T/out" && ! pgrep -f "$tag" > /dev/null; then
+	pass "11 timed-out script: exit 124 and no child of the script survives"
+else
+	fail "11 timed-out script children: rc=$(cat "$T/rc") survivors: $(pgrep -af "$tag" | tr '\n' ' ')"
+	pkill -f "$tag" 2> /dev/null
+fi
+
 if [ "$fails" = 0 ]; then echo "ssm-run-selftest: all cases passed"; exit 0; fi
 echo "ssm-run-selftest: $fails case(s) FAILED"; exit 1
