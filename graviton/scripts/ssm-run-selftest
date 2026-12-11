@@ -87,7 +87,7 @@ if pos[:2] == ["ssm", "send-command"]:
     with open(os.path.join(ST, "req.json"), "w") as f: json.dump(req, f)
     script = req["Parameters"]["commands"][0]
     env = {"PATH": os.environ["FAKE_BOX_PATH"], "FAKE_S3": S3}
-    r = subprocess.run(["/bin/sh", "-c", script], env=env, capture_output=True)
+    r = subprocess.run([os.environ.get("FAKE_BOX_SH", "/bin/sh"), "-c", script], env=env, capture_output=True)
     cap = 24000
     # SSM's cap is 24000 characters, not bytes.
     open(os.path.join(ST, "inline.out"), "w").write(r.stdout.decode("utf-8", "replace")[:cap])
@@ -248,6 +248,55 @@ if [ "$(cat "$T/rc")" = 124 ] && grep -qx started "$T/out" && ! pgrep -f "$tag" 
 else
 	fail "11 timed-out script children: rc=$(cat "$T/rc") survivors: $(pgrep -af "$tag" | tr '\n' ' ')"
 	pkill -f "$tag" 2> /dev/null
+fi
+
+# 12. -t must be a whole number >= 1: anything else is refused before sending.
+reset; client on
+bad=''
+for v in 0 abc 1.5 -3 ''; do
+	"$SSM_RUN" i-0123456789abcdef0 -t "$v" -f "$T/s1.sh" > "$T/out" 2> "$T/err"; r=$?
+	if [ "$r" != 1 ] || ! grep -q -- '-t takes a whole number' "$T/err" || [ -f "$T/state/req.json" ]; then bad="$bad '$v'(rc=$r)"; fi
+done
+if [ -z "$bad" ]; then
+	pass "12 -t validation: 0, abc, 1.5, -3 and empty are refused before anything is sent"
+else
+	fail "12 -t validation: accepted or wrong error for:$bad"
+fi
+
+# 13. a timed-out script that ignores TERM: the group still dies (KILL after the
+# grace period, sent only because something in the group is still alive).
+reset; client on
+tag13="ssm-run-selftest-noterm-$$"
+printf "trap '' TERM\necho started\n(exec -a %s sleep 48) &\nsleep 30 & wait\n" "$tag13" > "$T/s13.sh"
+run -t 2 -f "$T/s13.sh"
+sleep 1
+if [ "$(cat "$T/rc")" = 124 ] && grep -qx started "$T/out" && ! pgrep -f "$tag13" > /dev/null; then
+	pass "13 timed-out script ignoring TERM: KILL takes the group, exit 124, no survivor"
+else
+	fail "13 TERM-ignoring script: rc=$(cat "$T/rc") survivors: $(pgrep -af "$tag13" | tr '\n' ' ')"
+	pkill -f "$tag13" 2> /dev/null
+fi
+
+# 14. cases 7 and 11 again with the wrapper under dash (Ubuntu/Debian /bin/sh),
+# when this host has dash. The wrapper must stay POSIX for those boxes.
+if command -v dash > /dev/null 2>&1; then
+	ln -sf "$(command -v dash)" "$T/box-bin/dash"
+	export FAKE_BOX_SH="$(command -v dash)"
+	reset; client on
+	run -t 2 -f "$T/s7.sh"
+	r7=$(cat "$T/rc"); o7=$(cat "$T/out")
+	reset; client on
+	run -t 2 -f "$T/s11.sh"
+	sleep 1
+	if [ "$r7" = 124 ] && [ "$o7" = partial-before-hang ] && [ "$(cat "$T/rc")" = 124 ] && ! pgrep -f "$tag" > /dev/null; then
+		pass "14 under dash: timed-out script returns its partial output and leaves no child"
+	else
+		fail "14 under dash: case-7 rc=$r7 out=$o7; case-11 rc=$(cat "$T/rc") survivors: $(pgrep -af "$tag" | tr '\n' ' ')"
+		pkill -f "$tag" 2> /dev/null
+	fi
+	unset FAKE_BOX_SH
+else
+	printf 'SKIP  14 under dash: no dash on this host\n'
 fi
 
 if [ "$fails" = 0 ]; then echo "ssm-run-selftest: all cases passed"; exit 0; fi

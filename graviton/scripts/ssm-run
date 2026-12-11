@@ -102,6 +102,12 @@ while getopts "f:t:q" opt; do
 		*) die "bad option" ;;
 	esac
 done
+# The on-box watchdog compares against it with `[ -ge ]`: a non-number there
+# fails every test, so the script would never time out, and 0 would fire before
+# the launcher has written the script's process group.
+case "$DEADLINE_SECS" in
+	''|*[!0-9]*|0*) die "-t takes a whole number of seconds >= 1 (got '$DEADLINE_SECS')" ;;
+esac
 
 req=$(mktemp -t ssm-run.XXXXXX.json) || die "cannot create a temp file"
 remote_file=$(mktemp -t ssm-run.XXXXXX.sh) || die "cannot create a temp file"
@@ -134,9 +140,10 @@ s3_prefix="$PREFIX/$run_id"
 # the other parameters rather than guessing how large they are.
 kInlinePayloadMax=65536
 
-# AWS-RunShellScript runs its commands under /bin/sh, which on Amazon Linux is
-# dash: no `set -o pipefail`, and several bashisms a build script will reasonably
-# use are missing. So the wrapper stays strictly POSIX and hands the decoded
+# AWS-RunShellScript runs its commands under /bin/sh. That is bash on Amazon
+# Linux 2023 and on Haiku, but dash on Ubuntu and Debian boxes (the ephemeral
+# repo publisher is Ubuntu): no `set -o pipefail`, and several bashisms a build
+# script will reasonably use are missing. So the wrapper stays strictly POSIX and hands the decoded
 # script to bash, where pipefail is set for it -- a failing stage in a pipeline
 # must not be hidden by a succeeding tail.
 #
@@ -192,18 +199,34 @@ done"
 # does setpgid for every job whenever monitor mode is on, tty or not. Haiku has
 # process groups (_user_setpgid, src/system/kernel/team.cpp:4088; kill(-pgid)
 # goes to send_signal_to_process_group, src/system/kernel/signal.cpp:2089) and
-# DeBeOS has no setsid binary, hence bash. On the deadline the
-# group gets TERM, then KILL 5 s later. The launcher's stderr (job-status
-# chatter) is discarded; the script's own stderr goes to $R.err.
+# DeBeOS has no setsid binary, hence bash. On the deadline the group gets TERM,
+# and KILL if anything in it is still alive 5 s later. The launcher's stderr
+# (job-status chatter) is discarded; the script's own stderr goes to $R.err.
+#
+# Limit: this kills the script's process group, not every descendant. A child
+# that moves itself into another group -- a nested `set -m` shell, anything that
+# calls setpgid() or setsid() -- escapes it. No remote step here does that; one
+# that must, has to clean up after itself.
+#
+# If $R.pg is still empty at the deadline (the launcher has not got as far as
+# `echo $!`), the wrapper waits up to 5 s more for it; only then does it fall
+# back to killing the launcher, which does not reach the script's group, and it
+# says so on stderr.
 epilogue="bash -c 'set -m; bash -o pipefail \"\$1\" > \"\$2\" 2> \"\$3\" < /dev/null & echo \$! > \"\$4\"; wait \$!' ssm-run-job \"\$R.sh\" \"\$R.out\" \"\$R.err\" \"\$R.pg\" 2> /dev/null &
 _pid=\$!
 _t=0; rc=''
 while kill -0 \"\$_pid\" 2> /dev/null; do
   if [ \"\$_t\" -ge $DEADLINE_SECS ]; then
-    _pg=\$(cat \"\$R.pg\" 2> /dev/null)
+    _pg=\$(cat \"\$R.pg\" 2> /dev/null); _k=0
+    while [ -z \"\$_pg\" ] && [ \"\$_k\" -lt 5 ] && kill -0 \"\$_pid\" 2> /dev/null; do
+      sleep 1; _k=\$((_k + 1)); _pg=\$(cat \"\$R.pg\" 2> /dev/null)
+    done
     if [ -n \"\$_pg\" ]; then
-      kill -TERM -\"\$_pg\" 2> /dev/null; sleep 5; kill -KILL -\"\$_pg\" 2> /dev/null
+      kill -TERM -\"\$_pg\" 2> /dev/null; _k=0
+      while [ \"\$_k\" -lt 5 ] && kill -0 -\"\$_pg\" 2> /dev/null; do sleep 1; _k=\$((_k + 1)); done
+      if kill -0 -\"\$_pg\" 2> /dev/null; then kill -KILL -\"\$_pg\" 2> /dev/null; fi
     else
+      echo \"ssm-run: WARNING: the script's process group was never recorded; killing only its launcher, so children may survive\" >> \"\$R.err\"
       kill \"\$_pid\" 2> /dev/null; sleep 5; kill -9 \"\$_pid\" 2> /dev/null
     fi
     wait \"\$_pid\" 2> /dev/null
