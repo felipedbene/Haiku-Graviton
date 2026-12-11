@@ -58,7 +58,7 @@ bad() { n=$((n+1)); echo "FAIL $n $1"; fail=1; }
 # mkenv <dir>: a minimal PATH with the real basics plus stubs for everything else.
 mkenv() {
 	local d="$1" t
-	mkdir -p "$d/bin" "$d/state" "$d/home" "$d/sysbin" "$d/legacy"
+	mkdir -p "$d/bin" "$d/state" "$d/home" "$d/sysbin" "$d/legacy" "$d/owner"
 	for t in sh cat sed tail mkdir rm mv ln chmod basename grep dirname cp env touch sha256sum; do
 		ln -sf "$(command -v "$t")" "$d/bin/$t"
 	done
@@ -115,7 +115,17 @@ for p in "\$@"; do
 	case "\$p" in
 	*.hpkg) case "\$(basename "\$p")" in
 		bison-*) [ -e "$S/repair_is_bad" ] || touch "$S/bison_fixed" ;;
-		debeos_jam-*) [ -e "$S/jam_not_activated" ] || cp -P "\$(cat "\$p")"/bin/* "$d/sysbin/" ;;
+		debeos_jam-*)
+			# packagefs on an install or UPGRADE: the old debeos_jam's entries go,
+			# the new one's appear, each tagged with its package (SYS:PACKAGE).
+			for o in "$d/owner"/*; do
+				[ -e "\$o" ] || continue
+				case "\$(cat "\$o")" in debeos_jam-*) rm -f "$d/sysbin/\$(basename "\$o")" "\$o" ;; esac
+			done
+			rm -f "$PK"/debeos_jam-*.hpkg
+			[ -e "$S/jam_not_activated" ] || for f in "\$(cat "\$p")"/bin/*; do
+				cp -P "\$f" "$d/sysbin/"; basename "\$p" > "$d/owner/\$(basename "\$f")"
+			done ;;
 		esac
 		: > "$PK/\$(basename "\$p")" ;;
 	*) touch "$S/pkg_\$p"; : > "$PK/\$p-1-1-arm64.hpkg" ;;
@@ -156,6 +166,15 @@ EOF
 	# python3.14 is a packaged command: it lives in the stub /boot/system/bin.
 	printf '#!/bin/sh\necho "Python 3.14.7"\n' > "$d/sysbin/python3.14"
 	chmod +x "$d/sysbin/python3.14"
+	echo python3.14-3.14.7-1-arm64.hpkg > "$d/owner/python3.14"
+	printf '#!/bin/sh\necho arm64\n' > "$d/bin/getarch"
+	# catattr -d SYS:PACKAGE <file>: the owning package, as packagefs reports it.
+	cat > "$d/bin/catattr" <<EOF
+#!/bin/sh
+[ "\$1" = -d ] && [ "\$2" = SYS:PACKAGE ] || exit 2
+[ -e "\$3" ] && [ -e "$d/owner/\$(basename "\$3")" ] || { echo "catattr: no SYS:PACKAGE" >&2; exit 1; }
+cat "$d/owner/\$(basename "\$3")"
+EOF
 	# git: clone creates a buildtools tree; rev-parse prints a sha.
 	cat > "$d/bin/git" <<EOF
 #!/bin/sh
@@ -217,6 +236,8 @@ EOF
 #!$(command -v sh)
 PATH="$d/nope:$d/sysbin:$d/bin:."
 [ -e "$S/ssm_hides_sysbin" ] && PATH="$d/nope:$d/bin:."
+# ssm_dot_only: sysbin is reachable only as "." (the shell runs in it).
+[ -e "$S/ssm_dot_only" ] && { PATH="$d/nope:$d/bin:."; cd "$d/sysbin"; }
 [ -e "$S/ssm_path_changed" ] && PATH="/somewhere/else:\$PATH"
 export PATH
 [ "\$1" = -c ] || exit 2
@@ -286,6 +307,7 @@ run "$T/a"
 # --- A3: the #1134 unpackaged jam is removed (it shadows the packaged one) ------------
 mkenv "$T/a3"; printf '#!/bin/sh\necho old jam\n' > "$T/a3/legacy/jam"; chmod +x "$T/a3/legacy/jam"
 printf '#!/bin/sh\necho "Python 3.14.7"\n' > "$T/a3/sysbin/python3"; chmod +x "$T/a3/sysbin/python3"
+echo python3-3.14.7-1-arm64.hpkg > "$T/a3/owner/python3"
 run "$T/a3"
 [ "$RC" = 0 ] && [ ! -e "$T/a3/legacy/jam" ] && ok "A3: the old non-packaged jam is removed" \
 	|| { bad "A3: rc $RC, legacy jam $(ls "$T/a3/legacy")"; echo "$OUT" | tail -5; }
@@ -362,6 +384,34 @@ mkenv "$T/k"; run "$T/k" BUILDTOOLS_REV=1111111111111111111111111111111111111111
 	&& ok "K: a pinned buildtools commit is fetched and recorded" || { bad "K: rc $RC"; echo "$OUT" | tail -5; }
 grep -q '^version			2\.5\.20211029120000_g111111111111-1$' "$T/k/state/PackageInfo" \
 	&& ok "K: debeos_jam's version names the pinned commit" || bad "K: version $(grep ^version "$T/k/state/PackageInfo")"
+
+# --- A4: an incremental rebake after buildtools master moved keeps python3 ---------
+# Bake 1 packages the python3 link; bake 2 runs on that image with a NEW pin, so
+# debeos_jam is upgraded and the old package's bin/python3 goes away. The link
+# must be decided by who owns python3, not by whether one exists (#1155 review).
+mkenv "$T/a4"; run "$T/a4"
+r1=$RC
+echo 2222222222222222222222222222222222222222 > "$T/a4/state/git_head"
+run "$T/a4"
+[ "$r1" = 0 ] && [ "$RC" = 0 ] && [ "$(readlink "$T/a4/sysbin/python3" 2>/dev/null)" = python3.14 ] \
+	&& grep -q 'cmd:python3$' "$T/a4/state/PackageInfo" \
+	&& ok "A4: an upgraded debeos_jam still carries python3" \
+	|| { bad "A4: rc $r1/$RC, python3 $(readlink "$T/a4/sysbin/python3")"; echo "$OUT" | tail -5; }
+ls "$T/a4/packages"/debeos_jam-*_g222222222222-1-arm64.hpkg >/dev/null 2>&1 \
+	&& [ "$(ls "$T/a4/packages"/debeos_jam-*.hpkg | wc -l)" = 1 ] \
+	&& ok "A4: the upgrade replaced the old debeos_jam" || bad "A4: packages $(ls "$T/a4/packages")"
+
+# --- A5: python3 present but no SYS:PACKAGE -> FATAL (cannot tell its owner) --------
+mkenv "$T/a5"; printf '#!/bin/sh\necho "Python 3.14.7"\n' > "$T/a5/sysbin/python3"; chmod +x "$T/a5/sysbin/python3"
+run "$T/a5"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'no SYS:PACKAGE attribute' && ok "A5: an unowned python3 is fatal" \
+	|| { bad "A5: rc $RC"; echo "$OUT" | tail -5; }
+
+# --- Q: a tool found only through "." on the SSM PATH -> FATAL ----------------------
+mkenv "$T/q"; touch "$T/q/state/ssm_dot_only"
+run "$T/q" SSM_AGENT_PATH="$T/q/nope:$T/q/bin:."
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'did not run:.*ssm-path:jam' && ok "Q: a tool found only via . is rejected" \
+	|| { bad "Q: rc $RC"; echo "$OUT" | tail -5; }
 
 # --- L: the agent's shell reports another PATH -> FATAL, the constant is stale -------
 mkenv "$T/l"; touch "$T/l/state/ssm_path_changed"; run "$T/l"

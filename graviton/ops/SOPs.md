@@ -483,13 +483,22 @@ the versions. Its pkgman installs go through `haiku-pkgman-guarded-install`
 (#1134). The guard accepts a numbered solver answer only when it is the "Haiku
 Project" -> "DeBeOS" vendor change, and fails if any package disappears. jam is
 built from a pinned buildtools commit, recorded in the AMI tag `buildtools-rev`,
-and installed as the local package `debeos_jam` so it lands in `/boot/system/bin`
-(#1151). The SSM agent gives its shell no PATH, so bash uses its built-in
-`/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin:.`. Of those, only
-`/bin` exists, and it is the packagefs `/boot/system/bin`, so a tool in a
-`non-packaged/bin` dir is invisible to an SSM-driven bake. The script runs
-`command -v` for every tool under that exact PATH (`env -i /bin/sh`). It fails if
-a tool is missing or if the shell reports a different PATH.
+and installed as the local package `debeos_jam`, so it lands in `/boot/system/bin`
+(#1151). The builder AMI runs the interim `debeos_ssm_agent` 0.4.0, not
+`amazon_ssm_agent`. Its launch job sets no env, and launch_daemon passes on only
+`SAFEMODE`, so the agent's `/bin/sh` starts with no PATH. bash then uses its
+built-in `/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin:.`. Of
+those, only `/bin` exists, and it is packagefs `/boot/system/bin`, so a tool in a
+`non-packaged/bin` dir cannot be seen by an SSM-driven bake. The script runs
+`command -v` for every tool under that PATH (`env -i /bin/sh`). It fails when a
+tool is missing, is found only through `.`, or when the shell reports a
+different PATH. That catches a changed shell, not a changed agent. The
+`debeos_jam` version is `2.5.<UTC commit date>_g<sha12>`. Moving the pin back
+to an older buildtools commit is a downgrade: the guard refuses it and the bake
+fails, which is intended.
+`python3` goes into `debeos_jam` only when no other package owns
+`/boot/system/bin/python3` (packagefs `SYS:PACKAGE`). python3.14 provides it on
+the current image.
 The bake takes the instance profile from the `DebeosOpsStack` output
 `BuilderInstanceProfileArn`. `haiku-bake-builder --dry-run` prints what it
 resolved and launches nothing.
