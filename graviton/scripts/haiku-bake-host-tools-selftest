@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+#
+# haiku-bake-host-tools-selftest [--mutate]
+#
+# Offline test (no AWS, no network, no jam) that haiku-bake-host-tools and
+# graviton/ssh/build-openssh-arm64.sh take the right branch on BOTH bake hosts
+# (issue #1136):
+#
+#   linux       CodeBuild cross host: objects/linux, LD_LIBRARY_PATH, cross-tools,
+#               sudo for the sysroot, host tools banked to S3.
+#   haiku_host  native DeBeOS builder: objects/haiku_host, LIBRARY_PATH, the box's
+#               own gcc, no sudo, no banking (the publisher runs Linux tools).
+#
+# Each case builds a fake generated.arm64 (BuildConfig + host objects + fake
+# `package` tool) and fake aws / sudo / gcc / haiku-repo-publish on PATH that
+# record how they were called. The haiku_host case also plants a decoy
+# objects/linux tool, so a hard-coded objects/linux path fails it.
+#
+#   --mutate   run the suite against (a) a copy of haiku-bake-host-tools with
+#              the host objects dir hard-coded to objects/linux and (b) the
+#              pre-#1136 build-openssh-arm64.sh, and assert each goes RED.
+#              Exits 0 when both mutations are caught. Tracked files are never
+#              modified.
+#
+# Overrides (used by --mutate): HG_SELFTEST_TOOL, HG_SELFTEST_OSSH.
+# Exit status: 0 pass; 1 an assertion failed.
+set -uo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+GRAVITON="$(dirname "$HERE")"
+TOOL="${HG_SELFTEST_TOOL:-$HERE/haiku-bake-host-tools}"
+OSSH="${HG_SELFTEST_OSSH:-$GRAVITON/ssh/build-openssh-arm64.sh}"
+
+if [ "${1:-}" = "--mutate" ]; then
+	m="$(mktemp -d)"; trap 'rm -rf "$m"' EXIT
+	sed 's|HOST_OBJ="$GEN/objects/$PLATFORM"|HOST_OBJ="$GEN/objects/linux"|' "$HERE/haiku-bake-host-tools" > "$m/tool"
+	chmod +x "$m/tool"
+	cmp -s "$m/tool" "$HERE/haiku-bake-host-tools" && { echo "MUTATE: sed did not apply"; exit 1; }
+	caught=0
+	if HG_SELFTEST_TOOL="$m/tool" "$0" >"$m/a.log" 2>&1; then
+		echo "MUTATE FAIL: objects/linux hard-code was NOT caught"; tail -5 "$m/a.log"
+	else
+		echo "MUTATE OK: objects/linux hard-code caught ($(grep -c '^FAIL' "$m/a.log") failures)"; caught=$((caught+1))
+	fi
+	# (b) the pre-#1136 build-openssh-arm64.sh, if git can give it to us.
+	if git -C "$GRAVITON" show 2a40629224:graviton/ssh/build-openssh-arm64.sh > "$m/ossh-old" 2>/dev/null; then
+		mkdir -p "$m/ssh"; cp "$m/ossh-old" "$m/ssh/build-openssh-arm64.sh"
+		cp -r "$GRAVITON/ssh/files" "$m/ssh/files"
+		if HG_SELFTEST_OSSH="$m/ssh/build-openssh-arm64.sh" "$0" >"$m/b.log" 2>&1; then
+			echo "MUTATE FAIL: pre-#1136 build-openssh-arm64.sh was NOT caught"; tail -5 "$m/b.log"
+		else
+			echo "MUTATE OK: pre-#1136 build-openssh-arm64.sh caught ($(grep -c '^FAIL' "$m/b.log") failures)"
+			grep '^FAIL' "$m/b.log" | sed 's/^/    /'
+			caught=$((caught+1))
+		fi
+	else
+		echo "MUTATE SKIP: no git history for the pre-#1136 build-openssh-arm64.sh"; caught=$((caught+1))
+	fi
+	[ "$caught" -eq 2 ]; exit $?
+fi
+
+FAILS=0; PASSES=0
+ok()   { PASSES=$((PASSES+1)); echo "ok   $*"; }
+fail() { FAILS=$((FAILS+1)); echo "FAIL $*"; }
+check() { local desc="$1"; shift; if "$@"; then ok "$desc"; else fail "$desc"; fi; }
+has()   { grep -qF -- "$2" "$1" 2>/dev/null; }
+
+W="$(cd "$(mktemp -d)" && pwd -P)"; trap 'rm -rf "$W"' EXIT
+
+# make_tree DIR PLATFORM [decoy]: a fake HAIKU_TOP + generated.arm64.
+make_tree() {
+	local top="$1" plat="$2" decoy="${3:-}" gen="$1/generated.arm64"
+	mkdir -p "$gen/build" "$gen/download" "$top/data/system/data/licenses" \
+		"$top/build/jam/repositories/HaikuPortsLocal" "$top/bin"
+	printf '# generated\nHOST_PLATFORM\t\t\t\t?= "%s" ;\nTARGET_PLATFORM \t\t\t?= "haiku" ;\n' "$plat" > "$gen/build/BuildConfig"
+	echo MIT > "$top/data/system/data/licenses/MIT"
+	cat > "$top/build/jam/repositories/HaikuPortsLocal/arm64" <<-'EOF'
+	# comment
+	LocalPackageRepository HaikuPortsLocal : arm64
+		:
+		openssl3-3.0.13-1
+		zstd-1.5.6-1   # trailing comment
+		;
+	EOF
+	local o
+	for o in "$plat" ${decoy:+linux}; do
+		mkdir -p "$gen/objects/$o/lib" "$gen/objects/$o/arm64/release/tools/package" \
+			"$gen/objects/$o/arm64/release/tools/package_repo"
+		: > "$gen/objects/$o/lib/libroot_build.so"
+		: > "$gen/objects/$o/lib/libpackage_build.so"
+		for t in package package_repo; do
+			printf '#!/bin/sh\necho "%s-%s $*" >> "%s/calls"\n' "$o" "$t" "$top" \
+				> "$gen/objects/$o/arm64/release/tools/$t/$t"
+			chmod +x "$gen/objects/$o/arm64/release/tools/$t/$t"
+		done
+	done
+	# fake haiku-repo-publish: record args and the loader env it ran under
+	cat > "$top/bin/repo-publish" <<-EOF
+	#!/bin/sh
+	echo "publish \$*" >> "$top/calls"
+	echo "LD_LIBRARY_PATH=\${LD_LIBRARY_PATH:-}" >> "$top/calls"
+	echo "LIBRARY_PATH=\${LIBRARY_PATH:-}" >> "$top/calls"
+	echo "DATA=\${HAIKU_BUILD_SYSTEM_DATA_DIRECTORY:-}" >> "$top/calls"
+	EOF
+	cat > "$top/bin/aws" <<-EOF
+	#!/bin/sh
+	echo "aws \$*" >> "$top/calls"
+	EOF
+	cat > "$top/bin/sudo" <<-EOF
+	#!/bin/sh
+	echo "sudo \$*" >> "$top/calls"
+	exec "\$@"
+	EOF
+	chmod +x "$top/bin/"*
+}
+
+for plat in linux haiku_host; do
+	T="$W/$plat"; G="$T/generated.arm64"
+	make_tree "$T" "$plat" $([ "$plat" = haiku_host ] && echo decoy)
+	export PATH="$T/bin:$PATH"
+	echo "--- host $plat ---"
+
+	# platform: read from BuildConfig, not from uname (this test runs on Linux).
+	p="$(env -u HG_HOST_PLATFORM "$TOOL" platform --gen "$G" 2>&1)"
+	check "[$plat] platform from BuildConfig = $p" [ "$p" = "$plat" ]
+
+	# env
+	e="$(env -u HG_HOST_PLATFORM -u LD_LIBRARY_PATH -u LIBRARY_PATH "$TOOL" env --gen "$G" 2>&1)"
+	( eval "$e"
+	  [ "$HG_PACKAGE_TOOL" = "$G/objects/$plat/arm64/release/tools/package/package" ]
+	) && ok "[$plat] env: package tool under objects/$plat" || fail "[$plat] env: package tool under objects/$plat ($e)"
+	( eval "$e"
+	  [ "$HG_PACKAGE_REPO_TOOL" = "$G/objects/$plat/arm64/release/tools/package_repo/package_repo" ]
+	) && ok "[$plat] env: package_repo tool under objects/$plat" || fail "[$plat] env: package_repo under objects/$plat"
+	if [ "$plat" = linux ]; then want_var=LD_LIBRARY_PATH want_sudo=sudo want_pfx="$G/cross-tools-arm64/bin"
+	else want_var=LIBRARY_PATH want_sudo="" want_pfx=""; fi
+	( eval "$e"; [ "$HG_LIBPATH_VAR" = "$want_var" ] ) && ok "[$plat] env: loader var $want_var" || fail "[$plat] env: loader var $want_var"
+	( eval "$e"; [ "$HG_SUDO" = "$want_sudo" ] ) && ok "[$plat] env: sudo='$want_sudo'" || fail "[$plat] env: sudo='$want_sudo'"
+	( eval "$e"; [ "$HG_TARGET_PREFIX" = "$want_pfx" ] ) && ok "[$plat] env: target prefix" || fail "[$plat] env: target prefix"
+	( eval "$e"; [ "$HG_LOADER_PATH" = "$G/objects/$plat/lib:" ] ) && ok "[$plat] env: loader path = objects/$plat/lib" || fail "[$plat] env: loader path ($e)"
+	( eval "$e"; [ -z "${LD_LIBRARY_PATH:-}${LIBRARY_PATH:-}" ] ) && ok "[$plat] env: does not export the loader var itself" || fail "[$plat] env exported the loader var"
+
+	# revendor
+	: > "$T/calls"
+	env -u HG_HOST_PLATFORM -u LD_LIBRARY_PATH -u LIBRARY_PATH HG_REPO_PUBLISH="$T/bin/repo-publish" \
+		"$TOOL" revendor --top "$T" --gen "$G" > "$T/revendor.log" 2>&1
+	check "[$plat] revendor rc 0" [ $? -eq 0 ]
+	check "[$plat] revendor uses objects/$plat package tool" \
+		has "$T/calls" "publish revendor --dir $G/download --package-tool $G/objects/$plat/arm64/release/tools/package/package --exclude openssl3 --exclude zstd"
+	check "[$plat] revendor sets $want_var to the host libs" has "$T/calls" "$want_var=$G/objects/$plat/lib:"
+	other=$([ "$want_var" = LD_LIBRARY_PATH ] && echo LIBRARY_PATH || echo LD_LIBRARY_PATH)
+	check "[$plat] revendor leaves $other alone" grep -qx "$other=" "$T/calls"
+	check "[$plat] revendor points the data dir at the tree" has "$T/calls" "DATA=$T/data/system/data"
+
+	# revendor with no package tool must be fatal
+	mv "$G/objects/$plat" "$G/objects/$plat.x"
+	env -u HG_HOST_PLATFORM HG_REPO_PUBLISH="$T/bin/repo-publish" \
+		"$TOOL" revendor --top "$T" --gen "$G" > /dev/null 2>&1
+	check "[$plat] revendor without a package tool fails" [ $? -ne 0 ]
+	mv "$G/objects/$plat.x" "$G/objects/$plat"
+
+	# bank
+	: > "$T/calls"
+	env -u HG_HOST_PLATFORM HG_AWS="$T/bin/aws" "$TOOL" bank --top "$T" --gen "$G" \
+		--bucket wb --prefix cache --region us-east-2 > "$T/bank.log" 2>&1
+	check "[$plat] bank rc 0" [ $? -eq 0 ]
+	if [ "$plat" = linux ]; then
+		check "[linux] bank uploads package" has "$T/calls" "aws s3 cp $G/objects/linux/arm64/release/tools/package/package s3://wb/cache/host-tools/package --region us-east-2"
+		check "[linux] bank uploads package_repo" has "$T/calls" "s3://wb/cache/host-tools/package_repo"
+		check "[linux] bank uploads .arch" has "$T/calls" "s3://wb/cache/host-tools/.arch"
+		check "[linux] bank uploads 2 build libs" [ "$(grep -c 's3://wb/cache/host-tools/lib/lib' "$T/calls")" -eq 2 ]
+		check "[linux] bank uploads licenses" has "$T/calls" "aws s3 cp $T/data/system/data/licenses s3://wb/cache/host-tools/data/licenses --recursive --region us-east-2"
+	else
+		check "[haiku_host] bank makes no S3 call" [ ! -s "$T/calls" ]
+		check "[haiku_host] bank says it skipped" has "$T/bank.log" "banking skipped"
+	fi
+
+	# build-openssh-arm64.sh, check-only: sanity checks + sysroot, both hosts.
+	DEV="$G/objects/haiku/arm64/packaging/packages_build/minimum/hpkg_-haiku_devel.hpkg/contents"
+	RT="$G/objects/haiku/arm64/packaging/packages_build/minimum/hpkg_-haiku.hpkg/contents"
+	mkdir -p "$DEV/develop/headers/posix/sys" "$DEV/develop/lib" "$RT/lib"
+	: > "$DEV/develop/headers/posix/sys/mman.h"; : > "$DEV/develop/lib/libroot.so"; : > "$RT/lib/libroot.so"
+	if [ "$plat" = linux ]; then
+		mkdir -p "$G/cross-tools-arm64/bin"
+		printf '#!/bin/sh\necho aarch64-unknown-haiku\n' > "$G/cross-tools-arm64/bin/aarch64-unknown-haiku-gcc"
+		chmod +x "$G/cross-tools-arm64/bin/aarch64-unknown-haiku-gcc"
+	else
+		# the native compiler: a gcc on PATH targeting aarch64-unknown-haiku, and
+		# NO cross-tools-arm64 dir at all (the spike's shim must not be needed)
+		printf '#!/bin/sh\n[ "$1" = -dumpmachine ] && echo aarch64-unknown-haiku\n' > "$T/bin/gcc"
+		chmod +x "$T/bin/gcc"
+	fi
+	: > "$T/calls"
+	env -u HG_HOST_PLATFORM -u LD_LIBRARY_PATH -u LIBRARY_PATH \
+		HG_BAKE_HOST_TOOLS="$TOOL" BUILD_OPENSSH_CHECK_ONLY=1 \
+		HAIKU_TOP="$T" GEN="$G" OUT="$T/out" SYSROOT="$T/sysroot" \
+		bash "$OSSH" > "$T/ossh.log" 2>&1
+	rc=$?
+	check "[$plat] build-openssh check-only rc 0" [ "$rc" -eq 0 ]
+	[ "$rc" -eq 0 ] || sed 's/^/      | /' "$T/ossh.log" | tail -4
+	check "[$plat] build-openssh reached the check-only stop" has "$T/ossh.log" "check-only:"
+	if [ "$plat" = linux ]; then
+		check "[linux] build-openssh stages the sysroot via sudo" has "$T/calls" "sudo rsync -aL --delete $DEV/develop/headers/"
+		check "[linux] build-openssh links the cross sysroot" [ -L "$G/cross-tools-arm64/sysroot/boot/system/develop/headers" ]
+		check "[linux] build-openssh uses the cross gcc" has "$T/ossh.log" "cc: aarch64-unknown-haiku-gcc"
+	else
+		check "[haiku_host] build-openssh calls no sudo" [ ! -s "$T/calls" ]
+		check "[haiku_host] build-openssh uses the native gcc" has "$T/ossh.log" "cc: gcc"
+		check "[haiku_host] build-openssh creates no cross-tools dir" [ ! -e "$G/cross-tools-arm64" ]
+		check "[haiku_host] build-openssh picks objects/haiku_host package tool" \
+			has "$T/ossh.log" "package: $G/objects/haiku_host/arm64/release/tools/package/package"
+	fi
+done
+
+# uname fallback: no BuildConfig -> uname -s (this host).
+mkdir -p "$W/nobc"
+case "$(uname -s)" in Linux) want=linux ;; Haiku) want=haiku_host ;; *) want=unsupported ;; esac
+p="$(env -u HG_HOST_PLATFORM "$TOOL" platform --gen "$W/nobc" 2>/dev/null)"
+check "uname fallback = $want" [ "$p" = "$want" ]
+p="$(HG_HOST_PLATFORM=haiku_host "$TOOL" platform --gen "$W/linux/generated.arm64")"
+check "HG_HOST_PLATFORM overrides BuildConfig" [ "$p" = haiku_host ]
+
+echo
+echo "$PASSES passed, $FAILS failed"
+[ "$FAILS" -eq 0 ]

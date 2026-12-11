@@ -13,7 +13,15 @@
 # safe to run while someone else is building an image (jam and this script must
 # not both write generated.arm64, but this script never writes there).
 #
+# It runs on both bake hosts (issue #1136): the Linux cross host (CodeBuild,
+# cross-tools-arm64) and a native DeBeOS builder (the box's own gcc, host
+# objects under objects/haiku_host, LIBRARY_PATH, no sudo). The host-dependent
+# paths come from graviton/scripts/haiku-bake-host-tools.
+#
 # Usage:  ./build-openssh-arm64.sh
+#         BUILD_OPENSSH_CHECK_ONLY=1 ./build-openssh-arm64.sh   (resolve the host
+#         layout, run the sanity checks and stage the sysroot, then stop -- used
+#         by graviton/scripts/haiku-bake-host-tools-selftest)
 # Output: $OUT/$PKG_NAME-$OSSH_VERSION-$PKG_REVISION-arm64.hpkg
 #         $OUT/image/{sshd_config,ssh_config,launch-sshd,services,authorized_keys}
 set -euo pipefail
@@ -49,22 +57,43 @@ CT=$GEN/cross-tools-arm64
 PB=$GEN/objects/haiku/arm64/packaging/packages_build/minimum
 DEVPKG=$PB/hpkg_-haiku_devel.hpkg/contents
 RTPKG=$PB/hpkg_-haiku.hpkg/contents
-PACKAGE_TOOL=$(find "$GEN/objects/linux" -type f -name package -perm -u+x | head -1)
 
-export PATH="$CT/bin:$PATH"
-HOST=aarch64-unknown-haiku
+# Host layout: linux (cross) or haiku_host (native). Sets HG_HOST_PLATFORM,
+# HG_PACKAGE_TOOL, HG_SUDO, HG_TARGET_HOST, HG_LIBPATH_VAR (LD_LIBRARY_PATH or
+# LIBRARY_PATH) and HG_LOADER_PATH (host build lib dirs + its current value).
+HOST_TOOLS=${HG_BAKE_HOST_TOOLS:-$SRCDIR/../scripts/haiku-bake-host-tools}
+eval "$("$HOST_TOOLS" env --gen "$GEN")"
+PACKAGE_TOOL=$HG_PACKAGE_TOOL
+SUDO=$HG_SUDO
+HOST=$HG_TARGET_HOST
+if [ "$HG_HOST_PLATFORM" = haiku_host ]; then
+	# Native: the target compiler IS the host compiler (configure ran without
+	# --build-cross-tools; BuildConfig has HAIKU_CC_arm64 = gcc).
+	TCC=gcc TAR=ar TRANLIB=ranlib
+else
+	export PATH="$CT/bin:$PATH"
+	TCC=$HOST-gcc TAR=$HOST-ar TRANLIB=$HOST-ranlib
+fi
+echo "host platform: $HG_HOST_PLATFORM  target: $HOST  cc: $TCC  package: $PACKAGE_TOOL"
 
 echo "== sanity checks =="
-[ -x "$CT/bin/$HOST-gcc" ] || { echo "no arm64 cross gcc at $CT/bin" >&2; exit 1; }
+if [ "$HG_HOST_PLATFORM" = haiku_host ]; then
+	command -v gcc >/dev/null || { echo "no native gcc on PATH" >&2; exit 1; }
+	case "$HOST" in
+		aarch64-*-haiku) ;;
+		*) echo "native gcc targets $HOST, not aarch64-*-haiku" >&2; exit 1 ;;
+	esac
+else
+	[ -x "$CT/bin/$HOST-gcc" ] || { echo "no arm64 cross gcc at $CT/bin" >&2; exit 1; }
+fi
 [ -n "$PACKAGE_TOOL" ] || { echo "host 'package' tool not built" >&2; exit 1; }
 [ -d "$DEVPKG/develop/headers/posix" ] || {
 	echo "haiku_devel staging dir missing: $DEVPKG" >&2
 	echo "(a jam image build recreates it; wait for jam to finish and retry)" >&2
 	exit 1
 }
-
 # ---------------------------------------------------------------------------
-# 1. A stable sysroot.
+# 1. A stable sysroot (cross host only).
 #
 # The cross-tools' own sysroot ships empty: Haiku's jam passes header and
 # library paths explicitly, so nothing populates it. gcc *is* configured to look
@@ -76,22 +105,34 @@ echo "== sanity checks =="
 # package staging directories during an image build, and symlinks into them
 # vanish mid-compile -- which shows up as bizarre configure results such as
 # "checking for sys/mman.h... no".
+#
+# Natively there is no cross sysroot to fill: the box's gcc already searches the
+# installed /boot/system/develop/{headers,lib} (haiku_devel), which is what the
+# #1133 spike built and booted with. The sys/mman.h canary below still guards it.
 # ---------------------------------------------------------------------------
-echo "== staging sysroot at $SYSROOT =="
-SR=$SYSROOT/boot/system
-sudo mkdir -p "$SR/develop/lib"
-sudo rsync -aL --delete "$DEVPKG/develop/headers/" "$SR/develop/headers/"
-sudo rsync -a --delete --exclude '*.so' "$DEVPKG/develop/lib/" "$SR/develop/lib/"
-# develop/lib's .so entries are symlinks to ../../lib, which only resolve on an
-# installed system; take the real shared libraries from the haiku package.
-for f in "$DEVPKG"/develop/lib/*.so; do
-	b=$(basename "$f")
-	[ -e "$RTPKG/lib/$b" ] && sudo cp -f "$RTPKG/lib/$b" "$SR/develop/lib/$b"
-done
-sudo rm -rf "$CT/sysroot"
-sudo mkdir -p "$CT/sysroot/boot/system/develop"
-sudo ln -sfn "$SR/develop/headers" "$CT/sysroot/boot/system/develop/headers"
-sudo ln -sfn "$SR/develop/lib" "$CT/sysroot/boot/system/develop/lib"
+if [ "$HG_HOST_PLATFORM" != haiku_host ]; then
+	echo "== staging sysroot at $SYSROOT =="
+	SR=$SYSROOT/boot/system
+	$SUDO mkdir -p "$SR/develop/lib"
+	$SUDO rsync -aL --delete "$DEVPKG/develop/headers/" "$SR/develop/headers/"
+	$SUDO rsync -a --delete --exclude '*.so' "$DEVPKG/develop/lib/" "$SR/develop/lib/"
+	# develop/lib's .so entries are symlinks to ../../lib, which only resolve on an
+	# installed system; take the real shared libraries from the haiku package.
+	for f in "$DEVPKG"/develop/lib/*.so; do
+		b=$(basename "$f")
+		[ -e "$RTPKG/lib/$b" ] && $SUDO cp -f "$RTPKG/lib/$b" "$SR/develop/lib/$b"
+	done
+	$SUDO rm -rf "$CT/sysroot"
+	$SUDO mkdir -p "$CT/sysroot/boot/system/develop"
+	$SUDO ln -sfn "$SR/develop/headers" "$CT/sysroot/boot/system/develop/headers"
+	$SUDO ln -sfn "$SR/develop/lib" "$CT/sysroot/boot/system/develop/lib"
+else
+	echo "== native host: using the installed /boot/system/develop (no cross sysroot) =="
+fi
+if [ -n "${BUILD_OPENSSH_CHECK_ONLY:-}" ]; then
+	echo "check-only: host layout resolved, sanity checks and sysroot done"
+	exit 0
+fi
 
 mkdir -p "$OUT"
 cd "$OUT"
@@ -111,7 +152,7 @@ rm -rf "zlib-$ZLIB_VERSION"
 tar xf "zlib-$ZLIB_VERSION.tar.gz"
 (
 	cd "zlib-$ZLIB_VERSION"
-	CHOST=$HOST CC=$HOST-gcc AR=$HOST-ar RANLIB=$HOST-ranlib \
+	CHOST=$HOST CC=$TCC AR=$TAR RANLIB=$TRANLIB \
 		./configure --static --prefix="$OUT/deps" >/dev/null
 	make -j"$(nproc)" libz.a >/dev/null
 	mkdir -p "$OUT/deps/lib" "$OUT/deps/include"
@@ -239,9 +280,10 @@ EOF
 
 HPKG=$OUT/$PKG_NAME-$OSSH_VERSION-$PKG_REVISION-arm64.hpkg
 rm -f "$HPKG"
-# The host 'package' tool links libroot_build.so from the build's linux objects,
-# which is not on the default loader search path -- point LD_LIBRARY_PATH at it.
-export LD_LIBRARY_PATH="$GEN/objects/linux/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# The host 'package' tool links the *_build.so from the build's host objects,
+# which are not on the default loader search path -- point LD_LIBRARY_PATH
+# (Linux) / LIBRARY_PATH (Haiku) at them.
+export "$HG_LIBPATH_VAR=$HG_LOADER_PATH"
 (cd "$STAGE" && "$PACKAGE_TOOL" create -q "$HPKG")
 "$PACKAGE_TOOL" list -i "$HPKG" | head -12
 ls -l "$HPKG"

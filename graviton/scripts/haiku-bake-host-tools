@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+#
+# haiku-bake-host-tools -- the host-dependent steps of an OS-image bake, for
+# both bake hosts: the Linux cross host (CodeBuild, cross-build.yml) and a
+# native DeBeOS builder (issue #1136, phase 2 of #1133).
+#
+# Before this script, cross-build.yml carried the revendor and host-tools
+# banking steps as inline YAML, and both they and build-openssh-arm64.sh
+# hard-coded the Linux cross layout. On a native builder every one of those
+# paths is wrong (spike report, #1133):
+#
+#   * jam puts the host-side objects under objects/$(HOST_PLATFORM)
+#     (build/jam/BuildSetup:262) -- objects/linux on CodeBuild, but
+#     objects/haiku_host natively; the host build libs (*_build.so) under its
+#     lib/ (build/jam/BuildSetup:346).
+#   * the host tools find those libs through LD_LIBRARY_PATH on Linux but
+#     through LIBRARY_PATH on a Haiku host (build/jam/BuildSetup:366-391, the
+#     HOST_ADD_BUILD_COMPATIBILITY_LIB_DIR split). On Haiku the system lib dirs
+#     are still searched after LIBRARY_PATH
+#     (src/system/runtime_loader/runtime_loader.cpp:78-83), so prepending to it
+#     is safe.
+#   * there are no cross-tools natively: configure is run without
+#     --build-cross-tools and the target compiler is the box's own gcc.
+#   * DeBeOS has no sudo (the builder user is uid 0).
+#
+# Usage:
+#   haiku-bake-host-tools platform  --gen GEN
+#       print the host platform the tree was configured for (linux|haiku_host).
+#   haiku-bake-host-tools env       --gen GEN
+#       print `export` lines for eval: HG_HOST_PLATFORM, HG_HOST_OBJ,
+#       HG_PACKAGE_TOOL, HG_PACKAGE_REPO_TOOL, HG_HOST_LIB_DIRS, HG_LIBPATH_VAR,
+#       HG_SUDO, HG_TARGET_PREFIX (cross-tools bin dir, empty natively),
+#       HG_TARGET_HOST (target triplet), HG_LOADER_PATH (the value to export
+#       as $HG_LIBPATH_VAR when running a host tool).
+#   haiku-bake-host-tools revendor  --top TOP --gen GEN
+#       re-stamp the baked system packages in GEN/download to vendor DeBeOS
+#       (issue #39), excluding the HaikuPortsLocal set. Fatal on failure.
+#   haiku-bake-host-tools bank      --top TOP --gen GEN --bucket B --prefix P
+#                                   [--region R]
+#       bank the LINUX host tools (`package`, `package_repo`, *_build.so,
+#       licenses) to s3://B/P/host-tools/ for the no-metal publisher.
+#       Best-effort: always exits 0. Skipped on a non-Linux host -- the
+#       publisher (haiku-repo-publish-ephemeral) runs them on Ubuntu, and a
+#       Haiku ELF banked under the same aarch64 .arch marker would break it.
+#
+# Platform detection: HG_HOST_PLATFORM if set; else HOST_PLATFORM from
+# GEN/build/BuildConfig (what jam actually built for, written by configure);
+# else `uname -s` (Haiku -> haiku_host, Linux -> linux).
+#
+# Test: haiku-bake-host-tools-selftest (both host branches, offline).
+set -euo pipefail
+
+die() { echo "haiku-bake-host-tools: $*" >&2; exit 1; }
+
+CMD="${1:-}"; [ $# -gt 0 ] && shift
+TOP=""; GEN=""; BUCKET=""; PREFIX=""; REGION="${AWS_DEFAULT_REGION:-${AWS_REGION:-}}"
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--top) TOP="$2"; shift 2 ;;
+		--gen) GEN="$2"; shift 2 ;;
+		--bucket) BUCKET="$2"; shift 2 ;;
+		--prefix) PREFIX="$2"; shift 2 ;;
+		--region) REGION="$2"; shift 2 ;;
+		*) die "unknown argument: $1" ;;
+	esac
+done
+
+host_platform() {
+	if [ -n "${HG_HOST_PLATFORM:-}" ]; then
+		echo "$HG_HOST_PLATFORM"; return
+	fi
+	local bc="$GEN/build/BuildConfig" p=""
+	if [ -f "$bc" ]; then
+		# configure writes: HOST_PLATFORM ?= "linux" ;   (configure:1173)
+		p="$(sed -nE 's/^HOST_PLATFORM[[:space:]]*\?=[[:space:]]*"?([A-Za-z0-9_]+)"?.*/\1/p' "$bc" | head -1)"
+	fi
+	if [ -z "$p" ]; then
+		# same mapping as configure:625-634
+		case "$(uname -s)" in
+			Haiku) p=haiku_host ;;
+			Linux) p=linux ;;
+			*) die "unsupported bake host $(uname -s) (no BuildConfig under $GEN)" ;;
+		esac
+	fi
+	echo "$p"
+}
+
+find_tool() {   # find_tool NAME -> path of objects/<plat>/.../release/tools/NAME/NAME
+	find "$HOST_OBJ" -path "*/release/tools/$1/$1" -type f 2>/dev/null | head -1
+}
+
+resolve() {
+	[ -n "$GEN" ] || die "$CMD needs --gen GEN"
+	PLATFORM="$(host_platform)"
+	HOST_OBJ="$GEN/objects/$PLATFORM"
+	PACKAGE_TOOL="$(find_tool package)"
+	PACKAGE_REPO_TOOL="$(find_tool package_repo)"
+	LIB_DIRS=""
+	local d
+	for d in $(find "$HOST_OBJ" -name '*_build.so' -type f -exec dirname {} \; 2>/dev/null | sort -u); do
+		LIB_DIRS="$d:$LIB_DIRS"
+	done
+	case "$PLATFORM" in
+		haiku_host)
+			LIBPATH_VAR=LIBRARY_PATH
+			SUDO=""
+			TARGET_PREFIX=""
+			TARGET_HOST="$(gcc -dumpmachine 2>/dev/null || echo aarch64-unknown-haiku)"
+			;;
+		*)
+			LIBPATH_VAR=LD_LIBRARY_PATH
+			SUDO=sudo
+			TARGET_PREFIX="$GEN/cross-tools-arm64/bin"
+			TARGET_HOST=aarch64-unknown-haiku
+			;;
+	esac
+}
+
+# Prepend the host lib dirs to the platform's loader path variable, in this
+# process (revendor) or as text for eval (env).
+loader_path_value() {
+	local cur="${!LIBPATH_VAR:-}"
+	echo "${LIB_DIRS}${cur}"
+}
+
+do_env() {
+	resolve
+	printf 'export HG_HOST_PLATFORM=%q\n' "$PLATFORM"
+	printf 'export HG_HOST_OBJ=%q\n' "$HOST_OBJ"
+	printf 'export HG_PACKAGE_TOOL=%q\n' "$PACKAGE_TOOL"
+	printf 'export HG_PACKAGE_REPO_TOOL=%q\n' "$PACKAGE_REPO_TOOL"
+	printf 'export HG_HOST_LIB_DIRS=%q\n' "$LIB_DIRS"
+	printf 'export HG_LIBPATH_VAR=%q\n' "$LIBPATH_VAR"
+	printf 'export HG_SUDO=%q\n' "$SUDO"
+	printf 'export HG_TARGET_PREFIX=%q\n' "$TARGET_PREFIX"
+	printf 'export HG_TARGET_HOST=%q\n' "$TARGET_HOST"
+	# The loader path itself is NOT exported here: callers export it only around
+	# the host-tool invocation, so their compiles never see the build libs.
+	printf 'export HG_LOADER_PATH=%q\n' "$(loader_path_value)"
+}
+
+do_revendor() {
+	[ -n "$TOP" ] || die "revendor needs --top TOP"
+	resolve
+	echo "== re-vendor baked system packages -> DeBeOS (#39) [host $PLATFORM] =="
+	# The host `package` tool built by jam pass 1 is dynamically linked against
+	# the *_build.so and license-checks against a system data dir -- point the
+	# loader path and HAIKU_BUILD_SYSTEM_DATA_DIRECTORY at the in-tree copies
+	# (same relocation the no-metal publisher uses for the banked tools).
+	[ -n "$PACKAGE_TOOL" ] && [ -x "$PACKAGE_TOOL" ] \
+		|| die "no host 'package' tool under $HOST_OBJ"
+	export "$LIBPATH_VAR=$(loader_path_value)"
+	export HAIKU_BUILD_SYSTEM_DATA_DIRECTORY="$TOP/data/system/data"
+	# Derive the HaikuPortsLocal exclusions from the list itself (same parse as
+	# haiku-stage-local-packages) so the two cannot drift apart; strip the
+	# -<version>-<revision> tail to the base package name revendor matches on.
+	local excl=() spec name
+	local list="$TOP/build/jam/repositories/HaikuPortsLocal/arm64"
+	if [ -f "$list" ]; then
+		for spec in $(sed -e 's/#.*//' "$list" \
+				| grep -Ev '^[[:space:]]*(LocalPackageRepository|:|;|$)' \
+				| tr -d '[:blank:]' | grep -E '^[A-Za-z0-9_]+-'); do
+			name="$(printf '%s\n' "$spec" | sed -E 's/-[0-9].*$//')"
+			[ -n "$name" ] && excl+=(--exclude "$name")
+		done
+	fi
+	echo "revendor excludes: ${excl[*]:-}"
+	"${HG_REPO_PUBLISH:-$TOP/graviton/scripts/haiku-repo-publish}" revendor \
+		--dir "$GEN/download" --package-tool "$PACKAGE_TOOL" "${excl[@]}"
+}
+
+do_bank() {
+	[ -n "$TOP" ] || die "bank needs --top TOP"
+	[ -n "$BUCKET" ] && [ -n "$PREFIX" ] || die "bank needs --bucket and --prefix"
+	resolve
+	if [ "$PLATFORM" != linux ]; then
+		echo "== host-tools banking skipped: host is $PLATFORM, the publisher runs Linux tools =="
+		return 0
+	fi
+	local ht="$PREFIX/host-tools" rargs=() aws="${HG_AWS:-aws}"
+	[ -n "$REGION" ] && rargs=(--region "$REGION")
+	if [ -z "$PACKAGE_TOOL" ] || [ -z "$PACKAGE_REPO_TOOL" ] \
+			|| [ ! -x "$PACKAGE_TOOL" ] || [ ! -x "$PACKAGE_REPO_TOOL" ]; then
+		echo "WARNING: host tools not found under $HOST_OBJ (package=$PACKAGE_TOOL package_repo=$PACKAGE_REPO_TOOL)"
+		return 0
+	fi
+	echo "== banking host tools ($(uname -m)) -> s3://$BUCKET/$ht/ =="
+	local arch; arch="$(mktemp)"
+	uname -m > "$arch"
+	"$aws" s3 cp "$PACKAGE_TOOL" "s3://$BUCKET/$ht/package" "${rargs[@]}" || echo "package upload failed (non-fatal)"
+	"$aws" s3 cp "$PACKAGE_REPO_TOOL" "s3://$BUCKET/$ht/package_repo" "${rargs[@]}" || echo "package_repo upload failed (non-fatal)"
+	"$aws" s3 cp "$arch" "s3://$BUCKET/$ht/.arch" "${rargs[@]}" || true
+	rm -f "$arch"
+	# The tools are dynamically linked against Haiku's build shared libs
+	# (libroot_build.so, libpackage_build.so, libbe_build.so, ...), which are
+	# NOT system libraries -- `ldd package_repo` on a stock Ubuntu box shows
+	# them "not found". Bank every *_build.so alongside the binaries; the
+	# publisher runs them with LD_LIBRARY_PATH pointed at the fetched set.
+	local nlibs=0 so
+	for so in $(find "$HOST_OBJ" -name '*_build.so' -type f 2>/dev/null); do
+		if "$aws" s3 cp "$so" "s3://$BUCKET/$ht/lib/$(basename "$so")" "${rargs[@]}"; then
+			nlibs=$((nlibs+1))
+		else
+			echo "lib $(basename "$so") upload failed (non-fatal)"
+		fi
+	done
+	echo "== banked $nlibs host build lib(s) -> s3://$BUCKET/$ht/lib/ =="
+	# The `package` tool license-checks against a system data dir holding
+	# licenses/; a relocated tool is pointed at it via the
+	# HAIKU_BUILD_SYSTEM_DATA_DIRECTORY override (PackageWriterImpl).
+	if [ -d "$TOP/data/system/data/licenses" ]; then
+		"$aws" s3 cp "$TOP/data/system/data/licenses" "s3://$BUCKET/$ht/data/licenses" \
+			--recursive "${rargs[@]}" \
+			&& echo "== banked licenses -> s3://$BUCKET/$ht/data/licenses/ ==" \
+			|| echo "licenses upload failed (non-fatal)"
+	else
+		echo "WARNING: no data/system/data/licenses under $TOP to bank"
+	fi
+	return 0
+}
+
+case "$CMD" in
+	platform) [ -n "$GEN" ] || die "platform needs --gen GEN"; host_platform ;;
+	env) do_env ;;
+	revendor) do_revendor ;;
+	bank) do_bank || true ;;
+	*) die "usage: haiku-bake-host-tools platform|env|revendor|bank ... (see header)" ;;
+esac
