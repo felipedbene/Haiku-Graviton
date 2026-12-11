@@ -328,6 +328,50 @@ run --min-version absent_pkg=1 install gcc
 [ "$RC" != 0 ] && echo "$OUT" | grep -q 'active: none' && ok "--min-version on an absent package: refused" || bad "min-version absent: rc $RC: $OUT"
 run --min-version gcc install gcc; [ "$RC" = 2 ] && ok "--min-version without =: usage (rc 2)" || bad "min-version usage: rc $RC"
 
+# 10i. #1153 review: --min-version orders like BPackageVersion::Compare
+# (src/kits/package/PackageVersion.cpp:91-121), parsed like PackageInfoParser.cpp:370-436.
+# vt <active version> <floor> pass|fail -- the active hpkg has its canonical name.
+vt() {
+	setup nothing; touch "$T/pk/vt-$1-arm64.hpkg"
+	run --min-version "vt=$2" install vt
+	case "$3" in
+	pass) [ "$RC" = 0 ] && ok "version order: $1 >= $2" || { bad "version order: $1 >= $2 expected, rc $RC"; echo "$OUT"; } ;;
+	fail) [ "$RC" != 0 ] && echo "$OUT" | grep -q 'vt is not at version >=' \
+		&& ok "version order: $1 < $2 refused" || { bad "version order: $1 < $2 expected, rc $RC"; echo "$OUT"; } ;;
+	esac
+}
+vt 0.2-9 0.2.1-1 fail                # review repro 1: the revision is not micro
+vt 1.5.9_bootstrap-1 1.5.10 fail     # review repro 2: natural, not C, order
+vt 1.2a-1 1.10 fail
+vt 0.2.1-1 0.2.1-1 pass              # equal
+vt 0.2.1-1 0.2.1 pass                # no revision in the floor = revision 0
+vt 0.2.1-1 0.2.1-2 fail
+vt 0.2.1-10 0.2.1-9 pass             # revision is a number
+vt 0.3-1 0.2.1-5 pass                # newer
+vt 10.0-1 9.9 pass
+vt 1.5.10_x-1 1.5.9 pass
+vt 1.2.3.4-1 1.2.3.10 fail           # micro keeps its dots: "3.4" < "3.10"
+vt 0.2.1~rc1-1 0.2.1 fail            # a pre-release is older than the release
+vt 0.2.1-1 0.2.1~rc1-5 pass
+vt 0.2.1~rc2-1 0.2.1~rc10 fail       # pre-releases in natural order
+vt 0.2.1~rc10-1 0.2.1~rc2 pass
+vt 1.5.6_bootstrap-1 1.5.6 pass      # _suffix: "6_bootstrap" > "6"
+vt 1.5.6-1 1.5.6_bootstrap fail
+vt R1-1 r1 pass                      # case-insensitive
+# A name that is not canonical is read with `package info`, never parsed:
+setup nothing; echo "vt 0.1-1 arm64" > "$T/pk/vt-old-copy.hpkg"
+run --min-version vt=0.2 install vt
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'active: 0.1-1' && ok "non-canonical vt-old-copy.hpkg: version read from the hpkg" \
+	|| { bad "old-copy: rc $RC"; echo "$OUT"; }
+# ... and an unreadable version is named, not a silent exit
+setup nothing; echo "vt 0.3-1 arm64" > "$T/pk/vt.hpkg"; mv "$T/bin/package" "$T/package.off"
+run --min-version vt=0.2 install vt
+mv "$T/package.off" "$T/bin/package"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'vt.hpkg(version unreadable)' && [ -z "$(ls -d "$T/s"/pkgman-guard.* 2>/dev/null)" ] \
+	&& ok "unreadable active version: named in the refusal, log dir cleaned" || { bad "unreadable version: rc $RC"; echo "$OUT"; }
+run --min-version vt=0.2-x install vt
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'must be a number' && ok "--min-version with a non-numeric revision: refused" || bad "bad floor: rc $RC"
+
 # 10h. the stub's one-solution prompt is pkgman's "select [1/s/q]" (PackageManager.cpp:106)
 setup "problem x" "sol 1 $VC" "change install package zstd_devel-1.5.7-1 from repository DeBeOS" \
 	"commit-add zstd_devel-1.5.7-1-arm64.hpkg"
