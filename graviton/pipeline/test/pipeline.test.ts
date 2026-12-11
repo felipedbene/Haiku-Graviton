@@ -4202,3 +4202,31 @@ test('HAIKU_PUBLISH_BUCKET / HAIKU_REPO_REGION reach the shared config; unset me
     process.env = saved;
   }
 });
+
+// ---- the manual publisher's peer runs as the BuilderProfile -----------------
+// haiku-repo-publish-ephemeral defaults its Ubuntu peer to the stack's
+// BuilderProfile, and the peer's first boot fetches the banked host tools from
+// the bake WorkBucket. Before this grant that fetch 403'd and the peer never came
+// ready (a publish then had to borrow a hand-made role whose grants still named
+// the retired us-west-2 buckets). The read is scoped to cache/host-tools only.
+test('BuilderRole can read the banked host tools, and only that prefix', () => {
+  const t = opsTemplate('us-east-2').toJSON();
+  const roles = Object.entries<any>(t.Resources)
+    .filter(([, r]) => r.Type === 'AWS::IAM::Policy')
+    .filter(([, r]) => JSON.stringify(r.Properties.Roles).includes('BuilderRole'));
+  const stmts = roles.flatMap(([, r]) => r.Properties.PolicyDocument.Statement);
+  const s = (x: unknown) => JSON.stringify(x);
+  const get = stmts.find((st: any) => s(st.Action) === s('s3:GetObject')
+    && s(st.Resource).includes('/cache/host-tools/*'));
+  expect(get).toBeDefined();
+  const bake = /bakeworkbucketarn/i;
+  expect(s(get.Resource)).toMatch(bake);
+  const list = stmts.find((st: any) => s(st.Action) === s('s3:ListBucket')
+    && st.Condition?.StringLike?.['s3:prefix']);
+  expect(list).toBeDefined();
+  expect(s(list.Resource)).toMatch(bake);
+  expect(list.Condition.StringLike['s3:prefix']).toEqual(['cache/host-tools/*', 'cache/host-tools']);
+  // Every bake-bucket grant on the builder is one of those two: read-only, scoped.
+  const bakeStmts = stmts.filter((st: any) => bake.test(s(st.Resource)));
+  expect(bakeStmts).toHaveLength(2);
+});

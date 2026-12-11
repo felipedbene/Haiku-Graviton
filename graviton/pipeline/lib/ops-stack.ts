@@ -1121,6 +1121,20 @@ export class OpsStack extends cdk.Stack {
       actions: ['s3:GetObject', 's3:ListBucket'],
       resources: [bakeWorkBucketArn, `${bakeWorkBucketArn}/*`],
     }));
+    // The manual publisher (haiku-repo-publish-ephemeral) defaults its Ubuntu peer
+    // to the BuilderProfile, and that peer's first-boot step fetches these same
+    // host tools (package, package_repo, lib/, data/). Without this read the peer
+    // 403s on the first `aws s3 cp` and never becomes ready. Scoped to the
+    // host-tools prefix only: builders have no other business in the bake bucket.
+    builderRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:GetObject'],
+      resources: [`${bakeWorkBucketArn}/cache/host-tools/*`],
+    }));
+    builderRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:ListBucket'],
+      resources: [bakeWorkBucketArn],
+      conditions: { StringLike: { 's3:prefix': ['cache/host-tools/*', 'cache/host-tools'] } },
+    }));
     // Runtime read of that same SSM param (the buildspec derives the bucket name
     // from it) -- scoped to the one parameter.
     const bakeWorkBucketParam = ssm.StringParameter.fromStringParameterName(
