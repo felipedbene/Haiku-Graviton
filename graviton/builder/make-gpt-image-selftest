@@ -74,9 +74,12 @@ grep -q "converting MBR to GPT" "$TMP/run1.log" \
 
 # make-gpt-image.sh lets sgdisk's stderr through. On DeBeOS without the Haiku
 # diskio backend every conversion printed "Warning: Platform not recognized!".
-grep -i -E 'warning|error|platform' "$TMP/run1.log" >/dev/null \
-	&& fail "conversion printed warnings: $(grep -i -E 'warning|error|platform' "$TMP/run1.log" | sort -u | tr '\n' ' ')" \
-	|| pass "conversion printed no warnings"
+# The script's own output is its "==> " progress lines plus the `sgdisk -p | tail -5`
+# summary; anything else came from sgdisk's stderr. Matching on that shape, not on
+# words, keeps a TMPDIR such as /tmp/error-run from failing the check.
+extra="$(grep -v -E '^==> |^Total free space is |^Number  Start|^ +[0-9]+ +[0-9]+ +[0-9]+ |^$' "$TMP/run1.log")"
+[ -z "$extra" ] && pass "conversion printed no warnings" \
+	|| fail "conversion printed warnings: $(printf '%s\n' "$extra" | sort -u | tr '\n' ' ')"
 
 # `sgdisk -p` table rows: number, start, end, size, unit, code, name.
 table() { sgdisk -p "$1" 2>/dev/null | awk '/^Number/ {t=1; next} t && NF {print $1, $2, $3, $6}'; }
@@ -86,7 +89,7 @@ got="$(table "$TMP/out.raw")"
 [ "$got" = "$want" ] && pass "partition table: $(echo $got)" \
 	|| fail "partition table: got [$(echo $got)], want [$(echo $want)]"
 
-guid() { sgdisk -i "$1" "$2" | sed -n 's/^Partition GUID code: \([0-9A-Fa-f-]*\).*/\1/p' | tr a-f A-F; }
+guid() { sgdisk -i "$1" "$2" 2>/dev/null | sed -n 's/^Partition GUID code: \([0-9A-Fa-f-]*\).*/\1/p' | tr a-f A-F; }
 [ "$(guid 1 "$TMP/out.raw")" = "$ESP_GUID" ] && pass "partition 1 is the EFI system partition" \
 	|| fail "partition 1 type is $(guid 1 "$TMP/out.raw"), want $ESP_GUID"
 [ "$(guid 2 "$TMP/out.raw")" = "$BFS_GUID" ] && pass "partition 2 has the Haiku BFS type GUID" \
@@ -94,7 +97,7 @@ guid() { sgdisk -i "$1" "$2" | sed -n 's/^Partition GUID code: \([0-9A-Fa-f-]*\)
 
 size=$(wc -c < "$TMP/out.raw" | tr -d ' ')
 [ "$size" -eq "$OUT_BYTES" ] && pass "image grown to $OUT_BYTES bytes" || fail "image is $size bytes, want $OUT_BYTES"
-last=$(sgdisk -p "$TMP/out.raw" | sed -n 's/.*last usable sector is \([0-9]*\).*/\1/p')
+last=$(sgdisk -p "$TMP/out.raw" 2>/dev/null | sed -n 's/.*last usable sector is \([0-9]*\).*/\1/p')
 [ "$last" = "$((OUT_SECTORS - 34))" ] && pass "last usable sector $last (backup header at the end of the grown disk)" \
 	|| fail "last usable sector is '$last', want $((OUT_SECTORS - 34))"
 sgdisk -v "$TMP/out.raw" 2>&1 | grep -q "No problems found" && pass "sgdisk -v: no problems found" \
