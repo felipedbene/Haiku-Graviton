@@ -13,10 +13,18 @@
 #            dropping a name from the install set is caught by the probes
 #   git/make the buildtools clone + `make` + `./jam0 install` sequence
 #   gcc      compiles the zlib.h / zstd.h probes unless a header is "missing"
+#   package  `create -C TREE HPKG` checks the .PackageInfo and the Jam license,
+#            and pkgman installing that hpkg puts TREE/bin into the stub
+#            /boot/system/bin ($d/sysbin), like packagefs does
+#   ssmsh    the SSM agent's shell: ignores its (empty) environment and runs with
+#            the stub SSM PATH, which reaches $d/sysbin and $d/bin but NOT the
+#            old non-packaged jam dir (#1151)
 #
 #   --mutate   run the suite against copies of the script with (a) the bison
-#              repair short-circuited and (b) zstd_bin dropped from the package
-#              set, and assert each goes RED. Exit 0 when both are caught.
+#              repair short-circuited, (b) zstd_bin dropped from the package
+#              set, (c) the SSM-PATH `command -v` check emptied and (d) catattr
+#              run without -P (follows debeos_jam's python3 symlink), and assert
+#              each goes RED. Exit 0 when all four are caught.
 #
 # Override (used by --mutate): HG_SELFTEST_TOOL.
 # Exit status: 0 pass; 1 an assertion failed.
@@ -29,8 +37,10 @@ if [ "${1:-}" = "--mutate" ]; then
 	m="$(mktemp -d)"; trap 'rm -rf "$m"' EXIT
 	sed 's/^if bison_works; then$/if true; then/' "$HERE/haiku-provision-image-bake-tools" > "$m/a"
 	sed 's/ zstd_devel zstd_bin / zstd_devel /' "$HERE/haiku-provision-image-bake-tools" > "$m/b"
+	sed 's/^for t in \$SSM_TOOLS; do$/for t in ; do/' "$HERE/haiku-provision-image-bake-tools" > "$m/c"
+	sed 's/catattr -P -d SYS:PACKAGE/catattr -d SYS:PACKAGE/' "$HERE/haiku-provision-image-bake-tools" > "$m/d"
 	caught=0
-	for x in a b; do
+	for x in a b c d; do
 		chmod +x "$m/$x"
 		cmp -s "$m/$x" "$HERE/haiku-provision-image-bake-tools" && { echo "MUTATE $x: sed did not apply"; exit 1; }
 		if HG_SELFTEST_TOOL="$m/$x" "$0" >"$m/$x.log" 2>&1; then
@@ -39,8 +49,8 @@ if [ "${1:-}" = "--mutate" ]; then
 			echo "MUTATE $x: caught"; caught=$((caught+1))
 		fi
 	done
-	[ "$caught" = 2 ] && { echo "mutate: PASS (2/2 caught)"; exit 0; }
-	echo "mutate: FAIL ($caught/2 caught)"; exit 1
+	[ "$caught" = 4 ] && { echo "mutate: PASS (4/4 caught)"; exit 0; }
+	echo "mutate: FAIL ($caught/4 caught)"; exit 1
 fi
 
 fail=0; n=0
@@ -50,8 +60,8 @@ bad() { n=$((n+1)); echo "FAIL $n $1"; fail=1; }
 # mkenv <dir>: a minimal PATH with the real basics plus stubs for everything else.
 mkenv() {
 	local d="$1" t
-	mkdir -p "$d/bin" "$d/state" "$d/home"
-	for t in sh cat sed tail mkdir rm mv ln chmod basename grep dirname cp env touch sha256sum; do
+	mkdir -p "$d/bin" "$d/state" "$d/home" "$d/sysbin" "$d/legacy" "$d/owner"
+	for t in sh cat sed tail mkdir rm mv ln chmod basename grep dirname cp env touch sha256sum readlink; do
 		ln -sf "$(command -v "$t")" "$d/bin/$t"
 	done
 	S="$d/state"; PK="$d/packages"
@@ -89,6 +99,7 @@ echo "The following changes will be made:"
 echo "  in system:"
 for p in "\$@"; do
 	case "\$p" in
+	*/debeos_jam-*.hpkg) f="\$(basename "\$p")"; echo "    install package \${f%-*.hpkg} from local file" ;;
 	*.hpkg) echo "    upgrade package bison-3.8.2_bootstrap-1 to 3.8.2-1 from local file" ;;
 	*) echo "    install package \$p-1 from repository DeBeOS" ;;
 	esac
@@ -104,7 +115,20 @@ while :; do
 done
 for p in "\$@"; do
 	case "\$p" in
-	*.hpkg) case "\$(basename "\$p")" in bison-*) [ -e "$S/repair_is_bad" ] || touch "$S/bison_fixed" ;; esac
+	*.hpkg) case "\$(basename "\$p")" in
+		bison-*) [ -e "$S/repair_is_bad" ] || touch "$S/bison_fixed" ;;
+		debeos_jam-*)
+			# packagefs on an install or UPGRADE: the old debeos_jam's entries go,
+			# the new one's appear, each tagged with its package (SYS:PACKAGE).
+			for o in "$d/owner"/*; do
+				[ -e "\$o" ] || continue
+				case "\$(cat "\$o")" in debeos_jam-*) rm -f "$d/sysbin/\$(basename "\$o")" "\$o" ;; esac
+			done
+			rm -f "$PK"/debeos_jam-*.hpkg
+			[ -e "$S/jam_not_activated" ] || for f in "\$(cat "\$p")"/bin/*; do
+				cp -P "\$f" "$d/sysbin/"; b=\$(basename "\$p"); echo "\${b%-*.hpkg}" > "$d/owner/\$(basename "\$f")"
+			done ;;
+		esac
 		: > "$PK/\$(basename "\$p")" ;;
 	*) touch "$S/pkg_\$p"; : > "$PK/\$p-1-1-arm64.hpkg" ;;
 	esac
@@ -137,18 +161,40 @@ echo "${t%%:*} 1.0"
 EOF
 	done
 	for t in git:2.54 ld:2.41 make:4.4 cmake:4.1 meson:1.11 ninja:1.13 diff:3.12 patch:2.7 \
-		gawk:5.3 wget:1.24 curl:8.21 python3.14:3.14.7 pkg-config:1.5.3 perl:5.42 flex:2.6.4 \
+		gawk:5.3 wget:1.24 curl:8.21 pkg-config:1.5.3 perl:5.42 flex:2.6.4 \
 		tar:1.35 gzip:1.14 rsync:3.2.7; do
 		printf '#!/bin/sh\necho "%s %s"\n' "${t%%:*}" "${t##*:}" > "$d/bin/${t%%:*}"
 	done
+	# python3.14 is a packaged command: it lives in the stub /boot/system/bin.
+	printf '#!/bin/sh\necho "Python 3.14.7"\n' > "$d/sysbin/python3.14"
+	chmod +x "$d/sysbin/python3.14"
+	echo python3.14-3.14.7-1 > "$d/owner/python3.14"
+	printf '#!/bin/sh\necho arm64\n' > "$d/bin/getarch"
+	# catattr [-P] -d SYS:PACKAGE <file>: the owning package's versioned name, as
+	# packagefs reports it. Like the real one, it FOLLOWS a symlink unless -P is
+	# given (src/bin/catattr.cpp:140,320,330).
+	cat > "$d/bin/catattr" <<EOF
+#!/bin/sh
+follow=1
+[ "\$1" = -P ] && { follow=0; shift; }
+[ "\$1" = -d ] && [ "\$2" = SYS:PACKAGE ] || exit 2
+f="\$3"
+while [ "\$follow" = 1 ] && [ -L "\$f" ]; do
+	t=\$(readlink "\$f"); case "\$t" in /*) f="\$t" ;; *) f="\$(dirname "\$f")/\$t" ;; esac
+done
+{ [ -e "\$f" ] || [ -L "\$f" ]; } && [ -e "$d/owner/\$(basename "\$f")" ] || { echo "catattr: no SYS:PACKAGE" >&2; exit 1; }
+cat "$d/owner/\$(basename "\$f")"
+EOF
 	# git: clone creates a buildtools tree; rev-parse prints a sha.
 	cat > "$d/bin/git" <<EOF
 #!/bin/sh
 case "\$1" in
 --version) echo "git version 2.54.0" ;;
-clone) for a; do dest="\$a"; done; mkdir -p "\$dest/jam"; echo clone "\$@" >> "$S/git.calls" ;;
+clone) for a; do dest="\$a"; done; mkdir -p "\$dest/jam"; echo clone "\$@" >> "$S/git.calls"
+	printf '/*\n * /+\\\\\n * +\\\\\tCopyright 1993-2002 Christopher Seiwald and Perforce Software, Inc.\n * \\\\+/\n *\n * This file is part of jam.\n *\n * License is hereby granted to use this software and distribute it\n * freely, as long as this copyright notice is retained and modifications\n * are clearly marked.\n *\n * ALL WARRANTIES ARE HEREBY DISCLAIMED.\n */\n' > "\$dest/jam/jam.c" ;;
 -C) case "\$3" in
 	rev-parse) cat "$S/git_head" 2>/dev/null || echo d2e0a41ebe733e0aeeb57ef999915e6dd1cde433 ;;
+	log) echo 20211029120000 ;;
 	fetch) echo "fetch \$*" >> "$S/git.calls"; for a; do r="\$a"; done; echo "\$r" > "$S/git_fetched" ;;
 	checkout) cp "$S/git_fetched" "$S/git_head" ;;
 	esac ;;
@@ -181,6 +227,33 @@ grep -q zstd.h "\$src" && [ -e "$S/no_zstd_h" ] && { echo "\$src:1:10: fatal err
 grep -q zlib.h "\$src" && [ -e "$S/no_zlib_h" ] && { echo "\$src:1:10: fatal error: zlib.h: No such file" >&2; exit 1; }
 : > "\$2"
 EOF
+	# package create -C TREE HPKG: the hpkg "content" is the tree path, which the
+	# pkgman stub copies into sysbin on commit.
+	cat > "$d/bin/package" <<EOF
+#!/bin/sh
+case "\$1" in --version|-h) echo "package"; exit 0 ;; esac
+[ "\$1" = create ] && [ "\$2" = -C ] || { echo "package: bad args \$*" >&2; exit 2; }
+echo "\$*" >> "$S/package.calls"
+grep -q '^name			debeos_jam$' "\$3/.PackageInfo" || { echo "no PackageInfo name" >&2; exit 1; }
+grep -q '"Jam"' "\$3/.PackageInfo" && ! grep -q 'License is hereby granted' "\$3/data/licenses/Jam" 2>/dev/null \\
+	&& { echo "License 'Jam' isn't contained in package!" >&2; exit 1; }
+cp "\$3/.PackageInfo" "$S/PackageInfo"
+printf '%s' "\$3" > "\$4"
+EOF
+	# The SSM agent's shell: run with \`env -i\`, it sets its own PATH. ssm_path_changed
+	# makes it report a different one; ssm_hides_sysbin drops /boot/system/bin.
+	cat > "$d/bin/ssmsh" <<EOF
+#!$(command -v sh)
+PATH="$d/nope:$d/sysbin:$d/bin:."
+[ -e "$S/ssm_hides_sysbin" ] && PATH="$d/nope:$d/bin:."
+# ssm_dot_only: sysbin is reachable only as "." (the shell runs in it).
+[ -e "$S/ssm_dot_only" ] && { PATH="$d/nope:$d/bin:."; cd "$d/sysbin"; }
+[ -e "$S/ssm_path_changed" ] && PATH="/somewhere/else:\$PATH"
+export PATH
+[ "\$1" = -c ] || exit 2
+eval "\$2"
+EOF
+	SSMP="$d/nope:$d/sysbin:$d/bin:."
 	for t in "$d"/bin/*; do [ -L "$t" ] || chmod +x "$t"; done
 }
 
@@ -189,7 +262,8 @@ run() {
 	local d="$1"; shift
 	OUT=$(env -i PATH="$d/bin" HOME="$d/home" \
 		WORK="$d/home/image-bake-tools.work" MANIFEST="$d/home/manifest.txt" \
-		JAM_BINDIR="$d/jambin" PY3_LINK_DIR="$d/pybin" \
+		SYSTEM_BIN="$d/sysbin" LEGACY_JAM_DIR="$d/legacy" \
+		SSM_SHELL="$d/bin/ssmsh" SSM_AGENT_PATH="$d/nope:$d/sysbin:$d/bin:." \
 		PKGMAN_GUARD="$HERE/haiku-pkgman-guarded-install" PACKAGES_DIR="$d/packages" \
 		GUARD_LOG_DIR="$d/state" "$@" \
 		"$d/bin/sh" "$TOOL" 2>&1); RC=$?
@@ -217,15 +291,39 @@ grep -q 'felipedbene/buildtools.git d2e0a41eb' "$T/a/home/manifest.txt" 2>/dev/n
 	&& ok "A: manifest pins the buildtools revision" || bad "A: no buildtools revision"
 grep -q -- '-b master https://github.com/felipedbene/buildtools.git' "$T/a/state/git.calls" \
 	&& ok "A: jam comes from felipedbene/buildtools master" || bad "A: wrong buildtools clone"
-[ -x "$T/a/jambin/jam" ] && ok "A: jam installed into JAM_BINDIR" || bad "A: no jam"
-[ -L "$T/a/pybin/python3" ] && ok "A: python3 link created" || bad "A: no python3 link"
-grep -q '\.hpkg' "$T/a/state/pkgman.calls" && bad "A: installed a bison file on a healthy box" \
+[ -x "$T/a/sysbin/jam" ] && ok "A: jam is in the packaged bin dir" || bad "A: no packaged jam"
+[ "$(readlink "$T/a/sysbin/python3" 2>/dev/null)" = python3.14 ] && ok "A: debeos_jam carries bin/python3 -> python3.14" \
+	|| bad "A: no packaged python3 link"
+grep -q '^install .*/debeos_jam-2\.5\.20211029120000_gd2e0a41ebe73-1-arm64\.hpkg$' "$T/a/state/pkgman.calls" \
+	&& ok "A: jam is installed as the canonical debeos_jam hpkg file" || bad "A: no debeos_jam install: $(cat "$T/a/state/pkgman.calls")"
+grep -q 'cmd:python3$' "$T/a/state/PackageInfo" && grep -q 'cmd:jam = 2.5' "$T/a/state/PackageInfo" \
+	&& ok "A: debeos_jam provides cmd:jam and cmd:python3" || bad "A: PackageInfo provides"
+# #1151 Done-when, offline: the agent's shell, empty env, finds jam by name.
+at=$(env -i "$T/a/bin/ssmsh" -c 'command -v jam')
+[ "$at" = "$T/a/sysbin/jam" ] && ok "A: \`command -v jam\` under the SSM PATH finds the packaged jam" \
+	|| bad "A: SSM shell finds jam at '$at'"
+for t in jam python3 gcc bison sgdisk zstd package pkgman; do
+	grep -q "^ssm-path:$t	/" "$T/a/home/manifest.txt" 2>/dev/null || missing="$missing ssm-path:$t"
+done
+[ -z "$missing" ] && ok "A: manifest records each tool's SSM-PATH location" || bad "A: manifest lacks:$missing"
+grep 'bison' "$T/a/state/pkgman.calls" | grep -q '\.hpkg' && bad "A: installed a bison file on a healthy box" \
 	|| ok "A: no bison repair on a healthy box"
 [ ! -e "$T/a/home/image-bake-tools.work" ] && ok "A: scratch removed" || bad "A: scratch left"
 
 # --- A2: re-run on the same box is safe --------------------------------------------
 run "$T/a"
 [ "$RC" = 0 ] && ok "A2: re-run succeeds" || bad "A2: re-run rc $RC"
+
+# --- A3: the #1134 unpackaged jam is removed (it shadows the packaged one) ------------
+mkenv "$T/a3"; printf '#!/bin/sh\necho old jam\n' > "$T/a3/legacy/jam"; chmod +x "$T/a3/legacy/jam"
+printf '#!/bin/sh\necho "Python 3.14.7"\n' > "$T/a3/sysbin/python3"; chmod +x "$T/a3/sysbin/python3"
+echo python3-3.14.7-1 > "$T/a3/owner/python3"
+run "$T/a3"
+[ "$RC" = 0 ] && [ ! -e "$T/a3/legacy/jam" ] && ok "A3: the old non-packaged jam is removed" \
+	|| { bad "A3: rc $RC, legacy jam $(ls "$T/a3/legacy")"; echo "$OUT" | tail -5; }
+# A3 also has a packaged python3: no link is packaged, so nothing collides with it.
+grep -q 'cmd:python3' "$T/a3/state/PackageInfo" && bad "A3: packaged a python3 link over a packaged python3" \
+	|| ok "A3: no python3 link when python3 is already packaged"
 
 # --- B: the #999 bootstrap bison is replaced from the hpkg file -----------------
 mkenv "$T/b"; touch "$T/b/state/bison_broken"
@@ -294,6 +392,59 @@ mkenv "$T/k"; run "$T/k" BUILDTOOLS_REV=1111111111111111111111111111111111111111
 [ "$RC" = 0 ] && grep -q 'fetch .*origin 1111111111111111111111111111111111111111' "$T/k/state/git.calls" \
 	&& grep -q 'buildtools.git 1111111111111111111111111111111111111111' "$T/k/home/manifest.txt" \
 	&& ok "K: a pinned buildtools commit is fetched and recorded" || { bad "K: rc $RC"; echo "$OUT" | tail -5; }
+grep -q '^version			2\.5\.20211029120000_g111111111111-1$' "$T/k/state/PackageInfo" \
+	&& ok "K: debeos_jam's version names the pinned commit" || bad "K: version $(grep ^version "$T/k/state/PackageInfo")"
+
+# --- A4: an incremental rebake after buildtools master moved keeps python3 ---------
+# Bake 1 packages the python3 link; bake 2 runs on that image with a NEW pin, so
+# debeos_jam is upgraded and the old package's bin/python3 goes away. The link
+# must be decided by who owns python3, not by whether one exists (#1155 review).
+mkenv "$T/a4"; run "$T/a4"
+r1=$RC
+echo 2222222222222222222222222222222222222222 > "$T/a4/state/git_head"
+run "$T/a4"
+[ "$r1" = 0 ] && [ "$RC" = 0 ] && [ "$(readlink "$T/a4/sysbin/python3" 2>/dev/null)" = python3.14 ] \
+	&& grep -q 'cmd:python3$' "$T/a4/state/PackageInfo" \
+	&& ok "A4: an upgraded debeos_jam still carries python3" \
+	|| { bad "A4: rc $r1/$RC, python3 $(readlink "$T/a4/sysbin/python3")"; echo "$OUT" | tail -5; }
+ls "$T/a4/packages"/debeos_jam-*_g222222222222-1-arm64.hpkg >/dev/null 2>&1 \
+	&& [ "$(ls "$T/a4/packages"/debeos_jam-*.hpkg | wc -l)" = 1 ] \
+	&& ok "A4: the upgrade replaced the old debeos_jam" || bad "A4: packages $(ls "$T/a4/packages")"
+
+# --- A5: python3 present but no SYS:PACKAGE -> FATAL (cannot tell its owner) --------
+mkenv "$T/a5"; printf '#!/bin/sh\necho "Python 3.14.7"\n' > "$T/a5/sysbin/python3"; chmod +x "$T/a5/sysbin/python3"
+run "$T/a5"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'no SYS:PACKAGE attribute' && ok "A5: an unowned python3 is fatal" \
+	|| { bad "A5: rc $RC"; echo "$OUT" | tail -5; }
+
+# --- Q: a tool found only through "." on the SSM PATH -> FATAL ----------------------
+mkenv "$T/q"; touch "$T/q/state/ssm_dot_only"
+run "$T/q" SSM_AGENT_PATH="$T/q/nope:$T/q/bin:."
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'did not run:.*ssm-path:jam' && ok "Q: a tool found only via . is rejected" \
+	|| { bad "Q: rc $RC"; echo "$OUT" | tail -5; }
+
+# --- L: the agent's shell reports another PATH -> FATAL, the constant is stale -------
+mkenv "$T/l"; touch "$T/l/state/ssm_path_changed"; run "$T/l"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q "the SSM shell's PATH is '/somewhere/else:" && [ ! -e "$T/l/home/manifest.txt" ] \
+	&& ok "L: a changed SSM PATH is fatal (#1151)" || { bad "L: rc $RC"; echo "$OUT" | tail -5; }
+
+# --- N: jam installed where the SSM PATH does not look -> FATAL, named -----------------
+mkenv "$T/n"; touch "$T/n/state/ssm_hides_sysbin"
+run "$T/n" SSM_AGENT_PATH="$T/n/nope:$T/n/bin:."
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'did not run:.*ssm-path:jam' && [ ! -e "$T/n/home/manifest.txt" ] \
+	&& ok "N: a tool missing under the SSM PATH is fatal and named" || { bad "N: rc $RC"; echo "$OUT" | tail -5; }
+
+# --- O: the package installs but does not activate jam -> FATAL -------------------------
+mkenv "$T/o"; touch "$T/o/state/jam_not_activated"; run "$T/o"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q "sysbin/jam is missing" && ok "O: an inactive debeos_jam is fatal" \
+	|| { bad "O: rc $RC"; echo "$OUT" | tail -5; }
+
+# --- P: no Jam license in the tree -> package create refuses, FATAL ---------------------
+mkenv "$T/p"
+sed -i 's/License is hereby granted/Licence text changed/' "$T/p/bin/git"
+run "$T/p"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q "no longer opens with Jam's license notice" \
+	&& ok "P: a missing Jam license notice is fatal" || { bad "P: rc $RC"; echo "$OUT" | tail -5; }
 
 [ "$fail" = 0 ] && { echo "PASS ($n checks)"; exit 0; }
 echo "FAIL"; exit 1

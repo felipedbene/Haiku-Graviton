@@ -28,8 +28,40 @@
 #   image       gptfdisk (sgdisk, for builder/make-gpt-image.sh:34; #1135)
 #   S3          debeos_aws (/boot/system/bin/debeos-aws; #1137)
 #   jam         built from felipedbene/buildtools at a pinned commit
-#               (`cd jam && make && ./jam0 install`), installed to
-#               /boot/system/non-packaged/bin.
+#               (`cd jam && make && ./jam0 install`) and installed as the local
+#               package debeos_jam, so it lands in /boot/system/bin (#1151).
+#
+# The SSM agent's PATH (#1151). Read on a box from ami-0117158d28fada224
+# (2026-12-11). The builder AMI runs the interim debeos_ssm_agent 0.4.0
+# (haiku-mgmt-agent; SSM AgentVersion 0.4.0, team /boot/system/bin/debeos-ssm-agent)
+# and carries NO amazon_ssm_agent package. So the fleet agent's launch job, which
+# sets PATH (go-arm64/ssm-agent/package/launch-amazon_ssm_agent:29-35), does not
+# apply here. What a command gets instead:
+#   - launch_daemon's own environment is SAFEMODE only
+#     (LaunchDaemon::_SetupEnvironment, src/servers/launch/LaunchDaemon.cpp:2048-2053);
+#   - a job passes that environment plus its own env block
+#     (Job::Launch, src/servers/launch/Job.cpp:354-369), and
+#     /boot/system/data/launch/debeos_ssm_agent declares none;
+#   - the agent execs `/bin/sh -c` with that environment unchanged
+#     (haiku-mgmt-agent src/exec.cpp:76).
+# So the shell starts with no PATH. Under SSM, `env` printed only AWS_REGION,
+# AWS_DEFAULT_REGION (set by ssm-run's wrapper), PWD, SAFEMODE, SHLVL and _.
+# /bin/sh is bash 5.3, which then uses its compiled DEFAULT_PATH_VALUE:
+#   /usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin:.
+# Of those, only /bin exists, and it is the rootfs symlink to /boot/system/bin,
+# the packagefs view. /usr is absent, and the rootfs is rebuilt every boot, so
+# nothing written there survives into an AMI. A tool reaches an SSM-driven bake
+# only by being in a PACKAGE. The canonical AMI ami-079d827ec4e1989ea (2026-12-11)
+# runs amazon_ssm_agent 3.3.3270.0 instead, whose shell gets
+# PATH=/boot/system/bin:/bin:/boot/system/non-packaged/bin from its launch job.
+# A --from-canonical bake therefore runs under that PATH, and the image it
+# produces carries whichever agent it is baked with. /boot/system/bin is on both
+# PATHs, so the packaged jam resolves under either agent.
+# So jam, and a python3 link when no other package provides one, go into one
+# local hpkg, debeos_jam, installed through the guard. The old
+# /boot/system/non-packaged/bin/jam from #1134 is removed so it cannot shadow
+# the packaged one in login shells. Section 6 then runs `command -v` for every
+# tool under that PATH and fails the bake if one is missing.
 #
 # Every tool is then run, not just looked up: a bison that is on PATH and dies
 # with exit 16 is the exact failure #999 left on the old builder AMI. Exit 0 only
@@ -45,8 +77,15 @@
 #                    then-current master). Empty = the head of BUILDTOOLS_BRANCH.
 #   BUILDTOOLS_BRANCH default master
 #   PKGMAN_GUARD     default: haiku-pkgman-guarded-install beside this script
-#   JAM_BINDIR       default /boot/system/non-packaged/bin
-#   PY3_LINK_DIR     where the python3 link goes; default /boot/system/non-packaged/bin
+#   SSM_SHELL        the agent's shell, run as `env -i $SSM_SHELL -c ...` because
+#                    debeos_ssm_agent gives it no PATH; default /bin/sh (tests
+#                    point it at a stub)
+#   SSM_AGENT_PATH   the PATH that shell must report; default the bash default
+#                    above. A box whose `env -i /bin/sh` reports anything else
+#                    fails, which catches a changed SHELL. A changed AGENT is not
+#                    caught: this check never goes through the agent.
+#   SYSTEM_BIN       the packaged bin dir; default /boot/system/bin
+#   LEGACY_JAM_DIR   where #1134 put jam; default /boot/system/non-packaged/bin
 #   MANIFEST         default /boot/home/image-bake-tools.txt
 #   WORK             scratch dir; default /boot/home/image-bake-tools.work
 set -eu
@@ -60,13 +99,14 @@ BUILDTOOLS_BRANCH="${BUILDTOOLS_BRANCH:-master}"
 BUILDTOOLS_REV="${BUILDTOOLS_REV:-}"
 BISON_HPKG_SHA256="${BISON_HPKG_SHA256:-}"
 PKGMAN_GUARD="${PKGMAN_GUARD:-$(cd "$(dirname "$0")" && pwd)/haiku-pkgman-guarded-install}"
-JAM_BINDIR="${JAM_BINDIR:-/boot/system/non-packaged/bin}"
-PY3_LINK_DIR="${PY3_LINK_DIR:-/boot/system/non-packaged/bin}"
+SSM_SHELL="${SSM_SHELL:-/bin/sh}"
+SSM_AGENT_PATH="${SSM_AGENT_PATH:-/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin:.}"
+SYSTEM_BIN="${SYSTEM_BIN:-/boot/system/bin}"
+LEGACY_JAM_DIR="${LEGACY_JAM_DIR:-/boot/system/non-packaged/bin}"
 MANIFEST="${MANIFEST:-/boot/home/image-bake-tools.txt}"
 WORK="${WORK:-/boot/home/image-bake-tools.work}"
 BISON_HPKG_URL="${BISON_HPKG_URL:-}"
-# Both install targets must resolve by name for the probes below and for the bake.
-PATH="$JAM_BINDIR:$PY3_LINK_DIR:$PATH"
+PATH="$SYSTEM_BIN:$PATH"
 
 # Package names, checked against green (debeos-repo-green/arm64/packages) on
 # 2026-12-11. haiku_devel comes from the system repo.
@@ -104,13 +144,32 @@ if ! pkg_install $PKGS > "$WORK/pkgman.log" 2>&1; then
 fi
 
 # --- 2. python3 ----------------------------------------------------------------
-if ! command -v python3 >/dev/null 2>&1; then
-	py=$(command -v python3.14 || true)
-	[ -n "$py" ] || die "python3.14 is not on PATH after the install"
-	mkdir -p "$PY3_LINK_DIR"
-	ln -sf "$py" "$PY3_LINK_DIR/python3"
-	log "linked $PY3_LINK_DIR/python3 -> $py"
+# A python3 link goes into the debeos_jam package (section 4) only when no OTHER
+# package provides bin/python3; a link in a non-packaged dir is invisible to SSM
+# (#1151). "Is there a python3?" is not enough: after the first bake that carries
+# the link, the python3 found is debeos_jam's own, and a debeos_jam built without
+# it would remove it on the next upgrade (#1155 review). So ask packagefs which
+# package owns the entry. Every packagefs node carries a SYS:PACKAGE attribute
+# (packagefs/util/StringConstantsPrivate.h:18) whose value is the owning
+# package's versioned name, for example python3.14-3.14.7-1
+# (AutoPackageAttributes.cpp:109-114, Package::VersionedName). -P is
+# load-bearing: catattr follows symlinks by default (src/bin/catattr.cpp:140,320,330),
+# and debeos_jam's bin/python3 is a symlink to python3.14. Without -P, the
+# check would read python3.14's owner, and the link would be dropped again
+# on the next upgrade (#1155 delta review).
+PY3_TARGET=""
+py3_owner=""
+if [ -e "$SYSTEM_BIN/python3" ] || [ -L "$SYSTEM_BIN/python3" ]; then
+	py3_owner=$(catattr -P -d SYS:PACKAGE "$SYSTEM_BIN/python3" 2>/dev/null || true)
+	[ -n "$py3_owner" ] || die "$SYSTEM_BIN/python3 has no SYS:PACKAGE attribute; cannot tell which package owns it"
 fi
+case "$py3_owner" in
+""|debeos_jam-*)
+	command -v python3.14 >/dev/null 2>&1 || die "python3.14 is not on PATH after the install"
+	PY3_TARGET=python3.14
+	log "no other package provides python3; debeos_jam will carry bin/python3 -> python3.14" ;;
+*) log "python3 is provided by $py3_owner" ;;
+esac
 
 # --- 3. bison: the native one, proven ---------------------------------------------
 cat > "$WORK/t.y" <<'EOF'
@@ -162,10 +221,70 @@ fi
 	|| die "buildtools is at $BT_REV, not the pinned $BUILDTOOLS_REV"
 ( cd "$WORK/buildtools/jam" && make > "$WORK/jam-make.log" 2>&1 ) \
 	|| { tail -20 "$WORK/jam-make.log" >&2; die "jam make failed"; }
-mkdir -p "$JAM_BINDIR"
-( cd "$WORK/buildtools/jam" && ./jam0 -sBINDIR="$JAM_BINDIR" install > "$WORK/jam-install.log" 2>&1 ) \
+JAM_TREE="$WORK/jampkg"
+mkdir -p "$JAM_TREE/bin"
+( cd "$WORK/buildtools/jam" && ./jam0 -sBINDIR="$JAM_TREE/bin" install > "$WORK/jam-install.log" 2>&1 ) \
 	|| { tail -20 "$WORK/jam-install.log" >&2; die "jam0 install failed"; }
-[ -x "$JAM_BINDIR/jam" ] || die "jam0 install left no $JAM_BINDIR/jam"
+[ -x "$JAM_TREE/bin/jam" ] || die "jam0 install left no $JAM_TREE/bin/jam"
+[ -z "$PY3_TARGET" ] || ln -s python3.14 "$JAM_TREE/bin/python3"
+# `package create` refuses a license that is neither a system license nor in the
+# package (PackageWriterImpl::_CheckLicenses, PackageWriterImpl.cpp:844-895).
+# Jam's own notice (jam/jam.c:1-12) is not a system license, so ship it.
+mkdir -p "$JAM_TREE/data/licenses"
+sed -n '2,12p' "$WORK/buildtools/jam/jam.c" | sed 's/^ \* \{0,1\}//; s/^ \*\/$//' > "$JAM_TREE/data/licenses/Jam"
+grep -q 'License is hereby granted' "$JAM_TREE/data/licenses/Jam" \
+	|| die "jam/jam.c no longer opens with Jam's license notice; cannot package jam"
+
+# Seal it as a package (#1151): packagefs is the only place the SSM PATH reaches.
+# The version carries the buildtools commit date (so a newer pin upgrades) and
+# its short sha (so the package names its source).
+# The date is UTC, so the version does not depend on the box's timezone. Moving
+# the pin to an OLDER commit makes this a downgrade, which the guard refuses (the
+# solver's answer is not a vendor change); that is deliberate, fail-closed.
+BT_DATE=$(TZ=UTC git -C "$WORK/buildtools" log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S) \
+	|| die "cannot read the buildtools commit date"
+BT_SHORT=$(printf %.12s "$BT_REV")
+JAM_VER="2.5.${BT_DATE}_g${BT_SHORT}"
+ARCH=$(getarch) && [ -n "$ARCH" ] || die "getarch failed; cannot name the debeos_jam package"
+cmds="	cmd:jam = 2.5"
+[ -z "$PY3_TARGET" ] || cmds="$cmds
+	cmd:python3"
+cat > "$JAM_TREE/.PackageInfo" <<EOF
+name			debeos_jam
+version			$JAM_VER-1
+architecture		$ARCH
+summary			"Haiku's jam, built from felipedbene/buildtools for native OS-image bakes"
+description		"jam from $BUILDTOOLS_REPO at $BT_REV, built on the builder by haiku-provision-image-bake-tools (#1134). Packaged so it is in /boot/system/bin, the one directory on the SSM agent's PATH (#1151)."
+packager		"DeBeOS <packages@debene.dev>"
+vendor			"DeBeOS"
+licenses {
+	"Jam"
+}
+copyrights {
+	"1993-2002 Christopher Seiwald"
+}
+provides {
+	debeos_jam = $JAM_VER
+$cmds
+}
+requires {
+	haiku
+}
+EOF
+# The canonical file name (name-version-revision-arch) is what pkgman keeps in
+# /boot/system/packages and what the guard looks for afterwards.
+JAM_HPKG="$WORK/debeos_jam-$JAM_VER-1-$ARCH.hpkg"
+package create -C "$JAM_TREE" "$JAM_HPKG" > "$WORK/jam-package.log" 2>&1 \
+	|| { tail -20 "$WORK/jam-package.log" >&2; die "package create of debeos_jam failed"; }
+pkg_install "$JAM_HPKG" > "$WORK/jam-pkgman.log" 2>&1 \
+	|| { tail -20 "$WORK/jam-pkgman.log" >&2; die "pkgman install $JAM_HPKG failed"; }
+[ -x "$SYSTEM_BIN/jam" ] || die "debeos_jam is installed but $SYSTEM_BIN/jam is missing"
+# #1134 put jam in a non-packaged dir that login shells search BEFORE
+# /boot/system/bin; a stale copy there would shadow the packaged one.
+if [ -e "$LEGACY_JAM_DIR/jam" ]; then
+	rm -f "$LEGACY_JAM_DIR/jam" && log "removed the unpackaged $LEGACY_JAM_DIR/jam (#1151)"
+fi
+[ -z "$PY3_TARGET" ] || [ ! -L "$LEGACY_JAM_DIR/python3" ] || rm -f "$LEGACY_JAM_DIR/python3"
 
 # --- 5. prove every tool runs ---------------------------------------------------------
 : > "$WORK/manifest"
@@ -202,7 +321,7 @@ probe gzip gzip --version
 probe rsync rsync --version
 probe sgdisk sgdisk --version
 probe debeos-aws debeos-aws version
-probe jam "$JAM_BINDIR/jam" -v
+probe jam "$SYSTEM_BIN/jam" -v
 # zstd: a real round trip through the CLI, not `--version` alone.
 printf 'image-bake-tools zstd probe\n' > "$WORK/z"
 probe zstd sh -c "zstd -q -f -o '$WORK/z.zst' '$WORK/z' && zstd -q -d -c '$WORK/z.zst' | grep -q 'zstd probe' && zstd --version"
@@ -210,6 +329,31 @@ probe zstd sh -c "zstd -q -f -o '$WORK/z.zst' '$WORK/z' && zstd -q -d -c '$WORK/
 probe zlib.h sh -c "printf '#include <zlib.h>\nint main(void){return zlibVersion()==0;}\n' > '$WORK/zl.c' && gcc -o '$WORK/zl' '$WORK/zl.c' -lz && echo zlib.h ok"
 probe zstd.h sh -c "printf '#include <zstd.h>\nint main(void){return ZSTD_versionNumber()==0;}\n' > '$WORK/zs.c' && gcc -o '$WORK/zs' '$WORK/zs.c' -lzstd && echo zstd.h ok"
 printf 'buildtools\t%s %s\n' "$BUILDTOOLS_REPO" "$BT_REV" >> "$WORK/manifest"
+
+# --- 6. every tool resolves under the SSM agent's exact PATH (#1151) ------------------
+# Run the shell with an EMPTY environment, which is how debeos_ssm_agent 0.4.0
+# runs it, so the shell chooses its own PATH; that PATH must be the one this check
+# was written for. This checks the shell, not the agent: an agent that starts
+# passing a PATH would go unseen. Both PATHs reach /boot/system/bin, though.
+ssm_path=$(env -i "$SSM_SHELL" -c 'printf %s "$PATH"' 2>&1) \
+	|| die "cannot run $SSM_SHELL with an empty environment: $ssm_path"
+[ "$ssm_path" = "$SSM_AGENT_PATH" ] \
+	|| die "the SSM shell's PATH is '$ssm_path', not '$SSM_AGENT_PATH' (#1151): re-read it and update SSM_AGENT_PATH"
+SSM_TOOLS="git gcc ld make cmake meson ninja diff patch gawk wget curl python3 python3.14 \
+pkg-config nasm perl bison flex tar gzip rsync sgdisk debeos-aws zstd jam package pkgman"
+for t in $SSM_TOOLS; do
+	# cwd / is the rootfs; "." on the PATH must not be what finds a tool. bash's
+	# `command -v` reports a hit through "." as $PWD/./<tool>, so that form is
+	# rejected as well as a relative path (#1155 review).
+	at=$(cd / && env -i "$SSM_SHELL" -c "command -v $t" 2>/dev/null || true)
+	case "$at" in
+	*/./*) echo "  $t: found only through '.' on the SSM agent's PATH ($at)" >&2
+	   failed="$failed ssm-path:$t" ;;
+	/*) printf 'ssm-path:%s\t%s\n' "$t" "$at" >> "$WORK/manifest" ;;
+	*) echo "  $t: not found under the SSM agent's PATH $SSM_AGENT_PATH" >&2
+	   failed="$failed ssm-path:$t" ;;
+	esac
+done
 
 [ -z "$failed" ] || die "these tools did not run:$failed"
 mv "$WORK/manifest" "$MANIFEST"
