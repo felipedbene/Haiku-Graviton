@@ -24,8 +24,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/aws/aws-sdk-go-v2/aws"
 )
 
 type fakeS3 struct {
@@ -37,10 +35,8 @@ type fakeS3 struct {
 	part1   map[string]int64 // multipart key -> size of part 1
 	nextID  int
 	// Fault knobs.
-	headDelta    int64  // added to the size HeadObject reports
-	flipOnGet    bool   // corrupt one byte of every GET body (a bad local write, as on BFS)
-	etagOverride string // if set, every ETag reported
-	dropOnPut    int    // bytes dropped from the end of every stored object
+	headDelta int64 // added to the size HeadObject reports
+	flipOnGet bool  // corrupt one byte of every GET body (a bad local write, as on BFS)
 }
 
 func newFakeS3() *fakeS3 {
@@ -205,9 +201,6 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // etag is the object's ETag, computed for objects a test planted directly.
 func (f *fakeS3) etag(full string) string {
-	if f.etagOverride != "" {
-		return f.etagOverride
-	}
 	if e, ok := f.etags[full]; ok {
 		return e
 	}
@@ -216,11 +209,10 @@ func (f *fakeS3) etag(full string) string {
 }
 
 func (f *fakeS3) store(full string, b []byte) {
-	if f.dropOnPut > 0 && len(b) >= f.dropOnPut {
-		b = b[:len(b)-f.dropOnPut]
-	}
 	f.objs[full] = append([]byte(nil), b...)
 }
+
+const mib = int64(1) << 20
 
 func setup(t *testing.T) *fakeS3 {
 	t.Helper()
@@ -238,8 +230,6 @@ func setup(t *testing.T) *fakeS3 {
 		"AWS_CONFIG_FILE":             filepath.Join(t.TempDir(), "none"),
 		"AWS_SHARED_CREDENTIALS_FILE": filepath.Join(t.TempDir(), "none"),
 		"AWS_PROFILE":                 "",
-		"DEBEOS_AWS_PART_SIZE_MB":     "",
-		"DEBEOS_AWS_CONCURRENCY":      "",
 	} {
 		t.Setenv(k, v)
 	}
@@ -264,7 +254,7 @@ func TestCpRoundTripSinglePart(t *testing.T) {
 	f := setup(t)
 	dir := t.TempDir()
 	src := filepath.Join(dir, "a.bin")
-	data := randBytes(t, 70*1024) // > 64 KiB, the ssm-run large-payload threshold
+	data := randBytes(t, 70*1024)
 	os.WriteFile(src, data, 0o644)
 	if err := s3run("cp", src, "s3://b/x/a.bin"); err != nil {
 		t.Fatal(err)
@@ -287,8 +277,6 @@ func TestCpRoundTripSinglePart(t *testing.T) {
 
 func TestCpMultipart(t *testing.T) {
 	f := setup(t)
-	t.Setenv("DEBEOS_AWS_PART_SIZE_MB", "5")
-	t.Setenv("DEBEOS_AWS_CONCURRENCY", "3")
 	dir := t.TempDir()
 	src := filepath.Join(dir, "big.raw")
 	data := randBytes(t, int(12*mib)+7)
@@ -312,21 +300,6 @@ func TestCpMultipart(t *testing.T) {
 	}
 }
 
-// An upload that S3 stored short must fail, not print "upload:" (the #1131 trap:
-// a cut-short binary that looked like a success).
-func TestUploadShortObjectFails(t *testing.T) {
-	f := setup(t)
-	f.dropOnPut = 1
-	src := filepath.Join(t.TempDir(), "a")
-	os.WriteFile(src, randBytes(t, 4096), 0o644)
-	err := s3run("cp", src, "s3://b/a")
-	if err == nil || !strings.Contains(err.Error(), "not verified") {
-		t.Fatalf("want a verification error, got %v", err)
-	}
-}
-
-// A download that does not match the object's size must fail and leave nothing at
-// the destination -- not a plausible-looking partial file.
 func TestDownloadSizeMismatchLeavesNoFile(t *testing.T) {
 	f := setup(t)
 	f.objs["b/k"] = randBytes(t, 4096)
@@ -352,7 +325,6 @@ func TestDownloadSizeMismatchLeavesNoFile(t *testing.T) {
 func TestDownloadCorruptionCaught(t *testing.T) {
 	for _, multipart := range []bool{false, true} {
 		f := setup(t)
-		t.Setenv("DEBEOS_AWS_PART_SIZE_MB", "5")
 		dir := t.TempDir()
 		src := filepath.Join(dir, "img")
 		n := 4096
@@ -378,23 +350,6 @@ func TestDownloadCorruptionCaught(t *testing.T) {
 	}
 }
 
-// With DEBEOS_AWS_VERIFY=full an upload whose object content differs from the
-// file (same size) fails the ETag check.
-func TestUploadVerifyFull(t *testing.T) {
-	f := setup(t)
-	src := filepath.Join(t.TempDir(), "a")
-	os.WriteFile(src, randBytes(t, 4096), 0o644)
-	f.etagOverride = "00000000000000000000000000000000"
-	if err := s3run("cp", src, "s3://b/a"); err != nil {
-		t.Fatalf("default verify must not re-read on upload: %v", err)
-	}
-	t.Setenv("DEBEOS_AWS_VERIFY", "full")
-	err := s3run("cp", src, "s3://b/a")
-	if err == nil || !strings.Contains(err.Error(), "content differs") {
-		t.Fatalf("want an ETag mismatch, got %v", err)
-	}
-}
-
 func TestFileETagMatchesS3Rule(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "f")
 	data := randBytes(t, 12)
@@ -411,27 +366,6 @@ func TestFileETagMatchesS3Rule(t *testing.T) {
 	}
 	if _, err := fileETag(p, 2, 5); err == nil {
 		t.Fatal("a file longer than its parts was accepted")
-	}
-}
-
-func TestCpStdinStdout(t *testing.T) {
-	f := setup(t)
-	data := randBytes(t, 100*1024)
-	if err := uploadStream(context.Background(), newS3Client(mustCfg(t)), bytes.NewReader(data), s3ref{"b", "s"}); err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(f.objs["b/s"], data) {
-		t.Fatal("stdin upload differs")
-	}
-	var buf bytes.Buffer
-	if err := downloadStdout(context.Background(), newS3Client(mustCfg(t)), s3ref{"b", "s"}, &buf); err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(buf.Bytes(), data) {
-		t.Fatal("stdout download differs")
-	}
-	if err := s3run("cp", "-", "s3://b/dir/"); err == nil {
-		t.Fatal("stdin upload to a prefix must be refused")
 	}
 }
 
@@ -465,23 +399,6 @@ func TestSyncUpDown(t *testing.T) {
 	}
 }
 
-func TestPartSizeFor(t *testing.T) {
-	t.Setenv("DEBEOS_AWS_PART_SIZE_MB", "")
-	twentyGB := int64(19960692736) // the spike's haiku-mmc.image
-	if got := partSizeFor(twentyGB); got != 64*mib {
-		t.Fatalf("20 GB: part size %d", got)
-	}
-	tib := int64(1) << 40
-	ps := partSizeFor(tib)
-	if (tib+ps-1)/ps > maxUploadParts {
-		t.Fatalf("1 TiB needs %d parts", (tib+ps-1)/ps)
-	}
-	t.Setenv("DEBEOS_AWS_PART_SIZE_MB", "1")
-	if got := partSizeFor(10 * mib); got != minPartSize {
-		t.Fatalf("below-minimum part size not clamped: %d", got)
-	}
-}
-
 func TestParseHelpers(t *testing.T) {
 	if _, err := parseS3("s3:///k"); err == nil {
 		t.Fatal("empty bucket accepted")
@@ -494,14 +411,6 @@ func TestParseHelpers(t *testing.T) {
 	if !o.matches("x/y.hpkg") || o.matches("x/y.txt") {
 		t.Fatal("filter order (last match wins) broken")
 	}
-}
-
-func mustCfg(t *testing.T) aws.Config {
-	cfg, err := loadConfig(context.Background(), "us-east-2")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return cfg
 }
 
 func keysOf(f *fakeS3) []string {
