@@ -4335,10 +4335,46 @@ test('BuilderRole can read the banked host tools, and only that prefix', () => {
   expect(list).toBeDefined();
   expect(s(list.Resource)).toMatch(bake);
   expect(list.Condition.StringLike['s3:prefix']).toEqual(['cache/host-tools/*', 'cache/host-tools']);
-  // Every bake-bucket grant on the builder is one of those two reads, or the
-  // import/ write (#1134, next test): nothing else.
+  // Every bake-bucket grant on the builder is one of those two reads, the
+  // hpkg-pool/ read pair (#1152) or the import/ write (#1134): nothing else.
   const bakeStmts = stmts.filter((st: any) => bake.test(s(st.Resource)));
-  expect(bakeStmts).toHaveLength(3);
+  expect(bakeStmts).toHaveLength(5);
+});
+
+// ---- #1152: a native bake on a builder can stage the hpkg pool -----------------
+// The builder fetches the cross-build hpkg pool from <bake bucket>/hpkg-pool/ with
+// `debeos-aws s3 sync`, which needs GetObject on the objects and a ListBucket whose
+// s3:prefix is hpkg-pool. Before this grant both were an implicitDeny. Read-only,
+// hpkg-pool/ only, and the ListBucket is prefix-conditioned.
+test('#1152: BuilderRole can read the bake bucket hpkg-pool/ prefix, read-only', () => {
+  const t = opsTemplate('us-east-2').toJSON();
+  const stmts = Object.values<any>(t.Resources)
+    .filter((r) => r.Type === 'AWS::IAM::Policy')
+    .filter((r) => JSON.stringify(r.Properties.Roles).includes('BuilderRole'))
+    .flatMap((r) => r.Properties.PolicyDocument.Statement);
+  const s = (x: unknown) => JSON.stringify(x);
+  const bake = /bakeworkbucketarn/i;
+  const pool = stmts.filter((st: any) => bake.test(s(st.Resource))
+    && /hpkg-pool/.test(s(st.Resource) + s(st.Condition ?? {})));
+  const get = pool.find((st: any) => s(st.Action) === s('s3:GetObject'));
+  expect(get).toBeDefined();
+  expect(get.Effect).toBe('Allow');
+  const getRes = ([] as unknown[]).concat(get.Resource);
+  expect(getRes).toHaveLength(1);
+  expect(s(getRes[0])).toMatch(/"\/hpkg-pool\/\*"\]\]\}$/);
+  const list = pool.find((st: any) => s(st.Action) === s('s3:ListBucket'));
+  expect(list).toBeDefined();
+  expect(list.Effect).toBe('Allow');
+  // Bucket-level resource only (a bare Ref, no object path) and prefix-conditioned.
+  expect(list.Resource.Ref).toMatch(bake);
+  expect(list.Condition).toEqual({ StringLike: { 's3:prefix': ['hpkg-pool/*', 'hpkg-pool'] } });
+  // Nothing on hpkg-pool/ writes or deletes: only those two reads.
+  expect(pool).toHaveLength(2);
+  for (const st of pool) {
+    expect(([] as string[]).concat(st.Action)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^s3:(GetObject|ListBucket)$/)]));
+    expect(([] as string[]).concat(st.Action)).toHaveLength(1);
+  }
 });
 
 // ---- #1134: a native OS-image bake on a builder can stage its raw image ---------
