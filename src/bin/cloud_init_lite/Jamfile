@@ -1,8 +1,12 @@
 SubDir HAIKU_TOP src bin cloud_init_lite ;
 
-# libnetwork provides the sockets and sethostname(); nothing else is needed,
-# which is rather the point of this program.
+# libnetwork provides the sockets and sethostname(). zlib gunzips user data; it
+# is the zlib build feature (build/jam/BuildFeatures), which the haiku package
+# already requires at runtime (src/data/package_infos/generic/haiku: lib:libz),
+# so this adds no new dependency to the image.
+UseBuildFeatureHeaders zlib ;
+
 Application cloud_init_lite :
 	cloud_init_lite.cpp
-	: libnetwork.so
+	: libnetwork.so [ BuildFeatureAttribute zlib : library ]
 ;

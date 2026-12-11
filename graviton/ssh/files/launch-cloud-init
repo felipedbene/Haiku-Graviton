@@ -7,6 +7,9 @@
 # by launch_daemon, and there is nothing to restart -- once the key is merged and
 # the hostname set, the work is done. The program is idempotent anyway, so a
 # re-run is harmless, but it should not be a background process that never ends.
+# The same holds for user data: it runs at most once per instance-id (a marker
+# is written before the script starts) and is killed after 300 s, so this job
+# ends within roughly 300 s plus the DHCP wait however the script behaves.
 #
 # No "on <event>" condition. Haiku's launch_daemon has no
 # "network is configured and has a lease" event to wait for, and inventing one is

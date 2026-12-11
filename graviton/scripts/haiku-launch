@@ -92,6 +92,10 @@
 #   haiku-launch --wait                     # block until sshd answers via EICE
 #   haiku-launch --reapable                 # let SpringClean stop it at shift
 #                                           # end (omit auto-stop=no)
+#   haiku-launch --user-data boot.sh        # EC2 user data, passed as raw bytes
+#                                           # (fileb://), so a gzipped script
+#                                           # survives; cloud_init_lite runs a
+#                                           # #! script once per instance (#1131)
 #
 # On completion prints the instance id and the ssh recipe on stdout, one line
 # each (id first) so callers can `read`.
@@ -123,6 +127,7 @@ SG_OVERRIDE="${HG_LAUNCH_SG:-}"
 SPOT="${HG_LAUNCH_SPOT:-0}"
 SPOT_ARG=""
 REAPABLE="${HG_LAUNCH_REAPABLE:-0}"
+USER_DATA_ARG=""
 MARKET_TAG=""   # must be set: `set -u` is on and the tag string expands it unconditionally
 NOSTOP_TAG=""   # likewise
 
@@ -139,6 +144,12 @@ while [ $# -gt 0 ]; do
 		--public)  PUBLIC=1; shift ;;
 		--wait)    WAIT=1; shift ;;
 		--reapable) REAPABLE=1; shift ;;
+		--user-data)
+			# fileb://, not file://: the CLI then base64-encodes the bytes
+			# as they are, where file:// would read them as text and mangle
+			# a gzipped payload.
+			[ -r "$2" ] || { echo "haiku-launch: --user-data: cannot read $2" >&2; exit 2; }
+			USER_DATA_ARG="--user-data=fileb://$2"; shift 2 ;;
 		-h|--help) sed -n '2,92p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*) echo "haiku-launch: unknown arg $1" >&2; exit 2 ;;
 	esac
@@ -287,6 +298,7 @@ INSTANCE="$(aws ec2 run-instances --region "$REGION" \
 	--iam-instance-profile "Name=$IAM_PROFILE" \
 	${BDM_ARG:+"$BDM_ARG"} \
 	${SPOT_ARG:+"$SPOT_ARG"} \
+	${USER_DATA_ARG:+"$USER_DATA_ARG"} \
 	--tag-specifications "ResourceType=instance,Tags=[{Key=Project,Value=haiku-graviton},{Key=Name,Value=$NAME},{Key=ephemeral,Value=true}${NOSTOP_TAG}${MARKET_TAG}]" \
 	--query 'Instances[0].InstanceId' --output text)"
 case "$INSTANCE" in
