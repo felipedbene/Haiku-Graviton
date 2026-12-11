@@ -1,0 +1,119 @@
+#!/bin/sh
+#
+# haiku-pkgman-guarded-install -- runs ON a DeBeOS box. `pkgman install` or
+# `pkgman update` with answers fed non-interactively, but only the answers we
+# mean (#1134 review).
+#
+#   haiku-pkgman-guarded-install install|update <package or hpkg file>...
+#
+# WHY. A lean base ships "Haiku Project" bootstrap packages that the DeBeOS repo
+# supersedes, so installing from it raises numbered solver problems whose wanted
+# answer is "allow vendor change". pkgman's HandleProblems
+# (src/bin/pkgman/PackageManager.cpp:100-127) applies SolutionAt(n-1) for an
+# answer n, WHATEVER that solution is: libsolv can just as well offer "do not
+# install X" or "allow deinstallation of Y" first. Feeding a blind run of "1"s
+# and then "yes" would accept any of them and commit it.
+#
+# HOW. Two passes over the same request; the solver is deterministic for one
+# repository state.
+#   1. PLAN: answer "1" to each problem, then "no" at "Continue?"
+#      (ConfirmChanges, PackageManager.cpp:139-155, exits before committing:
+#      BPackageManager::Install runs _HandleProblems, _AnalyzeResult,
+#      _ConfirmChanges and only then _ApplyPackageChanges,
+#      src/kits/package/manager/PackageManager.cpp:188-193).
+#      Fail unless every element of every chosen solution 1 is
+#        allow vendor change from "Haiku Project" (<name>-<v>) to "DeBeOS" (<name>-<v'>)
+#      for one package name, and the change list has no "uninstall package"
+#      line (_PrintResult, PackageManager.cpp:356-414; an upgrade keeps its name
+#      and prints "upgrade package").
+#   2. APPLY: the same answers with "yes". Fail unless the change list is the one
+#      the plan validated, and no package name present in $PACKAGES_DIR before
+#      the transaction is gone after it.
+# The same applies to `update`. "Nothing to do." in the plan (pkgman.cpp:91)
+# is success with no apply pass.
+#
+# Env: PACKAGES_DIR (default /boot/system/packages), GUARD_LOG_DIR (default
+#      $TMPDIR or /tmp; plan.log and apply.log are kept there on failure).
+# Exit: 0 installed or nothing to do; 1 refused or failed; 2 usage.
+set -eu
+
+PATH="/boot/system/bin:$PATH"; export PATH
+PACKAGES_DIR="${PACKAGES_DIR:-/boot/system/packages}"
+LOGDIR="${GUARD_LOG_DIR:-${TMPDIR:-/tmp}}"
+
+case "${1:-}" in
+install|update) VERB="$1"; shift ;;
+*) echo "usage: haiku-pkgman-guarded-install install|update <packages...>" >&2; exit 2 ;;
+esac
+[ $# -gt 0 ] || { echo "usage: haiku-pkgman-guarded-install install|update <packages...>" >&2; exit 2; }
+
+die() { echo "pkgman-guard: FATAL: $*" >&2; exit 1; }
+
+D="$LOGDIR/pkgman-guard.$$"
+rm -rf "$D"; mkdir -p "$D"
+answers() { i=0; while [ $i -lt 80 ]; do echo 1; i=$((i+1)); done; echo "$1"; }
+
+# Every chosen solution 1 must be a Haiku Project -> DeBeOS vendor change of one
+# package. Prints the offending elements and returns 1 otherwise. Plain sh, sed
+# and grep only: this runs before any install, and a lean image has no awk/cmp.
+check_problems() {
+	sol=0; bad=""
+	while IFS= read -r line; do
+		case "$line" in
+		"problem "[0-9]*": "*) sol=0 ;;
+		"  solution "[0-9]*":") sol=$(printf '%s\n' "$line" | sed 's/^  solution \([0-9]*\):$/\1/') ;;
+		"    - "*)
+			[ "$sol" = 1 ] || continue
+			e=${line#    - }
+			pair=$(printf '%s\n' "$e" | sed -n 's/^allow vendor change from "Haiku Project" (\([^ ()]*\)) to "DeBeOS" (\([^ ()]*\))$/\1 \2/p')
+			if [ -n "$pair" ]; then
+				src=${pair%% *}; tgt=${pair#* }
+				[ "${src%%-*}" = "${tgt%%-*}" ] && continue
+			fi
+			bad="$bad
+    $e" ;;
+		esac
+	done < "$1"
+	[ -z "$bad" ] && return 0
+	echo "solution 1 is not a Haiku Project -> DeBeOS vendor change:$bad"
+	return 1
+}
+
+# The header is NOT at a line start: the "select [...]: " prompt before it has no
+# newline (PackageManager.cpp:103-106), and neither has "Continue? ...: ".
+changes() { sed -n '/The following changes will be made:$/,/Continue?/p' "$1" | grep -E '^    (install|upgrade|uninstall) package ' || true; }
+names() { for f in "$PACKAGES_DIR"/*.hpkg; do [ -e "$f" ] || continue; f=${f##*/}; f=${f%.hpkg}; echo "${f%%-*}"; done; }
+
+# --- 1. plan ---------------------------------------------------------------------
+answers no | pkgman "$VERB" "$@" > "$D/plan.log" 2>&1 || true
+if grep -q 'Nothing to do\.$' "$D/plan.log"; then
+	echo "pkgman-guard: nothing to do for: $*"; rm -rf "$D"; exit 0
+fi
+grep -q 'The following changes will be made:$' "$D/plan.log" || {
+	tail -30 "$D/plan.log" >&2; die "pkgman produced no change list for: $* (log $D/plan.log)"; }
+msg=$(check_problems "$D/plan.log") || die "$msg (log $D/plan.log)"
+changes "$D/plan.log" > "$D/plan.changes"
+if grep -q '^    uninstall package ' "$D/plan.changes"; then
+	die "the transaction would uninstall packages:
+$(grep '^    uninstall package ' "$D/plan.changes")
+(log $D/plan.log)"
+fi
+
+# --- 2. apply --------------------------------------------------------------------
+names > "$D/before"
+if ! answers yes | pkgman "$VERB" "$@" > "$D/apply.log" 2>&1; then
+	tail -30 "$D/apply.log" >&2; die "pkgman $VERB $* failed (log $D/apply.log)"
+fi
+msg=$(check_problems "$D/apply.log") || die "$msg -- in the APPLY pass (log $D/apply.log)"
+changes "$D/apply.log" > "$D/apply.changes"
+[ "$(cat "$D/plan.changes")" = "$(cat "$D/apply.changes")" ] || {
+	sed 's/^/  planned: /' "$D/plan.changes" >&2; sed 's/^/  applied: /' "$D/apply.changes" >&2
+	die "the applied change list differs from the validated plan (log $D/apply.log)"; }
+names > "$D/after"
+lost=""
+while IFS= read -r n; do
+	grep -qxF "$n" "$D/after" || lost="$lost $n"
+done < "$D/before"
+[ -z "$lost" ] || die "packages disappeared from $PACKAGES_DIR:$lost (log $D/apply.log)"
+sed 's/^/pkgman-guard: /' "$D/apply.changes"
+rm -rf "$D"

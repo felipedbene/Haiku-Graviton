@@ -3781,24 +3781,92 @@ test('867: the bake installs debeos-aws and refuses to create an image when the 
   expect(bake).toContain('graviton/haikuports-patches graviton/go-arm64 2>/dev/null');
 });
 
-// #1134: the builder gets the reviewed client from the repo, and re-running the
-// install on a box that already has it is safe (#1137 finding 4: installing an hpkg
-// FILE of the active version fails "Name in use").
-test('#1134: the bake s3-client install defaults to the repo and is re-runnable', () => {
+// #1134: `install` gets the reviewed client from the repo through the pkgman guard,
+// UPDATES an older client instead of keeping it, and refuses a solver answer that
+// is not the expected vendor change. Driven end to end: the remote script runs
+// locally (ssm-run = `sh -s`) against a pkgman stub that speaks pkgman's prompts.
+function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean }):
+    { rc: number; out: string; calls: string[]; client: boolean } {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'inst1134-'));
+  const bin = path.join(tmp, 'bin');
+  const pk = path.join(tmp, 'packages');
+  fs.mkdirSync(bin); fs.mkdirSync(pk);
+  const client = path.join(tmp, 'debeos-aws');
+  if (opts.present) fs.writeFileSync(client, '#!/bin/sh\necho debeos-aws 0.1.0\n', { mode: 0o755 });
+  const calls = path.join(tmp, 'calls');
+  fs.writeFileSync(path.join(bin, 'pkgman'), [
+    '#!/bin/sh',
+    `echo "$*" >> ${calls}`,
+    'case "$1" in install|update) ;; *) exit 0 ;; esac',
+    'if [ "$1" = update ]; then echo "Nothing to do." >&2; exit 0; fi',
+    opts.nonVendor ? [
+      'echo "Encountered problems:"',
+      'echo "problem 1: conflicting requests"',
+      'echo "  solution 1:"',
+      'echo \'    - do not install "debeos_aws"\'',
+      'printf "select [1/s/q]: "; read a',
+    ].join('\n') : '',
+    'echo "The following changes will be made:"',
+    'echo "  in system:"',
+    'echo "    install package debeos_aws-0.2.1-1 from repository DeBeOS"',
+    'while :; do printf "Continue? [yes/no] (yes) : "; read a || exit 1',
+    '  case "$a" in yes) break ;; no) exit 1 ;; esac; done',
+    `printf '#!/bin/sh\\necho debeos-aws 0.2.1\\n' > ${client}; chmod +x ${client}`,
+  ].join('\n') + '\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(tmp, 'ssm-run'), '#!/bin/sh\nexec sh -s\n', { mode: 0o755 });
+  const res = child_process.spawnSync('bash',
+    [path.join(GRAVITON_SCRIPTS, 'haiku-builder-s3-client'), 'install', 'i-0123456789abcdef0'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        AWS_PROFILE: 'stub',
+        HAIKU_GRAVITON_BUCKET: 'b',
+        HAIKU_SSM_RUN: path.join(tmp, 'ssm-run'),
+        HAIKU_S3_CLIENT_BIN: client,
+        PACKAGES_DIR: pk,
+      },
+    });
+  const out = (res.stdout || '') + (res.stderr || '');
+  const c = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : [];
+  const has = fs.existsSync(client);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  return { rc: res.status ?? -1, out, calls: c, client: has };
+}
+
+test('#1134: repo-mode install puts debeos_aws on a box that has none, via plan then apply', () => {
+  const r = runRepoInstall({});
+  expect(r.rc).toBe(0);
+  expect(r.client).toBe(true);
+  expect(r.calls.filter((l) => l === 'install debeos_aws')).toHaveLength(2);
+  expect(r.out).toContain('debeos-aws 0.2.1');
+});
+
+test('#1134: repo-mode install UPDATES an existing client rather than keeping it', () => {
+  const r = runRepoInstall({ present: true });
+  expect(r.rc).toBe(0);
+  expect(r.calls).toContain('update debeos_aws');
+  expect(r.calls).not.toContain('install debeos_aws');
+});
+
+test('#1134: repo-mode install refuses a solution 1 that is not the vendor change', () => {
+  const r = runRepoInstall({ nonVendor: true });
+  expect(r.rc).not.toBe(0);
+  expect(r.out).toContain('not a Haiku Project -> DeBeOS vendor change');
+  expect(r.client).toBe(false);
+  // Planned once, never applied.
+  expect(r.calls.filter((l) => l === 'install debeos_aws')).toHaveLength(1);
+});
+
+test('#1134: tree mode uninstalls an installed debeos_aws before installing its file', () => {
   const src = fs.readFileSync(path.join(GRAVITON_SCRIPTS, 'haiku-builder-s3-client'), 'utf8');
-  expect(src).toContain('FROM="${HAIKU_S3_CLIENT_FROM:-repo}"');
-  const repo = src.slice(src.indexOf('install_from_repo() {'), src.indexOf('install_client() {'));
-  expect(repo).toContain('pkgman install debeos_aws ');
-  // Skips the install when a working client is already there.
-  expect(repo.indexOf('already installed')).toBeLessThan(repo.indexOf('pkgman install debeos_aws'));
-  expect(repo).not.toMatch(/pkgman install "\\\$1"/);
   const tree = src.slice(src.indexOf('install_client() {'), src.indexOf('check_client() {'));
-  expect(tree).toContain('if [ "$FROM" = repo ]; then install_from_repo; return; fi');
-  // Tree mode uninstalls an installed debeos_aws BEFORE installing its built file.
   const un = tree.indexOf('pkgman uninstall -y debeos_aws');
-  const inst = tree.indexOf('_feed | pkgman install "\\$1"');
+  const inst = tree.indexOf('sh "\\$GUARD" install "\\$1"');
   expect(un).toBeGreaterThan(0);
   expect(inst).toBeGreaterThan(un);
+  // No blind answers left anywhere in the client installer.
+  expect(src).not.toMatch(/_feed\s*\|\s*pkgman/);
 });
 
 test('867: the debeos_aws package installs the client at the path run_ssm resolves first', () => {

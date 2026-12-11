@@ -16,7 +16,9 @@
 #   configure   nasm (configure:932), perl (configure:223)
 #   libbe_build zlib_devel, zstd_devel (ZlibCompressionAlgorithm.cpp:15,
 #               ZstdCompressionAlgorithm.cpp:17). zstd_devel raises a
-#               "Haiku Project" -> "DeBeOS" vendor change, answered by feed().
+#               "Haiku Project" -> "DeBeOS" vendor change; every install goes
+#               through haiku-pkgman-guarded-install, which accepts that and
+#               nothing else (no "do not install", no deinstall, no lost package).
 #   rc parser   bison, flex (`failed Yacc1 .../tools/rc/parser.cpp`). The NATIVE
 #               bison-3.8.2-1, not the x86-64 bison-3.8.2_bootstrap-1 (#999), which
 #               pkgman will not replace by itself -- see ensure_bison below.
@@ -25,8 +27,9 @@
 #               which is why the spike had no zstd command after installing it.
 #   image       gptfdisk (sgdisk, for builder/make-gpt-image.sh:34; #1135)
 #   S3          debeos_aws (/boot/system/bin/debeos-aws; #1137)
-#   jam         built from felipedbene/buildtools master (`cd jam && make &&
-#               ./jam0 install`), installed to /boot/system/non-packaged/bin.
+#   jam         built from felipedbene/buildtools at a pinned commit
+#               (`cd jam && make && ./jam0 install`), installed to
+#               /boot/system/non-packaged/bin.
 #
 # Every tool is then run, not just looked up: a bison that is on PATH and dies
 # with exit 16 is the exact failure #999 left on the old builder AMI. Exit 0 only
@@ -36,8 +39,12 @@
 #   BISON_HPKG_URL   URL of the native bison hpkg, used only when the active bison
 #                    cannot generate a parser (haiku-bake-builder resolves it from
 #                    green). Empty = no repair, and a broken bison is fatal.
+#   BISON_HPKG_SHA256  required with BISON_HPKG_URL; the fetched file must match
 #   BUILDTOOLS_REPO  default https://github.com/felipedbene/buildtools.git
+#   BUILDTOOLS_REV   the commit to build jam from (haiku-bake-builder pins the
+#                    then-current master). Empty = the head of BUILDTOOLS_BRANCH.
 #   BUILDTOOLS_BRANCH default master
+#   PKGMAN_GUARD     default: haiku-pkgman-guarded-install beside this script
 #   JAM_BINDIR       default /boot/system/non-packaged/bin
 #   PY3_LINK_DIR     where the python3 link goes; default /boot/system/non-packaged/bin
 #   MANIFEST         default /boot/home/image-bake-tools.txt
@@ -50,6 +57,9 @@ export PATH
 
 BUILDTOOLS_REPO="${BUILDTOOLS_REPO:-https://github.com/felipedbene/buildtools.git}"
 BUILDTOOLS_BRANCH="${BUILDTOOLS_BRANCH:-master}"
+BUILDTOOLS_REV="${BUILDTOOLS_REV:-}"
+BISON_HPKG_SHA256="${BISON_HPKG_SHA256:-}"
+PKGMAN_GUARD="${PKGMAN_GUARD:-$(cd "$(dirname "$0")" && pwd)/haiku-pkgman-guarded-install}"
 JAM_BINDIR="${JAM_BINDIR:-/boot/system/non-packaged/bin}"
 PY3_LINK_DIR="${PY3_LINK_DIR:-/boot/system/non-packaged/bin}"
 MANIFEST="${MANIFEST:-/boot/home/image-bake-tools.txt}"
@@ -67,10 +77,12 @@ bison flex tar gzip rsync gptfdisk debeos_aws"
 log() { echo "image-bake-tools: $*"; }
 die() { echo "image-bake-tools: FATAL: $*" >&2; exit 1; }
 
-# Non-interactive pkgman, as in haiku-provision-native-builder: a run of "1"s
-# accepts each numbered vendor-change prompt (zstd_devel's "Haiku Project" ->
-# "DeBeOS"), then "yes" confirms. `pkgman -y` does not answer those prompts.
-feed() { i=0; while [ $i -lt 80 ]; do echo 1; i=$((i+1)); done; echo yes; }
+# Every install goes through the guard (#1134 review): pkgman applies whatever
+# solution an answer "1" selects (PackageManager.cpp:100-127), so blind answers
+# could commit a "do not install" or a deinstall. The guard plans first, accepts
+# only the Haiku Project -> DeBeOS vendor change, and checks no package vanished.
+[ -f "$PKGMAN_GUARD" ] || die "missing $PKGMAN_GUARD"
+pkg_install() { sh "$PKGMAN_GUARD" install "$@"; }
 
 # WORK is removed on entry and on success, so refuse anything that is not
 # obviously this script's own scratch directory.
@@ -82,11 +94,11 @@ rm -rf "$WORK"; mkdir -p "$WORK"
 
 # --- 1. packages ---------------------------------------------------------------
 log "pkgman refresh"
-feed | pkgman refresh >/dev/null 2>&1 || true
+pkgman refresh >/dev/null 2>&1 || true
 log "pkgman install $PKGS"
 # One transaction so the solver resolves the set together. Already-active
 # packages are a no-op, which also makes a re-run of this script safe.
-if ! feed | pkgman install $PKGS > "$WORK/pkgman.log" 2>&1; then
+if ! pkg_install $PKGS > "$WORK/pkgman.log" 2>&1; then
 	tail -30 "$WORK/pkgman.log" >&2
 	die "pkgman install of the image-bake set failed"
 fi
@@ -121,21 +133,33 @@ else
 	# measured way to supersede it ("upgrade package bison-3.8.2_bootstrap-1 to
 	# 3.8.2-1").
 	[ -n "$BISON_HPKG_URL" ] || die "bison cannot generate a parser (#999) and BISON_HPKG_URL is unset"
+	[ -n "$BISON_HPKG_SHA256" ] || die "BISON_HPKG_URL is set without BISON_HPKG_SHA256"
 	log "bison is broken (#999); installing $BISON_HPKG_URL"
 	hp="$WORK/$(basename "$BISON_HPKG_URL" | sed 's/[?].*//')"
 	curl -fsSL --retry 3 -o "$hp" "$BISON_HPKG_URL" || die "could not fetch $BISON_HPKG_URL"
 	[ -s "$hp" ] || die "fetched 0 bytes from $BISON_HPKG_URL"
-	feed | pkgman install "$hp" > "$WORK/bison-pkgman.log" 2>&1 || {
+	got=$(sha256sum "$hp" | sed 's/ .*//')
+	[ "$got" = "$BISON_HPKG_SHA256" ] || die "$hp has sha256 $got, expected $BISON_HPKG_SHA256"
+	pkg_install "$hp" > "$WORK/bison-pkgman.log" 2>&1 || {
 		tail -20 "$WORK/bison-pkgman.log" >&2; die "pkgman install $hp failed"; }
 	bison_works || { sed 's/^/  /' "$WORK/bison.log" >&2; die "bison still cannot generate a parser after installing $hp"; }
 	log "bison generates a parser after the repair (ok)"
 fi
 
 # --- 4. jam from felipedbene/buildtools ---------------------------------------------
-log "building jam from $BUILDTOOLS_REPO $BUILDTOOLS_BRANCH"
+log "building jam from $BUILDTOOLS_REPO ${BUILDTOOLS_REV:-$BUILDTOOLS_BRANCH}"
 git clone -q --depth 1 -b "$BUILDTOOLS_BRANCH" "$BUILDTOOLS_REPO" "$WORK/buildtools" \
 	|| die "git clone $BUILDTOOLS_REPO failed"
 BT_REV=$(git -C "$WORK/buildtools" rev-parse HEAD)
+if [ -n "$BUILDTOOLS_REV" ] && [ "$BT_REV" != "$BUILDTOOLS_REV" ]; then
+	# The branch moved since the bake pinned it: fetch exactly the pinned commit.
+	git -C "$WORK/buildtools" fetch -q --depth 1 origin "$BUILDTOOLS_REV" \
+		&& git -C "$WORK/buildtools" checkout -q FETCH_HEAD \
+		|| die "cannot fetch buildtools commit $BUILDTOOLS_REV"
+	BT_REV=$(git -C "$WORK/buildtools" rev-parse HEAD)
+fi
+[ -z "$BUILDTOOLS_REV" ] || [ "$BT_REV" = "$BUILDTOOLS_REV" ] \
+	|| die "buildtools is at $BT_REV, not the pinned $BUILDTOOLS_REV"
 ( cd "$WORK/buildtools/jam" && make > "$WORK/jam-make.log" 2>&1 ) \
 	|| { tail -20 "$WORK/jam-make.log" >&2; die "jam make failed"; }
 mkdir -p "$JAM_BINDIR"

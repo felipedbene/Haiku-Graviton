@@ -23,8 +23,11 @@
 #                            install that hpkg. No prebuilt binary is involved: the
 #                            source is staged file by file and go.sum pins every
 #                            dependency. Use it to bake an unpublished client.
-#          Re-runnable: repo mode is a no-op when a working client is already
-#          installed, and tree mode uninstalls an installed debeos_aws first,
+#          Every pkgman call goes through haiku-pkgman-guarded-install (#1134
+#          review), embedded in the remote script by haiku-bake-fetch.sh.
+#          Re-runnable: repo mode `pkgman update`s a client that is already there
+#          (an incremental bake can start from an older one; "Nothing to do."
+#          when it is current), and tree mode uninstalls an installed debeos_aws first,
 #          because installing an hpkg FILE of the version already active fails
 #          "Failed to change the package activation in packagefs: Name in use"
 #          (#1137 finding 4).
@@ -42,6 +45,7 @@
 #
 # Env: HAIKU_GRAVITON_REGION, HAIKU_GRAVITON_BUCKET (defaults as haiku-bake-builder),
 #      HAIKU_S3_CLIENT_FROM (repo | tree; default repo),
+#      HAIKU_S3_CLIENT_BIN (default /boot/system/bin/debeos-aws; tests only),
 #      S3_CLIENT_CANDIDATES (default: run_ssm.py's list; override only for tests),
 #      HAIKU_SSM_RUN (default: ./ssm-run beside this script; override only for tests).
 set -euo pipefail
@@ -91,26 +95,32 @@ graviton/go-arm64/package/golang.PackageInfo
 graviton/scripts/hpkg-source-manifest
 $(cd "$TOP" && ls graviton/go-arm64/patches/0*.patch)"
 
+# Where the box's client lives. Overridable ONLY so the jest suite can run the
+# remote script on Linux; run_ssm.py resolves this path first.
+S3C_BIN="${HAIKU_S3_CLIENT_BIN:-/boot/system/bin/debeos-aws}"
+
 install_from_repo() {
-  say "installing debeos_aws from the DeBeOS repo on $IID"
+  say "installing or updating debeos_aws from the DeBeOS repo on $IID"
   "$SSM_RUN" "$IID" -t 900 <<EOF
 set -eu
 export PATH=/boot/system/bin:\$PATH
-_feed() { i=0; while [ \$i -lt 80 ]; do echo 1; i=\$((i+1)); done; echo yes; }
-if [ -x /boot/system/bin/debeos-aws ] && /boot/system/bin/debeos-aws version >/dev/null 2>&1; then
-  echo "install: debeos-aws already installed: \$(/boot/system/bin/debeos-aws version)"
+$REMOTE_PKGMAN_GUARD
+pkgman refresh >/dev/null 2>&1 || true
+# An incremental bake can start from a builder carrying an OLDER debeos-aws (a
+# pre-review tree build, say): update it to the repo's, rather than keeping any
+# client that happens to run. "Nothing to do." when it is already current.
+if [ -x "$S3C_BIN" ]; then
+  echo "install: debeos-aws present: \$("$S3C_BIN" version 2>&1 || true); updating from the repo"
+  sh "\$GUARD" update debeos_aws || { echo "install: FATAL: pkgman update debeos_aws refused or failed" >&2; exit 1; }
 else
-  _feed | pkgman refresh >/dev/null 2>&1 || true
-  _feed | pkgman install debeos_aws > /boot/home/debeos-aws-pkgman.log 2>&1 || {
-    echo "install: FATAL: pkgman install debeos_aws failed:" >&2
-    tail -20 /boot/home/debeos-aws-pkgman.log >&2; exit 1; }
+  sh "\$GUARD" install debeos_aws || { echo "install: FATAL: pkgman install debeos_aws refused or failed" >&2; exit 1; }
 fi
-[ -x /boot/system/bin/debeos-aws ] || {
-  echo "install: FATAL: debeos_aws installed but /boot/system/bin/debeos-aws is absent" >&2; exit 1; }
-ls -l /boot/system/packages/debeos_aws-*.hpkg /boot/system/bin/debeos-aws
-/boot/system/bin/debeos-aws version
+rm -f "\$GUARD"
+[ -x "$S3C_BIN" ] || { echo "install: FATAL: debeos_aws installed but $S3C_BIN is absent" >&2; exit 1; }
+ls -l /boot/system/packages/debeos_aws-*.hpkg "$S3C_BIN" 2>/dev/null || true
+"$S3C_BIN" version
 EOF
-  say "installed /boot/system/bin/debeos-aws on $IID (repo)"
+  say "installed $S3C_BIN on $IID (repo)"
 }
 
 install_client() {
@@ -136,9 +146,7 @@ $fetches
 # The golang package is the toolchain build-hpkg.sh requires. Installed, not
 # assumed: a lean canonical does not carry it.
 if [ ! -x /boot/system/bin/go ]; then
-  _feed | pkgman install golang > /boot/home/debeos-aws-pkgman.log 2>&1 || {
-    echo "install: FATAL: pkgman install golang failed:" >&2
-    tail -20 /boot/home/debeos-aws-pkgman.log >&2; exit 1; }
+  sh "\$GUARD" install golang || { echo "install: FATAL: pkgman install golang refused or failed" >&2; exit 1; }
 fi
 OUTDIR="\$W" TOP="\$W" sh "\$W/graviton/go-arm64/debeos-aws/package/build-hpkg.sh"
 set -- "\$W"/debeos_aws-*-arm64.hpkg
@@ -149,9 +157,8 @@ if ls /boot/system/packages/debeos_aws-*.hpkg >/dev/null 2>&1; then
     echo "install: FATAL: pkgman uninstall of the installed debeos_aws failed:" >&2
     tail -20 /boot/home/debeos-aws-pkgman.log >&2; exit 1; }
 fi
-_feed | pkgman install "\$1" > /boot/home/debeos-aws-pkgman.log 2>&1 || {
-  echo "install: FATAL: pkgman install \$1 failed:" >&2
-  tail -20 /boot/home/debeos-aws-pkgman.log >&2; exit 1; }
+sh "\$GUARD" install "\$1" || { echo "install: FATAL: pkgman install \$1 refused or failed" >&2; exit 1; }
+rm -f "\$GUARD"
 [ -x /boot/system/bin/debeos-aws ] || {
   echo "install: FATAL: \$1 installed but /boot/system/bin/debeos-aws is absent" >&2; exit 1; }
 ls -l /boot/system/packages/debeos_aws-*.hpkg /boot/system/bin/debeos-aws

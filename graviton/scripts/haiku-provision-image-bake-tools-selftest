@@ -51,24 +51,65 @@ bad() { n=$((n+1)); echo "FAIL $n $1"; fail=1; }
 mkenv() {
 	local d="$1" t
 	mkdir -p "$d/bin" "$d/state" "$d/home"
-	for t in sh cat sed tail mkdir rm mv ln chmod basename grep dirname cp env touch; do
+	for t in sh cat sed tail mkdir rm mv ln chmod basename grep dirname cp env touch sha256sum; do
 		ln -sf "$(command -v "$t")" "$d/bin/$t"
 	done
-	S="$d/state"
+	S="$d/state"; PK="$d/packages"
+	mkdir -p "$PK"
+	for t in haiku.hpkg gcc-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg zstd-1.5.6_bootstrap-1-arm64.hpkg; do
+		: > "$PK/$t"
+	done
+	# pkgman: the real protocol (src/bin/pkgman/PackageManager.cpp:76-155,
+	# DecisionProvider.cpp:30-56). Prints solver problems and READS one answer per
+	# problem, prints the change list, then reads answers at "Continue?" until
+	# "yes" (commit) or "no" (exit 1); a "1" there is rejected and re-asked.
+	#   $S/nonvendor  one problem whose solution 1 is "do not install zstd_devel"
+	#   $S/vendor     one problem whose solution 1 is the zstd vendor change
+	#   $S/drop_gcc   committing also removes gcc's hpkg from PACKAGES_DIR
 	cat > "$d/bin/pkgman" <<EOF
 #!/bin/sh
-cat >/dev/null
 echo "\$*" >> "$S/pkgman.calls"
-[ -e "$S/pkgman_fail" ] && [ "\$1" = install ] && { echo "pkgman: solver failed" >&2; exit 1; }
-if [ "\$1" = install ]; then
-	shift
-	for p in "\$@"; do
-		case "\$p" in
-		*.hpkg) case "\$(basename "\$p")" in bison-*) [ -e "$S/repair_is_bad" ] || touch "$S/bison_fixed" ;; esac ;;
-		*) touch "$S/pkg_\$p" ;;
-		esac
-	done
+case "\$1" in install|update) ;; *) exit 0 ;; esac
+[ -e "$S/pkgman_fail" ] && { echo "pkgman: solver failed" >&2; exit 1; }
+verb="\$1"; shift
+if [ -e "$S/nonvendor" ] || [ -e "$S/vendor" ]; then
+	echo "Encountered problems:"
+	echo "problem 1: nothing provides lib:libzstd>=1.5.7 needed by zstd_devel-1.5.7-1"
+	echo "  solution 1:"
+	if [ -e "$S/nonvendor" ]; then echo '    - do not install "zstd_devel"'
+	else echo '    - allow vendor change from "Haiku Project" (zstd-1.5.6_bootstrap-1) to "DeBeOS" (zstd-1.5.7-1)'; fi
+	echo "  solution 2:"
+	echo '    - do not install "zstd_devel"'
+	echo "Please select a solution, skip the problem for now or quit."
+	printf 'select [1...2/s/q]: '
+	IFS= read -r a || exit 1
+	echo "\$a" >> "$S/chosen"
 fi
+echo "The following changes will be made:"
+echo "  in system:"
+for p in "\$@"; do
+	case "\$p" in
+	*.hpkg) echo "    upgrade package bison-3.8.2_bootstrap-1 to 3.8.2-1 from local file" ;;
+	*) echo "    install package \$p-1 from repository DeBeOS" ;;
+	esac
+done
+while :; do
+	printf 'Continue? [yes/no] (yes) : '
+	IFS= read -r a || exit 1
+	case "\$a" in
+	yes) break ;;
+	no) exit 1 ;;
+	*) echo "*** please enter 'yes' or 'no'" >&2 ;;
+	esac
+done
+for p in "\$@"; do
+	case "\$p" in
+	*.hpkg) case "\$(basename "\$p")" in bison-*) [ -e "$S/repair_is_bad" ] || touch "$S/bison_fixed" ;; esac ;;
+	*) touch "$S/pkg_\$p" ;;
+	esac
+done
+[ -e "$S/drop_gcc" ] && rm -f "$PK/gcc-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg"
+echo commit >> "$S/commits"
 exit 0
 EOF
 	cat > "$d/bin/bison" <<EOF
@@ -105,7 +146,11 @@ EOF
 case "\$1" in
 --version) echo "git version 2.54.0" ;;
 clone) for a; do dest="\$a"; done; mkdir -p "\$dest/jam"; echo clone "\$@" >> "$S/git.calls" ;;
--C) echo d2e0a41ebe733e0aeeb57ef999915e6dd1cde433 ;;
+-C) case "\$3" in
+	rev-parse) cat "$S/git_head" 2>/dev/null || echo d2e0a41ebe733e0aeeb57ef999915e6dd1cde433 ;;
+	fetch) echo "fetch \$*" >> "$S/git.calls"; for a; do r="\$a"; done; echo "\$r" > "$S/git_fetched" ;;
+	checkout) cp "$S/git_fetched" "$S/git_head" ;;
+	esac ;;
 esac
 EOF
 	# make inside jam/ builds jam0; jam0 -sBINDIR=X install puts a jam into X.
@@ -143,7 +188,9 @@ run() {
 	local d="$1"; shift
 	OUT=$(env -i PATH="$d/bin" HOME="$d/home" \
 		WORK="$d/home/image-bake-tools.work" MANIFEST="$d/home/manifest.txt" \
-		JAM_BINDIR="$d/jambin" PY3_LINK_DIR="$d/pybin" "$@" \
+		JAM_BINDIR="$d/jambin" PY3_LINK_DIR="$d/pybin" \
+		PKGMAN_GUARD="$HERE/haiku-pkgman-guarded-install" PACKAGES_DIR="$d/packages" \
+		GUARD_LOG_DIR="$d/state" "$@" \
 		"$d/bin/sh" "$TOOL" 2>&1); RC=$?
 }
 
@@ -181,7 +228,8 @@ run "$T/a"
 
 # --- B: the #999 bootstrap bison is replaced from the hpkg file -----------------
 mkenv "$T/b"; touch "$T/b/state/bison_broken"
-run "$T/b" BISON_HPKG_URL=https://packages.debene.dev/arm64/packages/bison-3.8.2-1-arm64.hpkg
+HPKG_SHA=$(printf 'hpkg' | sha256sum | sed 's/ .*//')   # what the curl stub writes
+run "$T/b" BISON_HPKG_URL=https://packages.debene.dev/arm64/packages/bison-3.8.2-1-arm64.hpkg BISON_HPKG_SHA256="$HPKG_SHA"
 [ "$RC" = 0 ] && ok "B: broken bison repaired (rc 0)" || { bad "B: rc $RC"; echo "$OUT" | tail -20; }
 grep -q 'install .*/bison-3.8.2-1-arm64.hpkg$' "$T/b/state/pkgman.calls" \
 	&& ok "B: repair installs the fetched hpkg file" || bad "B: no file install"
@@ -196,7 +244,7 @@ mkenv "$T/c"; touch "$T/c/state/bison_broken"; run "$T/c"
 
 # --- D: repair does not take -> fatal ----------------------------------------------
 mkenv "$T/d"; touch "$T/d/state/bison_broken" "$T/d/state/repair_is_bad"
-run "$T/d" BISON_HPKG_URL=https://x/bison-3.8.2-1-arm64.hpkg
+run "$T/d" BISON_HPKG_URL=https://x/bison-3.8.2-1-arm64.hpkg BISON_HPKG_SHA256="$HPKG_SHA"
 [ "$RC" != 0 ] && echo "$OUT" | grep -q 'still cannot generate' && ok "D: ineffective repair is fatal" \
 	|| bad "D: rc $RC"
 
@@ -214,6 +262,37 @@ mkenv "$T/f"; touch "$T/f/state/pkgman_fail"; run "$T/f"
 mkenv "$T/g"; mkdir -p "$T/g/keep"; touch "$T/g/keep/precious"
 OUT=$(env -i PATH="$T/g/bin" WORK="$T/g/keep" "$T/g/bin/sh" "$TOOL" 2>&1); RC=$?
 [ "$RC" != 0 ] && [ -e "$T/g/keep/precious" ] && ok "G: refuses a WORK it would wipe" || bad "G: rc $RC"
+
+# --- H: solution 1 is "do not install" -> refused, nothing committed (#1134 review)
+mkenv "$T/h"; touch "$T/h/state/nonvendor"; run "$T/h"
+[ "$RC" != 0 ] && [ ! -s "$T/h/state/commits" ] && ! ls "$T/h/state"/pkg_* >/dev/null 2>&1 \
+	&& ok "H: a non-vendor solution 1 is refused before anything is committed" \
+	|| { bad "H: rc $RC, commits: $(cat "$T/h/state/commits" 2>/dev/null)"; echo "$OUT" | tail -8; }
+grep -qx 1 "$T/h/state/chosen" 2>/dev/null && ok "H: the stub really read the answer" || bad "H: no answer read"
+
+# --- H2: the expected vendor change is accepted ------------------------------------
+mkenv "$T/h2"; touch "$T/h2/state/vendor"; run "$T/h2"
+[ "$RC" = 0 ] && ok "H2: a Haiku Project -> DeBeOS vendor change is accepted" || { bad "H2: rc $RC"; echo "$OUT" | tail -8; }
+
+# --- I: the transaction removes an unrelated package -> FATAL ----------------------
+mkenv "$T/i"; touch "$T/i/state/drop_gcc"; run "$T/i"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'disappeared' && ok "I: a package lost in the install is fatal" \
+	|| { bad "I: rc $RC"; echo "$OUT" | tail -8; }
+
+# --- J: the bison repair hpkg does not match its sha256 -> FATAL --------------------
+mkenv "$T/j"; touch "$T/j/state/bison_broken"
+run "$T/j" BISON_HPKG_URL=https://x/bison-3.8.2-1-arm64.hpkg BISON_HPKG_SHA256=0000
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'has sha256' && [ ! -e "$T/j/state/bison_fixed" ] \
+	&& ok "J: a bison hpkg with the wrong sha256 is not installed" || bad "J: rc $RC"
+mkenv "$T/j2"; touch "$T/j2/state/bison_broken"
+run "$T/j2" BISON_HPKG_URL=https://x/bison-3.8.2-1-arm64.hpkg
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'without BISON_HPKG_SHA256' && ok "J2: a repair URL without a sha256 is refused" || bad "J2: rc $RC"
+
+# --- K: jam is built from the pinned commit, not the branch head --------------------
+mkenv "$T/k"; run "$T/k" BUILDTOOLS_REV=1111111111111111111111111111111111111111
+[ "$RC" = 0 ] && grep -q 'fetch .*origin 1111111111111111111111111111111111111111' "$T/k/state/git.calls" \
+	&& grep -q 'buildtools.git 1111111111111111111111111111111111111111' "$T/k/home/manifest.txt" \
+	&& ok "K: a pinned buildtools commit is fetched and recorded" || { bad "K: rc $RC"; echo "$OUT" | tail -5; }
 
 [ "$fail" = 0 ] && { echo "PASS ($n checks)"; exit 0; }
 echo "FAIL"; exit 1

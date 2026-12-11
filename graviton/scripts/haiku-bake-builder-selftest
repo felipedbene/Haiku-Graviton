@@ -27,7 +27,7 @@ TOOL="${HG_SELFTEST_TOOL:-$HERE/haiku-bake-builder}"
 if [ "${1:-}" = "--mutate" ]; then
 	m="$(mktemp -d)"; trap 'rm -rf "$m"' EXIT
 	# The copy must sit beside its sourced helpers.
-	cp "$HERE/haiku-aws-env.sh" "$HERE/haiku-bake-fetch.sh" "$m/"
+	cp "$HERE/haiku-aws-env.sh" "$HERE/haiku-bake-fetch.sh" "$HERE/haiku-pkgman-guarded-install" "$m/"
 	sed 's|^PROFILE="${HAIKU_BUILDER_PROFILE:-}"$|PROFILE="${HAIKU_BUILDER_PROFILE:-DebeosOpsStack-BuilderProfile-tPCqkm9pVVKR}"|' \
 		"$HERE/haiku-bake-builder" > "$m/haiku-bake-builder"
 	chmod +x "$m/haiku-bake-builder"
@@ -55,6 +55,7 @@ case "$1 $2" in
 "ec2 describe-security-groups") echo sg-0abc ;;
 "ec2 describe-images") echo ami-0canon ;;
 "ssm get-parameter") echo ami-0builder ;;
+"s3 cp") [ "$4" = - ] || exit 9; printf 'bison-hpkg-bytes' ;;
 "cloudformation describe-stacks") echo "${STUB_PROFILE_ARN:-None}" ;;
 "s3 ls")
 	cat <<L
@@ -67,7 +68,14 @@ L
 *) echo "aws stub: unexpected $*" >&2; exit 9 ;;
 esac
 EOF
-chmod +x "$T/bin/aws"
+cat > "$T/bin/git" <<'EOF'
+#!/bin/sh
+[ "$1" = ls-remote ] || { echo "git stub: unexpected $*" >&2; exit 9; }
+echo "$*" >> "$STUB_CALLS"
+printf '33d46bf5c0a1b2c3d4e5f60718293a4b5c6d7e8f\trefs/heads/master\n'
+EOF
+chmod +x "$T/bin/aws" "$T/bin/git"
+BISON_SHA=$(printf 'bison-hpkg-bytes' | sha256sum | sed 's/ .*//')
 
 run() { # run [env...] -- args...
 	OUT=$(env PATH="$T/bin:$PATH" AWS_PROFILE=stub STUB_CALLS="$T/calls" \
@@ -85,7 +93,7 @@ echo "$OUT" | grep -q 'profile=DebeosOpsStack-BuilderProfile-TV2bY5Gffqf1 ' \
 grep -q "cloudformation describe-stacks --region us-east-2 --stack-name DebeosOpsStack" "$T/calls" \
 	&& ok "reads DebeosOpsStack in the bake region" || bad "did not read DebeosOpsStack"
 grep -q 'ec2 run-instances' "$T/calls" && bad "dry run launched an instance" || ok "dry run launches nothing"
-grep -q '^s3 cp' "$T/calls" && bad "dry run staged to S3" || ok "dry run stages nothing"
+grep '^s3 cp' "$T/calls" | grep -qv '^s3 cp s3://[^ ]* - ' && bad "dry run staged to S3" || ok "dry run stages nothing (reads only)"
 
 # 2. explicit override wins and skips the lookup
 : > "$T/calls"
@@ -103,14 +111,29 @@ run "$TOOL" --dry-run
 run STUB_PROFILE_ARN="$LIVE" "$TOOL" --dry-run
 echo "$OUT" | grep -q 'bison=https://packages.debene.dev/arm64/packages/bison-3.8.2-1-arm64.hpkg$' \
 	&& ok "bison repair URL is green's newest native bison" || bad "bison URL: $(echo "$OUT" | grep bison=)"
+echo "$OUT" | grep -q "bison_sha256=$BISON_SHA " && ok "bison sha256 is hashed from the green pool object" \
+	|| bad "bison sha256: $(echo "$OUT" | grep -o 'bison_sha256=[^ ]*')"
+run STUB_PROFILE_ARN="$LIVE" HAIKU_BAKE_BISON_HPKG_URL=https://x/b.hpkg HAIKU_BAKE_BISON_HPKG_SHA256=abc "$TOOL" --dry-run
+echo "$OUT" | grep -q 'bison_sha256=abc bison=https://x/b.hpkg$' && ok "HAIKU_BAKE_BISON_HPKG_URL/_SHA256 win" || bad "bison override ignored"
 run STUB_PROFILE_ARN="$LIVE" HAIKU_BAKE_BISON_HPKG_URL=https://x/b.hpkg "$TOOL" --dry-run
-echo "$OUT" | grep -q 'bison=https://x/b.hpkg$' && ok "HAIKU_BAKE_BISON_HPKG_URL wins" || bad "bison override ignored"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'needs HAIKU_BAKE_BISON_HPKG_SHA256' && ok "an explicit bison URL without a sha256 is refused" \
+	|| bad "URL without sha: rc $RC"
+
+# 4b. buildtools pinned to master's current commit; an override must be a full sha
+: > "$T/calls"
+run STUB_PROFILE_ARN="$LIVE" "$TOOL" --dry-run
+echo "$OUT" | grep -q 'buildtools=33d46bf5c0a1b2c3d4e5f60718293a4b5c6d7e8f ' \
+	&& grep -q 'ls-remote https://github.com/felipedbene/buildtools.git refs/heads/master' "$T/calls" \
+	&& ok "jam's buildtools commit is pinned from master" || bad "buildtools pin: $(echo "$OUT" | grep -o 'buildtools=[^ ]*')"
+run STUB_PROFILE_ARN="$LIVE" HAIKU_BUILDTOOLS_REV=master "$TOOL" --dry-run
+[ "$RC" != 0 ] && ok "a non-sha HAIKU_BUILDTOOLS_REV is refused" || bad "HAIKU_BUILDTOOLS_REV=master accepted"
+grep -q 'Key=buildtools-rev,Value="$BUILDTOOLS_REV"' "$TOOL" && ok "the AMI is tagged with the buildtools commit" || bad "no buildtools-rev tag"
 
 # 5. static shape of the bake itself
 grep -q '^PROFILE=.*tPCqkm9pVVKR' "$TOOL" && bad "a hard-coded profile default is back" || ok "no hard-coded profile default"
 grep -q '^STAGE=.*haiku-provision-image-bake-tools' "$TOOL" && ok "tools script is staged in both modes" \
 	|| bad "tools script not in the unconditional STAGE list"
-run_at=$(grep -n 'BISON_HPKG_URL=.*/boot/home/haiku-provision-image-bake-tools$' "$TOOL" | cut -d: -f1)
+run_at=$(grep -n 'PKGMAN_GUARD=.*BUILDTOOLS_REV=.*/boot/home/haiku-provision-image-bake-tools$' "$TOOL" | cut -d: -f1)
 prov_end=$(grep -n '^# 3) pull the scripts' "$TOOL" | cut -d: -f1)
 create_at=$(grep -n 'aws ec2 create-image' "$TOOL" | head -1 | cut -d: -f1)
 check_at=$(grep -n '"$HERE/haiku-builder-s3-client" check' "$TOOL" | cut -d: -f1)

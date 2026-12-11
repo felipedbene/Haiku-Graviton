@@ -234,10 +234,37 @@ if [ -z "$BISON_URL" ]; then
     | awk '{print $4}' | grep -E '^bison-[0-9][^_]*-[0-9]+-arm64\.hpkg$' | sort -V | tail -1 || true)
   [ -n "$BISON_FILE" ] && BISON_URL="https://packages.debene.dev/arm64/packages/$BISON_FILE"
 fi
-say "bison repair hpkg: ${BISON_URL:-<none found in green>}"
+# Its sha256, so the box can refuse a file that is not the one in the pool. From
+# the pool object itself when resolved from green; an explicit URL needs an
+# explicit hash.
+BISON_SHA="${HAIKU_BAKE_BISON_HPKG_SHA256:-}"
+if [ -n "$BISON_URL" ] && [ -z "$BISON_SHA" ]; then
+  [ -n "${BISON_FILE:-}" ] || { say "HAIKU_BAKE_BISON_HPKG_URL needs HAIKU_BAKE_BISON_HPKG_SHA256"; exit 1; }
+  BISON_SHA=$(aws s3 cp "s3://$HPKG_BUCKET/debeos-repo-green/arm64/packages/$BISON_FILE" - --region "$REGION" \
+    | sha256sum | sed 's/ .*//')
+  case "$BISON_SHA" in
+    [0-9a-f]*) [ ${#BISON_SHA} = 64 ] || BISON_SHA="" ;;
+    *) BISON_SHA="" ;;
+  esac
+  [ -n "$BISON_SHA" ] || { say "could not hash $BISON_FILE from the green pool"; exit 1; }
+fi
+say "bison repair hpkg: ${BISON_URL:-<none found in green>} ${BISON_SHA:+sha256 $BISON_SHA}"
+
+# jam is built on the box from buildtools; pin the commit HERE so two bakes of the
+# same tree build the same jam, and record it on the AMI (tag buildtools-rev).
+BUILDTOOLS_REPO="${HAIKU_BUILDTOOLS_REPO:-https://github.com/felipedbene/buildtools.git}"
+BUILDTOOLS_REV="${HAIKU_BUILDTOOLS_REV:-}"
+if [ -z "$BUILDTOOLS_REV" ]; then
+  BUILDTOOLS_REV=$(git ls-remote "$BUILDTOOLS_REPO" refs/heads/master 2>/dev/null | sed -n '1s/[[:space:]].*//p')
+fi
+case "$BUILDTOOLS_REV" in
+  *[!0-9a-f]*|'') say "cannot resolve the buildtools master commit from $BUILDTOOLS_REPO (got '$BUILDTOOLS_REV'); set HAIKU_BUILDTOOLS_REV"; exit 1 ;;
+esac
+[ ${#BUILDTOOLS_REV} = 40 ] || { say "HAIKU_BUILDTOOLS_REV must be a full 40-hex commit, got '$BUILDTOOLS_REV'"; exit 1; }
+say "buildtools for jam: $BUILDTOOLS_REPO @ $BUILDTOOLS_REV"
 
 if [ "$DRY_RUN" = 1 ]; then
-  say "dry run: base=$BASE subnet=$SUBNET sg=$SG profile=$PROFILE bison=${BISON_URL:-}"
+  say "dry run: base=$BASE subnet=$SUBNET sg=$SG profile=$PROFILE buildtools=$BUILDTOOLS_REV bison_sha256=${BISON_SHA:-} bison=${BISON_URL:-}"
   exit 0
 fi
 
@@ -430,7 +457,8 @@ set -eu
 $REMOTE_FETCH_PRELUDE
 fetch '$(presign "$STAGE_PREFIX/haiku-provision-image-bake-tools")' /boot/home/haiku-provision-image-bake-tools
 chmod +x /boot/home/haiku-provision-image-bake-tools
-BISON_HPKG_URL='$BISON_URL' /boot/home/haiku-provision-image-bake-tools
+# \$GUARD is the pkgman guard the prelude wrote (haiku-bake-fetch.sh).
+PKGMAN_GUARD="\$GUARD" BISON_HPKG_URL='$BISON_URL' BISON_HPKG_SHA256='$BISON_SHA' BUILDTOOLS_REPO='$BUILDTOOLS_REPO' BUILDTOOLS_REV='$BUILDTOOLS_REV' /boot/home/haiku-provision-image-bake-tools
 EOF
 
 # 3b) the build-wave's S3 client (issue 867). run_ssm.py and haiku-nativebuild
@@ -481,7 +509,8 @@ aws ec2 wait image-available --image-ids "$NEW" --region "$REGION"
 aws ec2 create-tags --resources "$NEW" --region "$REGION" \
   --tags Key=Project,Value=haiku-graviton \
          Key=source-ami,Value="$BASE" \
-         Key=bake-mode,Value="$([ "$PROVISION" = 1 ] && echo rebase-on-canonical || echo incremental)"
+         Key=bake-mode,Value="$([ "$PROVISION" = 1 ] && echo rebase-on-canonical || echo incremental)" \
+         Key=buildtools-rev,Value="$BUILDTOOLS_REV"
 say "new builder AMI available: $NEW"
 
 # 5) repoint the SSM param (unless --no-repoint). In incremental mode the new AMI
