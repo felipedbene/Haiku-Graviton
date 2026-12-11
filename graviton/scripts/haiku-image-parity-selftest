@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""Selftest for haiku-image-parity (issue 1138).
+
+What this guards
+----------------
+The parity gate must PASS two images that differ only in sizes (the native vs
+CodeBuild drift measured on 1133) and FAIL on any list or set difference. A
+gate that has never been shown to find a defect is not known to find one, so
+every case below except the baseline is a mutation that must go red:
+
+  baseline      same shape, entry sizes and container sizes drift  -> exit 0
+  missing-file  B lacks one image file                             -> exit 1
+  extra-package B carries one more hpkg                            -> exit 1
+  renamed-entry one entry inside one hpkg is renamed in B          -> exit 1
+  removed-entry one entry inside one hpkg is gone from B           -> exit 1
+  version       one package has another version in B               -> exit 1
+  manifest      A written with --manifest, compared with B's tree  -> exit 0
+
+Hpkg backends
+-------------
+  real  (default where Haiku's `package` tool exists) -- the fixture hpkgs are
+        built with `package create` and read back with `package list`, so the
+        parser is tested against the real tool's output.
+  stub  (elsewhere, e.g. Linux CI) -- the fixture "hpkgs" are JSON, and a stub
+        `package` prints them with the same printf formats as
+        src/bin/package/command_list.cpp:105-144 and PackageInfoPrinter.h, in
+        the same order (attributes first, PackageReaderImpl.cpp:395,399).
+Force one with --backend real|stub.
+
+--checker PATH runs the cases against another checker; pointing it at a
+checker that always exits 0 must make this selftest FAIL (that is how it was
+shown to catch a broken gate).
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CHECKER = os.path.join(HERE, "haiku-image-parity")
+# sys.executable is empty when Python runs under the DeBeOS SSM agent.
+PYTHON = sys.executable or shutil.which("python3") or "python3"
+
+STUB = r'''#!/usr/bin/env python3
+import json, sys
+assert sys.argv[1] == "list", sys.argv
+pkg = json.load(open(sys.argv[2]))
+print("package-attributes:")
+print("\tname: %s" % pkg["name"])
+print("\tsummary: fixture")
+print("\tdescription: a fixture package")
+print("first line of a multi-line description continues untabbed")
+print("\tversion: %s" % pkg["version"])
+print("\tarchitecture: any")
+def walk(node, level):
+    for name in sorted(node):
+        e = node[name]
+        ind = (level - 1) * 2
+        line = "%*s%-*s  %8d  2026-12-11 12:00:00  " % (
+            ind, "", 32 - ind if ind < 32 else 0, name, e.get("size", 0))
+        if "children" in e:
+            print(line + "drwxr-xr-x")
+            walk(e["children"], level + 1)
+        elif "target" in e:
+            print(line + "lrwxrwxrwx  -> " + e["target"])
+        else:
+            print(line + "-rw-r--r--")
+walk(pkg["tree"], 1)
+'''
+
+# One package = name, version, and a tree {name: {"size": n} | {"children": {}}
+# | {"target": t}}. Two entry names have spaces and one is long, to exercise
+# the column parser.
+def base_packages():
+    return {
+        "haiku": ("r1~beta5_hrev59996-1", {
+            "bin": {"children": {
+                "ls": {"size": 120000},
+                "a very long command name that exceeds thirty two": {"size": 7},
+                "sh": {"target": "bash"}}},
+            "lib": {"children": {
+                "libroot.so": {"size": 2000000},
+                "with space.so": {"size": 10}}},
+        }),
+        "bash": ("5.2.026-1", {
+            "bin": {"children": {"bash": {"size": 900000}}},
+            "data": {"children": {"doc": {"children": {
+                "README": {"size": 300}}}}},
+        }),
+        "openssh_debeos": ("9.8p1-1", {
+            "bin": {"children": {"ssh": {"size": 800000},
+                                 "sshd": {"size": 900000}}},
+        }),
+    }
+
+
+def write_real_hpkg(path, name, version, tree, work):
+    src = tempfile.mkdtemp(dir=work)
+
+    def mk(base, node):
+        for n, e in node.items():
+            p = os.path.join(base, n)
+            if "children" in e:
+                os.mkdir(p)
+                mk(p, e["children"])
+            elif "target" in e:
+                os.symlink(e["target"], p)
+            else:
+                with open(p, "wb") as f:
+                    f.write(b"x" * e["size"])
+    mk(src, tree)
+    info = os.path.join(work, name + ".PackageInfo")
+    with open(info, "w") as f:
+        f.write('name %s\nversion %s\narchitecture any\nsummary "fixture"\n'
+                'description "fixture"\npackager "selftest <selftest@x>"\n'
+                'vendor "selftest"\ncopyrights { "selftest" }\n'
+                'licenses { "MIT" }\nprovides { %s = %s }\n'
+                % (name, version, name, version.split("-")[0]))
+    if os.path.exists(path):
+        os.unlink(path)
+    proc = subprocess.run([os.environ["HAIKU_PACKAGE_TOOL"], "create", "-q",
+                           "-C", src, "-i", info, path],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          universal_newlines=True)
+    if proc.returncode:
+        raise SystemExit("package create failed: " + proc.stdout)
+    shutil.rmtree(src)
+
+
+def write_stub_hpkg(path, name, version, tree, pad):
+    with open(path, "w") as f:
+        json.dump({"name": name, "version": version, "tree": tree}, f)
+        f.write(" " * pad)  # container-size drift
+
+
+def build_image(root, packages, backend, work, pad=0):
+    os.makedirs(os.path.join(root, "system", "packages"))
+    os.makedirs(os.path.join(root, "home", "config", "settings"))
+    with open(os.path.join(root, "home", "config", "settings", "ssh.conf"),
+              "w") as f:
+        f.write("x\n")
+    os.symlink("system/packages", os.path.join(root, "pkgs"))
+    for name, (version, tree) in packages.items():
+        path = os.path.join(root, "system", "packages",
+                            "%s-%s-any.hpkg" % (name, version))
+        if backend == "real":
+            write_real_hpkg(path, name, version, tree, work)
+        else:
+            write_stub_hpkg(path, name, version, tree, pad)
+
+
+def drifted(packages):
+    """Same shape, different sizes: what a native vs CodeBuild bake gives."""
+    p = json.loads(json.dumps(packages))
+    p["haiku"][1]["lib"]["children"]["libroot.so"]["size"] += 8
+    p["openssh_debeos"][1]["bin"]["children"]["sshd"]["size"] -= 4096
+    return p
+
+
+def run_checker(checker, a, b, extra=()):
+    proc = subprocess.run([PYTHON, checker] + list(extra) + [a, b],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          universal_newlines=True)
+    return proc.returncode, proc.stdout
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--backend", choices=("real", "stub"))
+    ap.add_argument("--checker", default=CHECKER)
+    ap.add_argument("-v", "--verbose", action="store_true")
+    args = ap.parse_args()
+
+    work = tempfile.mkdtemp(prefix="image-parity-selftest-")
+    try:
+        real_tool = os.environ.get("HAIKU_PACKAGE_TOOL") or shutil.which(
+            "package")
+        backend = args.backend or ("real" if real_tool and shutil.which(
+            "pkgman") else "stub")
+        if backend == "real":
+            if not real_tool:
+                raise SystemExit("--backend real: no `package` tool")
+            os.environ["HAIKU_PACKAGE_TOOL"] = real_tool
+        else:
+            stub = os.path.join(work, "package-stub")
+            with open(stub, "w") as f:
+                f.write(STUB)
+            os.chmod(stub, 0o755)
+            os.environ["HAIKU_PACKAGE_TOOL"] = stub
+        print("backend: %s (%s)" % (backend, os.environ["HAIKU_PACKAGE_TOOL"]))
+
+        base = base_packages()
+        a = os.path.join(work, "A")
+        build_image(a, base, backend, work)
+
+        def image_b(tag, packages, mutate_tree=None):
+            b = os.path.join(work, "B-" + tag)
+            build_image(b, packages, backend, work, pad=37)
+            if mutate_tree:
+                mutate_tree(b)
+            return b
+
+        cases = []
+        cases.append(("baseline", image_b("baseline", drifted(base)), 0,
+                      ["PASS", "size drift", "haiku", "openssh_debeos"]))
+
+        cases.append(("missing-file", image_b(
+            "missing", drifted(base), lambda b: os.unlink(os.path.join(
+                b, "home", "config", "settings", "ssh.conf"))), 1,
+            ["file only in A: home/config/settings/ssh.conf"]))
+
+        extra = drifted(base)
+        extra["which"] = ("2.21-1", {"bin": {"children": {
+            "which": {"size": 20000}}}})
+        cases.append(("extra-package", image_b("extra", extra), 1,
+                      ["package only in B: which-2.21-1",
+                       "file only in B: system/packages/which-2.21-1-any.hpkg"]))
+
+        ren = drifted(base)
+        lib = ren["haiku"][1]["lib"]["children"]
+        lib["libroot2.so"] = lib.pop("libroot.so")
+        cases.append(("renamed-entry", image_b("renamed", ren), 1,
+                      ["entry only in A: haiku: lib/libroot.so",
+                       "entry only in B: haiku: lib/libroot2.so"]))
+
+        rem = drifted(base)
+        del rem["bash"][1]["data"]["children"]["doc"]["children"]["README"]
+        cases.append(("removed-entry", image_b("removed", rem), 1,
+                      ["entry only in A: bash: data/doc/README"]))
+
+        ver = drifted(base)
+        ver["bash"] = ("5.2.037-1", ver["bash"][1])
+        cases.append(("version", image_b("version", ver), 1,
+                      ["package version differs: bash (A 5.2.026-1, B "
+                       "5.2.037-1)"]))
+
+        manifest = os.path.join(work, "A.json")
+        rc, out = subprocess.run(
+            [PYTHON, args.checker, "--manifest", a, "-o", manifest],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            universal_newlines=True).returncode, ""
+        cases.append(("manifest", None, 0, ["PASS"]))
+
+        fails = 0
+        for name, b, want_rc, needles in cases:
+            src_a = a
+            if name == "manifest":
+                src_a, b = manifest, os.path.join(work, "B-baseline")
+                if rc != 0 or not os.path.isfile(manifest):
+                    print("FAIL %-14s --manifest rc %d" % (name, rc))
+                    fails += 1
+                    continue
+            got_rc, out = run_checker(args.checker, src_a, b)
+            missing = [n for n in needles if n not in out]
+            ok = got_rc == want_rc and not missing
+            print("%s %-14s rc %d (want %d)%s" % (
+                "PASS" if ok else "FAIL", name, got_rc, want_rc,
+                "" if not missing else "  missing in output: %r" % missing))
+            if args.verbose or not ok:
+                sys.stdout.write("".join("    | " + l + "\n"
+                                         for l in out.splitlines()))
+            fails += not ok
+        print("%d/%d cases passed" % (len(cases) - fails, len(cases)))
+        return 1 if fails else 0
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

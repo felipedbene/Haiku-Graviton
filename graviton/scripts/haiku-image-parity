@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""haiku-image-parity -- functional parity gate between two DeBeOS OS images.
+
+Why this exists (issue 1138, phase 2 of 1133)
+---------------------------------------------
+The native bake and the CodeBuild bake of the same commit do NOT produce
+byte-identical images (spike report on 1133): the same compiler version in two
+configurations (native DeBeOS gcc vs the buildtools cross gcc) gives entries
+that differ by a few bytes in the compiled packages, and repacked (revendored)
+containers differ by 0.1-2% with identical payloads. A hash comparison would
+therefore always fail. What must match is the *shape* of the image:
+
+  1. the image's file list (every path, with its type: file, dir or symlink),
+  2. the set of packages in system/packages (name + version),
+  3. the list of entry names inside each of those hpkgs.
+
+Any difference in 1-3 is a FAILURE (exit 1). Size drift -- container size,
+payload size, entries whose size differs -- is reported per package as
+INFORMATION and never fails the gate.
+
+Sources
+-------
+Each of <A> and <B> is one of:
+  * a directory: an already mounted or extracted image tree (its root, the
+    directory that holds `system/`);
+  * a raw image file (`haiku-mmc.image`, an EC2 raw): on a Haiku/DeBeOS host it
+    is registered with `diskimage`, every partition is tried with a read-only
+    `mount`, the one holding `system/packages` is used, and everything is
+    unmounted/unregistered afterwards. Elsewhere, mount it yourself and pass the
+    directory;
+  * a manifest JSON written earlier by `--manifest`, so two images that live on
+    different hosts can be compared anywhere.
+
+Hpkg contents are read with Haiku's own `package list` (src/bin/package/
+command_list.cpp): entry lines are `%*s%-*s  %8llu  <date>  <type><perms>`,
+indented two spaces per level (command_list.cpp:105-144), preceded by a
+`package-attributes:` block whose `\\tname:` / `\\tversion:` lines come from
+PackageInfoPrinter.h:229,279. The tool is `$HAIKU_PACKAGE_TOOL` if set, else
+`package` on PATH (on a Linux build host: the host tool under
+`objects/linux/.../tools/package/package`, with its *_build.so on
+LD_LIBRARY_PATH).
+
+Usage
+-----
+  haiku-image-parity <A> <B>                  compare; exit 0 parity, 1 differ
+  haiku-image-parity --manifest <A> -o a.json write A's manifest and exit
+  haiku-image-parity --json <A> <B>           machine-readable report on stdout
+Exit codes: 0 parity, 1 list/set difference, 2 usage or tool error.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+MANIFEST_FORMAT = "haiku-image-parity/1"
+PACKAGES_DIR = "system/packages"
+
+# One entry line of `package list` (command_list.cpp:105-144). The name is
+# left-padded to 32 - indentation columns, then two spaces and %8llu; with a long
+# name there are just the two spaces. Attribute lines (`<name ...>`) only appear
+# with -a, which we never pass.
+_ENTRY_RE = re.compile(
+    r"^(?P<indent> *)(?P<name>.+?) +(?P<size>\d+)  "
+    r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  (?P<type>[-dl?])[-rwxsSt]{9}"
+    r"(?:  -> (?P<target>.*))?$")
+
+
+class ParityError(Exception):
+    """A tool or input problem (exit 2), never a parity verdict."""
+
+
+# --------------------------------------------------------------------------
+# reading one source into a manifest
+
+def package_tool():
+    tool = os.environ.get("HAIKU_PACKAGE_TOOL") or shutil.which("package")
+    if not tool:
+        raise ParityError("no `package` tool: set HAIKU_PACKAGE_TOOL or put "
+                          "Haiku's package tool on PATH")
+    return tool
+
+
+def parse_package_list(text):
+    """Parse `package list <hpkg>` output into (entries, name, version).
+
+    entries maps the full in-package path to {"type", "size"}.
+    """
+    entries = {}
+    stack = []
+    name = version = None
+    for line in text.splitlines():
+        # The package-attributes block is printed BEFORE the entries:
+        # PackageReaderImpl::ParseContent parses the attributes section
+        # (PackageReaderImpl.cpp:395) and only then the TOC (:399). Its lines
+        # all start with a tab (PackageInfoPrinter.h), entry lines never do.
+        if line.startswith("\t") or line == "package-attributes:":
+            if name is None and line.startswith("\tname: "):
+                name = line[len("\tname: "):]
+            elif version is None and line.startswith("\tversion: "):
+                version = line[len("\tversion: "):]
+            continue
+        m = _ENTRY_RE.match(line)
+        if not m:
+            # A multi-line description/copyright continues on untabbed lines;
+            # those can only appear in the attributes block, before any entry.
+            if line.strip() and entries:
+                raise ParityError("unparsable `package list` line: %r" % line)
+            continue
+        indent = len(m.group("indent"))
+        if indent % 2:
+            raise ParityError("odd indentation in `package list`: %r" % line)
+        level = indent // 2
+        if level > len(stack):
+            raise ParityError("indentation jumps a level: %r" % line)
+        del stack[level:]
+        stack.append(m.group("name"))
+        entries["/".join(stack)] = {"type": m.group("type"),
+                                    "size": int(m.group("size"))}
+    if name is None or version is None:
+        raise ParityError("`package list` printed no name/version")
+    return entries, name, version
+
+
+def read_hpkg(tool, path):
+    proc = subprocess.run([tool, "list", path], stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, universal_newlines=True,
+                          errors="surrogateescape")
+    if proc.returncode != 0:
+        raise ParityError("`package list %s` failed (rc %d): %s"
+                          % (path, proc.returncode, proc.stderr.strip()))
+    entries, name, version = parse_package_list(proc.stdout)
+    return {"file": os.path.basename(path), "name": name, "version": version,
+            "container_size": os.path.getsize(path), "entries": entries}
+
+
+def walk_tree(root):
+    """Every path under root, relative, with its type. Symlinks are not
+    followed. Returns {relpath: "f"|"d"|"l"|"?"}."""
+    files = {}
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames.sort()
+        for n in dirnames + sorted(filenames):
+            full = os.path.join(dirpath, n)
+            rel = os.path.relpath(full, root)
+            if os.path.islink(full):
+                kind = "l"
+            elif os.path.isdir(full):
+                kind = "d"
+            elif os.path.isfile(full):
+                kind = "f"
+            else:
+                kind = "?"
+            files[rel] = kind
+    return files
+
+
+def manifest_of_tree(root, label):
+    pkgdir = os.path.join(root, PACKAGES_DIR)
+    if not os.path.isdir(pkgdir):
+        raise ParityError("%s: no %s directory -- not an image root"
+                          % (label, PACKAGES_DIR))
+    tool = package_tool()
+    packages = {}
+    for n in sorted(os.listdir(pkgdir)):
+        p = os.path.join(pkgdir, n)
+        if not n.endswith(".hpkg") or not os.path.isfile(p) or os.path.islink(p):
+            continue
+        info = read_hpkg(tool, p)
+        if info["name"] in packages:
+            raise ParityError("%s: package %s present twice (%s, %s)" % (
+                label, info["name"], packages[info["name"]]["file"], n))
+        packages[info["name"]] = info
+    return {"format": MANIFEST_FORMAT, "source": label,
+            "files": walk_tree(root), "packages": packages}
+
+
+def _run(cmd):
+    return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          universal_newlines=True)
+
+
+def manifest_of_image(path):
+    """Haiku host only: register the image, mount each partition read-only, use
+    the one with system/packages. Always unmounts and unregisters."""
+    if not shutil.which("diskimage"):
+        raise ParityError("%s: an image file can only be opened on a Haiku "
+                          "host (no `diskimage`); mount it and pass the "
+                          "directory" % path)
+    reg = _run(["diskimage", "register", os.path.abspath(path)])
+    m = re.search(r"(/dev/disk/virtual/files/\d+)/raw", reg.stdout)
+    if reg.returncode != 0 or not m:
+        raise ParityError("diskimage register %s failed: %s"
+                          % (path, reg.stdout.strip()))
+    devdir = m.group(1)
+    mnt = tempfile.mkdtemp(prefix="parity-mnt-", dir="/tmp")
+    mounted = False
+    try:
+        cands = sorted(d for d in os.listdir(devdir) if d != "raw") + ["raw"]
+        for c in cands:
+            if _run(["mount", "-ro", os.path.join(devdir, c), mnt]).returncode:
+                continue
+            mounted = True
+            if os.path.isdir(os.path.join(mnt, PACKAGES_DIR)):
+                return manifest_of_tree(mnt, path)
+            _run(["unmount", mnt])
+            mounted = False
+        raise ParityError("%s: no partition holds %s" % (path, PACKAGES_DIR))
+    finally:
+        if mounted:
+            _run(["unmount", mnt])
+        _run(["diskimage", "unregister", devdir + "/raw"])
+        try:
+            os.rmdir(mnt)
+        except OSError:
+            pass
+
+
+def load_source(src):
+    if os.path.isdir(src):
+        return manifest_of_tree(src, src)
+    if not os.path.isfile(src):
+        raise ParityError("%s: no such file or directory" % src)
+    with open(src, "rb") as f:
+        head = f.read(64).lstrip()
+    if head.startswith(b"{"):
+        with open(src) as f:
+            man = json.load(f)
+        if man.get("format") != MANIFEST_FORMAT:
+            raise ParityError("%s: not a %s manifest" % (src, MANIFEST_FORMAT))
+        return man
+    return manifest_of_image(src)
+
+
+# --------------------------------------------------------------------------
+# comparing two manifests
+
+def compare(a, b):
+    """Return the report dict. report["failures"] is the list of list/set
+    differences; empty means parity. report["drift"] is information only."""
+    failures = []
+
+    fa, fb = a["files"], b["files"]
+    for p in sorted(set(fa) - set(fb)):
+        failures.append("file only in A: %s (%s)" % (p, fa[p]))
+    for p in sorted(set(fb) - set(fa)):
+        failures.append("file only in B: %s (%s)" % (p, fb[p]))
+    for p in sorted(set(fa) & set(fb)):
+        if fa[p] != fb[p]:
+            failures.append("file type differs: %s (A %s, B %s)"
+                            % (p, fa[p], fb[p]))
+
+    pa, pb = a["packages"], b["packages"]
+    for n in sorted(set(pa) - set(pb)):
+        failures.append("package only in A: %s-%s" % (n, pa[n]["version"]))
+    for n in sorted(set(pb) - set(pa)):
+        failures.append("package only in B: %s-%s" % (n, pb[n]["version"]))
+
+    drift = []
+    for n in sorted(set(pa) & set(pb)):
+        x, y = pa[n], pb[n]
+        if x["version"] != y["version"]:
+            failures.append("package version differs: %s (A %s, B %s)"
+                            % (n, x["version"], y["version"]))
+        ea, eb = x["entries"], y["entries"]
+        for e in sorted(set(ea) - set(eb)):
+            failures.append("entry only in A: %s: %s" % (n, e))
+        for e in sorted(set(eb) - set(ea)):
+            failures.append("entry only in B: %s: %s" % (n, e))
+        common = sorted(set(ea) & set(eb))
+        for e in common:
+            if ea[e]["type"] != eb[e]["type"]:
+                failures.append("entry type differs: %s: %s (A %s, B %s)"
+                                % (n, e, ea[e]["type"], eb[e]["type"]))
+        same = sum(1 for e in common if ea[e]["size"] == eb[e]["size"])
+        pay_a = sum(v["size"] for v in ea.values())
+        pay_b = sum(v["size"] for v in eb.values())
+        drift.append({"package": n, "entries": len(common), "same_size": same,
+                      "payload_a": pay_a, "payload_b": pay_b,
+                      "container_a": x["container_size"],
+                      "container_b": y["container_size"]})
+
+    return {"a": a.get("source"), "b": b.get("source"),
+            "files_a": len(fa), "files_b": len(fb),
+            "packages_a": len(pa), "packages_b": len(pb),
+            "failures": failures, "drift": drift}
+
+
+def _pct(x, y):
+    return 0.0 if not x else 100.0 * (y - x) / x
+
+
+def print_report(r, out=sys.stdout):
+    w = out.write
+    w("A: %s\nB: %s\n" % (r["a"], r["b"]))
+    w("files: A %d, B %d    packages: A %d, B %d\n"
+      % (r["files_a"], r["files_b"], r["packages_a"], r["packages_b"]))
+    drifted = [d for d in r["drift"]
+               if d["same_size"] != d["entries"]
+               or d["container_a"] != d["container_b"]]
+    w("\nsize drift (information only, never a failure): %d of %d packages\n"
+      % (len(drifted), len(r["drift"])))
+    if drifted:
+        w("  %-28s %13s %13s %13s %8s %8s\n" % ("package", "same-size",
+          "payload A", "payload B", "payload", "contain."))
+        for d in drifted:
+            w("  %-28s %6d/%-6d %13d %13d %+7.2f%% %+7.2f%%\n" % (
+                d["package"], d["same_size"], d["entries"], d["payload_a"],
+                d["payload_b"], _pct(d["payload_a"], d["payload_b"]),
+                _pct(d["container_a"], d["container_b"])))
+    if r["failures"]:
+        w("\nFAIL: %d list/set difference(s)\n" % len(r["failures"]))
+        for f in r["failures"]:
+            w("  %s\n" % f)
+    else:
+        w("\nPASS: same file list, same package set and versions, same entry "
+          "names in every hpkg\n")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        description="Compare two DeBeOS images by file list, package set and "
+                    "hpkg entry names (not hashes).")
+    ap.add_argument("sources", nargs="+", metavar="SRC",
+                    help="image file, image tree directory, or manifest JSON")
+    ap.add_argument("--manifest", action="store_true",
+                    help="write the manifest of the single SRC (to -o or stdout)")
+    ap.add_argument("-o", "--output", help="manifest output file")
+    ap.add_argument("--json", action="store_true",
+                    help="print the comparison report as JSON")
+    args = ap.parse_args(argv)
+    try:
+        if args.manifest:
+            if len(args.sources) != 1:
+                ap.error("--manifest takes exactly one SRC")
+            man = load_source(args.sources[0])
+            text = json.dumps(man, indent=1, sort_keys=True)
+            if args.output:
+                with open(args.output, "w") as f:
+                    f.write(text + "\n")
+            else:
+                print(text)
+            return 0
+        if len(args.sources) != 2:
+            ap.error("need exactly two SRCs to compare")
+        a = load_source(args.sources[0])
+        b = load_source(args.sources[1])
+    except ParityError as e:
+        sys.stderr.write("haiku-image-parity: %s\n" % e)
+        return 2
+    r = compare(a, b)
+    if args.json:
+        print(json.dumps(r, indent=1, sort_keys=True))
+    else:
+        print_report(r)
+    return 1 if r["failures"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
