@@ -54,7 +54,9 @@ if [ "${1:-}" = "--mutate" ]; then
 			caught=$((caught+1))
 		fi
 	else
-		echo "MUTATE SKIP: no git history for the pre-#1136 build-openssh-arm64.sh"; caught=$((caught+1))
+		# Not counted as caught: a mutation that did not run proved nothing.
+		# (2a40629224 is the #1136 base commit; it stays reachable after merge.)
+		echo "MUTATE FAIL: no git history for the pre-#1136 build-openssh-arm64.sh (shallow clone?)"
 	fi
 	[ "$caught" -eq 2 ]; exit $?
 fi
@@ -137,7 +139,7 @@ for plat in linux haiku_host; do
 	( eval "$e"; [ "$HG_LIBPATH_VAR" = "$want_var" ] ) && ok "[$plat] env: loader var $want_var" || fail "[$plat] env: loader var $want_var"
 	( eval "$e"; [ "$HG_SUDO" = "$want_sudo" ] ) && ok "[$plat] env: sudo='$want_sudo'" || fail "[$plat] env: sudo='$want_sudo'"
 	( eval "$e"; [ "$HG_TARGET_PREFIX" = "$want_pfx" ] ) && ok "[$plat] env: target prefix" || fail "[$plat] env: target prefix"
-	( eval "$e"; [ "$HG_LOADER_PATH" = "$G/objects/$plat/lib:" ] ) && ok "[$plat] env: loader path = objects/$plat/lib" || fail "[$plat] env: loader path ($e)"
+	( eval "$e"; [ "$HG_LOADER_PATH" = "$G/objects/$plat/lib" ] ) && ok "[$plat] env: loader path = objects/$plat/lib" || fail "[$plat] env: loader path ($e)"
 	( eval "$e"; [ -z "${LD_LIBRARY_PATH:-}${LIBRARY_PATH:-}" ] ) && ok "[$plat] env: does not export the loader var itself" || fail "[$plat] env exported the loader var"
 
 	# revendor
@@ -147,7 +149,7 @@ for plat in linux haiku_host; do
 	check "[$plat] revendor rc 0" [ $? -eq 0 ]
 	check "[$plat] revendor uses objects/$plat package tool" \
 		has "$T/calls" "publish revendor --dir $G/download --package-tool $G/objects/$plat/arm64/release/tools/package/package --exclude openssl3 --exclude zstd"
-	check "[$plat] revendor sets $want_var to the host libs" has "$T/calls" "$want_var=$G/objects/$plat/lib:"
+	check "[$plat] revendor sets $want_var to exactly the host libs" grep -qx "$want_var=$G/objects/$plat/lib" "$T/calls"
 	other=$([ "$want_var" = LD_LIBRARY_PATH ] && echo LIBRARY_PATH || echo LD_LIBRARY_PATH)
 	check "[$plat] revendor leaves $other alone" grep -qx "$other=" "$T/calls"
 	check "[$plat] revendor points the data dir at the tree" has "$T/calls" "DATA=$T/data/system/data"
@@ -155,8 +157,9 @@ for plat in linux haiku_host; do
 	# revendor with no package tool must be fatal
 	mv "$G/objects/$plat" "$G/objects/$plat.x"
 	env -u HG_HOST_PLATFORM HG_REPO_PUBLISH="$T/bin/repo-publish" \
-		"$TOOL" revendor --top "$T" --gen "$G" > /dev/null 2>&1
+		"$TOOL" revendor --top "$T" --gen "$G" > "$T/nopkg.log" 2>&1
 	check "[$plat] revendor without a package tool fails" [ $? -ne 0 ]
+	check "[$plat] ... and says why" has "$T/nopkg.log" "no host 'package' tool under $G/objects/$plat"
 	mv "$G/objects/$plat.x" "$G/objects/$plat"
 
 	# bank
@@ -190,6 +193,11 @@ for plat in linux haiku_host; do
 		printf '#!/bin/sh\n[ "$1" = -dumpmachine ] && echo aarch64-unknown-haiku\n' > "$T/bin/gcc"
 		chmod +x "$T/bin/gcc"
 	fi
+	mv "$G/objects/$plat" "$G/objects/$plat.x"
+	env -u HG_HOST_PLATFORM HG_BAKE_HOST_TOOLS="$TOOL" BUILD_OPENSSH_CHECK_ONLY=1 \
+		HAIKU_TOP="$T" GEN="$G" OUT="$T/out" SYSROOT="$T/sysroot" bash "$OSSH" > "$T/nopkg-ossh.log" 2>&1
+	check "[$plat] build-openssh without a package tool fails and says why" has "$T/nopkg-ossh.log" "host 'package' tool not built"
+	mv "$G/objects/$plat.x" "$G/objects/$plat"
 	: > "$T/calls"
 	env -u HG_HOST_PLATFORM -u LD_LIBRARY_PATH -u LIBRARY_PATH \
 		HG_BAKE_HOST_TOOLS="$TOOL" BUILD_OPENSSH_CHECK_ONLY=1 \

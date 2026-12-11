@@ -62,7 +62,9 @@ RTPKG=$PB/hpkg_-haiku.hpkg/contents
 # HG_PACKAGE_TOOL, HG_SUDO, HG_TARGET_HOST, HG_LIBPATH_VAR (LD_LIBRARY_PATH or
 # LIBRARY_PATH) and HG_LOADER_PATH (host build lib dirs + its current value).
 HOST_TOOLS=${HG_BAKE_HOST_TOOLS:-$SRCDIR/../scripts/haiku-bake-host-tools}
-eval "$("$HOST_TOOLS" env --gen "$GEN")"
+HOST_ENV=$("$HOST_TOOLS" env --gen "$GEN") || {
+	echo "haiku-bake-host-tools env failed for GEN=$GEN" >&2; exit 1; }
+eval "$HOST_ENV"
 PACKAGE_TOOL=$HG_PACKAGE_TOOL
 SUDO=$HG_SUDO
 HOST=$HG_TARGET_HOST
@@ -109,6 +111,9 @@ fi
 # Natively there is no cross sysroot to fill: the box's gcc already searches the
 # installed /boot/system/develop/{headers,lib} (haiku_devel), which is what the
 # #1133 spike built and booted with. The sys/mman.h canary below still guards it.
+# CAVEAT: natively OpenSSH is therefore built against the BUILDER's installed
+# haiku_devel, not this tree's $DEVPKG. The builder AMI's haiku must match the
+# revision being baked (both hrev59996 today); a warning below flags a mismatch.
 # ---------------------------------------------------------------------------
 if [ "$HG_HOST_PLATFORM" != haiku_host ]; then
 	echo "== staging sysroot at $SYSROOT =="
@@ -128,6 +133,13 @@ if [ "$HG_HOST_PLATFORM" != haiku_host ]; then
 	$SUDO ln -sfn "$SR/develop/lib" "$CT/sysroot/boot/system/develop/lib"
 else
 	echo "== native host: using the installed /boot/system/develop (no cross sysroot) =="
+	treeRev=$(sed -n 's/^version[[:space:]]*\([^[:space:]]*\).*/\1/p' "$DEVPKG/.PackageInfo" 2>/dev/null | head -1 || true)
+	boxRev=$(ls /boot/system/packages/ 2>/dev/null | sed -n 's/^haiku_devel-\(.*\)-[a-z0-9_]*\.hpkg$/\1/p' | head -1 || true)
+	echo "haiku_devel: tree ${treeRev:-?}, installed ${boxRev:-?}"
+	if [ -n "$treeRev" ] && [ -n "$boxRev" ] && [ "$treeRev" != "$boxRev" ]; then
+		echo "WARNING: installed haiku_devel ($boxRev) differs from the tree's ($treeRev);" >&2
+		echo "  sshd is compiled against the installed headers/libs" >&2
+	fi
 fi
 if [ -n "${BUILD_OPENSSH_CHECK_ONLY:-}" ]; then
 	echo "check-only: host layout resolved, sanity checks and sysroot done"

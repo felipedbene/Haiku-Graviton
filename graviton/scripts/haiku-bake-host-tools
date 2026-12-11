@@ -86,7 +86,9 @@ host_platform() {
 }
 
 find_tool() {   # find_tool NAME -> path of objects/<plat>/.../release/tools/NAME/NAME
-	find "$HOST_OBJ" -path "*/release/tools/$1/$1" -type f 2>/dev/null | head -1
+	# `|| true`: a missing $HOST_OBJ makes find exit 1, which under pipefail
+	# would abort resolve() silently instead of reaching the callers' messages.
+	find "$HOST_OBJ" -path "*/release/tools/$1/$1" -type f 2>/dev/null | head -1 || true
 }
 
 resolve() {
@@ -120,7 +122,9 @@ resolve() {
 # process (revendor) or as text for eval (env).
 loader_path_value() {
 	local cur="${!LIBPATH_VAR:-}"
-	echo "${LIB_DIRS}${cur}"
+	# No trailing ':' when nothing follows: an empty element means the current
+	# directory, and build-openssh runs `package create` from inside its stage.
+	if [ -n "$cur" ]; then echo "${LIB_DIRS}${cur}"; else echo "${LIB_DIRS%:}"; fi
 }
 
 do_env() {
