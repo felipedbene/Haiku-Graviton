@@ -44,12 +44,23 @@
 #     --disk GiB    root volume size for the bake box, and hence the AMI floor
 #     --no-repoint  create + tag the new AMI but DON'T move the SSM param (safe
 #                   while a build fleet is mid-flight; repoint by hand later)
+#     --dry-run     resolve base, network, instance profile and the bison repair
+#                   URL, print them, and stop: nothing is staged or launched
+#
+# Both modes also run haiku-provision-image-bake-tools on the box (issue #1134):
+# the native OS-image bake set (nasm, perl, zlib/zstd headers, native bison/flex,
+# tar/gzip/rsync, the zstd CLI, sgdisk, debeos-aws, jam from buildtools), each
+# proven to run before create-image.
 #
 # Env:
 #   HAIKU_BUILDER_SUBNET / HAIKU_BUILDER_SG   pin the network instead of resolving
 #                   it by name from the DebeosOpsStack BuildVpc (see below)
 #   HAIKU_BAKE_ALLOW_STALE_TREE=1             bake the checkout as-is even when it
 #                   is behind origin/graviton or dirty under the staged paths
+#   HAIKU_BUILDER_PROFILE   instance profile NAME; default: the DebeosOpsStack
+#                   output BuilderInstanceProfileArn (HAIKU_OPS_STACK names the stack)
+#   HAIKU_BAKE_BISON_HPKG_URL  native bison hpkg used to replace a broken bootstrap
+#                   bison (#999); default: resolved from the green pool
 set -euo pipefail
 
 # Resolve this account's credentials the same way every tool here does: obey an
@@ -75,7 +86,13 @@ PARAM=/haiku-graviton/builder-ami-id
 SG="${HAIKU_BUILDER_SG:-}"
 SUBNET="${HAIKU_BUILDER_SUBNET:-}"
 KEY="${HAIKU_BUILDER_KEY:-haiku-graviton}"
-PROFILE="${HAIKU_BUILDER_PROFILE:-DebeosOpsStack-BuilderProfile-tPCqkm9pVVKR}"
+# The instance profile is RESOLVED from the ops stack too, for the same reason as
+# the subnet/SG: the hard-coded DebeosOpsStack-BuilderProfile-tPCqkm9pVVKR stopped
+# existing when the stack was re-deployed (live: ...-TV2bY5Gffqf1), so every bake
+# died at RunInstances. haiku-repo-publish-ephemeral resolves the same output
+# (#1130); resolution happens below, after option parsing.
+PROFILE="${HAIKU_BUILDER_PROFILE:-}"
+OPS_STACK="${HAIKU_OPS_STACK:-DebeosOpsStack}"
 # Public IP off by default (private + NAT). Set HAIKU_BUILDER_PUBLIC_IP=1 to force one.
 PUBIP_FLAG=""; [ "${HAIKU_BUILDER_PUBLIC_IP:-0}" = 1 ] && PUBIP_FLAG="--associate-public-ip-address"
 STAGE_TYPE="${HAIKU_BAKE_INSTANCE_TYPE:-c8g.large}"
@@ -85,7 +102,7 @@ STAGE_TYPE="${HAIKU_BAKE_INSTANCE_TYPE:-c8g.large}"
 # public host (CloudFront-fronted S3 download-mirror/ prefix); override via env.
 DOWNLOAD_MIRROR="${HAIKU_DOWNLOAD_MIRROR:-https://sources.debene.dev}"
 
-BASE=""; REPOINT=1; PROVISION=0; FROM_CANONICAL=0; DISK=""
+BASE=""; REPOINT=1; PROVISION=0; FROM_CANONICAL=0; DISK=""; DRY_RUN=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) BASE="$2"; shift 2 ;;
@@ -93,6 +110,7 @@ while [ $# -gt 0 ]; do
     --from-canonical) FROM_CANONICAL=1; PROVISION=1; shift ;;
     --disk) DISK="$2"; shift 2 ;;
     --no-repoint) REPOINT=0; shift ;;
+    --dry-run) DRY_RUN=1; shift ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -195,6 +213,34 @@ if [ -z "$SG" ]; then
 fi
 say "network: subnet $SUBNET ($VPC) sg $SG type $STAGE_TYPE"
 
+if [ -z "$PROFILE" ]; then
+  PROFILE_ARN=$(aws cloudformation describe-stacks --region "$REGION" --stack-name "$OPS_STACK" \
+    --query "Stacks[0].Outputs[?OutputKey=='BuilderInstanceProfileArn'].OutputValue | [0]" \
+    --output text 2>/dev/null || true)
+  case "$PROFILE_ARN" in
+    arn:aws*:iam::*:instance-profile/*) PROFILE="${PROFILE_ARN##*/}" ;;
+    *) say "cannot resolve the builder instance profile: $OPS_STACK has no BuilderInstanceProfileArn output (got '$PROFILE_ARN') -- pass HAIKU_BUILDER_PROFILE"; exit 1 ;;
+  esac
+fi
+say "instance profile: $PROFILE"
+
+# The native bison for the #999 repair, from green. Resolved here, where the
+# credentials are; the box only curls the public URL. Not fatal when absent: the
+# box only needs it if its active bison is broken, and says so if it is.
+HPKG_BUCKET="${HAIKU_HPKG_BUCKET:-haiku-graviton-hpkg-${ACCT}-${REGION}}"
+BISON_URL="${HAIKU_BAKE_BISON_HPKG_URL:-}"
+if [ -z "$BISON_URL" ]; then
+  BISON_FILE=$(aws s3 ls "s3://$HPKG_BUCKET/debeos-repo-green/arm64/packages/bison-" --region "$REGION" 2>/dev/null \
+    | awk '{print $4}' | grep -E '^bison-[0-9][^_]*-[0-9]+-arm64\.hpkg$' | sort -V | tail -1 || true)
+  [ -n "$BISON_FILE" ] && BISON_URL="https://packages.debene.dev/arm64/packages/$BISON_FILE"
+fi
+say "bison repair hpkg: ${BISON_URL:-<none found in green>}"
+
+if [ "$DRY_RUN" = 1 ]; then
+  say "dry run: base=$BASE subnet=$SUBNET sg=$SG profile=$PROFILE bison=${BISON_URL:-}"
+  exit 0
+fi
+
 # The staged scripts are read from THIS checkout, so a stale or dirty tree bakes
 # stale tooling into the builder AMI -- silently, because the bake itself still
 # succeeds. That is the whole point of a rebase bake, so check it: SOPs.md 8 says
@@ -223,7 +269,7 @@ fi
 # 1) stage the scripts in S3 so the instance's agent can pull them. In provision
 # mode the provisioner itself is staged too, so the box installs its own
 # toolchain instead of inheriting one from an opaque older snapshot.
-STAGE="haiku-nativebuild haiku-repo-publish"
+STAGE="haiku-nativebuild haiku-repo-publish haiku-provision-image-bake-tools"
 [ "$PROVISION" = 1 ] && STAGE="$STAGE haiku-provision-native-builder haiku-ports-overlay-apply"
 for s in $STAGE; do
   [ -f "$HERE/$s" ] || { say "missing $HERE/$s"; exit 1; }
@@ -373,12 +419,28 @@ chmod +x /boot/home/haiku-nativebuild /boot/home/haiku-repo-publish /boot/home/h
 ls -l /boot/home/haiku-nativebuild /boot/home/haiku-repo-publish /boot/home/depclosure.py /boot/home/haiku-package-closure
 EOF
 
+# 3a) the native OS-image bake set (#1133, #1134), in BOTH modes: an incremental
+# bake off an older builder needs it as much as a rebase does. It also installs
+# debeos_aws from the repo, so 3b below finds a client already there. Fatal: the
+# script proves every tool RUNS, and a builder that cannot bake the OS must not
+# become an AMI.
+say "installing + proving the native image-bake toolchain on $IID"
+"$HERE/ssm-run" "$IID" -t 2400 <<EOF
+set -eu
+$REMOTE_FETCH_PRELUDE
+fetch '$(presign "$STAGE_PREFIX/haiku-provision-image-bake-tools")' /boot/home/haiku-provision-image-bake-tools
+chmod +x /boot/home/haiku-provision-image-bake-tools
+BISON_HPKG_URL='$BISON_URL' /boot/home/haiku-provision-image-bake-tools
+EOF
+
 # 3b) the build-wave's S3 client (issue 867). run_ssm.py and haiku-nativebuild
 # resolve /boot/system/bin/debeos-aws first, and a current canonical carries no
 # S3 client at all (the real amazon-ssm-agent has no s3 verbs), so a builder baked
 # without this refuses every port of every wave. Built on the box from this
 # checkout's go-arm64/debeos-aws and installed as the debeos_aws package -- in
-# BOTH modes, so an incremental bake off an old builder gets it too.
+# BOTH modes, so an incremental bake off an old builder gets it too. Since #1134
+# it comes from the repo (`pkgman install debeos_aws`, already done by 3a, so this
+# is a verified no-op); HAIKU_S3_CLIENT_FROM=tree builds it from this checkout.
 HAIKU_GRAVITON_REGION="$REGION" HAIKU_GRAVITON_BUCKET="$BUCKET" \
   "$HERE/haiku-builder-s3-client" install "$IID"
 
@@ -399,9 +461,9 @@ fi
 # not need a quiesced FS.
 TS=$(date -u +%Y%m%d%H%M%S)
 if [ "$PROVISION" = 1 ]; then
-  DESC="builder rebased on canonical $BASE: provisioned toolchain + ports tree + warmed haikuporter cache + driver scripts + debeos-aws S3 client"
+  DESC="builder rebased on canonical $BASE: provisioned toolchain + ports tree + warmed haikuporter cache + native image-bake tools + driver scripts + debeos-aws S3 client"
 else
-  DESC="builder-canonical + baked driver scripts (haiku-nativebuild, haiku-repo-publish) + debeos-aws S3 client"
+  DESC="builder-canonical + native image-bake tools + baked driver scripts (haiku-nativebuild, haiku-repo-publish) + debeos-aws S3 client"
 fi
 NEW=$(aws ec2 create-image --instance-id "$IID" --no-reboot --region "$REGION" \
   --name "haiku-builder-canonical-$TS" \

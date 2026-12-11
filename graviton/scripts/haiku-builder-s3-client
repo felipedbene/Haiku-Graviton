@@ -13,11 +13,21 @@
 # so a builder baked from it had no client at all: every wave build there died
 # (issue 867), and nothing in the bake noticed.
 #
-# install  builds go-arm64/debeos-aws FROM THIS CHECKOUT on the box, with the
-#          DeBeOS golang package, packages it as debeos_aws (build-hpkg.sh), and
-#          installs that package, so the binary lands at /boot/system/bin/debeos-aws
-#          -- the first path run_ssm.py resolves. No prebuilt binary is involved:
-#          the source is staged file by file and go.sum pins every dependency.
+# install  puts the debeos_aws package on the box, so the binary lands at
+#          /boot/system/bin/debeos-aws -- the first path run_ssm.py resolves.
+#          Two sources (HAIKU_S3_CLIENT_FROM):
+#            repo (default)  `pkgman install debeos_aws` from the DeBeOS repo, where
+#                            the reviewed build is published (#1137, #1134).
+#            tree            build go-arm64/debeos-aws FROM THIS CHECKOUT on the box
+#                            with the DeBeOS golang package (build-hpkg.sh) and
+#                            install that hpkg. No prebuilt binary is involved: the
+#                            source is staged file by file and go.sum pins every
+#                            dependency. Use it to bake an unpublished client.
+#          Re-runnable: repo mode is a no-op when a working client is already
+#          installed, and tree mode uninstalls an installed debeos_aws first,
+#          because installing an hpkg FILE of the version already active fails
+#          "Failed to change the package activation in packagefs: Name in use"
+#          (#1137 finding 4).
 # check    resolves the client exactly the way run_ssm.py does (same candidates,
 #          same order), then round-trips a fresh nonce through it to the work
 #          bucket and reads it back from the workstation. Exit 0 only if the
@@ -31,6 +41,7 @@
 # Exit status: 0 ok; 1 the step failed (the message says which part); 2 usage.
 #
 # Env: HAIKU_GRAVITON_REGION, HAIKU_GRAVITON_BUCKET (defaults as haiku-bake-builder),
+#      HAIKU_S3_CLIENT_FROM (repo | tree; default repo),
 #      S3_CLIENT_CANDIDATES (default: run_ssm.py's list; override only for tests),
 #      HAIKU_SSM_RUN (default: ./ssm-run beside this script; override only for tests).
 set -euo pipefail
@@ -43,6 +54,11 @@ REGION="${HAIKU_GRAVITON_REGION:-${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-2}}
 # asserts the two lists are identical.
 CANDIDATES="${S3_CLIENT_CANDIDATES:-/boot/system/bin/debeos-aws /boot/system/bin/debeos-ssm-agent}"
 SSM_RUN="${HAIKU_SSM_RUN:-$HERE/ssm-run}"
+FROM="${HAIKU_S3_CLIENT_FROM:-repo}"
+case "$FROM" in
+  repo|tree) ;;
+  *) printf 'haiku-builder-s3-client: HAIKU_S3_CLIENT_FROM must be repo or tree, got %s\n' "$FROM" >&2; exit 2 ;;
+esac
 
 say() { printf 'haiku-builder-s3-client: %s\n' "$*" >&2; }
 usage() { sed -n '6,7p' "$0" >&2; exit 2; }
@@ -75,7 +91,30 @@ graviton/go-arm64/package/golang.PackageInfo
 graviton/scripts/hpkg-source-manifest
 $(cd "$TOP" && ls graviton/go-arm64/patches/0*.patch)"
 
+install_from_repo() {
+  say "installing debeos_aws from the DeBeOS repo on $IID"
+  "$SSM_RUN" "$IID" -t 900 <<EOF
+set -eu
+export PATH=/boot/system/bin:\$PATH
+_feed() { i=0; while [ \$i -lt 80 ]; do echo 1; i=\$((i+1)); done; echo yes; }
+if [ -x /boot/system/bin/debeos-aws ] && /boot/system/bin/debeos-aws version >/dev/null 2>&1; then
+  echo "install: debeos-aws already installed: \$(/boot/system/bin/debeos-aws version)"
+else
+  _feed | pkgman refresh >/dev/null 2>&1 || true
+  _feed | pkgman install debeos_aws > /boot/home/debeos-aws-pkgman.log 2>&1 || {
+    echo "install: FATAL: pkgman install debeos_aws failed:" >&2
+    tail -20 /boot/home/debeos-aws-pkgman.log >&2; exit 1; }
+fi
+[ -x /boot/system/bin/debeos-aws ] || {
+  echo "install: FATAL: debeos_aws installed but /boot/system/bin/debeos-aws is absent" >&2; exit 1; }
+ls -l /boot/system/packages/debeos_aws-*.hpkg /boot/system/bin/debeos-aws
+/boot/system/bin/debeos-aws version
+EOF
+  say "installed /boot/system/bin/debeos-aws on $IID (repo)"
+}
+
 install_client() {
+  if [ "$FROM" = repo ]; then install_from_repo; return; fi
   local f fetches="" rel
   for rel in $SRC_FILES; do
     f="$TOP/$rel"
@@ -104,6 +143,12 @@ fi
 OUTDIR="\$W" TOP="\$W" sh "\$W/graviton/go-arm64/debeos-aws/package/build-hpkg.sh"
 set -- "\$W"/debeos_aws-*-arm64.hpkg
 [ \$# -eq 1 ] && [ -f "\$1" ] || { echo "install: FATAL: build produced no single hpkg" >&2; exit 1; }
+# A re-run (retry, resumed bake) would otherwise fail "Name in use" (#1137).
+if ls /boot/system/packages/debeos_aws-*.hpkg >/dev/null 2>&1; then
+  pkgman uninstall -y debeos_aws > /boot/home/debeos-aws-pkgman.log 2>&1 || {
+    echo "install: FATAL: pkgman uninstall of the installed debeos_aws failed:" >&2
+    tail -20 /boot/home/debeos-aws-pkgman.log >&2; exit 1; }
+fi
 _feed | pkgman install "\$1" > /boot/home/debeos-aws-pkgman.log 2>&1 || {
   echo "install: FATAL: pkgman install \$1 failed:" >&2
   tail -20 /boot/home/debeos-aws-pkgman.log >&2; exit 1; }

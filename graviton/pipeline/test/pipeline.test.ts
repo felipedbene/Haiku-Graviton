@@ -3781,6 +3781,26 @@ test('867: the bake installs debeos-aws and refuses to create an image when the 
   expect(bake).toContain('graviton/haikuports-patches graviton/go-arm64 2>/dev/null');
 });
 
+// #1134: the builder gets the reviewed client from the repo, and re-running the
+// install on a box that already has it is safe (#1137 finding 4: installing an hpkg
+// FILE of the active version fails "Name in use").
+test('#1134: the bake s3-client install defaults to the repo and is re-runnable', () => {
+  const src = fs.readFileSync(path.join(GRAVITON_SCRIPTS, 'haiku-builder-s3-client'), 'utf8');
+  expect(src).toContain('FROM="${HAIKU_S3_CLIENT_FROM:-repo}"');
+  const repo = src.slice(src.indexOf('install_from_repo() {'), src.indexOf('install_client() {'));
+  expect(repo).toContain('pkgman install debeos_aws ');
+  // Skips the install when a working client is already there.
+  expect(repo.indexOf('already installed')).toBeLessThan(repo.indexOf('pkgman install debeos_aws'));
+  expect(repo).not.toMatch(/pkgman install "\\\$1"/);
+  const tree = src.slice(src.indexOf('install_client() {'), src.indexOf('check_client() {'));
+  expect(tree).toContain('if [ "$FROM" = repo ]; then install_from_repo; return; fi');
+  // Tree mode uninstalls an installed debeos_aws BEFORE installing its built file.
+  const un = tree.indexOf('pkgman uninstall -y debeos_aws');
+  const inst = tree.indexOf('_feed | pkgman install "\\$1"');
+  expect(un).toBeGreaterThan(0);
+  expect(inst).toBeGreaterThan(un);
+});
+
 test('867: the debeos_aws package installs the client at the path run_ssm resolves first', () => {
   const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'go-arm64', 'debeos-aws',
     'package', 'build-hpkg.sh'), 'utf8');
@@ -4226,7 +4246,40 @@ test('BuilderRole can read the banked host tools, and only that prefix', () => {
   expect(list).toBeDefined();
   expect(s(list.Resource)).toMatch(bake);
   expect(list.Condition.StringLike['s3:prefix']).toEqual(['cache/host-tools/*', 'cache/host-tools']);
-  // Every bake-bucket grant on the builder is one of those two: read-only, scoped.
+  // Every bake-bucket grant on the builder is one of those two reads, or the
+  // import/ write (#1134, next test): nothing else.
   const bakeStmts = stmts.filter((st: any) => bake.test(s(st.Resource)));
-  expect(bakeStmts).toHaveLength(2);
+  expect(bakeStmts).toHaveLength(3);
+});
+
+// ---- #1134: a native OS-image bake on a builder can stage its raw image ---------
+// ec2:ImportSnapshot reads the raw image as the account's `vmimport` role, which is
+// granted read on the bake WorkBucket's import/ prefix only. A builder baking the OS
+// natively must therefore upload there; before this grant it could only read
+// cache/host-tools/*. The grant is PutObject on import/* and nothing more.
+test('#1134: BuilderRole can write the bake bucket import/ prefix, and only that', () => {
+  const t = opsTemplate('us-east-2').toJSON();
+  const stmts = Object.values<any>(t.Resources)
+    .filter((r) => r.Type === 'AWS::IAM::Policy')
+    .filter((r) => JSON.stringify(r.Properties.Roles).includes('BuilderRole'))
+    .flatMap((r) => r.Properties.PolicyDocument.Statement);
+  const s = (x: unknown) => JSON.stringify(x);
+  const bake = /bakeworkbucketarn/i;
+  const put = stmts.find((st: any) => s(st.Action) === s('s3:PutObject')
+    && bake.test(s(st.Resource)));
+  expect(put).toBeDefined();
+  expect(put.Effect).toBe('Allow');
+  expect(put.Condition).toBeUndefined();
+  // Exactly one resource, <bake bucket>/import/*.
+  const res = ([] as unknown[]).concat(put.Resource);
+  expect(res).toHaveLength(1);
+  expect(s(res[0])).toMatch(/"\/import\/\*"\]\]\}$/);
+  // No bake-bucket statement on the builder writes or deletes anywhere else.
+  for (const st of stmts.filter((x: any) => bake.test(s(x.Resource)))) {
+    const acts = ([] as string[]).concat(st.Action);
+    if (acts.some((a) => /Put|Delete|\*/.test(a))) {
+      expect(acts).toEqual(['s3:PutObject']);
+      expect(s(st.Resource)).toMatch(/\/import\/\*/);
+    }
+  }
 });

@@ -474,6 +474,15 @@ setting like `DOWNLOAD_MIRROR`), the change lives in the **provisioning script**
 lands via PR, and only takes effect on the **next bake** — never mutate a live
 builder in place expecting it to persist.
 
+Port-building tools go in `haiku-provision-native-builder`, which runs in
+`--provision` bakes only. Tools for the native OS-image bake (#1133, #1134) go in
+`haiku-provision-image-bake-tools`, which runs in every bake. It checks that each
+tool runs: bison must generate a parser, zstd must round-trip a file and
+`zlib.h`/`zstd.h` must compile. It writes `/boot/home/image-bake-tools.txt` with
+the versions. The bake takes the instance profile from the `DebeosOpsStack` output
+`BuilderInstanceProfileArn`. `haiku-bake-builder --dry-run` prints what it
+resolved and launches nothing.
+
 - **Bake** with `haiku-bake-builder --base <ami> --provision`; smoke-prove the
   new capability end-to-end (build a representative port, rc=0 on the tool you
   added) before trusting it.
