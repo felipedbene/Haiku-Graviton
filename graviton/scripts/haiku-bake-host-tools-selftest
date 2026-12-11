@@ -183,6 +183,7 @@ for plat in linux haiku_host; do
 	RT="$G/objects/haiku/arm64/packaging/packages_build/minimum/hpkg_-haiku.hpkg/contents"
 	mkdir -p "$DEV/develop/headers/posix/sys" "$DEV/develop/lib" "$RT/lib"
 	: > "$DEV/develop/headers/posix/sys/mman.h"; : > "$DEV/develop/lib/libroot.so"; : > "$RT/lib/libroot.so"
+	printf 'name\thaiku_devel\nversion\tr1~beta6_hrev59996-1\n' > "$DEV/../haiku_devel-package-info"
 	if [ "$plat" = linux ]; then
 		mkdir -p "$G/cross-tools-arm64/bin"
 		printf '#!/bin/sh\necho aarch64-unknown-haiku\n' > "$G/cross-tools-arm64/bin/aarch64-unknown-haiku-gcc"
@@ -215,6 +216,8 @@ for plat in linux haiku_host; do
 		check "[haiku_host] build-openssh calls no sudo" [ ! -s "$T/calls" ]
 		check "[haiku_host] build-openssh uses the native gcc" has "$T/ossh.log" "cc: gcc"
 		check "[haiku_host] build-openssh creates no cross-tools dir" [ ! -e "$G/cross-tools-arm64" ]
+		check "[haiku_host] build-openssh reads the tree's haiku_devel version" \
+			has "$T/ossh.log" "haiku_devel: tree r1~beta6_hrev59996-1"
 		check "[haiku_host] build-openssh picks objects/haiku_host package tool" \
 			has "$T/ossh.log" "package: $G/objects/haiku_host/arm64/release/tools/package/package"
 	fi

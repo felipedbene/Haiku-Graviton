@@ -133,7 +133,7 @@ if [ "$HG_HOST_PLATFORM" != haiku_host ]; then
 	$SUDO ln -sfn "$SR/develop/lib" "$CT/sysroot/boot/system/develop/lib"
 else
 	echo "== native host: using the installed /boot/system/develop (no cross sysroot) =="
-	treeRev=$(sed -n 's/^version[[:space:]]*\([^[:space:]]*\).*/\1/p' "$DEVPKG/.PackageInfo" 2>/dev/null | head -1 || true)
+	treeRev=$(sed -n 's/^version[[:space:]]*\([^[:space:]]*\).*/\1/p' "$DEVPKG/../haiku_devel-package-info" 2>/dev/null | head -1 || true)
 	boxRev=$(ls /boot/system/packages/ 2>/dev/null | sed -n 's/^haiku_devel-\(.*\)-[a-z0-9_]*\.hpkg$/\1/p' | head -1 || true)
 	echo "haiku_devel: tree ${treeRev:-?}, installed ${boxRev:-?}"
 	if [ -n "$treeRev" ] && [ -n "$boxRev" ] && [ "$treeRev" != "$boxRev" ]; then
