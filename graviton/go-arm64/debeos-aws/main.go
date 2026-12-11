@@ -339,10 +339,13 @@ func downloadFile(ctx context.Context, cl *s3.Client, s s3ref, local string) (in
 
 // verifyETag recomputes the object's S3 ETag from the local file and compares it
 // with S3's. Under SSE-S3 (every bucket here) or no encryption an ETag is the MD5
-// of the content for a single PUT, and md5(md5(part1)||...)-N for an N-part
-// upload; one HeadObject(PartNumber=1) yields the part count and part size.
-// SSE-KMS / SSE-C ETags are not MD5s, so the check is skipped for them, as it is
-// with DEBEOS_AWS_VERIFY=0.
+// of the content for a single PUT, and md5(md5(part1)||...||md5(partN))-N for an
+// N-part upload. Parts need not be the same size (S3 only requires every part but
+// the last to be >= 5 MiB; UploadPartCopy and other clients make uneven ones), so
+// each part's size is read from S3 with HeadObject(PartNumber=i) rather than
+// assumed from part 1, and the sizes must add up to the file's. SSE-KMS / SSE-C
+// ETags are not MD5s, so the check is skipped for them, as it is with
+// DEBEOS_AWS_VERIFY=0.
 func verifyETag(ctx context.Context, cl *s3.Client, r s3ref, local string) error {
 	if os.Getenv("DEBEOS_AWS_VERIFY") == "0" {
 		return nil
@@ -355,15 +358,22 @@ func verifyETag(ctx context.Context, cl *s3.Client, r s3ref, local string) error
 		return nil
 	}
 	etag := strings.Trim(aws.ToString(h.ETag), `"`)
-	parts, partSize := 0, int64(0)
+	var sizes []int64 // nil: single-part object
 	if strings.Contains(etag, "-") {
-		parts = int(aws.ToInt32(h.PartsCount))
-		partSize = aws.ToInt64(h.ContentLength)
-		if parts <= 0 || partSize <= 0 {
-			return fmt.Errorf("s3://%s/%s: multipart ETag %s but no part count/size", r.bucket, r.key, etag)
+		parts := int(aws.ToInt32(h.PartsCount))
+		if parts <= 0 {
+			return fmt.Errorf("s3://%s/%s: multipart ETag %s but no part count", r.bucket, r.key, etag)
+		}
+		sizes = append(sizes, aws.ToInt64(h.ContentLength))
+		for i := 2; i <= parts; i++ {
+			hp, err := cl.HeadObject(ctx, &s3.HeadObjectInput{Bucket: &r.bucket, Key: &r.key, PartNumber: aws.Int32(int32(i))})
+			if err != nil {
+				return fmt.Errorf("head s3://%s/%s part %d: %w", r.bucket, r.key, i, err)
+			}
+			sizes = append(sizes, aws.ToInt64(hp.ContentLength))
 		}
 	}
-	got, err := fileETag(local, parts, partSize)
+	got, err := fileETag(local, sizes)
 	if err != nil {
 		return err
 	}
@@ -374,32 +384,43 @@ func verifyETag(ctx context.Context, cl *s3.Client, r s3ref, local string) error
 }
 
 // fileETag computes the S3 ETag a file would have: the MD5 hex of the whole file
-// (parts == 0), or md5 of the concatenated per-part MD5s, "-", part count.
-func fileETag(local string, parts int, partSize int64) (string, error) {
+// when sizes is nil, else md5 of the per-part MD5s for parts of exactly these
+// sizes, "-", part count. The sizes must cover the file exactly.
+func fileETag(local string, sizes []int64) (string, error) {
 	f, err := os.Open(local)
 	if err != nil {
 		return "", err
 	}
 	defer f.Close()
-	if parts == 0 {
+	if sizes == nil {
 		h := md5.New()
 		if _, err := io.Copy(h, f); err != nil {
 			return "", err
 		}
 		return hex.EncodeToString(h.Sum(nil)), nil
 	}
+	fi, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	var total int64
+	for _, n := range sizes {
+		total += n
+	}
+	if total != fi.Size() {
+		return "", fmt.Errorf("%s is %d bytes but its %d parts add up to %d", local, fi.Size(), len(sizes), total)
+	}
 	all := md5.New()
-	for i := 0; i < parts; i++ {
+	var off int64
+	for _, n := range sizes {
 		h := md5.New()
-		if _, err := io.Copy(h, io.NewSectionReader(f, int64(i)*partSize, partSize)); err != nil {
+		if _, err := io.Copy(h, io.NewSectionReader(f, off, n)); err != nil {
 			return "", err
 		}
 		all.Write(h.Sum(nil))
+		off += n
 	}
-	if fi, err := f.Stat(); err == nil && fi.Size() > int64(parts)*partSize {
-		return "", fmt.Errorf("%s is longer than %d parts of %d bytes", local, parts, partSize)
-	}
-	return fmt.Sprintf("%s-%d", hex.EncodeToString(all.Sum(nil)), parts), nil
+	return fmt.Sprintf("%s-%d", hex.EncodeToString(all.Sum(nil)), len(sizes)), nil
 }
 
 func uploadOne(ctx context.Context, cfg aws.Config, local string, d s3ref) error {

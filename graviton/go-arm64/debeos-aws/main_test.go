@@ -32,7 +32,7 @@ type fakeS3 struct {
 	uploads map[string]map[int][]byte
 	parts   map[string]int // completed key -> number of parts
 	etags   map[string]string
-	part1   map[string]int64 // multipart key -> size of part 1
+	psizes  map[string][]int64 // multipart key -> size of each part
 	nextID  int
 	// Fault knobs.
 	headDelta int64 // added to the size HeadObject reports
@@ -41,7 +41,7 @@ type fakeS3 struct {
 
 func newFakeS3() *fakeS3 {
 	return &fakeS3{objs: map[string][]byte{}, uploads: map[string]map[int][]byte{}, parts: map[string]int{},
-		etags: map[string]string{}, part1: map[string]int64{}}
+		etags: map[string]string{}, psizes: map[string][]int64{}}
 }
 
 func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -130,7 +130,11 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.store(full, all)
 		f.parts[full] = len(ns)
 		f.etags[full] = fmt.Sprintf("%s-%d", hex.EncodeToString(cat.Sum(nil)), len(ns))
-		f.part1[full] = int64(len(up[ns[0]]))
+		var sz []int64
+		for _, n := range ns {
+			sz = append(sz, int64(len(up[n])))
+		}
+		f.psizes[full] = sz
 		delete(f.uploads, q.Get("uploadId"))
 		fmt.Fprintf(w, `<CompleteMultipartUploadResult><Bucket>%s</Bucket><Key>%s</Key><ETag>"x"</ETag></CompleteMultipartUploadResult>`, bucket, key)
 	case r.Method == http.MethodDelete && q.Get("uploadId") != "":
@@ -141,7 +145,7 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.parts[full] = 1
 		d := md5.Sum(f.objs[full])
 		f.etags[full] = hex.EncodeToString(d[:])
-		delete(f.part1, full)
+		delete(f.psizes, full)
 		w.Header().Set("ETag", `"x"`)
 	case r.Method == http.MethodHead:
 		b, ok := f.objs[full]
@@ -150,9 +154,14 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		size := int64(len(b)) + f.headDelta
-		if p1, ok := f.part1[full]; ok && q.Get("partNumber") == "1" {
-			size = p1
-			w.Header().Set("x-amz-mp-parts-count", strconv.Itoa(f.parts[full]))
+		if sz, ok := f.psizes[full]; ok && q.Get("partNumber") != "" {
+			n, _ := strconv.Atoi(q.Get("partNumber"))
+			if n < 1 || n > len(sz) {
+				w.WriteHeader(416)
+				return
+			}
+			size = sz[n-1]
+			w.Header().Set("x-amz-mp-parts-count", strconv.Itoa(len(sz)))
 		}
 		w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 		w.Header().Set("Last-Modified", time.Now().UTC().Format(http.TimeFormat))
@@ -355,17 +364,45 @@ func TestFileETagMatchesS3Rule(t *testing.T) {
 	data := randBytes(t, 12)
 	os.WriteFile(p, data, 0o644)
 	whole := md5.Sum(data)
-	if got, _ := fileETag(p, 0, 0); got != hex.EncodeToString(whole[:]) {
+	if got, _ := fileETag(p, nil); got != hex.EncodeToString(whole[:]) {
 		t.Fatalf("single-part ETag %s", got)
 	}
 	a, b := md5.Sum(data[:5]), md5.Sum(data[5:10])
 	c := md5.Sum(data[10:])
 	cat := md5.Sum(append(append(a[:], b[:]...), c[:]...))
-	if got, _ := fileETag(p, 3, 5); got != hex.EncodeToString(cat[:])+"-3" {
+	if got, _ := fileETag(p, []int64{5, 5, 2}); got != hex.EncodeToString(cat[:])+"-3" {
 		t.Fatalf("multipart ETag %s", got)
 	}
-	if _, err := fileETag(p, 2, 5); err == nil {
+	if _, err := fileETag(p, []int64{5, 5}); err == nil {
 		t.Fatal("a file longer than its parts was accepted")
+	}
+}
+
+// An object whose parts are not all the same size (UploadPartCopy, other
+// clients) must still download and verify: each part's size is read from S3,
+// not assumed from part 1.
+func TestDownloadUnevenParts(t *testing.T) {
+	f := setup(t)
+	data := randBytes(t, int(14*mib))
+	sizes := []int64{6 * mib, 5 * mib, 3 * mib} // part 2 smaller than part 1
+	cat := md5.New()
+	var off int64
+	for _, n := range sizes {
+		d := md5.Sum(data[off : off+n])
+		cat.Write(d[:])
+		off += n
+	}
+	f.objs["b/uneven"] = data
+	f.parts["b/uneven"] = len(sizes)
+	f.psizes["b/uneven"] = sizes
+	f.etags["b/uneven"] = hex.EncodeToString(cat.Sum(nil)) + "-3"
+	dst := filepath.Join(t.TempDir(), "uneven")
+	if err := s3run("cp", "s3://b/uneven", dst); err != nil {
+		t.Fatalf("uneven-part object refused: %v", err)
+	}
+	got, _ := os.ReadFile(dst)
+	if !bytes.Equal(got, data) {
+		t.Fatal("uneven-part download differs")
 	}
 }
 

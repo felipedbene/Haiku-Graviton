@@ -17,7 +17,14 @@
 #   4. with no S3 copy and an inline copy at the cap, ssm-run exits 3 and prints
 #      none of the truncated output;
 #   5. with no S3 copy and a short inline copy, the output is used, with a warning;
-#   6. the SSM agent's own OutputS3 copy is used when the wrapper's is absent.
+#   6. the SSM agent's own OutputS3 copy is used when the wrapper's is absent;
+#   7. a script that outlives -t is killed by the wrapper and its partial output
+#      comes back, with exit 124;
+#   8. a box whose only client is debeos-ssm-agent (today's builder AMI) gets
+#      the wrapper copy, through a client that takes no --region;
+#   9. the inline cap is counted in characters: 12000 two-byte characters
+#      (24000 bytes) are a complete inline copy, not a truncated one;
+#  10. the default on-box client list matches run_ssm.py's S3_CLIENTS.
 #
 # Usage: ssm-run-selftest            (tests ./ssm-run beside this script)
 #        SSM_RUN=/path/to/ssm-run ssm-run-selftest   (test another copy)
@@ -30,7 +37,7 @@ T="$(mktemp -d "${TMPDIR:-/tmp}/ssm-run-selftest.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
 
 mkdir -p "$T/bin" "$T/box-bin" "$T/s3" "$T/state"
-for tool in bash sh cat rm printf base64 mkdir cp; do
+for tool in bash sh cat rm printf base64 mkdir cp sleep; do
 	ln -s "$(command -v "$tool")" "$T/box-bin/$tool"
 done
 
@@ -38,7 +45,10 @@ done
 cat > "$T/fake-debeos-aws" <<'EOF'
 #!/bin/bash
 set -u
-[ "$1" = s3 ] && [ "$2" = cp ] || { echo "fake debeos-aws: unsupported $*" >&2; exit 2; }
+# Strict on purpose: exactly `s3 cp <src> <dst>`, like debeos-ssm-agent, which
+# takes no --region. The region must come from the environment.
+[ $# -eq 4 ] && [ "$1" = s3 ] && [ "$2" = cp ] || { echo "fake s3 client: unsupported $*" >&2; exit 2; }
+[ -n "${AWS_REGION:-}" ] || { echo "fake s3 client: no AWS_REGION" >&2; exit 2; }
 src="$3"; dst="$4"
 map() { printf '%s/%s' "$FAKE_S3" "${1#s3://}"; }
 case "$src" in s3://*) src="$(map "$src")"; [ -f "$src" ] || { echo "NoSuchKey $3" >&2; exit 1; } ;; esac
@@ -79,8 +89,9 @@ if pos[:2] == ["ssm", "send-command"]:
     env = {"PATH": os.environ["FAKE_BOX_PATH"], "FAKE_S3": S3}
     r = subprocess.run(["/bin/sh", "-c", script], env=env, capture_output=True)
     cap = 24000
-    open(os.path.join(ST, "inline.out"), "wb").write(r.stdout[:cap])
-    open(os.path.join(ST, "inline.err"), "wb").write(r.stderr[:cap])
+    # SSM's cap is 24000 characters, not bytes.
+    open(os.path.join(ST, "inline.out"), "w").write(r.stdout.decode("utf-8", "replace")[:cap])
+    open(os.path.join(ST, "inline.err"), "w").write(r.stderr.decode("utf-8", "replace")[:cap])
     open(os.path.join(ST, "rc"), "w").write(str(r.returncode))
     if os.environ.get("FAKE_AGENT_S3") == "1":
         base = os.path.join(S3, req["OutputS3BucketName"], req["OutputS3KeyPrefix"], "cid-1", req["InstanceIds"][0], "awsrunShellScript", "0.awsrunShellScript")
@@ -101,6 +112,7 @@ EOF
 chmod +x "$T/bin/aws"
 
 export FAKE_S3="$T/s3" FAKE_STATE="$T/state" FAKE_BOX_PATH="$T/box-bin"
+export SSM_RUN_BOX_CLIENTS="$T/box-bin/debeos-ssm-agent"
 export HAIKU_GRAVITON_BUCKET=testbucket SSM_RUN_POLL_SECS=0 AWS_REGION=us-east-2
 export AWS_PROFILE=selftest   # haiku-aws-env.sh: caller already chose, no STS probing
 export PATH="$T/bin:$PATH"
@@ -108,7 +120,13 @@ export PATH="$T/bin:$PATH"
 fails=0
 pass() { printf 'PASS  %s\n' "$*"; }
 fail() { printf 'FAIL  %s\n' "$*"; fails=$((fails + 1)); }
-client() { if [ "$1" = on ]; then cp "$T/fake-debeos-aws" "$T/box-bin/debeos-aws"; else rm -f "$T/box-bin/debeos-aws"; fi; }
+client() {
+	rm -f "$T/box-bin/debeos-aws" "$T/box-bin/debeos-ssm-agent"
+	case "$1" in
+		on) cp "$T/fake-debeos-aws" "$T/box-bin/debeos-aws" ;;
+		agent) cp "$T/fake-debeos-aws" "$T/box-bin/debeos-ssm-agent" ;;
+	esac
+}
 reset() { rm -rf "$T/s3"/* "$T/state"/*; unset FAKE_AGENT_S3; }
 run() { "$SSM_RUN" i-0123456789abcdef0 -t 30 "$@" > "$T/out" 2> "$T/err"; echo $? > "$T/rc"; }
 
@@ -152,8 +170,8 @@ fi
 # 4. no S3 copy anywhere, output over the inline cap: exit 3, nothing printed.
 reset; client off
 run -f "$T/s1.sh"
-if [ "$(cat "$T/rc")" = 3 ] && [ ! -s "$T/out" ] && grep -q TRUNCATED "$T/err"; then
-	pass "4 no S3 copy, 30 KB output: exit 3 and no truncated output printed"
+if [ "$(cat "$T/rc")" = 86 ] && [ ! -s "$T/out" ] && grep -q TRUNCATED "$T/err"; then
+	pass "4 no S3 copy, 30 KB output: exit 86 and no truncated output printed"
 else
 	fail "4 no S3 copy, 30 KB output: rc=$(cat "$T/rc") stdout bytes=$(wc -c < "$T/out") err=$(tr '\n' ' ' < "$T/err" | head -c 300)"
 fi
@@ -176,6 +194,46 @@ if [ "$(cat "$T/rc")" = 0 ] && [ "$(wc -c < "$T/out")" -eq "$want" ] && grep -q 
 	pass "6 agent OutputS3 copy: complete output"
 else
 	fail "6 agent OutputS3 copy: rc=$(cat "$T/rc") bytes=$(wc -c < "$T/out") err=$(tr '\n' ' ' < "$T/err" | head -c 300)"
+fi
+
+# 7. a script that outlives -t: killed on the box, partial output returned, 124.
+reset; client on
+printf 'echo partial-before-hang\necho err-before-hang >&2\nsleep 20\necho never-printed\n' > "$T/s7.sh"
+run -t 2 -f "$T/s7.sh"
+if [ "$(cat "$T/rc")" = 124 ] && grep -qx partial-before-hang "$T/out" && ! grep -q never-printed "$T/out" \
+	&& grep -q err-before-hang "$T/err" && grep -q 'TIMEOUT: killed the script after 2s' "$T/err" \
+	&& grep -q 'output from the wrapper copy' "$T/err"; then
+	pass "7 timed-out script: partial output returned via the wrapper copy, exit 124"
+else
+	fail "7 timed-out script: rc=$(cat "$T/rc") out=$(cat "$T/out") err=$(tr '\n' ' ' < "$T/err" | head -c 400)"
+fi
+
+# 8. only debeos-ssm-agent on the box (no --region): the wrapper copy still arrives.
+reset; client agent
+run -f "$T/s1.sh"
+if [ "$(cat "$T/rc")" = 0 ] && [ "$(wc -c < "$T/out")" -eq "$want" ] && grep -q 'output from the wrapper copy' "$T/err"; then
+	pass "8 debeos-ssm-agent as the only client: complete output via the wrapper copy"
+else
+	fail "8 debeos-ssm-agent only: rc=$(cat "$T/rc") bytes=$(wc -c < "$T/out") err=$(tr '\n' ' ' < "$T/err" | head -c 400)"
+fi
+
+# 9. 12000 two-byte characters, no client: under the character cap, so complete.
+reset; client off
+printf 'i=0; while [ $i -lt 12000 ]; do printf "\\303\\251"; i=$((i+1)); done\n' > "$T/s9.sh"
+run -f "$T/s9.sh"
+if [ "$(cat "$T/rc")" = 0 ] && [ "$(wc -c < "$T/out")" -eq 24000 ] && grep -q '12000/0 chars' "$T/err"; then
+	pass "9 inline cap counted in characters: 12000 chars / 24000 bytes accepted as complete"
+else
+	fail "9 character cap: rc=$(cat "$T/rc") bytes=$(wc -c < "$T/out") err=$(tr '\n' ' ' < "$T/err" | head -c 300)"
+fi
+
+# 10. default client list in step with run_ssm.py.
+py=$(sed -n 's/^ *"\(\/boot[^"]*\)").split()$/\1/p' "$HERE/../pipeline/ops-lambdas/run_ssm.py")
+sh_list=$(sed -n 's/^BOX_CLIENTS="\${SSM_RUN_BOX_CLIENTS:-\(.*\)}"$/\1/p' "$SSM_RUN")
+if [ -n "$py" ] && [ "$py" = "$sh_list" ]; then
+	pass "10 on-box client list matches run_ssm.py S3_CLIENTS ($py)"
+else
+	fail "10 client list: ssm-run '$sh_list' vs run_ssm.py '$py'"
 fi
 
 if [ "$fails" = 0 ]; then echo "ssm-run-selftest: all cases passed"; exit 0; fi
