@@ -27,7 +27,13 @@ Each of <A> and <B> is one of:
     is registered with `diskimage`, every partition is tried with a read-only
     `mount`, the one holding `system/packages` is used, and everything is
     unmounted/unregistered afterwards. Elsewhere, mount it yourself and pass the
-    directory;
+    directory. KNOWN LIMIT (DeBeOS hrev59996, measured on the #1138 run): reads
+    from a volume mounted off a `diskimage`-registered file fail with
+    B_BAD_ADDRESS once they reach larger files -- `package list`, Python's
+    read() and even `cp` of the 37 MB amazon_ssm_agent hpkg -- so this mode
+    stops with exit 2 on a real image. Until that is fixed, `dd` the image to
+    a spare block device (an EBS volume), mount its BFS partition read-only and
+    pass the directory;
   * a manifest JSON written earlier by `--manifest`, so two images that live on
     different hosts can be compared anywhere.
 
@@ -349,7 +355,8 @@ def main(argv=None):
             ap.error("need exactly two SRCs to compare")
         a = load_source(args.sources[0])
         b = load_source(args.sources[1])
-    except ParityError as e:
+    except (ParityError, OSError) as e:
+        # never let a tool/input problem read as a parity verdict (exit 1)
         sys.stderr.write("haiku-image-parity: %s\n" % e)
         return 2
     r = compare(a, b)
