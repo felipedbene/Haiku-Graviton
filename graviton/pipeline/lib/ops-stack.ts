@@ -1135,6 +1135,15 @@ export class OpsStack extends cdk.Stack {
       resources: [bakeWorkBucketArn],
       conditions: { StringLike: { 's3:prefix': ['cache/host-tools/*', 'cache/host-tools'] } },
     }));
+    // A native OS-image bake on a builder (#1133/#1134) uploads its raw image to
+    // the bake bucket's import/ prefix, because that is the only prefix the
+    // account's `vmimport` role may read for ec2:ImportSnapshot (bucket policy in
+    // haiku-graviton-pipeline-stack.ts). Write-only and import/ only: no read, no
+    // list, no delete -- the workstation that drives the bake cleans up.
+    builderRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:PutObject'],
+      resources: [`${bakeWorkBucketArn}/import/*`],
+    }));
     // Runtime read of that same SSM param (the buildspec derives the bucket name
     // from it) -- scoped to the one parameter.
     const bakeWorkBucketParam = ssm.StringParameter.fromStringParameterName(

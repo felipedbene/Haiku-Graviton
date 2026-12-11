@@ -40,20 +40,32 @@ presign() {
 #
 # curl is NOT on the lean canonical image -- haiku-provision-native-builder
 # installs it as part of its TOOLS set -- so bootstrap it here if absent. `feed`
-# is the same non-interactive pkgman shape the provisioner uses: the lean base
-# ships bootstrap "Haiku Project" libs that the DeBeOS repo supersedes, so
-# pulling curl (-> lib:libz>=1.3.2) raises a numbered "allow vendor change"
-# prompt that stays interactive even under `pkgman -y`.
-REMOTE_FETCH_PRELUDE='
-_feed() { i=0; while [ $i -lt 80 ]; do echo 1; i=$((i+1)); done; echo yes; }
+# answers pkgman through the guard above: the lean base ships bootstrap "Haiku
+# Project" libs that the DeBeOS repo supersedes, so pulling curl (->
+# lib:libz>=1.3.2) raises a numbered "allow vendor change" prompt that stays
+# interactive even under `pkgman -y`.
+# REMOTE_PKGMAN_GUARD writes haiku-pkgman-guarded-install to "$GUARD" on the box
+# (#1134 review). Every pkgman install a remote script runs goes through it, so a
+# numbered solver answer is only accepted when it is the expected "Haiku
+# Project" -> "DeBeOS" vendor change and no package disappears. Embedded, not
+# fetched: the first thing a fresh box may have to install is curl itself.
+_HBF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+[ -f "$_HBF_DIR/haiku-pkgman-guarded-install" ] || {
+  echo "haiku-bake-fetch.sh: missing $_HBF_DIR/haiku-pkgman-guarded-install" >&2; exit 1; }
+REMOTE_PKGMAN_GUARD="GUARD=/tmp/haiku-pkgman-guarded-install.\$\$
+cat > \"\$GUARD\" <<'GUARD_EOF'
+$(cat "$_HBF_DIR/haiku-pkgman-guarded-install")
+GUARD_EOF"
+
+REMOTE_FETCH_PRELUDE="$REMOTE_PKGMAN_GUARD"'
 CURL=/boot/system/bin/curl
 if [ ! -x "$CURL" ]; then
   CURL=$(command -v curl 2>/dev/null || true)
 fi
 if [ -z "$CURL" ]; then
   echo "stage: no curl on this image; installing it from the repo (issue 728)" >&2
-  _feed | pkgman refresh >/dev/null 2>&1 || true
-  _feed | pkgman install curl >/dev/null 2>&1 || true
+  pkgman refresh >/dev/null 2>&1 || true
+  sh "$GUARD" install curl >&2 || true
   CURL=/boot/system/bin/curl
 fi
 if [ ! -x "$CURL" ]; then

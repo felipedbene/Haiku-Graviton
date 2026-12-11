@@ -1,0 +1,218 @@
+#!/bin/sh
+#
+# haiku-provision-image-bake-tools -- runs ON a DeBeOS builder. Installs, and
+# then PROVES, everything a native OS-image bake needs (issues #1133, #1134), so a
+# bake on a box launched from the builder AMI starts without a single
+# `pkgman install`.
+#
+# haiku-bake-builder stages and runs this in BOTH bake modes, after the package
+# provisioner (rebase mode) and before create-image. It is separate from
+# haiku-provision-native-builder because that one is about building PORTS and only
+# runs in rebase mode; an incremental bake must still end up with this set.
+#
+# What it installs, from the #1133 spike's exact errors and the #1134 comments:
+#   toolchain   git gcc binutils make cmake meson ninja diffutils patch gawk wget
+#               haiku_devel python3.14 pkgconf curl (+ a python3 link)
+#   configure   nasm (configure:932), perl (configure:223)
+#   libbe_build zlib_devel, zstd_devel (ZlibCompressionAlgorithm.cpp:15,
+#               ZstdCompressionAlgorithm.cpp:17). zstd_devel raises a
+#               "Haiku Project" -> "DeBeOS" vendor change; every install goes
+#               through haiku-pkgman-guarded-install, which accepts that and
+#               nothing else (no "do not install", no deinstall, no lost package).
+#   rc parser   bison, flex (`failed Yacc1 .../tools/rc/parser.cpp`). The NATIVE
+#               bison-3.8.2-1, not the x86-64 bison-3.8.2_bootstrap-1 (#999), which
+#               pkgman will not replace by itself -- see ensure_bison below.
+#   openssh     tar, gzip (build-openssh-arm64.sh:111), rsync (:83)
+#   compression zstd_bin: the `zstd` CLI. The `zstd` package is only the library,
+#               which is why the spike had no zstd command after installing it.
+#   image       gptfdisk (sgdisk, for builder/make-gpt-image.sh:34; #1135)
+#   S3          debeos_aws (/boot/system/bin/debeos-aws; #1137)
+#   jam         built from felipedbene/buildtools at a pinned commit
+#               (`cd jam && make && ./jam0 install`), installed to
+#               /boot/system/non-packaged/bin.
+#
+# Every tool is then run, not just looked up: a bison that is on PATH and dies
+# with exit 16 is the exact failure #999 left on the old builder AMI. Exit 0 only
+# when every probe passes; the list of versions is written to $MANIFEST.
+#
+# Env:
+#   BISON_HPKG_URL   URL of the native bison hpkg, used only when the active bison
+#                    cannot generate a parser (haiku-bake-builder resolves it from
+#                    green). Empty = no repair, and a broken bison is fatal.
+#   BISON_HPKG_SHA256  required with BISON_HPKG_URL; the fetched file must match
+#   BUILDTOOLS_REPO  default https://github.com/felipedbene/buildtools.git
+#   BUILDTOOLS_REV   the commit to build jam from (haiku-bake-builder pins the
+#                    then-current master). Empty = the head of BUILDTOOLS_BRANCH.
+#   BUILDTOOLS_BRANCH default master
+#   PKGMAN_GUARD     default: haiku-pkgman-guarded-install beside this script
+#   JAM_BINDIR       default /boot/system/non-packaged/bin
+#   PY3_LINK_DIR     where the python3 link goes; default /boot/system/non-packaged/bin
+#   MANIFEST         default /boot/home/image-bake-tools.txt
+#   WORK             scratch dir; default /boot/home/image-bake-tools.work
+set -eu
+
+# The SSM shell runs with a Linux-shaped PATH that omits /boot/system/bin.
+PATH="/boot/system/bin:/boot/system/non-packaged/bin:/boot/home/config/non-packaged/bin:$PATH"
+export PATH
+
+BUILDTOOLS_REPO="${BUILDTOOLS_REPO:-https://github.com/felipedbene/buildtools.git}"
+BUILDTOOLS_BRANCH="${BUILDTOOLS_BRANCH:-master}"
+BUILDTOOLS_REV="${BUILDTOOLS_REV:-}"
+BISON_HPKG_SHA256="${BISON_HPKG_SHA256:-}"
+PKGMAN_GUARD="${PKGMAN_GUARD:-$(cd "$(dirname "$0")" && pwd)/haiku-pkgman-guarded-install}"
+JAM_BINDIR="${JAM_BINDIR:-/boot/system/non-packaged/bin}"
+PY3_LINK_DIR="${PY3_LINK_DIR:-/boot/system/non-packaged/bin}"
+MANIFEST="${MANIFEST:-/boot/home/image-bake-tools.txt}"
+WORK="${WORK:-/boot/home/image-bake-tools.work}"
+BISON_HPKG_URL="${BISON_HPKG_URL:-}"
+# Both install targets must resolve by name for the probes below and for the bake.
+PATH="$JAM_BINDIR:$PY3_LINK_DIR:$PATH"
+
+# Package names, checked against green (debeos-repo-green/arm64/packages) on
+# 2026-12-11. haiku_devel comes from the system repo.
+PKGS="git gcc binutils make cmake meson ninja diffutils patch gawk wget \
+haiku_devel python3.14 pkgconf curl nasm perl zlib_devel zstd_devel zstd_bin \
+bison flex tar gzip rsync gptfdisk debeos_aws"
+
+log() { echo "image-bake-tools: $*"; }
+die() { echo "image-bake-tools: FATAL: $*" >&2; exit 1; }
+
+# Every install goes through the guard (#1134 review): pkgman applies whatever
+# solution an answer "1" selects (PackageManager.cpp:100-127), so blind answers
+# could commit a "do not install" or a deinstall. The guard plans first, accepts
+# only the Haiku Project -> DeBeOS vendor change, and checks no package vanished.
+[ -f "$PKGMAN_GUARD" ] || die "missing $PKGMAN_GUARD"
+pkg_install() { sh "$PKGMAN_GUARD" install "$@"; }
+
+# WORK is removed on entry and on success, so refuse anything that is not
+# obviously this script's own scratch directory.
+case "$WORK" in
+*/image-bake-tools.work) ;;
+*) die "WORK must end in /image-bake-tools.work (got '$WORK')" ;;
+esac
+rm -rf "$WORK"; mkdir -p "$WORK"
+
+# --- 1. packages ---------------------------------------------------------------
+log "pkgman refresh"
+pkgman refresh >/dev/null 2>&1 || true
+log "pkgman install $PKGS"
+# One transaction so the solver resolves the set together. Already-active
+# packages are a no-op, which also makes a re-run of this script safe.
+if ! pkg_install $PKGS > "$WORK/pkgman.log" 2>&1; then
+	tail -30 "$WORK/pkgman.log" >&2
+	die "pkgman install of the image-bake set failed"
+fi
+
+# --- 2. python3 ----------------------------------------------------------------
+if ! command -v python3 >/dev/null 2>&1; then
+	py=$(command -v python3.14 || true)
+	[ -n "$py" ] || die "python3.14 is not on PATH after the install"
+	mkdir -p "$PY3_LINK_DIR"
+	ln -sf "$py" "$PY3_LINK_DIR/python3"
+	log "linked $PY3_LINK_DIR/python3 -> $py"
+fi
+
+# --- 3. bison: the native one, proven ---------------------------------------------
+cat > "$WORK/t.y" <<'EOF'
+%token NUM
+%%
+input: /* empty */ | input NUM ;
+%%
+EOF
+bison_works() {
+	rm -f "$WORK/t.c" "$WORK/t.h"
+	( cd "$WORK" && bison -d -o t.c t.y ) >"$WORK/bison.log" 2>&1 && [ -s "$WORK/t.c" ]
+}
+if bison_works; then
+	log "bison generates a parser (ok)"
+else
+	sed 's/^/  /' "$WORK/bison.log" >&2
+	# #999: the image's bison-3.8.2_bootstrap-1 is an x86-64 binary. `pkgman
+	# update bison` says "Nothing to do" and `pkgman install bison==3.8.2-1` says
+	# the bootstrap is already installed; installing the hpkg FILE is the one
+	# measured way to supersede it ("upgrade package bison-3.8.2_bootstrap-1 to
+	# 3.8.2-1").
+	[ -n "$BISON_HPKG_URL" ] || die "bison cannot generate a parser (#999) and BISON_HPKG_URL is unset"
+	[ -n "$BISON_HPKG_SHA256" ] || die "BISON_HPKG_URL is set without BISON_HPKG_SHA256"
+	log "bison is broken (#999); installing $BISON_HPKG_URL"
+	hp="$WORK/$(basename "$BISON_HPKG_URL" | sed 's/[?].*//')"
+	curl -fsSL --retry 3 -o "$hp" "$BISON_HPKG_URL" || die "could not fetch $BISON_HPKG_URL"
+	[ -s "$hp" ] || die "fetched 0 bytes from $BISON_HPKG_URL"
+	got=$(sha256sum "$hp" | sed 's/ .*//')
+	[ "$got" = "$BISON_HPKG_SHA256" ] || die "$hp has sha256 $got, expected $BISON_HPKG_SHA256"
+	pkg_install "$hp" > "$WORK/bison-pkgman.log" 2>&1 || {
+		tail -20 "$WORK/bison-pkgman.log" >&2; die "pkgman install $hp failed"; }
+	bison_works || { sed 's/^/  /' "$WORK/bison.log" >&2; die "bison still cannot generate a parser after installing $hp"; }
+	log "bison generates a parser after the repair (ok)"
+fi
+
+# --- 4. jam from felipedbene/buildtools ---------------------------------------------
+log "building jam from $BUILDTOOLS_REPO ${BUILDTOOLS_REV:-$BUILDTOOLS_BRANCH}"
+git clone -q --depth 1 -b "$BUILDTOOLS_BRANCH" "$BUILDTOOLS_REPO" "$WORK/buildtools" \
+	|| die "git clone $BUILDTOOLS_REPO failed"
+BT_REV=$(git -C "$WORK/buildtools" rev-parse HEAD)
+if [ -n "$BUILDTOOLS_REV" ] && [ "$BT_REV" != "$BUILDTOOLS_REV" ]; then
+	# The branch moved since the bake pinned it: fetch exactly the pinned commit.
+	git -C "$WORK/buildtools" fetch -q --depth 1 origin "$BUILDTOOLS_REV" \
+		&& git -C "$WORK/buildtools" checkout -q FETCH_HEAD \
+		|| die "cannot fetch buildtools commit $BUILDTOOLS_REV"
+	BT_REV=$(git -C "$WORK/buildtools" rev-parse HEAD)
+fi
+[ -z "$BUILDTOOLS_REV" ] || [ "$BT_REV" = "$BUILDTOOLS_REV" ] \
+	|| die "buildtools is at $BT_REV, not the pinned $BUILDTOOLS_REV"
+( cd "$WORK/buildtools/jam" && make > "$WORK/jam-make.log" 2>&1 ) \
+	|| { tail -20 "$WORK/jam-make.log" >&2; die "jam make failed"; }
+mkdir -p "$JAM_BINDIR"
+( cd "$WORK/buildtools/jam" && ./jam0 -sBINDIR="$JAM_BINDIR" install > "$WORK/jam-install.log" 2>&1 ) \
+	|| { tail -20 "$WORK/jam-install.log" >&2; die "jam0 install failed"; }
+[ -x "$JAM_BINDIR/jam" ] || die "jam0 install left no $JAM_BINDIR/jam"
+
+# --- 5. prove every tool runs ---------------------------------------------------------
+: > "$WORK/manifest"
+probe() { # probe <name> <command...>: run it, keep its first line as the version
+	name="$1"; shift
+	if out=$("$@" 2>&1); then
+		printf '%s\t%s\n' "$name" "$(printf '%s\n' "$out" | sed -n '/./{p;q;}')" >> "$WORK/manifest"
+	else
+		printf '%s\n' "$out" | tail -5 | sed 's/^/  /' >&2
+		failed="$failed $name"
+	fi
+}
+failed=""
+probe git git --version
+probe gcc gcc --version
+probe ld ld --version
+probe make make --version
+probe cmake cmake --version
+probe meson meson --version
+probe ninja ninja --version
+probe diff diff --version
+probe patch patch --version
+probe gawk gawk --version
+probe wget wget --version
+probe curl curl --version
+probe python3 python3 --version
+probe pkg-config pkg-config --version
+probe nasm nasm -v
+probe perl perl -e 'print "perl $^V\n"'
+probe bison bison --version
+probe flex flex --version
+probe tar tar --version
+probe gzip gzip --version
+probe rsync rsync --version
+probe sgdisk sgdisk --version
+probe debeos-aws debeos-aws version
+probe jam "$JAM_BINDIR/jam" -v
+# zstd: a real round trip through the CLI, not `--version` alone.
+printf 'image-bake-tools zstd probe\n' > "$WORK/z"
+probe zstd sh -c "zstd -q -f -o '$WORK/z.zst' '$WORK/z' && zstd -q -d -c '$WORK/z.zst' | grep -q 'zstd probe' && zstd --version"
+# The headers libbe_build includes: compile against them, as the build does.
+probe zlib.h sh -c "printf '#include <zlib.h>\nint main(void){return zlibVersion()==0;}\n' > '$WORK/zl.c' && gcc -o '$WORK/zl' '$WORK/zl.c' -lz && echo zlib.h ok"
+probe zstd.h sh -c "printf '#include <zstd.h>\nint main(void){return ZSTD_versionNumber()==0;}\n' > '$WORK/zs.c' && gcc -o '$WORK/zs' '$WORK/zs.c' -lzstd && echo zstd.h ok"
+printf 'buildtools\t%s %s\n' "$BUILDTOOLS_REPO" "$BT_REV" >> "$WORK/manifest"
+
+[ -z "$failed" ] || die "these tools did not run:$failed"
+mv "$WORK/manifest" "$MANIFEST"
+log "all image-bake tools run; manifest $MANIFEST:"
+sed 's/^/  /' "$MANIFEST"
+rm -rf "$WORK"

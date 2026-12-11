@@ -3781,6 +3781,115 @@ test('867: the bake installs debeos-aws and refuses to create an image when the 
   expect(bake).toContain('graviton/haikuports-patches graviton/go-arm64 2>/dev/null');
 });
 
+// #1134: `install` gets the reviewed client from the repo through the pkgman guard,
+// UPDATES an older client instead of keeping it, and refuses a solver answer that
+// is not the expected vendor change. Driven end to end: the remote script runs
+// locally (ssm-run = `sh -s`) against a pkgman stub that speaks pkgman's prompts.
+function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThenNothing?: boolean }):
+    { rc: number; out: string; calls: string[]; client: boolean } {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'inst1134-'));
+  const bin = path.join(tmp, 'bin');
+  const pk = path.join(tmp, 'packages');
+  fs.mkdirSync(bin); fs.mkdirSync(pk);
+  const client = path.join(tmp, 'debeos-aws');
+  if (opts.present) {
+    fs.writeFileSync(client, '#!/bin/sh\necho debeos-aws 0.1.0\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(pk, 'debeos_aws-0.1.0-1-arm64.hpkg'), '');
+  }
+  const calls = path.join(tmp, 'calls');
+  fs.writeFileSync(path.join(bin, 'pkgman'), [
+    '#!/bin/sh',
+    `echo "$*" >> ${calls}`,
+    'case "$1" in install|update) ;; *) exit 0 ;; esac',
+    // pkgman's real order: the problem, ITS prompt, the answer -- and when solution
+    // 1 drops the request, "Nothing to do." with rc 0 (pkgman.cpp:90-92).
+    opts.dropThenNothing ? [
+      'echo "Encountered problems:"',
+      'echo "problem 1: debeos_aws-0.2.1-1 conflicts with the installed debeos_aws"',
+      'echo "  solution 1:"',
+      'echo \'    - do not install the most recent version of "debeos_aws"\'',
+      'printf "select [1/s/q]: "; read a',
+      'echo "Nothing to do." >&2; exit 0',
+    ].join('\n') : '',
+    'if [ "$1" = update ]; then echo "Nothing to do." >&2; exit 0; fi',
+    opts.nonVendor ? [
+      'echo "Encountered problems:"',
+      'echo "problem 1: conflicting requests"',
+      'echo "  solution 1:"',
+      'echo \'    - do not install "debeos_aws"\'',
+      'printf "select [1/s/q]: "; read a',
+    ].join('\n') : '',
+    'echo "The following changes will be made:"',
+    'echo "  in system:"',
+    'echo "    install package debeos_aws-0.2.1-1 from repository DeBeOS"',
+    'while :; do printf "Continue? [yes/no] (yes) : "; read a || exit 1',
+    '  case "$a" in yes) break ;; no) exit 1 ;; esac; done',
+    `printf '#!/bin/sh\\necho debeos-aws 0.2.1\\n' > ${client}; chmod +x ${client}`,
+    `: > ${path.join(pk, 'debeos_aws-0.2.1-1-arm64.hpkg')}`,
+  ].join('\n') + '\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(tmp, 'ssm-run'), '#!/bin/sh\nexec sh -s\n', { mode: 0o755 });
+  const res = child_process.spawnSync('bash',
+    [path.join(GRAVITON_SCRIPTS, 'haiku-builder-s3-client'), 'install', 'i-0123456789abcdef0'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        AWS_PROFILE: 'stub',
+        HAIKU_GRAVITON_BUCKET: 'b',
+        HAIKU_SSM_RUN: path.join(tmp, 'ssm-run'),
+        HAIKU_S3_CLIENT_BIN: client,
+        PACKAGES_DIR: pk,
+      },
+    });
+  const out = (res.stdout || '') + (res.stderr || '');
+  const c = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : [];
+  const has = fs.existsSync(client);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  return { rc: res.status ?? -1, out, calls: c, client: has };
+}
+
+test('#1134: repo-mode install puts debeos_aws on a box that has none, via plan then apply', () => {
+  const r = runRepoInstall({});
+  expect(r.rc).toBe(0);
+  expect(r.client).toBe(true);
+  expect(r.calls.filter((l) => l === 'install debeos_aws')).toHaveLength(2);
+  expect(r.out).toContain('debeos-aws 0.2.1');
+});
+
+test('#1134: repo-mode install UPDATES an existing client rather than keeping it', () => {
+  const r = runRepoInstall({ present: true });
+  expect(r.rc).toBe(0);
+  expect(r.calls).toContain('update debeos_aws');
+  expect(r.calls).not.toContain('install debeos_aws');
+});
+
+test('#1134: repo-mode install refuses a solution 1 that is not the vendor change', () => {
+  const r = runRepoInstall({ nonVendor: true });
+  expect(r.rc).not.toBe(0);
+  expect(r.out).toContain('not a Haiku Project -> DeBeOS vendor change');
+  expect(r.client).toBe(false);
+  // Planned once, never applied.
+  expect(r.calls.filter((l) => l === 'install debeos_aws')).toHaveLength(1);
+});
+
+test('#1134: an update whose solution 1 keeps the old client is refused, not "nothing to do"', () => {
+  const r = runRepoInstall({ present: true, dropThenNothing: true });
+  expect(r.rc).not.toBe(0);
+  expect(r.out).toContain('not a Haiku Project -> DeBeOS vendor change');
+  expect(r.out).not.toContain('nothing to do for');
+});
+
+test('#1134: tree mode uninstalls an installed debeos_aws before installing its file', () => {
+  const src = fs.readFileSync(path.join(GRAVITON_SCRIPTS, 'haiku-builder-s3-client'), 'utf8');
+  const tree = src.slice(src.indexOf('install_client() {'), src.indexOf('check_client() {'));
+  const un = tree.indexOf('pkgman uninstall -y debeos_aws');
+  const inst = tree.indexOf('sh "\\$GUARD" install "\\$1"');
+  expect(un).toBeGreaterThan(0);
+  expect(inst).toBeGreaterThan(un);
+  // No blind answers left anywhere in the client installer.
+  expect(src).not.toMatch(/_feed\s*\|\s*pkgman/);
+});
+
 test('867: the debeos_aws package installs the client at the path run_ssm resolves first', () => {
   const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'go-arm64', 'debeos-aws',
     'package', 'build-hpkg.sh'), 'utf8');
@@ -4226,7 +4335,40 @@ test('BuilderRole can read the banked host tools, and only that prefix', () => {
   expect(list).toBeDefined();
   expect(s(list.Resource)).toMatch(bake);
   expect(list.Condition.StringLike['s3:prefix']).toEqual(['cache/host-tools/*', 'cache/host-tools']);
-  // Every bake-bucket grant on the builder is one of those two: read-only, scoped.
+  // Every bake-bucket grant on the builder is one of those two reads, or the
+  // import/ write (#1134, next test): nothing else.
   const bakeStmts = stmts.filter((st: any) => bake.test(s(st.Resource)));
-  expect(bakeStmts).toHaveLength(2);
+  expect(bakeStmts).toHaveLength(3);
+});
+
+// ---- #1134: a native OS-image bake on a builder can stage its raw image ---------
+// ec2:ImportSnapshot reads the raw image as the account's `vmimport` role, which is
+// granted read on the bake WorkBucket's import/ prefix only. A builder baking the OS
+// natively must therefore upload there; before this grant it could only read
+// cache/host-tools/*. The grant is PutObject on import/* and nothing more.
+test('#1134: BuilderRole can write the bake bucket import/ prefix, and only that', () => {
+  const t = opsTemplate('us-east-2').toJSON();
+  const stmts = Object.values<any>(t.Resources)
+    .filter((r) => r.Type === 'AWS::IAM::Policy')
+    .filter((r) => JSON.stringify(r.Properties.Roles).includes('BuilderRole'))
+    .flatMap((r) => r.Properties.PolicyDocument.Statement);
+  const s = (x: unknown) => JSON.stringify(x);
+  const bake = /bakeworkbucketarn/i;
+  const put = stmts.find((st: any) => s(st.Action) === s('s3:PutObject')
+    && bake.test(s(st.Resource)));
+  expect(put).toBeDefined();
+  expect(put.Effect).toBe('Allow');
+  expect(put.Condition).toBeUndefined();
+  // Exactly one resource, <bake bucket>/import/*.
+  const res = ([] as unknown[]).concat(put.Resource);
+  expect(res).toHaveLength(1);
+  expect(s(res[0])).toMatch(/"\/import\/\*"\]\]\}$/);
+  // No bake-bucket statement on the builder writes or deletes anywhere else.
+  for (const st of stmts.filter((x: any) => bake.test(s(x.Resource)))) {
+    const acts = ([] as string[]).concat(st.Action);
+    if (acts.some((a) => /Put|Delete|\*/.test(a))) {
+      expect(acts).toEqual(['s3:PutObject']);
+      expect(s(st.Resource)).toMatch(/\/import\/\*/);
+    }
+  }
 });

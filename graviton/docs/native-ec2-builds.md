@@ -102,6 +102,15 @@ pkgman install -y gcc make cmake meson ninja pkgconf python3.14 ...   # build to
 
 Big builds may need a BFS root grow (see the bfs/auto-grow work).
 
+To bake the OS image itself natively (#1133), the builder AMI already carries the
+toolchain (#1134). It is installed by `graviton/scripts/haiku-provision-image-bake-tools`
+during every `haiku-bake-builder` bake. The set: `nasm`, `perl`, `zlib_devel`,
+`zstd_devel`, the native `bison`/`flex`, `tar`, `gzip`, `rsync`, `zstd_bin` (the
+`zstd` CLI, which the `zstd` package does not ship), `gptfdisk` (`sgdisk`),
+`debeos_aws` and `jam` built from `felipedbene/buildtools` `master`. On a box from an
+older builder AMI, a `bison` that exits 16 is the x86-64 bootstrap build (#999).
+`pkgman update` does not replace it; install the hpkg file from green instead.
+
 ## Build and collect
 
 ```bash
