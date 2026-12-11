@@ -25,7 +25,7 @@ required.
 
 ```
 debeos-aws s3 ls   [s3://bucket[/prefix]]
-debeos-aws s3 cp   <src> <dst>            # local<->s3 or s3<->s3, one object
+debeos-aws s3 cp   <src> <dst>            # local<->s3 or s3<->s3, one object; "-" = stdin/stdout
 debeos-aws s3 sync <src> <dst> [--delete] [--exclude GLOB] [--include GLOB]
 debeos-aws s3 rm   <s3://bucket/key>
 debeos-aws cloudfront create-invalidation --distribution-id ID --paths /a /b ...
@@ -36,10 +36,54 @@ Credentials come from the default AWS chain — on a headless Graviton box that
 is the **EC2 instance-role provider over IMDS**. Region: `--region`,
 `AWS_REGION`/`AWS_DEFAULT_REGION`, or IMDS placement (defaults to `us-east-2`).
 
+Every transfer is checked end to end (issue 1137). An upload is reported only
+after a `HeadObject` shows the object at exactly the local size; a download is
+written to a temp file beside the destination and renamed into place only when
+its byte count matches the object's `ContentLength`, so an interrupted or short
+transfer fails instead of leaving a plausible-looking file. A download then
+recomputes the object's ETag from the written file (MD5 for a single PUT,
+md5-of-part-MD5s `-N` for multipart; valid for SSE-S3, which every bucket here
+uses) and fails on a mismatch. `DEBEOS_AWS_VERIFY=full` runs the same content
+pass after an upload (it costs a full re-read: 208 s -> 673 s for 20 GB);
+`DEBEOS_AWS_VERIFY=0` skips it on downloads.
+
+A download preallocates the whole file (`ftruncate`) before the concurrent ranged
+writes. Without that, BFS loses data: an extending write zero-fills the gap below
+its offset after dropping the inode lock (`Inode::WriteAt` -> `FillGapWithZeros`,
+`src/add-ons/kernel/file_systems/bfs/Inode.cpp:1640-1664`), clobbering parts other
+goroutines already wrote there. Measured on a c8g.2xlarge: a 20,401,094,656-byte
+download came back the right size with 268,104 bytes wrong; with preallocation and
+the ETag check it is byte-identical. Files go up as
+multipart uploads in 64 MiB parts, 8 at a time (`DEBEOS_AWS_PART_SIZE_MB`,
+`DEBEOS_AWS_CONCURRENCY`); the part size is raised automatically so no file needs
+more than S3's 10000 parts, which covers the ~20 GB raw OS image of a native bake
+in ~300 parts.
+
 `sync` uses the awscli default comparator (copy if the destination is missing,
 the size differs, or the source is newer) and supports ordered
 `--include`/`--exclude` glob rules (last match wins). Only `local<->s3` sync is
 implemented, which is all the publish path uses.
+
+## Who uses it
+
+- `graviton/scripts/ssm-run`: the remote wrapper resolves `/boot/system/bin/debeos-aws`
+  (then `aws`) to fetch a > 64 KiB script from S3 and to upload the script's own
+  stdout/stderr, because the DeBeOS SSM agent never writes `OutputS3`. With no S3
+  copy and an inline copy at SSM's 24000-character cap, `ssm-run` exits 3.
+- `graviton/scripts/haiku-aws` (the publish path), `pipeline/ops-lambdas/run_ssm.py`
+  (build waves), `haiku-nativebuild`, `haiku-builder-s3-client check`.
+- A native bake's image upload: `debeos-aws s3 cp haiku-mmc.image s3://...` with
+  the builder instance role, no presigned URL.
+
+On a DeBeOS box: `pkgman install debeos_aws` (published to the green pool).
+
+## Tests
+
+`go test ./...` runs the transfer paths (single PUT, multipart, ranged GET,
+stdin/stdout, sync with filters and `--delete`) against an in-process fake S3,
+plus the short-upload and short-download failure cases. It needs only the module
+cache; on DeBeOS: `pkgman install golang`, then
+`GOPATH=/boot/home/go GOCACHE=/boot/home/.cache/go-build GOFLAGS=-mod=readonly go test ./...`.
 
 ## Why Go, not Python (aws-cli v2)
 

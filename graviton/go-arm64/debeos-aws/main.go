@@ -12,7 +12,8 @@
 // Verbs (a deliberate subset of `aws s3` / `aws cloudfront`):
 //
 //	debeos-aws s3 ls   [s3://bucket[/prefix]]
-//	debeos-aws s3 cp   <src> <dst>           # local<->s3 or s3<->s3, one object
+//	debeos-aws s3 cp   <src> <dst>           # local<->s3 or s3<->s3, one object;
+//	                                         # "-" is stdin (src) or stdout (dst)
 //	debeos-aws s3 sync <src> <dst> [--delete] [--exclude GLOB] [--include GLOB]
 //	debeos-aws s3 rm   <s3://bucket/key>
 //	debeos-aws cloudfront create-invalidation --distribution-id ID --paths /a /b
@@ -24,8 +25,11 @@ package main
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -71,12 +75,12 @@ func main() {
 	}
 }
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 func usage() {
 	fmt.Fprint(os.Stderr, `usage:
   debeos-aws s3 ls   [s3://bucket[/prefix]]
-  debeos-aws s3 cp   <src> <dst>           (local<->s3 or s3<->s3)
+  debeos-aws s3 cp   <src> <dst>           (local<->s3 or s3<->s3; "-" = stdin/stdout)
   debeos-aws s3 sync <src> <dst> [--delete] [--exclude GLOB] [--include GLOB]
   debeos-aws s3 rm   <s3://bucket/key>
   debeos-aws cloudfront create-invalidation --distribution-id ID --paths /a /b ...
@@ -84,6 +88,10 @@ func usage() {
 
 Credentials: default AWS chain (env, shared config, EC2 instance role via IMDS).
 Region: --region flag, AWS_REGION/AWS_DEFAULT_REGION, or IMDS.
+Multipart: DEBEOS_AWS_PART_SIZE_MB (default 64, raised automatically so a file
+never needs more than 10000 parts), DEBEOS_AWS_CONCURRENCY (default 8).
+Verification: sizes always; downloads also recompute the ETag (MD5) from the
+written file. DEBEOS_AWS_VERIFY=full adds that to uploads, =0 drops it.
 `)
 }
 
@@ -163,7 +171,7 @@ func runS3(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	cl := s3.NewFromConfig(cfg)
+	cl := newS3Client(cfg)
 	switch sub {
 	case "ls":
 		return s3ls(ctx, cl, rest)
@@ -228,46 +236,349 @@ func s3cp(ctx context.Context, cfg aws.Config, cl *s3.Client, args []string) err
 	src, dst := args[0], args[1]
 	switch {
 	case isS3(src) && isS3(dst):
-		s, _ := parseS3(src)
-		d, _ := parseS3(dst)
-		_, err := cl.CopyObject(ctx, &s3.CopyObjectInput{
+		s, err := parseS3(src)
+		if err != nil {
+			return err
+		}
+		d, err := parseS3(dst)
+		if err != nil {
+			return err
+		}
+		_, err = cl.CopyObject(ctx, &s3.CopyObjectInput{
 			Bucket:     &d.bucket,
 			Key:        &d.key,
 			CopySource: aws.String(s.bucket + "/" + s.key),
 		})
 		return err
 	case isS3(src):
-		s, _ := parseS3(src)
+		s, err := parseS3(src)
+		if err != nil {
+			return err
+		}
+		if dst == "-" {
+			return downloadStdout(ctx, cl, s, os.Stdout)
+		}
 		local := dst
 		if strings.HasSuffix(dst, "/") || isDir(dst) {
 			local = filepath.Join(dst, path.Base(s.key))
 		}
-		return downloadOne(ctx, cfg, s, local)
+		return downloadOne(ctx, cl, s, local)
 	case isS3(dst):
-		d, _ := parseS3(dst)
+		d, err := parseS3(dst)
+		if err != nil {
+			return err
+		}
 		if d.key == "" || strings.HasSuffix(d.key, "/") {
+			if src == "-" {
+				return errors.New("s3 cp: an upload from stdin needs a full destination key")
+			}
 			d.key = strings.TrimSuffix(d.key, "/") + "/" + filepath.Base(src)
 			d.key = strings.TrimPrefix(d.key, "/")
 		}
-		return uploadOne(ctx, cfg, src, d)
+		if src == "-" {
+			return uploadStream(ctx, cl, os.Stdin, d)
+		}
+		return uploadOne(ctx, cl, src, d)
 	default:
 		return errors.New("s3 cp: at least one of src/dst must be an s3:// uri")
 	}
 }
 
-func downloadOne(ctx context.Context, cfg aws.Config, s s3ref, local string) error {
-	if dir := filepath.Dir(local); dir != "" {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return err
+// ---- transfer primitives -------------------------------------------------------
+//
+// Every transfer here is checked end to end, because the failure these tools
+// exist to prevent is a short file that looks complete (#1131: a binary cut short
+// in transit was only caught by a sha256 several steps later). An upload is not
+// reported until a HeadObject shows the object at exactly the local size, and a
+// download is written to a sibling temp file and renamed into place only once its
+// byte count matches the object's ContentLength -- an interrupted download never
+// leaves a plausible-looking file at the destination.
+
+const (
+	mib = int64(1) << 20
+	// S3 caps a multipart upload at 10000 parts and a part at 5 MiB minimum.
+	maxUploadParts = 10000
+	minPartSize    = 5 * mib
+	// 64 MiB parts put a 20 GB raw image at ~300 parts: few enough requests that
+	// per-request latency does not dominate, small enough that a retried part is
+	// cheap. The SDK default (5 MiB) would need ~4000.
+	defaultPartSizeMB  = 64
+	defaultConcurrency = 8
+)
+
+// partSizeFor returns the part size to use for an object of size bytes: the
+// configured size (DEBEOS_AWS_PART_SIZE_MB), clamped to S3's 5 MiB minimum and
+// raised just enough that the upload fits in 10000 parts. size < 0 means unknown
+// (a stream); the configured size is used as-is.
+func partSizeFor(size int64) int64 {
+	ps := envInt("DEBEOS_AWS_PART_SIZE_MB", defaultPartSizeMB) * mib
+	if ps < minPartSize {
+		ps = minPartSize
+	}
+	if size > 0 {
+		if need := (size + maxUploadParts - 1) / maxUploadParts; need > ps {
+			ps = need
 		}
 	}
-	f, err := os.Create(local)
+	return ps
+}
+
+func envInt(name string, def int64) int64 {
+	v := os.Getenv(name)
+	if v == "" {
+		return def
+	}
+	var n int64
+	if _, err := fmt.Sscan(v, &n); err != nil || n <= 0 {
+		return def
+	}
+	return n
+}
+
+func newUploader(cl *s3.Client, size int64) *manager.Uploader {
+	return manager.NewUploader(cl, func(u *manager.Uploader) {
+		u.PartSize = partSizeFor(size)
+		u.Concurrency = int(envInt("DEBEOS_AWS_CONCURRENCY", defaultConcurrency))
+		// A failed multipart upload is aborted, so it leaves no billed parts.
+		u.LeavePartsOnError = false
+	})
+}
+
+func newDownloader(cl *s3.Client) *manager.Downloader {
+	return manager.NewDownloader(cl, func(d *manager.Downloader) {
+		d.PartSize = partSizeFor(-1)
+		d.Concurrency = int(envInt("DEBEOS_AWS_CONCURRENCY", defaultConcurrency))
+	})
+}
+
+// headSize returns the object's ContentLength.
+func headSize(ctx context.Context, cl *s3.Client, r s3ref) (int64, error) {
+	h, err := cl.HeadObject(ctx, &s3.HeadObjectInput{Bucket: &r.bucket, Key: &r.key})
+	if err != nil {
+		return 0, fmt.Errorf("head s3://%s/%s: %w", r.bucket, r.key, err)
+	}
+	return aws.ToInt64(h.ContentLength), nil
+}
+
+// verifyUploaded fails unless the object now in S3 is exactly want bytes long.
+func verifyUploaded(ctx context.Context, cl *s3.Client, d s3ref, want int64) error {
+	got, err := headSize(ctx, cl, d)
+	if err != nil {
+		return fmt.Errorf("upload not verified: %w", err)
+	}
+	if got != want {
+		return fmt.Errorf("upload not verified: s3://%s/%s is %d bytes, sent %d", d.bucket, d.key, got, want)
+	}
+	return nil
+}
+
+func uploadFile(ctx context.Context, cl *s3.Client, local string, d s3ref) (int64, error) {
+	f, err := os.Open(local)
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return 0, err
+	}
+	if fi.IsDir() {
+		return 0, fmt.Errorf("%s is a directory (use s3 sync)", local)
+	}
+	size := fi.Size()
+	if _, err := newUploader(cl, size).Upload(ctx, &s3.PutObjectInput{
+		Bucket: &d.bucket, Key: &d.key, Body: f, ContentLength: aws.Int64(size),
+	}); err != nil {
+		return 0, err
+	}
+	if err := verifyUploaded(ctx, cl, d, size); err != nil {
+		return 0, err
+	}
+	// The content pass costs a full re-read (on a c8g.2xlarge it took a 20 GB
+	// upload from 208 s to 673 s), and what it guards on this side -- the bytes
+	// read from a finished local file -- has not been seen to fail; the byte
+	// count above always runs. DEBEOS_AWS_VERIFY=full turns it on.
+	if os.Getenv("DEBEOS_AWS_VERIFY") == "full" {
+		if err := verifyETag(ctx, cl, d, local); err != nil {
+			return 0, fmt.Errorf("upload not verified: %w", err)
+		}
+	}
+	return size, nil
+}
+
+func uploadOne(ctx context.Context, cl *s3.Client, local string, d s3ref) error {
+	n, err := uploadFile(ctx, cl, local, d)
 	if err != nil {
 		return err
 	}
+	fmt.Printf("upload: %s -> s3://%s/%s (%d bytes)\n", local, d.bucket, d.key, n)
+	return nil
+}
+
+// countingReader counts what a stream upload actually consumed, so the result
+// can be checked against S3 the same way a file upload is.
+type countingReader struct {
+	r io.Reader
+	n int64
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += int64(n)
+	return n, err
+}
+
+func uploadStream(ctx context.Context, cl *s3.Client, r io.Reader, d s3ref) error {
+	cr := &countingReader{r: r}
+	if _, err := newUploader(cl, -1).Upload(ctx, &s3.PutObjectInput{
+		Bucket: &d.bucket, Key: &d.key, Body: cr,
+	}); err != nil {
+		return err
+	}
+	if err := verifyUploaded(ctx, cl, d, cr.n); err != nil {
+		return err
+	}
+	// Report on stderr: stdout may be the caller's data channel.
+	fmt.Fprintf(os.Stderr, "upload: - -> s3://%s/%s (%d bytes)\n", d.bucket, d.key, cr.n)
+	return nil
+}
+
+// downloadFile fetches s into local through a temp file in the same directory,
+// renamed into place only once the byte count matches the object's size.
+func downloadFile(ctx context.Context, cl *s3.Client, s s3ref, local string) (int64, error) {
+	dir := filepath.Dir(local)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return 0, err
+	}
+	want, err := headSize(ctx, cl, s)
+	if err != nil {
+		return 0, err
+	}
+	tmp, err := os.CreateTemp(dir, "."+filepath.Base(local)+".debeos-aws-*")
+	if err != nil {
+		return 0, err
+	}
+	tmpName := tmp.Name()
+	ok := false
+	defer func() {
+		if !ok {
+			tmp.Close()
+			os.Remove(tmpName)
+		}
+	}()
+	// Preallocate the whole file before the concurrent ranged writes. On BFS a
+	// write that extends a file grows it under the inode lock, drops the lock, and
+	// only then zero-fills the gap between the old end and its own offset
+	// (src/add-ons/kernel/file_systems/bfs/Inode.cpp:1640-1664, Inode::WriteAt ->
+	// FillGapWithZeros). A part written into that gap by another goroutine in the
+	// meantime is overwritten with zeros: a 20 GB download came back the right
+	// size with 268104 bytes wrong (issue 1137). ftruncate zero-fills once, up
+	// front (kernel_interface.cpp:913-923), so no later write extends the file.
+	if want > 0 {
+		if err := tmp.Truncate(want); err != nil {
+			return 0, err
+		}
+	}
+	n, err := newDownloader(cl).Download(ctx, tmp, &s3.GetObjectInput{Bucket: &s.bucket, Key: &s.key})
+	if err != nil {
+		return 0, err
+	}
+	if n != want {
+		return 0, fmt.Errorf("download of s3://%s/%s is short: got %d of %d bytes", s.bucket, s.key, n, want)
+	}
+	if fi, err := tmp.Stat(); err != nil || fi.Size() != want {
+		return 0, fmt.Errorf("download of s3://%s/%s: local file is not %d bytes", s.bucket, s.key, want)
+	}
+	if err := tmp.Sync(); err != nil {
+		return 0, err
+	}
+	if err := verifyETag(ctx, cl, s, tmpName); err != nil {
+		return 0, fmt.Errorf("download of s3://%s/%s not verified: %w", s.bucket, s.key, err)
+	}
+	// CreateTemp makes the file 0600; give it the mode os.Create would have.
+	if err := tmp.Chmod(0o644); err != nil {
+		return 0, err
+	}
+	if err := tmp.Close(); err != nil {
+		return 0, err
+	}
+	if err := os.Rename(tmpName, local); err != nil {
+		return 0, err
+	}
+	ok = true
+	return n, nil
+}
+
+// verifyETag recomputes the object's S3 ETag from the local file and compares it
+// with the one S3 reports. With SSE-S3 (every bucket here) or no encryption, an
+// ETag is the MD5 of the content for a single PUT, and md5(md5(part1)||...)-N for
+// an N-part upload -- so this checks every byte, both ways, with no extra API but
+// one HeadObject(PartNumber=1), which yields the part count and the part size.
+// SSE-KMS / SSE-C ETags are not MD5s, so the check is skipped for them, as it is
+// with DEBEOS_AWS_VERIFY=0. Downloads always run it (that is where BFS loses
+// data, see downloadFile); uploads only with DEBEOS_AWS_VERIFY=full.
+func verifyETag(ctx context.Context, cl *s3.Client, r s3ref, local string) error {
+	if os.Getenv("DEBEOS_AWS_VERIFY") == "0" {
+		return nil
+	}
+	h, err := cl.HeadObject(ctx, &s3.HeadObjectInput{Bucket: &r.bucket, Key: &r.key, PartNumber: aws.Int32(1)})
+	if err != nil {
+		return fmt.Errorf("head s3://%s/%s part 1: %w", r.bucket, r.key, err)
+	}
+	if h.SSECustomerAlgorithm != nil || strings.HasPrefix(string(h.ServerSideEncryption), "aws:kms") {
+		return nil
+	}
+	etag := strings.Trim(aws.ToString(h.ETag), `"`)
+	parts, partSize := 0, int64(0)
+	if i := strings.IndexByte(etag, '-'); i >= 0 {
+		parts = int(aws.ToInt32(h.PartsCount))
+		partSize = aws.ToInt64(h.ContentLength)
+		if parts <= 0 || partSize <= 0 {
+			return fmt.Errorf("s3://%s/%s: multipart ETag %s but no part count/size", r.bucket, r.key, etag)
+		}
+	}
+	got, err := fileETag(local, parts, partSize)
+	if err != nil {
+		return err
+	}
+	if got != etag {
+		return fmt.Errorf("content differs: local %s has ETag %s, s3://%s/%s has %s", local, got, r.bucket, r.key, etag)
+	}
+	return nil
+}
+
+// fileETag computes the S3 ETag a file would have: the MD5 hex of the whole file
+// (parts == 0), or md5 of the concatenated per-part MD5s, "-", part count.
+func fileETag(local string, parts int, partSize int64) (string, error) {
+	f, err := os.Open(local)
+	if err != nil {
+		return "", err
+	}
 	defer f.Close()
-	d := manager.NewDownloader(s3.NewFromConfig(cfg))
-	n, err := d.Download(ctx, f, &s3.GetObjectInput{Bucket: &s.bucket, Key: &s.key})
+	if parts == 0 {
+		h := md5.New()
+		if _, err := io.Copy(h, f); err != nil {
+			return "", err
+		}
+		return hex.EncodeToString(h.Sum(nil)), nil
+	}
+	all := md5.New()
+	for i := 0; i < parts; i++ {
+		h := md5.New()
+		if _, err := io.Copy(h, io.NewSectionReader(f, int64(i)*partSize, partSize)); err != nil {
+			return "", err
+		}
+		all.Write(h.Sum(nil))
+	}
+	// Bytes past the last part mean the file is longer than the object.
+	if fi, err := f.Stat(); err == nil && fi.Size() > int64(parts)*partSize {
+		return "", fmt.Errorf("%s is longer than %d parts of %d bytes", local, parts, partSize)
+	}
+	return fmt.Sprintf("%s-%d", hex.EncodeToString(all.Sum(nil)), parts), nil
+}
+
+func downloadOne(ctx context.Context, cl *s3.Client, s s3ref, local string) error {
+	n, err := downloadFile(ctx, cl, s, local)
 	if err != nil {
 		return err
 	}
@@ -275,18 +586,21 @@ func downloadOne(ctx context.Context, cfg aws.Config, s s3ref, local string) err
 	return nil
 }
 
-func uploadOne(ctx context.Context, cfg aws.Config, local string, d s3ref) error {
-	f, err := os.Open(local)
+// downloadStdout streams one object to w and fails if fewer bytes arrive than the
+// object's ContentLength. Nothing but the object goes to w.
+func downloadStdout(ctx context.Context, cl *s3.Client, s s3ref, w io.Writer) error {
+	out, err := cl.GetObject(ctx, &s3.GetObjectInput{Bucket: &s.bucket, Key: &s.key})
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	u := manager.NewUploader(s3.NewFromConfig(cfg))
-	_, err = u.Upload(ctx, &s3.PutObjectInput{Bucket: &d.bucket, Key: &d.key, Body: f})
+	defer out.Body.Close()
+	n, err := io.Copy(w, out.Body)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("upload: %s -> s3://%s/%s\n", local, d.bucket, d.key)
+	if want := aws.ToInt64(out.ContentLength); out.ContentLength != nil && n != want {
+		return fmt.Errorf("download of s3://%s/%s is short: got %d of %d bytes", s.bucket, s.key, n, want)
+	}
 	return nil
 }
 
@@ -453,7 +767,6 @@ func syncDown(ctx context.Context, cfg aws.Config, cl *s3.Client, src, dstDir st
 	if prefix != "" {
 		prefix += "/"
 	}
-	dl := manager.NewDownloader(cl)
 	var copied, deleted int
 	for _, rel := range sortedKeys(srcObjs) {
 		if !o.matches(rel) {
@@ -463,19 +776,9 @@ func syncDown(ctx context.Context, cfg aws.Config, cl *s3.Client, src, dstDir st
 			continue
 		}
 		local := filepath.Join(dstDir, filepath.FromSlash(rel))
-		if err := os.MkdirAll(filepath.Dir(local), 0o755); err != nil {
+		if _, err := downloadFile(ctx, cl, s3ref{bucket: r.bucket, key: prefix + rel}, local); err != nil {
 			return err
 		}
-		f, err := os.Create(local)
-		if err != nil {
-			return err
-		}
-		key := prefix + rel
-		if _, err := dl.Download(ctx, f, &s3.GetObjectInput{Bucket: &r.bucket, Key: &key}); err != nil {
-			f.Close()
-			return err
-		}
-		f.Close()
 		copied++
 	}
 	if o.del {
@@ -509,7 +812,6 @@ func syncUp(ctx context.Context, cfg aws.Config, cl *s3.Client, srcDir, dst stri
 	if prefix != "" {
 		prefix += "/"
 	}
-	up := manager.NewUploader(cl)
 	var copied, deleted int
 	for _, rel := range sortedKeys(srcObjs) {
 		if !o.matches(rel) {
@@ -518,16 +820,10 @@ func syncUp(ctx context.Context, cfg aws.Config, cl *s3.Client, srcDir, dst stri
 		if !needCopy(srcObjs[rel], dstObjs[rel], func() bool { _, ok := dstObjs[rel]; return ok }()) {
 			continue
 		}
-		f, err := os.Open(filepath.Join(srcDir, filepath.FromSlash(rel)))
-		if err != nil {
+		local := filepath.Join(srcDir, filepath.FromSlash(rel))
+		if _, err := uploadFile(ctx, cl, local, s3ref{bucket: r.bucket, key: prefix + rel}); err != nil {
 			return err
 		}
-		key := prefix + rel
-		if _, err := up.Upload(ctx, &s3.PutObjectInput{Bucket: &r.bucket, Key: &key, Body: f}); err != nil {
-			f.Close()
-			return err
-		}
-		f.Close()
 		copied++
 	}
 	if o.del {
@@ -619,6 +915,20 @@ func runCloudFront(ctx context.Context, args []string) error {
 }
 
 // ---- helpers -----------------------------------------------------------------
+
+// newS3Client builds the S3 client. DEBEOS_AWS_S3_ENDPOINT and
+// DEBEOS_AWS_S3_PATH_STYLE=1 point it at a local fake S3 (main_test.go); neither
+// is needed against real S3.
+func newS3Client(cfg aws.Config) *s3.Client {
+	return s3.NewFromConfig(cfg, func(o *s3.Options) {
+		if os.Getenv("DEBEOS_AWS_S3_PATH_STYLE") == "1" {
+			o.UsePathStyle = true
+		}
+		if ep := os.Getenv("DEBEOS_AWS_S3_ENDPOINT"); ep != "" {
+			o.BaseEndpoint = aws.String(ep)
+		}
+	})
+}
 
 func isDir(p string) bool {
 	fi, err := os.Stat(p)

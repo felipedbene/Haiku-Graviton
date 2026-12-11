@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+#
+# ssm-run-selftest -- offline test of graviton/scripts/ssm-run (issue 1137).
+#
+# A fake `aws` stands in for SSM and S3: `ssm send-command` runs the wrapper that
+# ssm-run built, locally, in a "box" whose PATH holds only basic tools and --
+# when the case says so -- a fake S3 client named debeos-aws. S3 is a directory.
+# The inline copy is cut at SSM's 24000-character cap, exactly as
+# get-command-invocation does.
+#
+# What it proves:
+#   1. a small script's output comes back byte for byte from the copy the wrapper
+#      uploads (including > 24 KB and no trailing newline);
+#   2. a > 64 KiB script is fetched on the box with the box's own S3 client (no
+#      presigned URL, no `aws` on the box) and its exit code passes through;
+#   3. a > 64 KiB script on a box with no S3 client fails loudly before running;
+#   4. with no S3 copy and an inline copy at the cap, ssm-run exits 3 and prints
+#      none of the truncated output;
+#   5. with no S3 copy and a short inline copy, the output is used, with a warning;
+#   6. the SSM agent's own OutputS3 copy is used when the wrapper's is absent.
+#
+# Usage: ssm-run-selftest            (tests ./ssm-run beside this script)
+#        SSM_RUN=/path/to/ssm-run ssm-run-selftest   (test another copy)
+# Exit 0 if every case passes.
+set -uo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SSM_RUN="${SSM_RUN:-$HERE/ssm-run}"
+T="$(mktemp -d "${TMPDIR:-/tmp}/ssm-run-selftest.XXXXXX")"
+trap 'rm -rf "$T"' EXIT
+
+mkdir -p "$T/bin" "$T/box-bin" "$T/s3" "$T/state"
+for tool in bash sh cat rm printf base64 mkdir cp; do
+	ln -s "$(command -v "$tool")" "$T/box-bin/$tool"
+done
+
+# The fake S3 client on the box: `debeos-aws s3 cp <src> <dst> [--region R]`.
+cat > "$T/fake-debeos-aws" <<'EOF'
+#!/bin/bash
+set -u
+[ "$1" = s3 ] && [ "$2" = cp ] || { echo "fake debeos-aws: unsupported $*" >&2; exit 2; }
+src="$3"; dst="$4"
+map() { printf '%s/%s' "$FAKE_S3" "${1#s3://}"; }
+case "$src" in s3://*) src="$(map "$src")"; [ -f "$src" ] || { echo "NoSuchKey $3" >&2; exit 1; } ;; esac
+case "$dst" in s3://*) dst="$(map "$dst")"; mkdir -p "${dst%/*}" ;; esac
+cp "$src" "$dst" && echo "copied $3 -> $4"
+EOF
+chmod +x "$T/fake-debeos-aws"
+
+# The fake aws on the workstation side.
+cat > "$T/bin/aws" <<'EOF'
+#!/usr/bin/env python3
+import json, os, subprocess, sys, shutil
+a = sys.argv[1:]
+def opt(name):
+    return a[a.index(name) + 1] if name in a else None
+pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i-1] not in ("--region", "--query", "--output", "--cli-input-json", "--command-id", "--instance-id", "--profile"))]
+S3, ST = os.environ["FAKE_S3"], os.environ["FAKE_STATE"]
+def s3path(u): return os.path.join(S3, u[len("s3://"):])
+if pos[:1] == ["sts"]:
+    print("123456789012"); sys.exit(0)
+if pos[:2] == ["s3", "cp"]:
+    src, dst = pos[2], pos[3]
+    if src.startswith("s3://"):
+        p = s3path(src)
+        if not os.path.isfile(p):
+            print("fatal error: An error occurred (404) when calling the HeadObject operation: Not Found", file=sys.stderr); sys.exit(1)
+        if dst == "-":
+            sys.stdout.buffer.write(open(p, "rb").read())
+        else:
+            shutil.copyfile(p, dst)
+    else:
+        p = s3path(dst); os.makedirs(os.path.dirname(p), exist_ok=True); shutil.copyfile(src, p)
+    sys.exit(0)
+if pos[:2] == ["ssm", "send-command"]:
+    req = json.load(open(opt("--cli-input-json")[len("file://"):]))
+    with open(os.path.join(ST, "req.json"), "w") as f: json.dump(req, f)
+    script = req["Parameters"]["commands"][0]
+    env = {"PATH": os.environ["FAKE_BOX_PATH"], "FAKE_S3": S3}
+    r = subprocess.run(["/bin/sh", "-c", script], env=env, capture_output=True)
+    cap = 24000
+    open(os.path.join(ST, "inline.out"), "wb").write(r.stdout[:cap])
+    open(os.path.join(ST, "inline.err"), "wb").write(r.stderr[:cap])
+    open(os.path.join(ST, "rc"), "w").write(str(r.returncode))
+    if os.environ.get("FAKE_AGENT_S3") == "1":
+        base = os.path.join(S3, req["OutputS3BucketName"], req["OutputS3KeyPrefix"], "cid-1", req["InstanceIds"][0], "awsrunShellScript", "0.awsrunShellScript")
+        os.makedirs(base, exist_ok=True)
+        if r.stdout: open(os.path.join(base, "stdout"), "wb").write(r.stdout)
+        if r.stderr: open(os.path.join(base, "stderr"), "wb").write(r.stderr)
+    print("cid-1"); sys.exit(0)
+if pos[:2] == ["ssm", "get-command-invocation"]:
+    rc = int(open(os.path.join(ST, "rc")).read())
+    q = opt("--query")
+    if q == "Status": print("Success" if rc == 0 else "Failed")
+    elif q == "ResponseCode": print(rc)
+    elif q == "StandardOutputContent": sys.stdout.write(open(os.path.join(ST, "inline.out")).read() + "\n")
+    elif q == "StandardErrorContent": sys.stdout.write(open(os.path.join(ST, "inline.err")).read() + "\n")
+    sys.exit(0)
+print("fake aws: unsupported " + " ".join(a), file=sys.stderr); sys.exit(2)
+EOF
+chmod +x "$T/bin/aws"
+
+export FAKE_S3="$T/s3" FAKE_STATE="$T/state" FAKE_BOX_PATH="$T/box-bin"
+export HAIKU_GRAVITON_BUCKET=testbucket SSM_RUN_POLL_SECS=0 AWS_REGION=us-east-2
+export AWS_PROFILE=selftest   # haiku-aws-env.sh: caller already chose, no STS probing
+export PATH="$T/bin:$PATH"
+
+fails=0
+pass() { printf 'PASS  %s\n' "$*"; }
+fail() { printf 'FAIL  %s\n' "$*"; fails=$((fails + 1)); }
+client() { if [ "$1" = on ]; then cp "$T/fake-debeos-aws" "$T/box-bin/debeos-aws"; else rm -f "$T/box-bin/debeos-aws"; fi; }
+reset() { rm -rf "$T/s3"/* "$T/state"/*; unset FAKE_AGENT_S3; }
+run() { "$SSM_RUN" i-0123456789abcdef0 -t 30 "$@" > "$T/out" 2> "$T/err"; echo $? > "$T/rc"; }
+
+# A script that prints exactly N*100 bytes of 'x', no trailing newline.
+bigout() {
+	printf 'i=0; s=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n'
+	printf 'while [ $i -lt %d ]; do printf %%s "$s"; i=$((i+1)); done\n' "$1"; }
+
+# 1. small script, client on the box: complete output from the wrapper copy.
+reset; client on
+bigout 300 > "$T/s1.sh"; echo 'printf "tail-no-newline"' >> "$T/s1.sh"
+run -f "$T/s1.sh"
+want=$((300 * 100 + 15))
+if [ "$(cat "$T/rc")" = 0 ] && [ "$(wc -c < "$T/out")" -eq "$want" ] && [ "$(tail -c 15 "$T/out")" = tail-no-newline ] \
+	&& grep -q 'output from the wrapper copy' "$T/err"; then
+	pass "1 small script: 30015-byte output complete and byte-exact via the wrapper upload"
+else
+	fail "1 small script: rc=$(cat "$T/rc") bytes=$(wc -c < "$T/out") (want $want); stderr: $(tr '\n' ' ' < "$T/err")"
+fi
+
+# 2. > 64 KiB script, client on the box: fetched with it, exit code passes through.
+reset; client on
+{ echo '# padding'; head -c 70000 /dev/zero | tr '\0' '#'; echo; echo 'echo LARGE-PAYLOAD-RAN'; echo 'exit 7'; } > "$T/s2.sh"
+run -f "$T/s2.sh"
+if [ "$(cat "$T/rc")" = 7 ] && grep -qx LARGE-PAYLOAD-RAN "$T/out" && grep -q 'too large to inline' "$T/err" \
+	&& ! grep -q 'aws s3 cp' "$T/state/req.json"; then
+	pass "2 large payload: fetched by the box's own client (no aws on the box), exit 7 passed through"
+else
+	fail "2 large payload: rc=$(cat "$T/rc") out=$(head -c 200 "$T/out") err=$(tr '\n' ' ' < "$T/err" | head -c 400)"
+fi
+
+# 3. > 64 KiB script, no client on the box: refuses loudly.
+reset; client off
+run -f "$T/s2.sh"
+if [ "$(cat "$T/rc")" != 0 ] && grep -q 'no S3 client on this box' "$T/err" && ! grep -q LARGE-PAYLOAD-RAN "$T/out"; then
+	pass "3 large payload, no client: fails loudly naming the missing client"
+else
+	fail "3 large payload, no client: rc=$(cat "$T/rc") err=$(tr '\n' ' ' < "$T/err" | head -c 400)"
+fi
+
+# 4. no S3 copy anywhere, output over the inline cap: exit 3, nothing printed.
+reset; client off
+run -f "$T/s1.sh"
+if [ "$(cat "$T/rc")" = 3 ] && [ ! -s "$T/out" ] && grep -q TRUNCATED "$T/err"; then
+	pass "4 no S3 copy, 30 KB output: exit 3 and no truncated output printed"
+else
+	fail "4 no S3 copy, 30 KB output: rc=$(cat "$T/rc") stdout bytes=$(wc -c < "$T/out") err=$(tr '\n' ' ' < "$T/err" | head -c 300)"
+fi
+rm -f "${TMPDIR:-/tmp}"/ssm-run-cid-1.std*.truncated
+
+# 5. no S3 copy, short output: used, with a warning.
+reset; client off
+printf 'echo short-ok\n' > "$T/s5.sh"
+run -f "$T/s5.sh"
+if [ "$(cat "$T/rc")" = 0 ] && grep -qx short-ok "$T/out" && grep -q 'WARNING: no S3 copy' "$T/err"; then
+	pass "5 no S3 copy, short output: inline copy used with a warning"
+else
+	fail "5 no S3 copy, short output: rc=$(cat "$T/rc") out=$(cat "$T/out") err=$(tr '\n' ' ' < "$T/err")"
+fi
+
+# 6. the agent's OutputS3 copy is used when the wrapper could not upload.
+reset; client off; export FAKE_AGENT_S3=1
+run -f "$T/s1.sh"
+if [ "$(cat "$T/rc")" = 0 ] && [ "$(wc -c < "$T/out")" -eq "$want" ] && grep -q 'output from the agent copy' "$T/err"; then
+	pass "6 agent OutputS3 copy: complete output"
+else
+	fail "6 agent OutputS3 copy: rc=$(cat "$T/rc") bytes=$(wc -c < "$T/out") err=$(tr '\n' ' ' < "$T/err" | head -c 300)"
+fi
+
+if [ "$fails" = 0 ]; then echo "ssm-run-selftest: all cases passed"; exit 0; fi
+echo "ssm-run-selftest: $fails case(s) FAILED"; exit 1
