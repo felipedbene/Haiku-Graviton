@@ -36,6 +36,20 @@ Credentials come from the default AWS chain — on a headless Graviton box that
 is the **EC2 instance-role provider over IMDS**. Region: `--region`,
 `AWS_REGION`/`AWS_DEFAULT_REGION`, or IMDS placement (defaults to `us-east-2`).
 
+A download (`s3 cp` and `s3 sync` down) is checked before it is renamed into
+place: the byte count must match the object's `ContentLength`, and the ETag
+recomputed from the written file (MD5, or md5-of-part-MD5s `-N` for multipart;
+valid under SSE-S3, which every bucket here uses) must match S3's
+(`DEBEOS_AWS_VERIFY=0` skips the ETag pass). The temp file is preallocated before
+the concurrent ranged writes, because BFS zero-fills the gap below an extending
+write after dropping the inode lock (`Inode::WriteAt` -> `FillGapWithZeros`,
+`src/add-ons/kernel/file_systems/bfs/Inode.cpp:1640-1664`), which zeroed 268,104
+bytes of a 20 GB download that still had the right size (issue 1137).
+
+`go test ./...` runs the transfer paths against an in-process fake S3 (on DeBeOS:
+`pkgman install golang`, then `GOPATH=/boot/home/go GOCACHE=/boot/home/.cache/go-build
+GOFLAGS=-mod=readonly go test ./...`).
+
 `sync` uses the awscli default comparator (copy if the destination is missing,
 the size differs, or the source is newer) and supports ordered
 `--include`/`--exclude` glob rules (last match wins). Only `local<->s3` sync is

@@ -13,9 +13,18 @@
 #  2. get-command-invocation truncates StandardOutputContent at 24 KB. A build
 #     log read that way ends mid-sentence and looks like a build that stopped.
 #     Output goes to S3 and is fetched from there, so it is complete or the
-#     script says so.
+#     script says so. The remote wrapper uploads the script's stdout and stderr
+#     itself, through the box's own S3 client (debeos-aws or debeos-ssm-agent on
+#     DeBeOS, aws on Linux), because the DeBeOS SSM agent never writes OutputS3 at
+#     all (issue 1137). If no complete copy exists and the inline copy is at the
+#     24000-character cap, ssm-run FAILS (exit 86) instead of printing a
+#     truncated result.
 #  3. A polling loop with no deadline hangs a session on an instance whose SSM
-#     agent has gone away.
+#     agent has gone away. The deadline (-t) is enforced on the box by the
+#     wrapper: at -t seconds it kills the script and still returns (and uploads)
+#     everything the script printed up to then, exiting 124. SSM's own
+#     executionTimeout is set 60 s later, only as a backstop -- when SSM kills a
+#     command, whatever the wrapper had captured is lost.
 #  4. SendCommand caps its document plus parameters at 97 KB, so a large script
 #     cannot ride in the request at all. Past a threshold the script is staged in
 #     S3 and the request carries only a fetch-and-exec. See kInlinePayloadMax.
@@ -26,12 +35,20 @@
 #   EOF
 #   ssm-run <instance-id> -f script.sh
 #
-#   -t <seconds>   wall-clock deadline (default 900)
+#   -t <seconds>   wall-clock deadline for the script (default 900)
 #   -q             print only the command output, no progress chatter
 #
-# Exit code is the remote script's exit code where SSM reports one, 1 on a
-# transport or timeout failure -- so `ssm-run ... && echo ok` means what it looks
-# like it means.
+# Exit code:
+#   the remote script's exit code where SSM reports one;
+#   124  the script hit the -t deadline and was killed (its partial output IS
+#        printed) -- the same code timeout(1) uses;
+#   86   no complete copy of the output exists and the inline copy is at SSM's
+#        24000-character cap: the result is truncated, so none of it is printed.
+#        86 is used by no remote step in graviton/ (unlike 3, which e.g.
+#        haiku-builder-s3-client's check exits with), so it means only this;
+#   1    a transport failure, or the command never finished.
+# So `ssm-run ... && echo ok` means what it looks like it means. Output is passed
+# through byte for byte.
 
 set -uo pipefail
 
@@ -45,6 +62,7 @@ REGION="${HAIKU_GRAVITON_REGION:-${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-2}}
 BUCKET="${HAIKU_GRAVITON_BUCKET:-}"
 PREFIX="${HAIKU_GRAVITON_SSM_PREFIX:-ssm-out}"
 DEADLINE_SECS=900
+POLL_SECS="${SSM_RUN_POLL_SECS:-5}"   # override only for tests (ssm-run-selftest)
 QUIET=0
 SCRIPT_FILE=""
 
@@ -88,7 +106,9 @@ done
 req=$(mktemp -t ssm-run.XXXXXX.json) || die "cannot create a temp file"
 remote_file=$(mktemp -t ssm-run.XXXXXX.sh) || die "cannot create a temp file"
 body=$(mktemp -t ssm-run.XXXXXX.body) || die "cannot create a temp file"
-trap 'rm -f "$req" "$remote_file" "$body"' EXIT
+outf=$(mktemp -t ssm-run.XXXXXX.out) || die "cannot create a temp file"
+errf=$(mktemp -t ssm-run.XXXXXX.err) || die "cannot create a temp file"
+trap 'rm -f "$req" "$remote_file" "$body" "$outf" "$errf"' EXIT
 
 # Keep the script itself on disk, not just its base64. The large-payload path
 # below has to upload the bytes, and reading stdin twice is not an option.
@@ -119,12 +139,97 @@ kInlinePayloadMax=65536
 # use are missing. So the wrapper stays strictly POSIX and hands the decoded
 # script to bash, where pipefail is set for it -- a failing stage in a pipeline
 # must not be hidden by a succeeding tail.
-if [ "${#payload}" -le "$kInlinePayloadMax" ]; then
-	remote="printf '%s' '$payload' | base64 -d > /tmp/$run_id.sh
-bash -o pipefail /tmp/$run_id.sh
-rc=\$?
-rm -f /tmp/$run_id.sh
+#
+# The wrapper has three parts: a prelude that resolves the box's S3 client, a
+# line that puts the script at $R.sh (inline decode, or an S3 fetch), and an
+# epilogue that runs it and uploads its output.
+#
+# The S3 client (issue 1137), resolved the way pipeline/ops-lambdas/run_ssm.py
+# resolves it (S3_CLIENTS there): /boot/system/bin/debeos-aws, then
+# /boot/system/bin/debeos-ssm-agent -- the single-file `s3 cp` that is the only
+# client on the current builder AMI -- spelled out because the SSM shell's PATH
+# omits /boot/system/bin. Then, for Linux boxes, which run_ssm.py never drives,
+# debeos-aws or aws on PATH. All of them speak `s3 cp <src> <dst>` in both
+# directions; the region goes in the environment (AWS_REGION, and
+# AWS_DEFAULT_REGION for awscli v1), because debeos-ssm-agent takes no --region.
+# Their stdout ("download: ..." / progress) is discarded so it never mixes with
+# the script's own output.
+# Keep the first two in step with S3_CLIENTS in pipeline/ops-lambdas/run_ssm.py
+# (ssm-run-selftest checks). SSM_RUN_BOX_CLIENTS overrides them, for tests only.
+BOX_CLIENTS="${SSM_RUN_BOX_CLIENTS:-/boot/system/bin/debeos-aws /boot/system/bin/debeos-ssm-agent}"
+R="/tmp/$run_id"
+out_s3="s3://$BUCKET/$s3_prefix/wrapper"
+prelude="R='$R'
+AWS_REGION='$REGION'; AWS_DEFAULT_REGION='$REGION'; export AWS_REGION AWS_DEFAULT_REGION
+S3C=''
+for _c in $BOX_CLIENTS \"\$(command -v debeos-aws 2>/dev/null)\" \"\$(command -v aws 2>/dev/null)\"; do
+  if [ -n \"\$_c\" ] && [ -x \"\$_c\" ]; then S3C=\"\$_c\"; break; fi
+done"
+
+# The output upload. The script's stdout and stderr go to files, are echoed to
+# the agent (so the inline copy still exists), and are then uploaded by the
+# wrapper itself. This is the copy ssm-run reads first: the DeBeOS SSM agent
+# accepts OutputS3BucketName but never writes it, which is why on a DeBeOS box
+# "the S3 copy often never arrives" and ssm-run used to fall back to the 24 KB
+# inline copy without saying the result was cut short (#1131, #1133). A box with
+# no S3 client at all still gets the agent's copy, and if that is missing too
+# the fetch side below refuses a truncated result.
+#
+# The deadline. The script runs in the background, and the wrapper kills it when
+# -t runs out, so a script that hangs still returns what it printed: a hung
+# bake or publish step must come back with its log, not with nothing (the review
+# of #1145 caught that a capture-then-print wrapper loses it all on timeout).
+# `sleep 1` granularity.
+#
+# The kill takes the script's whole process tree, not just its top bash: the
+# wrapper now exits before SSM's own executionTimeout, so the agent never gets
+# to kill the tree, and an orphaned child (a haiku-repo-add, a pkgman) would
+# otherwise keep running -- and could still publish -- after ssm-run reported
+# the timeout (review of #1145). So the script runs as a job of a small bash
+# launcher with job control on (`set -m`), which puts it in a process group of
+# its own (pgid = its pid, written to $R.pg). The wrapper itself stays POSIX:
+# it may be dash, whose `set -m` turns itself off without a tty, whereas bash
+# does setpgid for every job whenever monitor mode is on, tty or not. Haiku has
+# process groups (_user_setpgid, src/system/kernel/team.cpp:4088; kill(-pgid)
+# goes to send_signal_to_process_group, src/system/kernel/signal.cpp:2089) and
+# DeBeOS has no setsid binary, hence bash. On the deadline the
+# group gets TERM, then KILL 5 s later. The launcher's stderr (job-status
+# chatter) is discarded; the script's own stderr goes to $R.err.
+epilogue="bash -c 'set -m; bash -o pipefail \"\$1\" > \"\$2\" 2> \"\$3\" < /dev/null & echo \$! > \"\$4\"; wait \$!' ssm-run-job \"\$R.sh\" \"\$R.out\" \"\$R.err\" \"\$R.pg\" 2> /dev/null &
+_pid=\$!
+_t=0; rc=''
+while kill -0 \"\$_pid\" 2> /dev/null; do
+  if [ \"\$_t\" -ge $DEADLINE_SECS ]; then
+    _pg=\$(cat \"\$R.pg\" 2> /dev/null)
+    if [ -n \"\$_pg\" ]; then
+      kill -TERM -\"\$_pg\" 2> /dev/null; sleep 5; kill -KILL -\"\$_pg\" 2> /dev/null
+    else
+      kill \"\$_pid\" 2> /dev/null; sleep 5; kill -9 \"\$_pid\" 2> /dev/null
+    fi
+    wait \"\$_pid\" 2> /dev/null
+    rc=124
+    echo \"ssm-run: TIMEOUT: killed the script after ${DEADLINE_SECS}s (-t); the output above is what it printed until then\" >> \"\$R.err\"
+    break
+  fi
+  sleep 1; _t=\$((_t + 1))
+done
+if [ -z \"\$rc\" ]; then wait \"\$_pid\"; rc=\$?; fi
+cat \"\$R.out\"
+cat \"\$R.err\" >&2
+if [ -n \"\$S3C\" ]; then
+  if ! { \"\$S3C\" s3 cp \"\$R.out\" '$out_s3/stdout' > /dev/null 2> \"\$R.up\" &&
+         \"\$S3C\" s3 cp \"\$R.err\" '$out_s3/stderr' > /dev/null 2>> \"\$R.up\"; }; then
+    echo \"ssm-run: WARNING: could not upload the output through \$S3C:\" >&2
+    cat \"\$R.up\" >&2
+  fi
+fi
+rm -f \"\$R.sh\" \"\$R.out\" \"\$R.err\" \"\$R.up\" \"\$R.pg\"
 exit \$rc"
+
+if [ "${#payload}" -le "$kInlinePayloadMax" ]; then
+	remote="$prelude
+printf '%s' '$payload' | base64 -d > \"\$R.sh\"
+$epilogue"
 else
 	# Too big to inline, so the script travels the same way its output does: via
 	# S3, under this run's own prefix, with only a fetch-and-exec in the request.
@@ -136,26 +241,28 @@ else
 	# against a 97 KB API limit. No amount of local plumbing moves that, so the
 	# payload has to stop being a parameter.
 	#
-	# The cost is that the far side now needs an S3 client, which rules out Haiku
-	# targets (issue 728: the image has awscli nowhere, only single-file
-	# `debeos-ssm-agent s3 cp`). That is why this is a size-triggered fallback and
-	# not the only path -- every Haiku-side caller stays well under the inline
-	# limit, and the callers that do not are the Ubuntu publisher peers, which
-	# have awscli by construction.
+	# The far side fetches it with its own S3 client and the instance role -- no
+	# presigned URL. On DeBeOS that is debeos-aws (issue 1137; before it, this
+	# path died on the box with `aws: command not found`, issue 728). A box with
+	# no client fails here, loudly and before anything runs, naming the package.
 	script_s3="s3://$BUCKET/$s3_prefix/script.sh"
 	chatter "script is $(wc -c < "$body" | tr -d ' ') bytes: too large to inline,"
 	chatter "  staging it at $script_s3"
 	aws --region "$REGION" s3 cp "$body" "$script_s3" --only-show-errors \
 		|| die "cannot stage the script at $script_s3"
 
-	# `|| exit 1` rather than letting bash run a file that is not there: a failed
+	# `exit 1` rather than letting bash run a file that is not there: a failed
 	# fetch and a script that genuinely exited 1 would otherwise be the same
-	# observation, and the stderr above says which happened.
-	remote="aws s3 cp '$script_s3' /tmp/$run_id.sh --region '$REGION' --only-show-errors || exit 1
-bash -o pipefail /tmp/$run_id.sh
-rc=\$?
-rm -f /tmp/$run_id.sh
-exit \$rc"
+	# observation, and the stderr says which happened.
+	remote="$prelude
+if [ -z \"\$S3C\" ]; then
+  echo 'ssm-run: FATAL: no S3 client on this box to fetch the staged script $script_s3' >&2
+  echo '  (DeBeOS: pkgman install debeos_aws; Linux: install awscli)' >&2
+  exit 1
+fi
+\"\$S3C\" s3 cp '$script_s3' \"\$R.sh\" > /dev/null || {
+  echo \"ssm-run: FATAL: \$S3C could not fetch $script_s3\" >&2; exit 1; }
+$epilogue"
 fi
 
 # Hand the wrapper to python through a FILE, not through the environment.
@@ -184,7 +291,7 @@ json.dump({
     "InstanceIds": [os.environ["INSTANCE"]],
     "DocumentName": "AWS-RunShellScript",
     "Parameters": {"commands": [remote],
-                   "executionTimeout": [str(max(60, int(os.environ["TIMEOUT"])))]},
+                   "executionTimeout": [str(max(60, int(os.environ["TIMEOUT"])) + 60)]},
     "OutputS3BucketName": os.environ["BUCKET"],
     "OutputS3KeyPrefix": os.environ["S3PREFIX"],
 }, open(sys.argv[1], "w"))
@@ -198,9 +305,11 @@ esac
 chatter "command $cid on $INSTANCE (s3://$BUCKET/$s3_prefix)"
 
 status=""
-deadline=$((SECONDS + DEADLINE_SECS))
+# Poll past the wrapper's own deadline: it needs a few seconds after -t to kill
+# the script, print and upload. SSM's backstop is -t + 60.
+deadline=$((SECONDS + DEADLINE_SECS + 90))
 while [ $SECONDS -lt $deadline ]; do
-	sleep 5
+	sleep "$POLL_SECS"
 	status=$(aws --region "$REGION" ssm get-command-invocation \
 		--command-id "$cid" --instance-id "$INSTANCE" \
 		--query Status --output text 2>/dev/null)
@@ -209,25 +318,91 @@ while [ $SECONDS -lt $deadline ]; do
 	esac
 done
 
-# S3 is the source of truth for the output; the inline copy is only a fallback
-# for the case where the instance profile cannot write to the bucket.
-out=$(aws --region "$REGION" s3 cp \
-	"s3://$BUCKET/$s3_prefix/$cid/$INSTANCE/awsrunShellScript/0.awsrunShellScript/stdout" \
-	- 2>/dev/null)
-err=$(aws --region "$REGION" s3 cp \
-	"s3://$BUCKET/$s3_prefix/$cid/$INSTANCE/awsrunShellScript/0.awsrunShellScript/stderr" \
-	- 2>/dev/null)
-
-if [ -z "$out" ] && [ -z "$err" ]; then
-	chatter "no S3 output found, falling back to the truncated inline copy"
-	out=$(aws --region "$REGION" ssm get-command-invocation --command-id "$cid" \
-		--instance-id "$INSTANCE" --query StandardOutputContent --output text 2>/dev/null)
-	err=$(aws --region "$REGION" ssm get-command-invocation --command-id "$cid" \
-		--instance-id "$INSTANCE" --query StandardErrorContent --output text 2>/dev/null)
+# Where the output comes from, best first:
+#   wrapper  the copy the remote wrapper uploaded itself -- complete by construction;
+#   agent    the SSM agent's own OutputS3 copy (amazon-ssm-agent writes it; the
+#            DeBeOS agent does not);
+#   inline   get-command-invocation's StandardOutput/ErrorContent, which SSM cuts
+#            at 24000 characters.
+# An inline copy at the cap is a truncated result, and a truncated result is not
+# a result: ssm-run exits 86 and prints none of it (issue 1137 -- in #1131 a binary
+# moved through ssm-run came back cut short and looked complete). An inline copy
+# under the cap is complete, so it is used, with a warning.
+kInlineCap=24000
+s3get() {
+	aws --region "$REGION" s3 cp "s3://$BUCKET/$1" "$2" --only-show-errors > /dev/null 2>&1
+}
+agent_base="$s3_prefix/$cid/$INSTANCE/awsrunShellScript/0.awsrunShellScript"
+source=""
+if s3get "$s3_prefix/wrapper/stdout" "$outf" && s3get "$s3_prefix/wrapper/stderr" "$errf"; then
+	source=wrapper
+else
+	: > "$outf"; : > "$errf"
+	got_out=0; got_err=0
+	s3get "$agent_base/stdout" "$outf" && got_out=1
+	s3get "$agent_base/stderr" "$errf" && got_err=1
+	if [ "$got_out" = 1 ] || [ "$got_err" = 1 ]; then
+		source=agent
+	fi
 fi
 
-[ -n "$out" ] && printf '%s\n' "$out"
-[ -n "$err" ] && printf '%s\n' "$err" >&2
+if [ -z "$source" ]; then
+	: > "$outf"; : > "$errf"
+	aws --region "$REGION" ssm get-command-invocation --command-id "$cid" \
+		--instance-id "$INSTANCE" --query StandardOutputContent --output text \
+		> "$outf" 2>/dev/null
+	aws --region "$REGION" ssm get-command-invocation --command-id "$cid" \
+		--instance-id "$INSTANCE" --query StandardErrorContent --output text \
+		> "$errf" 2>/dev/null
+	# The cap is in characters, not bytes, so count characters; --output text
+	# appends one newline, which is not content. A fetch that failed or came back
+	# empty is "no output", never "complete output".
+	inline_len() {
+		python3 -c '
+import sys
+t = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+if t.endswith("\n"): t = t[:-1]
+print(len(t))' "$1" 2>/dev/null || echo 0
+	}
+	out_len=$(inline_len "$outf"); err_len=$(inline_len "$errf")
+	if [ "$out_len" -ge "$kInlineCap" ] || [ "$err_len" -ge "$kInlineCap" ]; then
+		keep="${TMPDIR:-/tmp}/ssm-run-$cid"
+		cp "$outf" "$keep.stdout.truncated" 2>/dev/null
+		cp "$errf" "$keep.stderr.truncated" 2>/dev/null
+		printf 'ssm-run: ERROR: no S3 copy of the output (neither the wrapper upload nor the agent'"'"'s),\n' >&2
+		printf '  and the inline copy is at SSM'"'"'s %d-character cap (stdout %d, stderr %d): TRUNCATED.\n' \
+			"$kInlineCap" "$out_len" "$err_len" >&2
+		printf '  Nothing printed. Remote status: %s. Truncated copies: %s.std{out,err}.truncated\n' \
+			"${status:-unknown}" "$keep" >&2
+		printf '  Fix: give the box an S3 client (DeBeOS: pkgman install debeos_aws) and an instance\n  role that can write s3://%s/%s/.\n' "$BUCKET" "$PREFIX" >&2
+		exit 86
+	fi
+	# Text output ends in exactly the one newline it added; strip it back off.
+	for _f in "$outf" "$errf"; do
+		python3 -c '
+import sys
+p = sys.argv[1]; b = open(p, "rb").read()
+open(p, "wb").write(b[:-1] if b.endswith(b"\n") else b)' "$_f" 2>/dev/null
+	done
+	if [ "$out_len" = 0 ] && [ "$err_len" = 0 ]; then
+		printf 'ssm-run: WARNING: no S3 copy of the output and no inline output either (status %s)\n' \
+			"${status:-unknown}" >&2
+	else
+		case "$status" in
+			Success|Failed)
+				printf 'ssm-run: WARNING: no S3 copy of the output; using the inline copy (%d/%d chars, under the %d cap, so complete)\n' \
+					"$out_len" "$err_len" "$kInlineCap" >&2 ;;
+			*)
+				printf 'ssm-run: WARNING: no S3 copy of the output; the inline copy (%d/%d chars) is what SSM had when the command ended %s -- it may be incomplete\n' \
+					"$out_len" "$err_len" "${status:-unfinished}" >&2 ;;
+		esac
+	fi
+	source=inline
+fi
+chatter "output from the $source copy"
+
+cat "$outf"
+cat "$errf" >&2
 
 case "$status" in
 	Success)

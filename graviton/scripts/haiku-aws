@@ -18,6 +18,8 @@
 # Backend selection (first match wins):
 #   HG_AWS=<path>        explicit backend binary (debeos-aws OR aws); used as-is
 #   debeos-aws on PATH   -> native backend (the Haiku publish case)
+#   /boot/system/bin/debeos-aws -> native backend even when PATH omits it, as the
+#                        SSM shell's PATH does on DeBeOS (issue 1137)
 #   aws on PATH          -> stock awscli fallback (the Linux builder case)
 #
 # `debeos-aws` implements a deliberate subset and does not accept awscli-only
@@ -52,6 +54,8 @@ if [ -n "${HG_AWS:-}" ]; then
 	esac
 elif command -v debeos-aws >/dev/null 2>&1; then
 	BACKEND="debeos-aws"; KIND=native
+elif [ -x /boot/system/bin/debeos-aws ]; then
+	BACKEND="/boot/system/bin/debeos-aws"; KIND=native
 elif command -v aws >/dev/null 2>&1; then
 	BACKEND="aws"; KIND=aws
 else
