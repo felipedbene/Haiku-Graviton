@@ -1,0 +1,52 @@
+# native @minimum-mmc bake of f1118aacf4a6f8dd808a8a98667e246117bfcb59 on ip-10-129-12-248.us-east-2.comp, builder AMI ami-04f851071708c0c9f + repo bison-3.8.2-1 (needs #1134)
+# A=/nat: haiku-mmc.image dd'd to an EBS volume (nvme/1/1, ro); B=/cb: volume from snap-076f513d7e73e533a (ami-094680cdf59dcef3b, CodeBuild, nvme/2/1, ro)
+/nat: kernel_arm64                       2554913  2026-12-11 18:02:19  -rwxr-xr-x
+/cb: kernel_arm64                       2555593  2026-11-06 01:59:42  -rwxr-xr-x
+# checker sha256: 805321859f1a75e45b64fbbdaea1a75c2df35f78da47dabde7dc06b979ec7d36
+$ haiku-image-parity /nat /cb
+A: /nat
+B: /cb
+files: A 128, B 128    packages: A 27, B 27
+
+size drift (information only, never a failure): 9 of 27 packages
+  package                          same-size     payload A     payload B  payload contain.
+  bash                            150/150         13484222      13484222   +0.00%   +0.62%
+  coreutils                       214/214         21224510      21224510   +0.00%   +1.13%
+  freetype                         11/11           3158833       3158833   +0.00%   +1.67%
+  gawk                             39/39           1967465       1967465   +0.00%   +0.34%
+  gcc_syslibs                      17/17          22364307      22364307   +0.00%   +1.12%
+  haiku                          2995/3340       112798866     112791378   -0.01%   +0.75%
+  haiku_datatranslators           644/661          5392774       5392366   -0.01%   +0.70%
+  noto                             14/14           3642525       3642525   +0.00%   +0.14%
+  openssh_debeos                   30/44           9744149       9809349   +0.67%   +2.20%
+
+PASS: same file list, same package set and versions, same entry names in every hpkg
+parity rc=0
+
+# manifests: --manifest /nat -o nat.json; --manifest /cb -o cb.json; compare
+PASS: same file list, same package set and versions, same entry names in every hpkg
+rc=0
+
+# real-data mutation of cb.json: drop the first non-package file, rename the last bash entry, add a package
+A: /nat
+B: /cb
+files: A 128, B 127    packages: A 27, B 28
+
+size drift (information only, never a failure): 9 of 27 packages
+  package                          same-size     payload A     payload B  payload contain.
+  bash                            149/149         13484222      13484222   +0.00%   +0.62%
+  coreutils                       214/214         21224510      21224510   +0.00%   +1.13%
+  freetype                         11/11           3158833       3158833   +0.00%   +1.67%
+  gawk                             39/39           1967465       1967465   +0.00%   +0.34%
+  gcc_syslibs                      17/17          22364307      22364307   +0.00%   +1.12%
+  haiku                          2995/3340       112798866     112791378   -0.01%   +0.75%
+  haiku_datatranslators           644/661          5392774       5392366   -0.01%   +0.70%
+  noto                             14/14           3642525       3642525   +0.00%   +0.14%
+  openssh_debeos                   30/44           9744149       9809349   +0.67%   +2.20%
+
+FAIL: 4 list/set difference(s)
+  file only in A: home/config/settings/boot/UserBootscript (f)
+  package only in B: extra_pkg-1-1
+  entry only in A: bash: documentation/packages/bash_bootstrap/bashref.html
+  entry only in B: bash: documentation/packages/bash_bootstrap/bashref.html.renamed
+mutation rc=1

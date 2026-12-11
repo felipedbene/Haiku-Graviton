@@ -29,7 +29,7 @@ Each of <A> and <B> is one of:
     is registered with `diskimage`, every partition is tried with a read-only
     `mount`, the one holding `system/packages` is used, and everything is
     unmounted/unregistered afterwards. Elsewhere, mount it yourself and pass the
-    directory. KNOWN LIMIT (DeBeOS hrev59996, measured on the #1138 run): reads
+    directory. KNOWN LIMIT (#1141; DeBeOS hrev59996, measured on the #1138 run): reads
     from a volume mounted off a `diskimage`-registered file fail with
     B_BAD_ADDRESS once they reach larger files -- `package list`, Python's
     read() and even `cp` of the 37 MB amazon_ssm_agent hpkg -- so this mode
