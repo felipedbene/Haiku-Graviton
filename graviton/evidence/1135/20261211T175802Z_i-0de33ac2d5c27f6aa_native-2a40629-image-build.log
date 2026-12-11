@@ -1,0 +1,105 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>
+# evidence: native-2a40629-image-build
+# instance: i-0de33ac2d5c27f6aa   region: us-east-2   transport: ssh via EC2 Instance Connect
+# start: 20261211T175802Z   end: 20261211T175804Z   rc: 0
+# script sha256: 6609d180b7e53a8eb6267a4fd38b36233b4df70408087bcef9446d9d76d4bf9b
+# ---- script ----
+# | echo "Native @minimum-mmc build of 2a40629 on the builder AMI (ami-04f851071708c0c9f), c8g.4xlarge."
+# | echo "Deviation from cross-build.yml: build-openssh-arm64.sh, the revendor step and the"
+# | echo "UserBuildConfig injection were NOT run (they are #1136's host-aware work); pass 2 keeps"
+# | echo "-sHAIKU_IMAGE_SIZE=19000, which with the EFI partition fixes the MBR layout."
+# | echo "Builder-AMI gap found on the way (for #1134): its bison is 3.8.2_bootstrap-1, which exits 16"
+# | echo "with no output; pass 1 failed at Yacc1 rc/parser.cpp until DeBeOS bison-3.8.2-1 was installed."
+# | echo "--- driver script:"; cat /boot/home/p1135-nbake.sh
+# | echo "--- first attempt (bootstrap bison):"; grep -E "^\.\.\.(failed|skipped|updated)" /boot/home/w1135/pass1.log 2>/dev/null | head -0; grep -v '^staged:' /boot/home/p1135-nbake-try1.log | tail -3
+# | echo "--- final run:"; grep -v '^staged:' /boot/home/p1135-nbake.log
+# | for p in pass0 pass1 pass2; do echo "--- $p.log summary:"; grep -E '^\.\.\.(found|failed|skipped|updated)' /boot/home/w1135/$p.log; done
+# | pkgman search -i -D bison | tail -1
+# ---- raw output ----
+Native @minimum-mmc build of 2a40629 on the builder AMI (ami-04f851071708c0c9f), c8g.4xlarge.
+Deviation from cross-build.yml: build-openssh-arm64.sh, the revendor step and the
+UserBuildConfig injection were NOT run (they are #1136's host-aware work); pass 2 keeps
+-sHAIKU_IMAGE_SIZE=19000, which with the EFI partition fixes the MBR layout.
+Builder-AMI gap found on the way (for #1134): its bison is 3.8.2_bootstrap-1, which exits 16
+with no output; pass 1 failed at Yacc1 rc/parser.cpp until DeBeOS bison-3.8.2-1 was installed.
+--- driver script:
+#!/bin/sh
+# Native @minimum-mmc build of 2a40629 on a DeBeOS builder (issue 1135 evidence).
+set -eu
+export PATH=/boot/home/config/non-packaged/bin:$PATH
+T0=$(date +%s)
+step() { echo "== [$(( $(date +%s) - T0 ))s] $*"; }
+feed() { i=0; while [ $i -lt 60 ]; do echo 1; i=$((i+1)); done; echo yes; }
+step provision
+for p in nasm rsync cmake ninja meson zlib_devel zstd_devel bison flex gawk diffutils patch make pkgconf haiku_devel; do
+  feed | pkgman install "$p" >/dev/null 2>&1 || echo "pkgman $p rc=$?"
+done
+W=/boot/home/w1135; mkdir -p $W; cd $W
+step clone
+if [ ! -d Haiku-Graviton ]; then
+  git init -q Haiku-Graviton; cd Haiku-Graviton
+  git remote add origin https://github.com/felipedbene/Haiku-Graviton.git
+  git fetch -q --depth 1 origin 2a4062922429850bf6dd9d4a4744047d71e7f942
+  git checkout -q FETCH_HEAD
+else cd Haiku-Graviton; fi
+git rev-parse HEAD
+HAIKU_TOP=$PWD
+step jam
+if ! command -v jam >/dev/null; then
+  [ -d $W/buildtools ] || git clone -q --depth 1 -b master https://github.com/felipedbene/buildtools.git $W/buildtools
+  (cd $W/buildtools && git rev-parse HEAD && cd jam && make >/dev/null && ./jam0 -sBINDIR=/boot/home/config/non-packaged/bin install >/dev/null)
+fi
+command -v jam
+GEN=$HAIKU_TOP/generated.arm64; mkdir -p $GEN; cd $GEN
+step configure
+../configure --use-gcc-pipe -j16 > $W/configure.log 2>&1; tail -2 $W/configure.log
+step pool
+mkdir -p $HAIKU_TOP/hpkg-pool
+while read f; do
+  [ -s "$HAIKU_TOP/hpkg-pool/$f" ] || /boot/system/bin/debeos-ssm-agent s3 cp "s3://haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw/hpkg-pool/$f" "$HAIKU_TOP/hpkg-pool/$f" >/dev/null 2>&1 || echo "pool miss $f"
+done < /boot/home/p1135-pool.txt
+ls $HAIKU_TOP/hpkg-pool | wc -l
+( cd "$HAIKU_TOP" && ./graviton/scripts/haiku-stage-local-packages "$GEN" "$HAIKU_TOP/hpkg-pool" ) || echo "stage rc=$?"
+export HAIKU_REVISION=hrev59996
+step pass0
+jam -q -j16 -sHAIKU_REVISION=hrev59996 haiku-extract-build-features > $W/pass0.log 2>&1; tail -1 $W/pass0.log
+step pass1
+jam -q -j16 -sHAIKU_REVISION=hrev59996 @minimum-mmc > $W/pass1.log 2>&1; tail -1 $W/pass1.log
+step pass2
+jam -q -j16 -sHAIKU_REVISION=hrev59996 -sHAIKU_IMAGE_SIZE=19000 @minimum-mmc > $W/pass2.log 2>&1; tail -1 $W/pass2.log
+ls -l $GEN/haiku-mmc.image
+step done
+--- first attempt (bootstrap bison):
+== [77s] pass0
+...updated 324 target(s)...
+== [111s] pass1
+--- final run:
+== [0s] provision
+== [4s] clone
+2a4062922429850bf6dd9d4a4744047d71e7f942
+== [4s] jam
+/boot/home/config/non-packaged/bin/jam
+== [4s] configure
+Configured successfully!
+== [4s] pool
+34
+MISSING in pool: haikuwebkit-1.10.0-2-arm64.hpkg
+MISSING in pool: haikuwebkit_devel-1.10.0-2-arm64.hpkg
+MISSING in pool: which-2.21-6-arm64.hpkg
+21 staged into /boot/home/w1135/Haiku-Graviton/generated.arm64/download, 3 missing from /boot/home/w1135/Haiku-Graviton/hpkg-pool, 0 rejected, 0 already staged with the wrong vendor
+stage rc=1
+== [4s] pass0
+...found 2086 target(s)...
+== [9s] pass1
+fssh:/> ...updated 9702 target(s)...
+== [195s] pass2
+fssh:/> ...updated 584 target(s)...
+-rw-r--r-- 1 baron root 19960692736 Dec 11 17:30 /boot/home/w1135/Haiku-Graviton/generated.arm64/haiku-mmc.image
+== [687s] done
+--- pass0.log summary:
+...found 2086 target(s)...
+--- pass1.log summary:
+...found 92241 target(s)...
+--- pass2.log summary:
+...found 92243 target(s)...
+<system>    bison  3.8.2-1  arm64

@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# make-gpt-image-selftest [--script PATH]
+#
+# Runs make-gpt-image.sh against a small synthetic MBR image laid out the way
+# Haiku's haiku-mmc.image is -- partition 1 an EFI system partition (MBR type
+# 0xEF) at LBA 8192, partition 2 BFS (MBR type 0xEB) from LBA 73728 to the end of
+# the image -- and checks the GPT it produces with the sgdisk on PATH.
+#
+# WHY IT EXISTS (issue 1135). make-gpt-image.sh needs sgdisk, and until the
+# gptfdisk port existed no DeBeOS package provided it, so the MBR->GPT step of a
+# native bake could only run on Linux. This test is meant to be run ON a DeBeOS
+# box: without gptfdisk installed it FAILS (sgdisk not found), with it it passes.
+# It runs unchanged on Linux with the distro's gdisk, which is how the CodeBuild
+# bake gets sgdisk, so the two hosts can be compared on the same input.
+#
+# What it checks:
+#   1. an MBR-only input is converted (not re-partitioned): two GPT entries at
+#      exactly the MBR's sectors, 8192-73727 and 73728-<mmc end>;
+#   2. partition 1 is the EFI system partition, partition 2 has the Haiku BFS
+#      type GUID the EFI loader requires (src/system/boot/platform/efi/devices.cpp
+#      device_contains_partition(), see the comment at the top of the script);
+#   3. the backup GPT header sits on the last sector of the GROWN image, which
+#      is what `sgdisk -v` reports as problem-free;
+#   4. sgdisk itself is quiet on an image file, converting and printing (no "no known platform" or
+#      "Error 0 when determining sector size" -- the Haiku diskio backend in
+#      the gptfdisk patchset);
+#   5. re-running on its own output takes the "relocate backup header" path and
+#      leaves the partition table unchanged.
+# No root, no loop devices, no network: everything happens on a regular file.
+set -u
+
+HERE="$(cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT="$HERE/make-gpt-image.sh"
+[ "${1:-}" = "--script" ] && SCRIPT="$2"
+
+BFS_GUID=42465331-3BA3-10F1-802A-4861696B7521
+ESP_GUID=C12A7328-F81F-11D2-BA4B-00A0C93EC93B
+MMC_SECTORS=98304			# 48 MiB "mmc" image
+OUT_BYTES=$((64 * 1024 * 1024))		# grown to 64 MiB, like the 20 GiB EBS grow
+OUT_SECTORS=$((OUT_BYTES / 512))
+
+fails=0
+pass() { echo "PASS: $*"; }
+fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
+
+if ! command -v sgdisk >/dev/null 2>&1; then
+	fail "sgdisk is not on PATH (DeBeOS: pkgman install gptfdisk; Linux: apt install gdisk)"
+	echo "1 check(s) failed"
+	exit 1
+fi
+echo "sgdisk: $(command -v sgdisk) ($(sgdisk --version 2>&1 | head -1))"
+
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/make-gpt-image-selftest.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+
+# The MBR: two primary entries, CHS fields left zero (sgdisk reads the LBA ones).
+# Plain shell + dd, no python: the canonical DeBeOS image ships no python3.
+oct() { printf '\\%03o' "$1"; }
+le32() { printf "$(oct $(($1 & 255)))$(oct $((($1 >> 8) & 255)))$(oct $((($1 >> 16) & 255)))$(oct $((($1 >> 24) & 255)))"; }
+entry() { printf '\000\000\000\000'; printf "$(oct "$1")"; printf '\000\000\000'; le32 "$2"; le32 "$3"; }
+: > "$TMP/mmc.image"
+truncate -s $((MMC_SECTORS * 512)) "$TMP/mmc.image"
+{ entry 239 8192 $((73728 - 8192)); entry 235 73728 $((MMC_SECTORS - 73728)); } \
+	| dd of="$TMP/mmc.image" bs=1 seek=446 conv=notrunc 2>/dev/null
+printf '\125\252' | dd of="$TMP/mmc.image" bs=1 seek=510 conv=notrunc 2>/dev/null
+
+if ! bash "$SCRIPT" "$TMP/mmc.image" "$TMP/out.raw" "$OUT_BYTES" > "$TMP/run1.log" 2>&1; then
+	fail "make-gpt-image.sh exited non-zero on an MBR image:"; sed 's/^/    /' "$TMP/run1.log"
+	echo "$fails check(s) failed"; exit 1
+fi
+grep -q "converting MBR to GPT" "$TMP/run1.log" \
+	&& pass "MBR input took the convert path" \
+	|| fail "MBR input did not take the convert path: $(cat "$TMP/run1.log")"
+
+# make-gpt-image.sh lets sgdisk's stderr through. On DeBeOS without the Haiku
+# diskio backend every conversion printed "Warning: Platform not recognized!".
+grep -i -E 'warning|error|platform' "$TMP/run1.log" >/dev/null \
+	&& fail "conversion printed warnings: $(grep -i -E 'warning|error|platform' "$TMP/run1.log" | sort -u | tr '\n' ' ')" \
+	|| pass "conversion printed no warnings"
+
+# `sgdisk -p` table rows: number, start, end, size, unit, code, name.
+table() { sgdisk -p "$1" 2>/dev/null | awk '/^Number/ {t=1; next} t && NF {print $1, $2, $3, $6}'; }
+want="1 8192 73727 EF00
+2 73728 $((MMC_SECTORS - 1)) EB00"
+got="$(table "$TMP/out.raw")"
+[ "$got" = "$want" ] && pass "partition table: $(echo $got)" \
+	|| fail "partition table: got [$(echo $got)], want [$(echo $want)]"
+
+guid() { sgdisk -i "$1" "$2" | sed -n 's/^Partition GUID code: \([0-9A-Fa-f-]*\).*/\1/p' | tr a-f A-F; }
+[ "$(guid 1 "$TMP/out.raw")" = "$ESP_GUID" ] && pass "partition 1 is the EFI system partition" \
+	|| fail "partition 1 type is $(guid 1 "$TMP/out.raw"), want $ESP_GUID"
+[ "$(guid 2 "$TMP/out.raw")" = "$BFS_GUID" ] && pass "partition 2 has the Haiku BFS type GUID" \
+	|| fail "partition 2 type is $(guid 2 "$TMP/out.raw"), want $BFS_GUID"
+
+size=$(wc -c < "$TMP/out.raw" | tr -d ' ')
+[ "$size" -eq "$OUT_BYTES" ] && pass "image grown to $OUT_BYTES bytes" || fail "image is $size bytes, want $OUT_BYTES"
+last=$(sgdisk -p "$TMP/out.raw" | sed -n 's/.*last usable sector is \([0-9]*\).*/\1/p')
+[ "$last" = "$((OUT_SECTORS - 34))" ] && pass "last usable sector $last (backup header at the end of the grown disk)" \
+	|| fail "last usable sector is '$last', want $((OUT_SECTORS - 34))"
+sgdisk -v "$TMP/out.raw" 2>&1 | grep -q "No problems found" && pass "sgdisk -v: no problems found" \
+	|| fail "sgdisk -v: $(sgdisk -v "$TMP/out.raw" 2>&1 | tr '\n' ' ')"
+
+# DeBeOS's gptfdisk carries a Haiku diskio backend (B_GET_GEOMETRY); without it
+# every call printed "no known platform" / "Error 0 when determining sector size".
+noise="$(sgdisk -p "$TMP/out.raw" 2>&1 >/dev/null)"
+[ -z "$noise" ] && pass "sgdisk -p on an image file writes nothing to stderr" \
+	|| fail "sgdisk -p on an image file wrote to stderr: $noise"
+
+if bash "$SCRIPT" "$TMP/out.raw" "$TMP/out2.raw" "$OUT_BYTES" > "$TMP/run2.log" 2>&1 \
+		&& grep -q "relocating backup GPT header" "$TMP/run2.log" \
+		&& [ "$(table "$TMP/out2.raw")" = "$want" ]; then
+	pass "re-run on a GPT image relocates the backup header and keeps the table"
+else
+	fail "re-run on a GPT image: $(cat "$TMP/run2.log")"
+fi
+
+[ "$fails" -eq 0 ] && { echo "all checks passed"; exit 0; }
+echo "$fails check(s) failed"; exit 1

@@ -1,0 +1,122 @@
+# DeBeOS overlay (issue 1135). Upstream builds this with SCons, and neither scons
+# nor its build-requires (pip/setuptools/wheel for python3.10) are in the DeBeOS
+# repo, so the port could not build. libuuid is eleven C files and two helpers;
+# BUILD() below compiles them directly and INSTALL() lays down exactly what the
+# SConscript installs: libuuid.so.1.3.0 (+ .so.1, .so links), uuid/uuid.h, the
+# man3 pages and uuid.pc. The configure probes that SConstruct runs (CheckCHeader,
+# CheckFunc) are reproduced by compiling a one-line test per header/function, so
+# the HAVE_* set is measured on the builder rather than hard-coded. The upstream
+# patchset only edits src/SConscript (link libnetwork, not libnet), so it is
+# replaced by the -lnetwork below rather than carried. Same sources, same
+# checksum, same outputs: this is a build-system substitution, not a feature cut.
+SUMMARY="Portable uuid C library"
+DESCRIPTION="A universally unique identifier (UUID) is an identifier standard \
+used in software construction, standardized by the Open Software Foundation \
+(OSF) as part of the Distributed Computing Environment (DCE).
+
+The intent of UUIDs is to enable distributed systems to uniquely identify \
+information without significant central coordination. In this context the word \
+unique should be taken to mean \"practically unique\" rather than \"guaranteed \
+unique\"."
+HOMEPAGE="https://gitlab.com/kallisti5/libuuid"
+COPYRIGHT="2013-2014 Ralph Böhme"
+LICENSE="BSD (3-clause)"
+REVISION="7"
+SOURCE_URI="https://gitlab.com/kallisti5/libuuid/-/archive/v${portVersion}/libuuid-v${portVersion}.tar.gz"
+SOURCE_DIR="libuuid-v${portVersion}"
+CHECKSUM_SHA256="5c4985534b5a8a4c3100e298a6cbb30b6bbf1800a6bab39e214a3bcdb0cd5aed"
+
+ARCHITECTURES="all ?x86_gcc2"
+SECONDARY_ARCHITECTURES="x86"
+
+PROVIDES="
+	libuuid$secondaryArchSuffix = $portVersion
+	lib:libuuid$secondaryArchSuffix = $portVersion compat >= 1.3
+	"
+REQUIRES="
+	haiku$secondaryArchSuffix
+	"
+CONFLICTS="
+	util_linux${secondaryArchSuffix}_libuuid
+	"
+
+PROVIDES_devel="
+	libuuid${secondaryArchSuffix}_devel = $portVersion
+	devel:libuuid$secondaryArchSuffix = $portVersion compat >= 1.3
+	"
+REQUIRES_devel="
+	libuuid$secondaryArchSuffix == $portVersion base
+	"
+CONFLICTS_devel="
+	util_linux${secondaryArchSuffix}_devel
+	"
+
+BUILD_REQUIRES="
+	haiku${secondaryArchSuffix}_devel
+	"
+BUILD_PREREQUIRES="
+	cmd:gcc$secondaryArchSuffix
+	cmd:install
+	cmd:ln
+	cmd:sed
+	"
+
+BUILD()
+{
+	cd src
+	# SConstruct:76-101 -- the same probes, in the same order.
+	defs=""
+	for fn in usleep nanosleep; do
+		printf '#include <unistd.h>\n#include <time.h>\nint main(void){void *p=(void *)%s;return p==0;}\n' \
+			"$fn" > conftest.c
+		if gcc conftest.c -o conftest >/dev/null 2>&1; then
+			defs="$defs -DHAVE_$(echo $fn | tr a-z A-Z)"
+		fi
+	done
+	for h in unistd.h stdlib.h sys/time.h sys/file.h sys/ioctl.h sys/un.h \
+			sys/sockio.h net/if.h netinet/in.h net/if_dl.h sys/syscall.h; do
+		printf '#include <%s>\nint main(void){return 0;}\n' "$h" > conftest.c
+		if gcc -c conftest.c -o conftest.o >/dev/null 2>&1; then
+			defs="$defs -DHAVE_$(echo $h | tr a-z./ A-Z__)"
+		fi
+	done
+	rm -f conftest conftest.c conftest.o
+	echo "libuuid probes:$defs"
+
+	objs=""
+	for f in clear compare copy gen_uuid isnull pack parse predefined unpack \
+			unparse uuid_time md5 sha1; do
+		gcc $CFLAGS -fPIC -I../include $defs -c $f.c -o $f.o
+		objs="$objs $f.o"
+	done
+	gcc -shared $LDFLAGS -Wl,-soname,libuuid.so.1 -o libuuid.so.1.3.0 $objs -lnetwork
+	ln -sf libuuid.so.1.3.0 libuuid.so.1
+	ln -sf libuuid.so.1 libuuid.so
+	gcc $CFLAGS -I../include $defs test_uuid.c -o test_uuid -L. -luuid
+
+	sed -e "s|%%PREFIX%%|$prefix|" -e "s|%%EXEC_PREFIX%%|$libExecDir|" \
+		-e "s|%%LIB_DIR%%|$libDir|" -e "s|%%INC_DIR%%|$includeDir|" \
+		-e "s|%%VERSION%%|1.3.0|" uuid.pc.template > uuid.pc
+}
+
+INSTALL()
+{
+	install -m 0755 -d "$libDir/pkgconfig" "$includeDir/uuid" "$manDir/man3"
+	install -m 0755 src/libuuid.so.1.3.0 "$libDir"
+	ln -sf libuuid.so.1.3.0 "$libDir/libuuid.so.1"
+	ln -sf libuuid.so.1 "$libDir/libuuid.so"
+	install -m 0644 include/uuid.h "$includeDir/uuid"
+	install -m 0644 man3/*.3 "$manDir/man3"
+	install -m 0644 src/uuid.pc "$libDir/pkgconfig"
+
+	fixPkgconfig
+
+	prepareInstalledDevelLib libuuid
+	packageEntries devel $developDir
+}
+
+TEST()
+{
+	cd src
+	LIBRARY_PATH=".:$LIBRARY_PATH" ./test_uuid
+}

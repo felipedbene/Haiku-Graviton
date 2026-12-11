@@ -1,0 +1,86 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>
+# evidence: native-2a40629-make-gpt-image-vs-codebuild
+# instance: i-0de33ac2d5c27f6aa   region: us-east-2   transport: ssh via EC2 Instance Connect
+# start: 20261211T174755Z   end: 20261211T175747Z   rc: 0
+# script sha256: b467d6e484d89569703c9611c2e8340933813f703aa7f7c01397c7797cc11255
+# ---- script ----
+# | set -u
+# | cd /boot/home/t1135
+# | echo "=== 1. sgdisk from the green repo"
+# | pkgman search -i -D gptfdisk | tail -1
+# | pkgman refresh >/dev/null 2>&1
+# | (i=0; while [ $i -lt 60 ]; do echo 1; i=$((i+1)); done; echo yes) | pkgman update gptfdisk > install.log 2>&1; echo "pkgman update rc=$?"; grep -E "install package|update package|Done|rror" install.log
+# | pkgman search -i -D gptfdisk | tail -1; pkgman search -i -D libuuid | tail -1
+# | command -v sgdisk; sgdisk --version
+# | echo "=== 2. make-gpt-image.sh on the native haiku-mmc.image of 2a40629, ROOT_VOLUME_BYTES=21474836480"
+# | W=/boot/home/w1135/Haiku-Graviton; git -C $W rev-parse HEAD
+# | MMC=$W/generated.arm64/haiku-mmc.image; ls -l $MMC
+# | sha256sum ./make-gpt-image.sh
+# | rm -f /boot/home/w1135/haiku-ec2.raw
+# | bash ./make-gpt-image.sh "$MMC" /boot/home/w1135/haiku-ec2.raw 21474836480; echo "make-gpt-image rc=$?"
+# | ls -l /boot/home/w1135/haiku-ec2.raw
+# | echo "=== 3. CodeBuild raw of 2a40629 (build haiku-graviton-cross-build:dd7b4ee5): first+last MiB, at their offsets"
+# | sha256sum head.bin tail.bin
+# | rm -f cb.raw; : > cb.raw; truncate -s 21474836480 cb.raw
+# | dd if=head.bin of=cb.raw conv=notrunc 2>/dev/null
+# | dd if=tail.bin of=cb.raw bs=1048576 seek=20479 conv=notrunc 2>/dev/null
+# | echo "=== 4. sgdisk -p, native vs CodeBuild (disk GUID line dropped: it is random per conversion)"
+# | sgdisk -p /boot/home/w1135/haiku-ec2.raw | grep -v 'Disk identifier' > native.p
+# | sgdisk -p cb.raw | grep -v 'Disk identifier' | sed 's#cb.raw#/boot/home/w1135/haiku-ec2.raw#' > cb.p
+# | echo "--- native:"; cat native.p
+# | if diff cb.p native.p; then echo "TABLES IDENTICAL"; else echo "TABLES DIFFER"; fi
+# | echo "=== 5. per-partition type GUID + name"
+# | for n in 1 2; do for f in /boot/home/w1135/haiku-ec2.raw cb.raw; do
+# |   printf '%s p%s: ' "$(basename $f)" $n; sgdisk -i $n $f | grep -E 'GUID code|First sector|Last sector|Partition name' | tr '\n' ';'; echo
+# | done; done
+# | sgdisk -v /boot/home/w1135/haiku-ec2.raw | tail -2
+# | rm -f cb.raw
+# ---- raw output ----
+=== 1. sgdisk from the green repo
+<system>    gptfdisk  1.0.9-2  arm64
+pkgman update rc=0
+[system] Done.
+<system>    gptfdisk  1.0.9-3  arm64
+<system>    libuuid  1.3.1-7  arm64
+/boot/system/bin/sgdisk
+GPT fdisk (sgdisk) version 1.0.9
+
+=== 2. make-gpt-image.sh on the native haiku-mmc.image of 2a40629, ROOT_VOLUME_BYTES=21474836480
+2a4062922429850bf6dd9d4a4744047d71e7f942
+-rw-r--r-- 1 baron root 19960692736 Dec 11 17:30 /boot/home/w1135/Haiku-Graviton/generated.arm64/haiku-mmc.image
+b7c002c408382312fb436fbe1c26d9524f912e1b2391995a1f2b080b30e92533  ./make-gpt-image.sh
+==> copying /boot/home/w1135/Haiku-Graviton/generated.arm64/haiku-mmc.image -> /boot/home/w1135/haiku-ec2.raw and growing to 21474836480 bytes
+==> converting MBR to GPT
+==> verifying boot partition type GUID
+Total free space is 2965437 sectors (1.4 GiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            8192           73727   32.0 MiB    EF00  EFI system partition
+   2           73728        38985727   18.6 GiB    EB00  Haiku BFS
+==> /boot/home/w1135/haiku-ec2.raw ready
+make-gpt-image rc=0
+-rw-r--r-- 1 baron root 21474836480 Dec 11 17:53 /boot/home/w1135/haiku-ec2.raw
+=== 3. CodeBuild raw of 2a40629 (build haiku-graviton-cross-build:dd7b4ee5): first+last MiB, at their offsets
+926e6444bb45dcdebbd9da6c64ed89815716e390a01d1829575ed4aff8aa7887  head.bin
+56fab667e06eb48ace904dd72f2ba7b4a9b1ddb157c43120a739b1dad23c47f3  tail.bin
+=== 4. sgdisk -p, native vs CodeBuild (disk GUID line dropped: it is random per conversion)
+--- native:
+Disk /boot/home/w1135/haiku-ec2.raw: 41943040 sectors, 20.0 GiB
+Sector size (logical): 512 bytes
+Partition table holds up to 128 entries
+Main partition table begins at sector 2 and ends at sector 33
+First usable sector is 34, last usable sector is 41943006
+Partitions will be aligned on 2048-sector boundaries
+Total free space is 2965437 sectors (1.4 GiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            8192           73727   32.0 MiB    EF00  EFI system partition
+   2           73728        38985727   18.6 GiB    EB00  Haiku BFS
+TABLES IDENTICAL
+=== 5. per-partition type GUID + name
+haiku-ec2.raw p1: Partition GUID code: C12A7328-F81F-11D2-BA4B-00A0C93EC93B (EFI system partition);First sector: 8192 (at 4.0 MiB);Last sector: 73727 (at 36.0 MiB);Partition name: 'EFI system partition';
+cb.raw p1: Partition GUID code: C12A7328-F81F-11D2-BA4B-00A0C93EC93B (EFI system partition);First sector: 8192 (at 4.0 MiB);Last sector: 73727 (at 36.0 MiB);Partition name: 'EFI system partition';
+haiku-ec2.raw p2: Partition GUID code: 42465331-3BA3-10F1-802A-4861696B7521 (Haiku BFS);First sector: 73728 (at 36.0 MiB);Last sector: 38985727 (at 18.6 GiB);Partition name: 'Haiku BFS';
+cb.raw p2: Partition GUID code: 42465331-3BA3-10F1-802A-4861696B7521 (Haiku BFS);First sector: 73728 (at 36.0 MiB);Last sector: 38985727 (at 18.6 GiB);Partition name: 'Haiku BFS';
+No problems found. 2965437 free sectors (1.4 GiB) available in 2
+segments, the largest of which is 2957279 (1.4 GiB) in size.
