@@ -1,0 +1,63 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>
+# evidence: selftest-gptfdisk-1.0.9-2-vs-3
+# instance: i-0de33ac2d5c27f6aa   region: us-east-2   transport: ssh via EC2 Instance Connect
+# start: 20261211T174128Z   end: 20261211T174138Z   rc: 0
+# script sha256: 867eb9c0d6c7a429ba288cbcd4705ca3c9eabfb69b447b7198670be1761897e1
+# ---- script ----
+# | cd /boot/home/t1135
+# | sha256sum make-gpt-image.sh make-gpt-image-selftest
+# | echo "=== installed gptfdisk-1.0.9-2 (published first; DiskSync had no Haiku branch yet)"
+# | pkgman search -i -D gptfdisk | tail -1
+# | bash ./make-gpt-image-selftest 2>/dev/null | grep -E '^(sgdisk|PASS|FAIL|all|[0-9]+ check)'
+# | echo "=== gptfdisk-1.0.9-3, extracted from the build, not installed"
+# | sha256sum /boot/home/haikuports/packages/gptfdisk-1.0.9-3-arm64.hpkg
+# | rm -rf x3 && mkdir x3 && (cd x3 && package extract /boot/home/haikuports/packages/gptfdisk-1.0.9-3-arm64.hpkg)
+# | PATH=$PWD/x3/bin:$PATH bash ./make-gpt-image-selftest; echo "selftest rc=$?"
+# | echo "--- real device, read-only print with 1.0.9-3:"
+# | ./x3/bin/sgdisk -p /dev/disk/nvme/0/raw; echo "rc=$?"
+# ---- raw output ----
+b7c002c408382312fb436fbe1c26d9524f912e1b2391995a1f2b080b30e92533  make-gpt-image.sh
+dbb2311a08b29eecef4074cf6af62f32819f88b9add22e512d3780a640d879af  make-gpt-image-selftest
+=== installed gptfdisk-1.0.9-2 (published first; DiskSync had no Haiku branch yet)
+<system>    gptfdisk  1.0.9-2  arm64
+sgdisk: /boot/system/bin/sgdisk (GPT fdisk (sgdisk) version 1.0.9)
+PASS: MBR input took the convert path
+FAIL: conversion printed warnings: Warning: Platform not recognized! 
+PASS: partition table: 1 8192 73727 EF00 2 73728 98303 EB00
+PASS: partition 1 is the EFI system partition
+PASS: partition 2 has the Haiku BFS type GUID
+PASS: image grown to 67108864 bytes
+PASS: last usable sector 131038 (backup header at the end of the grown disk)
+PASS: sgdisk -v: no problems found
+PASS: sgdisk -p on an image file writes nothing to stderr
+PASS: re-run on a GPT image relocates the backup header and keeps the table
+1 check(s) failed
+=== gptfdisk-1.0.9-3, extracted from the build, not installed
+d151600b4c3538aebdcc0a6e666f1e40ef0dcc5b11213dc55c54a42d15d81894  /boot/home/haikuports/packages/gptfdisk-1.0.9-3-arm64.hpkg
+sgdisk: /boot/home/t1135/x3/bin/sgdisk (GPT fdisk (sgdisk) version 1.0.9)
+PASS: MBR input took the convert path
+PASS: conversion printed no warnings
+PASS: partition table: 1 8192 73727 EF00 2 73728 98303 EB00
+PASS: partition 1 is the EFI system partition
+PASS: partition 2 has the Haiku BFS type GUID
+PASS: image grown to 67108864 bytes
+PASS: last usable sector 131038 (backup header at the end of the grown disk)
+PASS: sgdisk -v: no problems found
+PASS: sgdisk -p on an image file writes nothing to stderr
+PASS: re-run on a GPT image relocates the backup header and keeps the table
+all checks passed
+selftest rc=0
+--- real device, read-only print with 1.0.9-3:
+Disk /dev/disk/nvme/0/raw: 251658240 sectors, 120.0 GiB
+Sector size (logical/physical): 512/512 bytes
+Disk identifier (GUID): 954850F3-1CA3-4E7F-A290-1F300A728573
+Partition table holds up to 128 entries
+Main partition table begins at sector 2 and ends at sector 33
+First usable sector is 34, last usable sector is 251658206
+Partitions will be aligned on 2048-sector boundaries
+Total free space is 8158 sectors (4.0 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            8192           73727   32.0 MiB    EF00  EFI system partition
+   2           73728       251658206   120.0 GiB   EB00  Haiku BFS
+rc=0

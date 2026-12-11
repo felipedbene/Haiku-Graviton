@@ -1,0 +1,22 @@
+# real-backend selftest against the pre-review checker 5bf2b194fa, DeBeOS hrev59996 Sep 18 2026 15:24:51, 2026-12-11T18:30:49Z
+backend: real (/bin/package)
+PASS baseline           rc 0 (want 0)
+PASS missing-file       rc 1 (want 1)
+FAIL file-type          rc 1 (want 1)  missing in output: ['file type/target differs: home/config/settings/ssh.conf (A f, B l -> ssh.conf.real)']
+FAIL file-symlink       rc 0 (want 1)  missing in output: ['file type/target differs: pkgs (A l -> system/packages, B l -> system)']
+PASS extra-package      rc 1 (want 1)
+PASS missing-package    rc 1 (want 1)
+PASS renamed-entry      rc 1 (want 1)
+FAIL trailing-space     rc 0 (want 1)  missing in output: ['entry only in A: haiku: lib/with space.so\n', 'entry only in B: haiku: lib/with space.so \n']
+PASS removed-entry      rc 1 (want 1)
+PASS entry-type         rc 1 (want 1)
+FAIL entry-symlink      rc 0 (want 1)  missing in output: ['entry symlink target differs: haiku: bin/sh (A -> bash, B -> dash)']
+PASS version            rc 1 (want 1)
+PASS manifest           rc 0 (want 0)
+FAIL unparsable-listing rc 0 (want 2)  missing in output: ['long-listing lines have the entry format']
+FAIL no-entries         rc 0 (want 2)  missing in output: ['printed no entries']
+FAIL bad-manifest       rc 1 (want 2)  missing in output: ['unreadable manifest']
+FAIL partial-manifest   rc 1 (want 2)  missing in output: ['no packages']
+SKIP unreadable-dir (running as root: chmod 000 does not stop root from listing a directory)
+9/17 cases passed, 1 skipped
+rc=1

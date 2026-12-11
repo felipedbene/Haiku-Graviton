@@ -1,0 +1,22 @@
+# haiku-image-parity-selftest, stub backend, Linux aarch64, new checker
+backend: stub (/home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-5h1qts61/package-stub)
+PASS baseline           rc 0 (want 0)
+PASS missing-file       rc 1 (want 1)
+PASS file-type          rc 1 (want 1)
+PASS file-symlink       rc 1 (want 1)
+PASS extra-package      rc 1 (want 1)
+PASS missing-package    rc 1 (want 1)
+PASS renamed-entry      rc 1 (want 1)
+PASS trailing-space     rc 1 (want 1)
+PASS removed-entry      rc 1 (want 1)
+PASS entry-type         rc 1 (want 1)
+PASS entry-symlink      rc 1 (want 1)
+PASS version            rc 1 (want 1)
+PASS manifest           rc 0 (want 0)
+PASS unparsable-listing rc 2 (want 2)
+PASS no-entries         rc 2 (want 2)
+PASS bad-manifest       rc 2 (want 2)
+PASS partial-manifest   rc 2 (want 2)
+PASS unreadable-dir     rc 2 (want 2)
+18/18 cases passed
+rc=0

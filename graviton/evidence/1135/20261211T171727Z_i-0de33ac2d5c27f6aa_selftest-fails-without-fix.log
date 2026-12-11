@@ -1,0 +1,53 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>
+# evidence: selftest-fails-without-fix
+# instance: i-0de33ac2d5c27f6aa   region: us-east-2   transport: ssh via EC2 Instance Connect
+# start: 20261211T171727Z   end: 20261211T171736Z   rc: 0
+# script sha256: 761a3ffb8f988ac570268c26b3f84c77617a2486ffb0e3fee9dabb2f4ccf93bd
+# ---- script ----
+# | cd /boot/home/t1135
+# | sha256sum make-gpt-image.sh make-gpt-image-selftest
+# | echo "=== A: DeBeOS box with no gptfdisk (the defect in issue 1135)"
+# | command -v sgdisk || echo "sgdisk: not on PATH"
+# | bash ./make-gpt-image-selftest; echo "selftest rc=$?"
+# | echo "=== B: upstream HaikuPorts recipe, gptfdisk-1.0.9-1 (no Haiku diskio patch), extracted, not installed"
+# | sha256sum /boot/home/old1135/gptfdisk-1.0.9-1-arm64.hpkg
+# | PATH=$PWD/x1/bin:$PATH LIBRARY_PATH=$PWD/x/lib:$LIBRARY_PATH bash ./make-gpt-image-selftest 2>/dev/null | grep -E '^(sgdisk|PASS|FAIL|all|[0-9]+ check)' | cut -c1-200; echo "selftest rc=${PIPESTATUS:-?}"
+# | echo "=== C: overlay recipe, gptfdisk-1.0.9-2 (as published), extracted, not installed"
+# | sha256sum /boot/home/haikuports/packages/gptfdisk-1.0.9-2-arm64.hpkg
+# | PATH=$PWD/x/bin:$PATH LIBRARY_PATH=$PWD/x/lib:$LIBRARY_PATH bash ./make-gpt-image-selftest; echo "selftest rc=$?"
+# ---- raw output ----
+3f443c2acba703f3881fab5620dacb7ab3dde1e530bc0f21deb9595d6ffe47ef  make-gpt-image.sh
+c1aed6bde648dcc0e5cb800c08b5fe5c4c0c0019b46360c60ddb0b17d09f205d  make-gpt-image-selftest
+=== A: DeBeOS box with no gptfdisk (the defect in issue 1135)
+sgdisk: not on PATH
+FAIL: sgdisk is not on PATH (DeBeOS: pkgman install gptfdisk; Linux: apt install gdisk)
+1 check(s) failed
+selftest rc=1
+=== B: upstream HaikuPorts recipe, gptfdisk-1.0.9-1 (no Haiku diskio patch), extracted, not installed
+843af802c8bcedd4540150e8b67bfafe1f0a0ec653455eb9606313d48f2c689b  /boot/home/old1135/gptfdisk-1.0.9-1-arm64.hpkg
+sgdisk: /boot/home/t1135/x1/bin/sgdisk (GPT fdisk (sgdisk) version 1.0.9)
+PASS: MBR input took the convert path
+PASS: partition table: 1 8192 73727 EF00 2 73728 98303 EB00
+PASS: partition 1 is the EFI system partition
+PASS: partition 2 has the Haiku BFS type GUID
+PASS: image grown to 67108864 bytes
+PASS: last usable sector 131038 (backup header at the end of the grown disk)
+PASS: sgdisk -v: no problems found
+FAIL: sgdisk -p on an image file wrote to stderr: Warning! We seem to be running on no known platform!
+PASS: re-run on a GPT image relocates the backup header and keeps the table
+1 check(s) failed
+selftest rc=1
+=== C: overlay recipe, gptfdisk-1.0.9-2 (as published), extracted, not installed
+4c132157e512240e877787b00e7b2229ccda2576c5b1e0b07716d6a213856b3b  /boot/home/haikuports/packages/gptfdisk-1.0.9-2-arm64.hpkg
+sgdisk: /boot/home/t1135/x/bin/sgdisk (GPT fdisk (sgdisk) version 1.0.9)
+PASS: MBR input took the convert path
+PASS: partition table: 1 8192 73727 EF00 2 73728 98303 EB00
+PASS: partition 1 is the EFI system partition
+PASS: partition 2 has the Haiku BFS type GUID
+PASS: image grown to 67108864 bytes
+PASS: last usable sector 131038 (backup header at the end of the grown disk)
+PASS: sgdisk -v: no problems found
+PASS: sgdisk -p on an image file writes nothing to stderr
+PASS: re-run on a GPT image relocates the backup header and keeps the table
+all checks passed
+selftest rc=0

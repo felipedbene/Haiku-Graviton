@@ -4,7 +4,8 @@
 #
 #   ./make-gpt-image.sh <mmc-image> <output-image> [size-bytes]
 #
-# Run this on the builder (it needs sgdisk); feed the output to make-ami.sh.
+# Run this on the builder (it needs sgdisk: gdisk on Linux, gptfdisk on DeBeOS);
+# feed the output to make-ami.sh. Tested by make-gpt-image-selftest.
 #
 # Why this script exists rather than a hand-rolled sgdisk session:
 #
@@ -31,7 +32,7 @@ SIZE="${3:-2147483648}"		# 2 GiB, matches the AMI's root volume
 
 HAIKU_BFS_GUID=42465331-3BA3-10F1-802A-4861696B7521
 
-command -v sgdisk >/dev/null || { echo "sgdisk not found (apt install gdisk)" >&2; exit 1; }
+command -v sgdisk >/dev/null || { echo "sgdisk not found (Linux: apt install gdisk; DeBeOS: pkgman install gptfdisk)" >&2; exit 1; }
 
 MMC_SIZE=$(stat -c %s "$MMC")
 [ "$SIZE" -ge "$MMC_SIZE" ] || { echo "target size $SIZE < image size $MMC_SIZE" >&2; exit 1; }

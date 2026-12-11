@@ -1,0 +1,60 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>
+# evidence: selftest-gptfdisk-1.0.9-4
+# instance: i-0a30fea68be4e9257   region: us-east-2   transport: ssh via EC2 Instance Connect
+# start: 20261211T181053Z   end: 20261211T181100Z   rc: 0
+# script sha256: bf779844c0c42aa03667cb6fc4c8994d2271e13fac49c7e79d96a16572956a1f
+# ---- script ----
+# | cd /boot/home/t1135
+# | sha256sum make-gpt-image.sh make-gpt-image-selftest
+# | sha256sum /boot/home/haikuports/packages/gptfdisk-1.0.9-4-arm64.hpkg
+# | grep -n -A3 'B_DEV_INVALID_IOCTL' /boot/home/haikuports/sys-apps/gptfdisk/work-1.0.9/sources/gptfdisk-1.0.9/diskio-unix.cc
+# | command -v sgdisk || echo "sgdisk: not on PATH (no gptfdisk installed)"
+# | rm -rf x4 && mkdir x4 && (cd x4 && package extract /boot/home/haikuports/packages/gptfdisk-1.0.9-4-arm64.hpkg)
+# | echo "=== gptfdisk-1.0.9-4, extracted from the build, not installed"
+# | PATH=$PWD/x4/bin:$PATH bash ./make-gpt-image-selftest; echo "selftest rc=$?"
+# | echo "=== same, with a TMPDIR whose name holds warning/error/platform (review point 5)"
+# | mkdir -p /boot/home/t1135/error-warning-platform
+# | TMPDIR=/boot/home/t1135/error-warning-platform PATH=$PWD/x4/bin:$PATH bash ./make-gpt-image-selftest | grep -E 'conversion|all checks|check\(s\)'; echo "selftest rc=${PIPESTATUS:-?}"
+# | echo "--- real device, read-only print with 1.0.9-4 (B_GET_GEOMETRY success path):"
+# | ./x4/bin/sgdisk -p /dev/disk/nvme/0/raw; echo "rc=$?"
+# ---- raw output ----
+b7c002c408382312fb436fbe1c26d9524f912e1b2391995a1f2b080b30e92533  make-gpt-image.sh
+2a6ffdd692d2c9688d5bf08ce00687cde53ed73d57d25ba222ebafb403e41954  make-gpt-image-selftest
+c1c11a61c320874526973ed8f5f764321627957e4a30f299abaf8d0f11c1f49c  /boot/home/haikuports/packages/gptfdisk-1.0.9-4-arm64.hpkg
+193:      } else if (errno == B_DEV_INVALID_IOCTL) {
+194-         // A regular file (a disk image), not a device: stay quiet below.
+195-         // Any other failure (no media, I/O error) is still reported.
+196-         errno = ENOTTY;
+sgdisk: not on PATH (no gptfdisk installed)
+=== gptfdisk-1.0.9-4, extracted from the build, not installed
+sgdisk: /boot/home/t1135/x4/bin/sgdisk (GPT fdisk (sgdisk) version 1.0.9)
+PASS: MBR input took the convert path
+PASS: conversion printed no warnings
+PASS: partition table: 1 8192 73727 EF00 2 73728 98303 EB00
+PASS: partition 1 is the EFI system partition
+PASS: partition 2 has the Haiku BFS type GUID
+PASS: image grown to 67108864 bytes
+PASS: last usable sector 131038 (backup header at the end of the grown disk)
+PASS: sgdisk -v: no problems found
+PASS: sgdisk -p on an image file writes nothing to stderr
+PASS: re-run on a GPT image relocates the backup header and keeps the table
+all checks passed
+selftest rc=0
+=== same, with a TMPDIR whose name holds warning/error/platform (review point 5)
+PASS: conversion printed no warnings
+all checks passed
+selftest rc=0
+--- real device, read-only print with 1.0.9-4 (B_GET_GEOMETRY success path):
+Disk /dev/disk/nvme/0/raw: 83886080 sectors, 40.0 GiB
+Sector size (logical/physical): 512/512 bytes
+Disk identifier (GUID): 954850F3-1CA3-4E7F-A290-1F300A728573
+Partition table holds up to 128 entries
+Main partition table begins at sector 2 and ends at sector 33
+First usable sector is 34, last usable sector is 83886046
+Partitions will be aligned on 2048-sector boundaries
+Total free space is 8158 sectors (4.0 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            8192           73727   32.0 MiB    EF00  EFI system partition
+   2           73728        83886046   40.0 GiB    EB00  Haiku BFS
+rc=0

@@ -1,0 +1,22 @@
+# haiku-image-parity-selftest on DeBeOS (hrev59996 Sep 18 2026 15:24:51), real package tool /bin/package, uid 0, 2026-12-11T18:30:28Z
+backend: real (/bin/package)
+PASS baseline           rc 0 (want 0)
+PASS missing-file       rc 1 (want 1)
+PASS file-type          rc 1 (want 1)
+PASS file-symlink       rc 1 (want 1)
+PASS extra-package      rc 1 (want 1)
+PASS missing-package    rc 1 (want 1)
+PASS renamed-entry      rc 1 (want 1)
+PASS trailing-space     rc 1 (want 1)
+PASS removed-entry      rc 1 (want 1)
+PASS entry-type         rc 1 (want 1)
+PASS entry-symlink      rc 1 (want 1)
+PASS version            rc 1 (want 1)
+PASS manifest           rc 0 (want 0)
+PASS unparsable-listing rc 2 (want 2)
+PASS no-entries         rc 2 (want 2)
+PASS bad-manifest       rc 2 (want 2)
+PASS partial-manifest   rc 2 (want 2)
+SKIP unreadable-dir (running as root: chmod 000 does not stop root from listing a directory)
+17/17 cases passed, 1 skipped
+rc=0

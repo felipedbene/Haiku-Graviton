@@ -1,0 +1,245 @@
+From 10f9d74c8899185dc0282170325f4132070a0870 Mon Sep 17 00:00:00 2001
+From: Adrien Destugues <pulkomandy@gmail.com>
+Date: Wed, 22 Oct 2014 21:47:40 +0200
+Subject: Preliminary Haiku support.
+
+
+diff --git a/diskio.h b/diskio.h
+index b5c2ecc..a3d67ed 100644
+--- a/diskio.h
++++ b/diskio.h
+@@ -29,7 +29,7 @@
+ #include <sys/dkio.h>
+ #endif
+ 
+-#if defined (__FreeBSD__) || defined (__FreeBSD_kernel__) || defined (__APPLE__)
++#if defined (__FreeBSD__) || defined (__FreeBSD_kernel__) || defined (__APPLE__) || defined(__HAIKU__)
+ #define fstat64 fstat
+ #define stat64 stat
+ #endif
+diff --git a/support.h b/support.h
+index 8ba9ad1..7d91cba 100644
+--- a/support.h
++++ b/support.h
+@@ -16,6 +16,10 @@
+ #define lseek64 lseek
+ #endif
+ 
++#if defined(__HAIKU__)
++#define lseek64 lseek
++#endif
++
+ #if defined (__FreeBSD__) || defined (__FreeBSD_kernel__)
+ #define DEFAULT_GPT_TYPE 0xA503
+ #endif
+-- 
+2.42.1
+
+
+From 6f7217f3c4447e6f4e9a8d79de8692fb0ea5572f Mon Sep 17 00:00:00 2001
+From: fbrosson <fbrosson@localhost>
+Date: Fri, 8 Apr 2016 21:24:56 +0000
+Subject: Accept character devices on Haiku.
+
+
+diff --git a/diskio-unix.cc b/diskio-unix.cc
+index 7780aeb..cb81c02 100644
+--- a/diskio-unix.cc
++++ b/diskio-unix.cc
+@@ -82,6 +82,7 @@ int DiskIO::OpenForRead(void) {
+             if (S_ISDIR(st.st_mode))
+                cerr << "The specified path is a directory!\n";
+ #if !(defined(__FreeBSD__) || defined(__FreeBSD_kernel__)) \
++                       && !defined(__HAIKU__) \
+                        && !defined(__APPLE__)
+             else if (S_ISCHR(st.st_mode))
+                cerr << "The specified path is a character device!\n";
+-- 
+2.42.1
+
+
+From db51dc1eed1a853ee5f8b99468f303a55dad1f48 Mon Sep 17 00:00:00 2001
+From: fbrosson <fbrosson@localhost>
+Date: Fri, 8 Apr 2016 21:24:56 +0000
+Subject: Use the correct CRC32 polynom on big-endian architectures.
+
+
+diff --git a/crc32.cc b/crc32.cc
+index 5eca100..ed5153c 100644
+--- a/crc32.cc
++++ b/crc32.cc
+@@ -16,6 +16,7 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <sys/types.h>
++#include <posix/endian.h>
+ #include "crc32.h"
+ 
+ /* crc_tab[] -- this crcTable is being build by chksum_crc32GenTab().
+@@ -52,7 +53,17 @@ void chksum_crc32gentab ()
+    unsigned long crc, poly;
+    int i, j;
+ 
++#if defined( BYTE_ORDER )
++#	if defined( LITTLE_ENDIAN ) && (BYTE_ORDER == LITTLE_ENDIAN)
+    poly = 0xEDB88320L;
++#	elif defined( BIG_ENDIAN ) && (BYTE_ORDER == BIG_ENDIAN)
++   poly = 0x04C11DB7L;
++#	else
++#	error Unknown byte-order
++#	endif
++#else
++#error Undefined byte-order
++#endif
+    for (i = 0; i < 256; i++)
+    {
+       crc = i;
+-- 
+2.42.1
+
+
+From 933aa8ee669af025ae4bfda2e93e4ba4380e43c6 Mon Sep 17 00:00:00 2001
+From: Begasus <begasus@gmail.com>
+Date: Fri, 9 Feb 2024 13:16:40 +0100
+Subject: More build fixes
+
+
+diff --git a/diskio-unix.cc b/diskio-unix.cc
+index cb81c02..7943ce9 100644
+--- a/diskio-unix.cc
++++ b/diskio-unix.cc
+@@ -37,7 +37,7 @@
+ 
+ using namespace std;
+ 
+-#ifdef __APPLE__
++#if defined(__APPLE__) || defined(__HAIKU__)
+ #define off64_t off_t
+ #endif
+ 
+diff --git a/gptcurses.cc b/gptcurses.cc
+index 8b0ae91..65b5874 100644
+--- a/gptcurses.cc
++++ b/gptcurses.cc
+@@ -23,7 +23,7 @@
+ #include <iostream>
+ #include <string>
+ #include <sstream>
+-#if defined (__APPLE__) || (__FreeBSD__)
++#if defined (__APPLE__) || (__FreeBSD__) || (__HAIKU__)
+ #include <ncurses.h>
+ #else
+ #include <ncursesw/ncurses.h>
+-- 
+2.42.1
+
+
+
+From 25ac648c053166caebac9d9ba8895176a7d3909c Mon Sep 17 00:00:00 2001
+From: DeBeOS <debeos@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 17:05:04 +0000
+Subject: [PATCH] Haiku: give diskio-unix.cc a Haiku backend (B_GET_GEOMETRY).
+
+GetBlockSize(), GetPhysBlockSize(), DiskSize() and DiskSync() had no
+Haiku branch, so every sgdisk run printed "Warning! We seem to be
+running on no known platform!" and "Error 0 when determining sector
+size!", every write printed "Warning: Platform not recognized!", and a
+real device was sized only by fstat(). Read the driver's device_geometry
+for the sizes, and on sync fsync() and, for a device, B_FLUSH_DRIVE_CACHE.
+A regular file (a disk image) fails the ioctl with B_DEV_INVALID_IOCTL and
+keeps the fstat() path, quietly; any other ioctl failure is still reported.
+A zero bytes_per_sector falls back to 512, as DiskSize() already guards.
+---
+ diskio-unix.cc | 48 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 48 insertions(+)
+
+diff --git a/diskio-unix.cc b/diskio-unix.cc
+index 7943ce9..6dcd238 100644
+--- a/diskio-unix.cc
++++ b/diskio-unix.cc
+@@ -16,6 +16,9 @@
+ #define __STDC_CONSTANT_MACROS
+ 
+ #include <sys/ioctl.h>
++#ifdef __HAIKU__
++#include <Drivers.h>
++#endif
+ #include <string.h>
+ #include <string>
+ #include <stdint.h>
+@@ -177,6 +180,22 @@ int DiskIO::GetBlockSize(void) {
+ #ifdef __linux__
+       err = ioctl(fd, BLKSSZGET, &blockSize);
+ #endif
++#ifdef __HAIKU__
++      device_geometry geometry;
++      err = ioctl(fd, B_GET_GEOMETRY, &geometry, sizeof(geometry));
++      if (err == 0 && geometry.bytes_per_sector != 0) {
++         blockSize = geometry.bytes_per_sector;
++      } else if (err == 0) {
++         // No usable sector size: take the 512 default below, quietly,
++         // as DiskSize() does.
++         err = -1;
++         errno = EINVAL;
++      } else if (errno == B_DEV_INVALID_IOCTL) {
++         // A regular file (a disk image), not a device: stay quiet below.
++         // Any other failure (no media, I/O error) is still reported.
++         errno = ENOTTY;
++      } // if/else
++#endif
+ 
+       if (err == -1) {
+          blockSize = SECTOR_SIZE;
+@@ -209,6 +228,12 @@ int DiskIO::GetPhysBlockSize(void) {
+    if (isOpen) {
+ #if defined __linux__ && !defined(EFI)
+       err = ioctl(fd, BLKPBSZGET, &physBlockSize);
++#endif
++#ifdef __HAIKU__
++      device_geometry geometry;
++      err = ioctl(fd, B_GET_GEOMETRY, &geometry, sizeof(geometry));
++      if (err == 0)
++         physBlockSize = geometry.bytes_per_physical_sector;
+ #endif
+    } // if (isOpen)
+    if (err == -1)
+@@ -299,6 +324,17 @@ int DiskIO::DiskSync(void) {
+          retval = 1;
+       } // if/else
+       platformFound++;
++#endif
++#ifdef __HAIKU__
++      fsync(fd);
++      device_geometry geometry;
++      if (ioctl(fd, B_GET_GEOMETRY, &geometry, sizeof(geometry)) == 0) {
++         // A device, not an image file: flush its write cache too.
++         i = ioctl(fd, B_FLUSH_DRIVE_CACHE);
++         cout << "Warning: The kernel may continue to use old or deleted partitions.\n"
++              << "You should reboot or remove the drive.\n";
++      } // if
++      platformFound++;
+ #endif
+       if (platformFound == 0)
+          cerr << "Warning: Platform not recognized!\n";
+@@ -481,6 +517,18 @@ uint64_t DiskIO::DiskSize(int *err) {
+       // matter what the underlying device's block size. Correct for this....
+       sectors /= (GetBlockSize() / 512);
+       platformFound++;
++#endif
++#ifdef __HAIKU__
++      // Same product the kernel uses for a device's size (KDiskDevice.cpp).
++      // A regular file fails the ioctl and takes the fstat() path below.
++      device_geometry geometry;
++      *err = ioctl(fd, B_GET_GEOMETRY, &geometry, sizeof(geometry));
++      if (*err == 0 && geometry.bytes_per_sector != 0)
++         sectors = (uint64_t) geometry.head_count * geometry.cylinder_count
++                 * geometry.sectors_per_track;
++      else
++         *err = -1;
++      platformFound++;
+ #endif
+       if (platformFound != 1)
+          cerr << "Warning! We seem to be running on no known platform!\n";
+-- 
+2.50.1
+
