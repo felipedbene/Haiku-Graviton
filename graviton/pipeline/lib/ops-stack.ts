@@ -1135,6 +1135,21 @@ export class OpsStack extends cdk.Stack {
       resources: [bakeWorkBucketArn],
       conditions: { StringLike: { 's3:prefix': ['cache/host-tools/*', 'cache/host-tools'] } },
     }));
+    // A native OS-image bake on a builder (#1134) stages the same 34-file hpkg
+    // pool that cross-build.yml builds the image from, out of the bake bucket's
+    // hpkg-pool/ prefix, with `debeos-aws s3 sync`. Without this read the sync
+    // was an implicitDeny and the bake needed presigned URLs (#1152). Read-only
+    // and hpkg-pool/ only; the ListBucket is prefix-conditioned like the
+    // host-tools one above so the builder cannot enumerate the rest of the bucket.
+    builderRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:GetObject'],
+      resources: [`${bakeWorkBucketArn}/hpkg-pool/*`],
+    }));
+    builderRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:ListBucket'],
+      resources: [bakeWorkBucketArn],
+      conditions: { StringLike: { 's3:prefix': ['hpkg-pool/*', 'hpkg-pool'] } },
+    }));
     // A native OS-image bake on a builder (#1133/#1134) uploads its raw image to
     // the bake bucket's import/ prefix, because that is the only prefix the
     // account's `vmimport` role may read for ec2:ImportSnapshot (bucket policy in
