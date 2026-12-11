@@ -59,7 +59,12 @@ Copy to `generated.arm64/UserBuildConfig` (jam's supported extension point;
 - `cloud_init_lite` (in-tree, `src/bin/cloud_init_lite`) fetches the launch SSH
   key from IMDS and **merges** it into `authorized_keys`; the baked-in
   `files/authorized_keys` is the **fallback** for no-keypair / IMDS-blocked
-  launches.
+  launches. It also runs EC2 user data once per instance-id if it is a `#!`
+  script (gzipped or not), killed at 300 s, output to syslog with a
+  `user-data:` prefix and to `/boot/system/var/log/cloud_init_lite-user-data.log`;
+  the marker is `/boot/system/var/lib/cloud_init_lite/instance-id` (#1131).
+  `haiku-launch --user-data <file>` passes one. None of this reaches
+  `aws ec2 get-console-output`, which carries kernel output only.
 - Injects `remote-desktop.sh` + its launch job and `UserSetupEnvironment` (the
   load-bearing half of the browser desktop — sets `TARGET_SCREEN` for the whole
   session; without it the session services crash-loop on a NULL Desktop).
