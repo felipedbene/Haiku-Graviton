@@ -47,33 +47,42 @@ mkdir -p "$T/bin"
 #   commit-rm <hpkg>          file removed from PKGDIR on commit
 #   commit-add <hpkg>         file added on commit
 #   apply-change <line>       replaces the change list in a "yes" run (drift case)
-#   nothing                   print "Nothing to do." and exit 0
+#   nothing                   print "Nothing to do." and exit 0 (after the problems,
+#                             as pkgman does when the answers leave no change)
 cat > "$T/bin/pkgman" <<'EOF'
 #!/usr/bin/env bash
 echo "$*" >> "$STUB_DIR/calls"
 case "$1" in install|update) ;; *) exit 0 ;; esac
 SC="$STUB_DIR/scenario"
-grep -q '^nothing$' "$SC" && { echo "Nothing to do." >&2; exit 0; }
-# 1. problems: print each, read one answer, record which solution was chosen.
+exec 3<&0                                   # the answers; fd 0 is reused below
+exec > >(tee -a "$STUB_DIR/transcript")     # keep what the guard saw
+# 1. problems, in pkgman's real order (PackageManager.cpp:79-127): each problem
+# and its solutions, then ITS prompt (no newline), then one answer read from
+# stdin before the next problem is printed -- so "problem 2:" lands on the same
+# line as problem 1's "select [...]: ".
 np=$(grep -c '^problem ' "$SC")
 if [ "$np" -gt 0 ]; then
 	echo "Encountered problems:"
-	p=0
+	p=0; cur=0
+	prompt() {
+		echo "Please select a solution, skip the problem for now or quit."
+		printf 'select [1...%s/s/q]: ' "$cur"
+		IFS= read -r a <&3 || exit 1
+		echo "$a" >> "$STUB_DIR/chosen"
+	}
 	while IFS= read -r l; do
 		case "$l" in
-		"problem "*) p=$((p+1)); echo "problem $p: ${l#problem }"; cur=0 ;;
+		"problem "*) [ "$p" -gt 0 ] && prompt
+			p=$((p+1)); printf 'problem %s: %s\n' "$p" "${l#problem }"; cur=0 ;;
 		"sol "*) set -- $l; k=$2; e="${l#sol $k }"
 			[ "$k" != "$cur" ] && { echo "  solution $k:"; cur=$k; }
 			echo "    - $e" ;;
 		esac
 	done < "$SC"
-	for i in $(seq 1 "$np"); do
-		echo "Please select a solution, skip the problem for now or quit."
-		echo -n "select [1...2/s/q]: "
-		IFS= read -r a || exit 1
-		echo "$a" >> "$STUB_DIR/chosen"
-	done
+	prompt
 fi
+# The answers left nothing to change: BNothingToDoException, rc 0 (pkgman.cpp:90-92).
+grep -q '^nothing$' "$SC" && { echo "Nothing to do." >&2; exit 0; }
 # 2. change list, printed before "Continue?" (ConfirmChanges, :139-155). A second
 # run of the same request prints the apply-change list when the scenario has one.
 echo "The following changes will be made:"
@@ -119,13 +128,19 @@ VC='allow vendor change from "Haiku Project" (zstd-1.5.6_bootstrap-1) to "DeBeOS
 # 1. the wanted vendor change is accepted and committed
 setup "problem nothing provides lib:libzstd>=1.5.7 needed by zstd_devel-1.5.7-1" \
 	"sol 1 $VC" 'sol 2 do not install "zstd_devel"' \
+	"problem nothing provides lib:libz>=1.3.2 needed by curl-8.21.0-1" \
+	'sol 1 allow vendor change from "Haiku Project" (zlib-1.2.13_bootstrap-1) to "DeBeOS" (zlib-1.3.2-1)' \
+	'sol 2 do not install "curl"' \
 	"change install package zstd_devel-1.5.7-1 from repository DeBeOS" \
 	"change upgrade package zstd-1.5.6_bootstrap-1 to 1.5.7-1 from repository DeBeOS" \
 	"commit-rm zstd-1.5.6_bootstrap-1-arm64.hpkg" "commit-add zstd-1.5.7-1-arm64.hpkg" \
 	"commit-add zstd_devel-1.5.7-1-arm64.hpkg"
 run install zstd_devel
 [ "$RC" = 0 ] && committed && ok "vendor change: accepted and committed" || { bad "vendor change: rc $RC"; echo "$OUT"; }
-[ "$(sort -u "$T/s/chosen")" = 1 ] && ok "vendor change: the stub read answer 1" || bad "stub did not read '1'"
+[ "$(sort -u "$T/s/chosen")" = 1 ] && [ "$(grep -c . "$T/s/chosen")" = 4 ] \
+	&& ok "vendor change: the stub read answer 1 for each of 2 problems, in both passes" || bad "stub answers: $(cat "$T/s/chosen")"
+grep -q '^select \[1...2/s/q\]: problem 2: nothing provides lib:libz' "$T/s/transcript" \
+	&& ok "vendor change: transcript has pkgman's glued 'select [...]: problem 2:' line" || bad "no glued prompt line"
 grep -c '^install zstd_devel$' "$T/s/calls" | grep -qx 2 && ok "vendor change: plan pass then apply pass" || bad "expected 2 pkgman runs"
 
 # 2. solution 1 = do not install -> refused, nothing committed
@@ -185,11 +200,40 @@ run install tar
 [ "$RC" != 0 ] && echo "$OUT" | grep -q 'differs from the validated plan' && ok "plan/apply drift: FATAL" \
 	|| { bad "drift: rc $RC"; echo "$OUT"; }
 
-# 10. nothing to do -> success, no apply pass
+# 10. nothing to do for an active package -> success, no apply pass
 setup nothing
-run install git
-[ "$RC" = 0 ] && [ "$(grep -c . "$T/s/calls")" = 1 ] && ! committed && ok "nothing to do: rc 0, one pass" \
-	|| bad "nothing to do: rc $RC"
+run install gcc
+[ "$RC" = 0 ] && [ "$(grep -c . "$T/s/calls")" = 1 ] && ! committed && ok "nothing to do (gcc active): rc 0, one pass" \
+	|| bad "nothing to do: rc $RC: $OUT"
+
+# 10b. #1134 delta review: solution 1 = do not install, and pkgman then says
+# "Nothing to do." with rc 0. Must FAIL, whatever pkgman returned.
+setup 'problem conflicting requests for debeos_aws' 'sol 1 do not install "debeos_aws"' \
+	'sol 2 allow vendor change from "Haiku Project" (debeos_aws-0.1.0-1) to "DeBeOS" (debeos_aws-0.2.1-1)' nothing
+run install debeos_aws
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'not a Haiku Project -> DeBeOS vendor change' \
+	&& ok "do-not-install then 'Nothing to do.': refused" || { bad "do-not-install + nothing to do: rc $RC: $OUT"; }
+
+# 10c. same for an update whose solution 1 keeps the old version
+setup 'problem debeos_aws-0.2.1-1 conflicts' 'sol 1 do not install the most recent version of "debeos_aws"' nothing
+run update gcc
+[ "$RC" != 0 ] && ok "update: 'do not install the most recent version' then 'Nothing to do.': refused" \
+	|| bad "update keep-old + nothing to do: rc $RC"
+
+# 10d. "Nothing to do." without problems, but the requested package is not active
+setup nothing
+run install debeos_aws
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'debeos_aws is not active' \
+	&& ok "nothing to do but the package is absent: refused" || bad "absent + nothing to do: rc $RC: $OUT"
+
+# 10e. an hpkg FILE request is checked by name AND version
+setup nothing
+run install /x/zstd-1.5.7-1-arm64.hpkg
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'zstd-1.5.7-1 is not active' \
+	&& ok "nothing to do for a file whose version is not active: refused" || bad "file version: rc $RC: $OUT"
+setup nothing
+run install /x/zstd-1.5.6_bootstrap-1-arm64.hpkg
+[ "$RC" = 0 ] && ok "nothing to do for a file whose exact version is active: ok" || bad "file active: rc $RC: $OUT"
 
 # 11. usage
 run frobnicate x; [ "$RC" = 2 ] && ok "unknown verb: usage (rc 2)" || bad "verb: rc $RC"

@@ -3785,19 +3785,32 @@ test('867: the bake installs debeos-aws and refuses to create an image when the 
 // UPDATES an older client instead of keeping it, and refuses a solver answer that
 // is not the expected vendor change. Driven end to end: the remote script runs
 // locally (ssm-run = `sh -s`) against a pkgman stub that speaks pkgman's prompts.
-function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean }):
+function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThenNothing?: boolean }):
     { rc: number; out: string; calls: string[]; client: boolean } {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'inst1134-'));
   const bin = path.join(tmp, 'bin');
   const pk = path.join(tmp, 'packages');
   fs.mkdirSync(bin); fs.mkdirSync(pk);
   const client = path.join(tmp, 'debeos-aws');
-  if (opts.present) fs.writeFileSync(client, '#!/bin/sh\necho debeos-aws 0.1.0\n', { mode: 0o755 });
+  if (opts.present) {
+    fs.writeFileSync(client, '#!/bin/sh\necho debeos-aws 0.1.0\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(pk, 'debeos_aws-0.1.0-1-arm64.hpkg'), '');
+  }
   const calls = path.join(tmp, 'calls');
   fs.writeFileSync(path.join(bin, 'pkgman'), [
     '#!/bin/sh',
     `echo "$*" >> ${calls}`,
     'case "$1" in install|update) ;; *) exit 0 ;; esac',
+    // pkgman's real order: the problem, ITS prompt, the answer -- and when solution
+    // 1 drops the request, "Nothing to do." with rc 0 (pkgman.cpp:90-92).
+    opts.dropThenNothing ? [
+      'echo "Encountered problems:"',
+      'echo "problem 1: debeos_aws-0.2.1-1 conflicts with the installed debeos_aws"',
+      'echo "  solution 1:"',
+      'echo \'    - do not install the most recent version of "debeos_aws"\'',
+      'printf "select [1/s/q]: "; read a',
+      'echo "Nothing to do." >&2; exit 0',
+    ].join('\n') : '',
     'if [ "$1" = update ]; then echo "Nothing to do." >&2; exit 0; fi',
     opts.nonVendor ? [
       'echo "Encountered problems:"',
@@ -3812,6 +3825,7 @@ function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean }):
     'while :; do printf "Continue? [yes/no] (yes) : "; read a || exit 1',
     '  case "$a" in yes) break ;; no) exit 1 ;; esac; done',
     `printf '#!/bin/sh\\necho debeos-aws 0.2.1\\n' > ${client}; chmod +x ${client}`,
+    `: > ${path.join(pk, 'debeos_aws-0.2.1-1-arm64.hpkg')}`,
   ].join('\n') + '\n', { mode: 0o755 });
   fs.writeFileSync(path.join(tmp, 'ssm-run'), '#!/bin/sh\nexec sh -s\n', { mode: 0o755 });
   const res = child_process.spawnSync('bash',
@@ -3856,6 +3870,13 @@ test('#1134: repo-mode install refuses a solution 1 that is not the vendor chang
   expect(r.client).toBe(false);
   // Planned once, never applied.
   expect(r.calls.filter((l) => l === 'install debeos_aws')).toHaveLength(1);
+});
+
+test('#1134: an update whose solution 1 keeps the old client is refused, not "nothing to do"', () => {
+  const r = runRepoInstall({ present: true, dropThenNothing: true });
+  expect(r.rc).not.toBe(0);
+  expect(r.out).toContain('not a Haiku Project -> DeBeOS vendor change');
+  expect(r.out).not.toContain('nothing to do for');
 });
 
 test('#1134: tree mode uninstalls an installed debeos_aws before installing its file', () => {

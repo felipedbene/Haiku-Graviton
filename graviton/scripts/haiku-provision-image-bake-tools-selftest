@@ -65,7 +65,7 @@ mkenv() {
 	# "yes" (commit) or "no" (exit 1); a "1" there is rejected and re-asked.
 	#   $S/nonvendor  one problem whose solution 1 is "do not install zstd_devel"
 	#   $S/vendor     one problem whose solution 1 is the zstd vendor change
-	#   $S/drop_gcc   committing also removes gcc's hpkg from PACKAGES_DIR
+	#   $S/drop_gcc   committing also removes an unrequested package (zstd) from PACKAGES_DIR
 	cat > "$d/bin/pkgman" <<EOF
 #!/bin/sh
 echo "\$*" >> "$S/pkgman.calls"
@@ -104,11 +104,12 @@ while :; do
 done
 for p in "\$@"; do
 	case "\$p" in
-	*.hpkg) case "\$(basename "\$p")" in bison-*) [ -e "$S/repair_is_bad" ] || touch "$S/bison_fixed" ;; esac ;;
-	*) touch "$S/pkg_\$p" ;;
+	*.hpkg) case "\$(basename "\$p")" in bison-*) [ -e "$S/repair_is_bad" ] || touch "$S/bison_fixed" ;; esac
+		: > "$PK/\$(basename "\$p")" ;;
+	*) touch "$S/pkg_\$p"; : > "$PK/\$p-1-1-arm64.hpkg" ;;
 	esac
 done
-[ -e "$S/drop_gcc" ] && rm -f "$PK/gcc-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg"
+[ -e "$S/drop_gcc" ] && rm -f "$PK/zstd-1.5.6_bootstrap-1-arm64.hpkg"
 echo commit >> "$S/commits"
 exit 0
 EOF

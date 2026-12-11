@@ -30,7 +30,9 @@
 #      the plan validated, and no package name present in $PACKAGES_DIR before
 #      the transaction is gone after it.
 # The same applies to `update`. "Nothing to do." in the plan (pkgman.cpp:91)
-# is success with no apply pass.
+# is success with no apply pass ONLY when the plan passed the problem check AND
+# every requested package is active (by name; an hpkg file by name-version):
+# a solution that drops the request ends in "Nothing to do." as well.
 #
 # Env: PACKAGES_DIR (default /boot/system/packages), GUARD_LOG_DIR (default
 #      $TMPDIR or /tmp; plan.log and apply.log are kept there on failure).
@@ -84,14 +86,39 @@ check_problems() {
 changes() { sed -n '/The following changes will be made:$/,/Continue?/p' "$1" | grep -E '^    (install|upgrade|uninstall) package ' || true; }
 names() { for f in "$PACKAGES_DIR"/*.hpkg; do [ -e "$f" ] || continue; f=${f##*/}; f=${f%.hpkg}; echo "${f%%-*}"; done; }
 
+# Every requested package must be active afterwards: by name, or for an hpkg
+# file argument by name AND version. This is what makes "Nothing to do." safe to
+# honour: a solution that dropped the request also ends in "Nothing to do."
+verify_installed() {
+	for a in "$@"; do
+		case "$a" in
+		*.hpkg)
+			nv=${a##*/}; nv=${nv%.hpkg}; nv=${nv%-*}   # name-version-revision, arch dropped
+			found=""
+			for f in "$PACKAGES_DIR/$nv"-*.hpkg "$PACKAGES_DIR/$nv.hpkg"; do
+				[ -e "$f" ] && found=1
+			done
+			[ -n "$found" ] || die "$nv is not active in $PACKAGES_DIR after pkgman $VERB (log $D)" ;;
+		*)
+			names | grep -qxF "$a" || die "$a is not active in $PACKAGES_DIR after pkgman $VERB (log $D)" ;;
+		esac
+	done
+}
+
 # --- 1. plan ---------------------------------------------------------------------
 answers no | pkgman "$VERB" "$@" > "$D/plan.log" 2>&1 || true
+# Problems FIRST, before anything else in the log is believed (#1134 delta
+# review): a solution 1 of `do not install "X"` on a one-package request leaves
+# no changes, so _ConfirmChanges throws BNothingToDoException
+# (src/kits/package/manager/PackageManager.cpp:507-508) and pkgman prints
+# "Nothing to do." and exits 0 (pkgman.cpp:90-92) -- after we answered "1".
+msg=$(check_problems "$D/plan.log") || die "$msg (log $D/plan.log)"
 if grep -q 'Nothing to do\.$' "$D/plan.log"; then
-	echo "pkgman-guard: nothing to do for: $*"; rm -rf "$D"; exit 0
+	verify_installed "$@"
+	echo "pkgman-guard: nothing to do for: $* (all active)"; rm -rf "$D"; exit 0
 fi
 grep -q 'The following changes will be made:$' "$D/plan.log" || {
 	tail -30 "$D/plan.log" >&2; die "pkgman produced no change list for: $* (log $D/plan.log)"; }
-msg=$(check_problems "$D/plan.log") || die "$msg (log $D/plan.log)"
 changes "$D/plan.log" > "$D/plan.changes"
 if grep -q '^    uninstall package ' "$D/plan.changes"; then
 	die "the transaction would uninstall packages:
@@ -115,5 +142,6 @@ while IFS= read -r n; do
 	grep -qxF "$n" "$D/after" || lost="$lost $n"
 done < "$D/before"
 [ -z "$lost" ] || die "packages disappeared from $PACKAGES_DIR:$lost (log $D/apply.log)"
+verify_installed "$@"
 sed 's/^/pkgman-guard: /' "$D/apply.changes"
 rm -rf "$D"
