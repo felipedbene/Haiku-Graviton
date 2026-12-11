@@ -54,9 +54,23 @@
 #   HG_PUBLISHER_PROFILE   instance profile for the peer; must carry SSM core, READ
 #                          on HG_HOST_TOOLS_S3, READ+WRITE on the repo bucket + the
 #                          incoming prefix, and cloudfront:CreateInvalidation on
-#                          HG_CF_DIST. Required when self-provisioning.
-#   HG_PUBLISHER_SUBNET    subnet to launch the peer in (required to self-provision)
-#   HG_PUBLISHER_SG        security group for the peer (required to self-provision)
+#                          HG_CF_DIST. Default: the DebeosOpsStack BuilderProfile
+#                          (stack output BuilderInstanceProfileArn), which the stack
+#                          grants exactly that.
+#   HG_PUBLISHER_SUBNET    subnet to launch the peer in. Default: the first
+#                          DebeosOpsStack `*BuildVpc/buildersSubnet*` subnet.
+#   HG_PUBLISHER_SG        security group for the peer. Default: the DebeosOpsStack
+#                          BuilderSecurityGroupId output.
+#   HG_OPS_STACK           stack the three defaults above come from (default
+#                          DebeosOpsStack, in $AWS_REGION).
+#
+#   The three defaults exist because none of these were ever written down: every
+#   caller hand-picked a profile, and the obvious one, `haiku-builder-s3`, is a
+#   hand-made role whose grants still name the retired us-west-2 buckets (repo
+#   bucket without the -us-east-2 suffix, the old bake WorkBucket). A publisher
+#   launched under it 403s on its first host-tools fetch and only surfaces as
+#   "never became ready" twenty minutes later. The stack-owned profile moves with
+#   the stack, so a region move cannot strand it again.
 #   HG_PUBLISHER_TYPE      instance type (default c7g.large; arm64)
 #   HG_PUBLISHER_DISK_GIB  root disk GiB (default 40). MUST exceed the size of the
 #                          whole published repo: the index rebuild syncs every
@@ -151,11 +165,46 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# --------------------------------------------------------------- defaults
+OPS_STACK="${HG_OPS_STACK:-DebeosOpsStack}"
+
+ops_output() {
+	aws --region "$region" cloudformation describe-stacks --stack-name "$OPS_STACK" \
+		--query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue | [0]" \
+		--output text 2>/dev/null || true
+}
+
+# Fill in whichever of PROFILE / SUBNET / SG the caller left unset from the ops
+# stack. An explicit env value always wins. "None" is what --output text prints
+# for a missing output, so it is treated as unset.
+resolve_peer_defaults() {
+	local v
+	if [ -z "$PROFILE" ]; then
+		v=$(ops_output BuilderInstanceProfileArn)
+		case "$v" in arn:aws*:iam::*:instance-profile/*) PROFILE="${v##*/}" ;; esac
+	fi
+	if [ -z "$SG" ]; then
+		v=$(ops_output BuilderSecurityGroupId)
+		case "$v" in sg-*) SG="$v" ;; esac
+	fi
+	if [ -z "$SUBNET" ]; then
+		# Same filter as haiku-launch: the BuildVpc builder subnets are the only
+		# ones with the NAT route the peer's awscli install needs.
+		v=$(aws --region "$region" ec2 describe-subnets \
+			--filters "Name=tag:Name,Values=*BuildVpc/buildersSubnet*" \
+			--query 'Subnets[0].SubnetId' --output text 2>/dev/null || true)
+		case "$v" in subnet-*) SUBNET="$v" ;; esac
+	fi
+	return 0
+}
+
 # --------------------------------------------------------------- launch
 launch_peer() {
-	[ -n "$PROFILE" ] || die "self-provisioning needs HG_PUBLISHER_PROFILE (SSM + host-tools S3 read + repo S3 rw + CloudFront)"
-	[ -n "$SUBNET" ]  || die "self-provisioning needs HG_PUBLISHER_SUBNET"
-	[ -n "$SG" ]      || die "self-provisioning needs HG_PUBLISHER_SG"
+	resolve_peer_defaults
+	[ -n "$PROFILE" ] || die "self-provisioning needs HG_PUBLISHER_PROFILE (SSM + host-tools S3 read + repo S3 rw + CloudFront); none set and $OPS_STACK has no BuilderInstanceProfileArn output"
+	[ -n "$SUBNET" ]  || die "self-provisioning needs HG_PUBLISHER_SUBNET; none set and no *BuildVpc/buildersSubnet* subnet in $region"
+	[ -n "$SG" ]      || die "self-provisioning needs HG_PUBLISHER_SG; none set and $OPS_STACK has no BuilderSecurityGroupId output"
+	log "publisher peer: profile $PROFILE, subnet $SUBNET, sg $SG"
 
 	local ami
 	ami=$(aws --region "$region" ssm get-parameter --name "$PEER_AMI_PARAM" \

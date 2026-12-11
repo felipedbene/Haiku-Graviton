@@ -142,6 +142,10 @@ case "$args" in
 			shift
 		done
 		echo i-0fake875 ;;
+	*" cloudformation describe-stacks "*BuilderInstanceProfileArn*)
+		echo arn:aws:iam::123456789012:instance-profile/DebeosOpsStack-BuilderProfile-FAKE ;;
+	*" cloudformation describe-stacks "*BuilderSecurityGroupId*) echo sg-0opsfake ;;
+	*" ec2 describe-subnets "*buildersSubnet*) echo subnet-0opsfake ;;
 	*" ec2 describe-instances "*) echo running ;;
 	*" ec2 terminate-instances "*) echo shutting-down ;;
 	*" s3 "*) : ;;
@@ -199,7 +203,7 @@ def sandbox(script, base64_path):
     return d, tree, stubs, b64dir, pkg
 
 
-def run_publisher(script, base64_path):
+def run_publisher(script, base64_path, drop=()):
     d, tree, stubs, b64dir, pkg = sandbox(script, base64_path)
     env = {
         # The chosen base64 first, then ONLY the system dirs -- no GNU shim.
@@ -213,8 +217,10 @@ def run_publisher(script, base64_path):
         "HG_PUBLISHER_PROFILE": "selftest-profile",
         "HG_PUBLISHER_SUBNET": "subnet-0fake",
         "HG_PUBLISHER_SG": "sg-0fake",
-        "AWS_DEFAULT_REGION": "us-west-2",
+        "AWS_DEFAULT_REGION": "us-east-2",
     }
+    for k in drop:
+        env.pop(k, None)
     r = subprocess.run(["bash", os.path.join(tree, "haiku-repo-publish-ephemeral"), pkg],
                        env=env, capture_output=True, text=True, timeout=120)
     calls = ""
@@ -310,6 +316,26 @@ def test_fail_before_launch(script):
         shutil.rmtree(d)
 
 
+def test_ops_stack_defaults(script, path):
+    print("== no HG_PUBLISHER_{PROFILE,SUBNET,SG}: the peer comes from the ops stack")
+    d, r, calls = run_publisher(script, path, drop=(
+        "HG_PUBLISHER_PROFILE", "HG_PUBLISHER_SUBNET", "HG_PUBLISHER_SG"))
+    try:
+        check(r.returncode == 0, "publisher exits 0 (rc=%d)" % r.returncode)
+        if r.returncode != 0:
+            for l in r.stderr.strip().splitlines()[-8:]:
+                print("       " + l)
+        launch = [l for l in calls.splitlines() if "ec2 run-instances" in l]
+        line = launch[0] if launch else ""
+        check("Name=DebeosOpsStack-BuilderProfile-FAKE" in line,
+              "profile is the stack's BuilderProfile, by name")
+        check("--subnet-id subnet-0opsfake" in line, "subnet is a BuildVpc builders subnet")
+        check("--security-group-ids sg-0opsfake" in line, "sg is the stack's BuilderSg")
+        check("haiku-builder-s3" not in calls, "the stale haiku-builder-s3 role is never used")
+    finally:
+        shutil.rmtree(d)
+
+
 def test_static(path, name):
     print("== %s: workstation-side base64 is the portable form" % name)
     src = open(path).read()
@@ -348,6 +374,8 @@ def main():
         test_publish(a.script, f, p)
         print()
     test_fail_before_launch(a.script)
+    print()
+    test_ops_stack_defaults(a.script, impls[0][1])
     print()
     test_static(a.script, "haiku-repo-publish-ephemeral")
     test_static(a.native_script, "haiku-repo-publish-native")

@@ -785,6 +785,13 @@ named per entry.
 - **Check.** Before a publish run on a fresh peer, confirm the profile can read the
   tools: `aws s3 ls "$HG_HOST_TOOLS_S3/"` from the peer must succeed (not 403). A
   403 here is a permissions gap, **not** a missing artifact (§7).
+- **Default (2026-12-11).** Leave `HG_PUBLISHER_PROFILE`, `HG_PUBLISHER_SUBNET` and
+  `HG_PUBLISHER_SG` unset. The script now takes the DebeosOpsStack BuilderProfile,
+  a `*BuildVpc/buildersSubnet*` subnet and the BuilderSg, and the stack grants that
+  role the host-tools read. Do **not** use the hand-made `haiku-builder-s3`
+  profile: its grants still name the retired us-west-2 buckets, so its peer 403s
+  on the first host-tools fetch and only shows up as "never became ready" after
+  20 minutes.
 
 ### 13.8 Expect a high failure rate on missing-ports waves — it is NOT a mechanism break
 
