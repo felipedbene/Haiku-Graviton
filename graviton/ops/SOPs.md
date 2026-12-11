@@ -482,7 +482,14 @@ tool runs: bison must generate a parser, zstd must round-trip a file and
 the versions. Its pkgman installs go through `haiku-pkgman-guarded-install`
 (#1134). The guard accepts a numbered solver answer only when it is the "Haiku
 Project" -> "DeBeOS" vendor change, and fails if any package disappears. jam is
-built from a pinned buildtools commit, recorded in the AMI tag `buildtools-rev`.
+built from a pinned buildtools commit, recorded in the AMI tag `buildtools-rev`,
+and installed as the local package `debeos_jam` so it lands in `/boot/system/bin`
+(#1151). The SSM agent gives its shell no PATH, so bash uses its built-in
+`/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin:.`. Of those, only
+`/bin` exists, and it is the packagefs `/boot/system/bin`, so a tool in a
+`non-packaged/bin` dir is invisible to an SSM-driven bake. The script runs
+`command -v` for every tool under that exact PATH (`env -i /bin/sh`). It fails if
+a tool is missing or if the shell reports a different PATH.
 The bake takes the instance profile from the `DebeosOpsStack` output
 `BuilderInstanceProfileArn`. `haiku-bake-builder --dry-run` prints what it
 resolved and launches nothing.
