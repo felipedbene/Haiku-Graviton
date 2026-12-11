@@ -11,9 +11,8 @@
  * things a full cloud-init would do that actually matter here -- install the
  * launch-time SSH key, and adopt the assigned hostname.
  *
- * Deliberately not cloud-init: no user-data script execution, no modules, no
- * YAML, no network configuration (DHCP already handled that). See the README in
- * the companion repository for what is and is not covered.
+ * User-data support: runs scripts (starting with #!) once per instance-id, with
+ * gzip decompression if needed. See issue #1131 for the full design.
  *
  * Design constraints, all of which come from where this runs:
  *
@@ -36,13 +35,17 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/select.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <syslog.h>
 #include <unistd.h>
+#include <zlib.h>
 
 
 #define IMDS_ADDRESS		"169.254.169.254"
@@ -63,8 +66,18 @@
 #define TOKEN_PATH			"/latest/api/token"
 #define KEY_PATH			"/latest/meta-data/public-keys/0/openssh-key"
 #define HOSTNAME_PATH		"/latest/meta-data/local-hostname"
+#define INSTANCE_ID_PATH	"/latest/meta-data/instance-id"
+#define USER_DATA_PATH		"/latest/user-data"
+
+#define MARKER_DIR			"/boot/system/var/lib/cloud_init_lite"
+#define MARKER_FILE			MARKER_DIR "/instance-id"
+#define USER_DATA_LOG		"/boot/system/var/log/cloud_init_lite-user-data.log"
 
 #define RESPONSE_MAX		8192
+#define USER_DATA_MAX		(16 * 1024)
+
+#define USER_DATA_TIMEOUT	300
+#define USER_DATA_KILL_GRACE	10
 
 
 /*!	Connects to the metadata service, with a bounded wait.
@@ -293,9 +306,315 @@ merge_authorized_key(const char* key)
 }
 
 
+/*!	Checks if user-data was already executed for this instance-id.
+	Returns true if already executed (marker exists and matches), false otherwise.
+*/
+static bool
+already_executed(const char* instanceId, const char* tokenHeader)
+{
+	FILE* file = fopen(MARKER_FILE, "r");
+	if (file == NULL)
+		return false;
+
+	char storedId[256];
+	if (fgets(storedId, sizeof(storedId), file) == NULL) {
+		fclose(file);
+		return false;
+	}
+	fclose(file);
+
+	/* Strip trailing newline */
+	size_t len = strlen(storedId);
+	if (len > 0 && storedId[len - 1] == '\n')
+		storedId[len - 1] = '\0';
+
+	return strcmp(storedId, instanceId) == 0;
+}
+
+
+/*!	Writes the instance-id marker to prevent re-execution.
+	Per issue #1131, marker is written BEFORE running the script for at-most-once
+	guarantee.
+*/
+static bool
+write_marker(const char* instanceId)
+{
+	mkdir(MARKER_DIR, 0700);
+
+	FILE* file = fopen(MARKER_FILE, "w");
+	if (file == NULL) {
+		syslog(LOG_ERR, "cannot write marker file %s: %s", MARKER_FILE,
+			strerror(errno));
+		return false;
+	}
+
+	fprintf(file, "%s\n", instanceId);
+	fclose(file);
+	chmod(MARKER_FILE, 0600);
+
+	return true;
+}
+
+
+/*!	Detects and decompresses gzip data.
+	Returns true if decompression succeeded, false if not gzip or decompression
+	failed. On success, decompressed data is in \a output (caller must free).
+*/
+static bool
+decompress_gzip(const char* data, size_t dataLen, char** output,
+	size_t* outputLen)
+{
+	/* Check for gzip magic bytes 1f 8b */
+	if (dataLen < 2 || (unsigned char)data[0] != 0x1f
+		|| (unsigned char)data[1] != 0x8b) {
+		return false;
+	}
+
+	/* Allocate output buffer (assume 10x expansion max) */
+	size_t bufferSize = dataLen * 10;
+	if (bufferSize > USER_DATA_MAX)
+		bufferSize = USER_DATA_MAX;
+
+	char* buffer = (char*)malloc(bufferSize);
+	if (buffer == NULL)
+		return false;
+
+	z_stream stream;
+	memset(&stream, 0, sizeof(stream));
+	stream.next_in = (Bytef*)data;
+	stream.avail_in = dataLen;
+	stream.next_out = (Bytef*)buffer;
+	stream.avail_out = bufferSize;
+
+	/* Use inflateInit2 with 16+MAX_WBITS for gzip format */
+	if (inflateInit2(&stream, 16 + MAX_WBITS) != Z_OK) {
+		free(buffer);
+		return false;
+	}
+
+	int result = inflate(&stream, Z_FINISH);
+	inflateEnd(&stream);
+
+	if (result != Z_STREAM_END) {
+		free(buffer);
+		return false;
+	}
+
+	*output = buffer;
+	*outputLen = stream.total_out;
+
+	return true;
+}
+
+
+/*!	Executes user-data script with timeout and logging.
+	Per issue #1131 design: 300s hard limit, SIGTERM then SIGKILL, output logged
+	to syslog and to USER_DATA_LOG.
+*/
+static void
+execute_user_data(const char* scriptData, size_t scriptLen)
+{
+	/* Create temp file for script */
+	char tempPath[] = "/tmp/cloud_init_userdata_XXXXXX";
+	int tempFd = mkstemp(tempPath);
+	if (tempFd < 0) {
+		syslog(LOG_ERR, "cannot create temp file for user-data: %s",
+			strerror(errno));
+		return;
+	}
+
+	if (write(tempFd, scriptData, scriptLen) != (ssize_t)scriptLen) {
+		syslog(LOG_ERR, "cannot write user-data to temp file: %s",
+			strerror(errno));
+		close(tempFd);
+		unlink(tempPath);
+		return;
+	}
+
+	fchmod(tempFd, 0700);
+	close(tempFd);
+
+	/* Open log file */
+	int logFd = open(USER_DATA_LOG, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+	if (logFd < 0) {
+		syslog(LOG_WARNING, "cannot open user-data log file: %s",
+			strerror(errno));
+	}
+
+	/* Create pipe for capturing output */
+	int pipeFds[2];
+	if (pipe(pipeFds) < 0) {
+		syslog(LOG_ERR, "pipe() failed: %s", strerror(errno));
+		unlink(tempPath);
+		if (logFd >= 0)
+			close(logFd);
+		return;
+	}
+
+	pid_t pid = fork();
+	if (pid < 0) {
+		syslog(LOG_ERR, "fork() failed: %s", strerror(errno));
+		close(pipeFds[0]);
+		close(pipeFds[1]);
+		unlink(tempPath);
+		if (logFd >= 0)
+			close(logFd);
+		return;
+	}
+
+	if (pid == 0) {
+		/* Child process */
+		close(pipeFds[0]);
+
+		int devNull = open("/dev/null", O_RDONLY);
+		if (devNull >= 0) {
+			dup2(devNull, STDIN_FILENO);
+			close(devNull);
+		}
+
+		dup2(pipeFds[1], STDOUT_FILENO);
+		dup2(pipeFds[1], STDERR_FILENO);
+		close(pipeFds[1]);
+
+		execl(tempPath, tempPath, (char*)NULL);
+		_exit(127);
+	}
+
+	/* Parent process */
+	close(pipeFds[1]);
+
+	time_t startTime = time(NULL);
+	bool timedOut = false;
+	bool terminated = false;
+
+	/* Read output with timeout monitoring */
+	fd_set readSet;
+	char buffer[1024];
+
+	while (true) {
+		time_t elapsed = time(NULL) - startTime;
+
+		if (elapsed >= USER_DATA_TIMEOUT && !terminated) {
+			kill(pid, SIGTERM);
+			terminated = true;
+			timedOut = true;
+			syslog(LOG_WARNING, "user-data script timeout, sent SIGTERM");
+		}
+
+		if (terminated && elapsed >= USER_DATA_TIMEOUT + USER_DATA_KILL_GRACE) {
+			kill(pid, SIGKILL);
+			syslog(LOG_WARNING, "user-data script killed (SIGKILL)");
+			break;
+		}
+
+		FD_ZERO(&readSet);
+		FD_SET(pipeFds[0], &readSet);
+
+		struct timeval timeout;
+		timeout.tv_sec = 1;
+		timeout.tv_usec = 0;
+
+		int selectResult = select(pipeFds[0] + 1, &readSet, NULL, NULL,
+			&timeout);
+		if (selectResult < 0) {
+			if (errno == EINTR)
+				continue;
+			break;
+		}
+
+		if (selectResult == 0)
+			continue;
+
+		ssize_t bytesRead = read(pipeFds[0], buffer, sizeof(buffer) - 1);
+		if (bytesRead <= 0)
+			break;
+
+		buffer[bytesRead] = '\0';
+
+		/* Log to syslog line by line with prefix */
+		char* line = buffer;
+		char* end;
+		while ((end = strchr(line, '\n')) != NULL) {
+			*end = '\0';
+			syslog(LOG_INFO, "user-data: %s", line);
+			line = end + 1;
+		}
+		if (*line != '\0')
+			syslog(LOG_INFO, "user-data: %s", line);
+
+		/* Write to log file */
+		if (logFd >= 0)
+			write(logFd, buffer, bytesRead);
+	}
+
+	close(pipeFds[0]);
+	if (logFd >= 0)
+		close(logFd);
+
+	/* Wait for child */
+	int status;
+	waitpid(pid, &status, 0);
+
+	if (timedOut) {
+		syslog(LOG_WARNING, "user-data script execution timed out");
+	} else if (WIFEXITED(status) && WEXITSTATUS(status) != 0) {
+		syslog(LOG_WARNING, "user-data script exited with status %d",
+			WEXITSTATUS(status));
+	} else if (WIFSIGNALED(status)) {
+		syslog(LOG_WARNING, "user-data script terminated by signal %d",
+			WTERMSIG(status));
+	} else {
+		syslog(LOG_INFO, "user-data script completed successfully");
+	}
+
+	unlink(tempPath);
+}
+
+
+/*!	Processes user-data: check format, decompress if gzipped, execute if script.
+*/
+static void
+process_user_data(const char* userData, size_t userDataLen,
+	const char* instanceId)
+{
+	syslog(LOG_INFO, "user-data received (%zu bytes)", userDataLen);
+
+	/* Try gzip decompression */
+	char* decompressed = NULL;
+	size_t decompressedLen = 0;
+
+	if (decompress_gzip(userData, userDataLen, &decompressed, &decompressedLen)) {
+		syslog(LOG_INFO, "user-data decompressed from %zu to %zu bytes",
+			userDataLen, decompressedLen);
+		userData = decompressed;
+		userDataLen = decompressedLen;
+	}
+
+	/* Check if it's a script (starts with #!) */
+	if (userDataLen < 2 || userData[0] != '#' || userData[1] != '!') {
+		syslog(LOG_INFO, "unsupported user-data format (not a script)");
+		free(decompressed);
+		return;
+	}
+
+	/* Write marker before execution (at-most-once guarantee) */
+	if (!write_marker(instanceId)) {
+		syslog(LOG_ERR, "cannot write instance-id marker, skipping user-data");
+		free(decompressed);
+		return;
+	}
+
+	execute_user_data(userData, userDataLen);
+
+	free(decompressed);
+}
+
+
 int
 main(int argc, char** argv)
 {
+	openlog("cloud_init_lite", LOG_PID, LOG_DAEMON);
+
 	char token[256];
 	int status = -1;
 
@@ -315,6 +634,7 @@ main(int argc, char** argv)
 		   about, and exit successfully -- this is not a failure of the boot. */
 		fprintf(stderr, "cloud_init_lite: no instance metadata service; "
 			"leaving the baked-in configuration alone\n");
+		closelog();
 		return 0;
 	}
 
@@ -350,5 +670,46 @@ main(int argc, char** argv)
 		}
 	}
 
+	/* User-data: once per instance-id. Get instance-id first. */
+	char instanceId[256];
+	status = imds_request("GET", INSTANCE_ID_PATH, tokenHeader, instanceId,
+		sizeof(instanceId));
+	if (status != 200) {
+		syslog(LOG_INFO, "could not read instance-id (status %d), "
+			"skipping user-data", status);
+		closelog();
+		return 0;
+	}
+
+	/* Check if already executed for this instance */
+	if (already_executed(instanceId, tokenHeader)) {
+		syslog(LOG_INFO, "user-data already executed for instance %s",
+			instanceId);
+		closelog();
+		return 0;
+	}
+
+	/* Fetch user-data */
+	char* userData = (char*)malloc(USER_DATA_MAX);
+	if (userData == NULL) {
+		syslog(LOG_ERR, "malloc failed for user-data buffer");
+		closelog();
+		return 0;
+	}
+
+	status = imds_request("GET", USER_DATA_PATH, tokenHeader, userData,
+		USER_DATA_MAX);
+	if (status == 200) {
+		size_t userDataLen = strlen(userData);
+		if (userDataLen > 0)
+			process_user_data(userData, userDataLen, instanceId);
+	} else if (status == 404) {
+		syslog(LOG_INFO, "no user-data for this instance");
+	} else {
+		syslog(LOG_WARNING, "could not read user-data (status %d)", status);
+	}
+
+	free(userData);
+	closelog();
 	return 0;
 }

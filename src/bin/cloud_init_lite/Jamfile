@@ -1,8 +1,8 @@
 SubDir HAIKU_TOP src bin cloud_init_lite ;
 
-# libnetwork provides the sockets and sethostname(); nothing else is needed,
-# which is rather the point of this program.
+# libnetwork provides the sockets and sethostname(); libz provides gzip
+# decompression for user-data (zlib is part of Haiku's base system).
 Application cloud_init_lite :
 	cloud_init_lite.cpp
-	: libnetwork.so
+	: libnetwork.so libz.so
 ;
