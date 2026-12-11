@@ -15,6 +15,10 @@
 # packages, a plan that uninstalls a package, an apply that silently loses a
 # package, an apply whose change list differs from the plan, "Nothing to do.",
 # and an `update`. A refused case must also leave the packages dir untouched.
+# hpkg FILE requests are verified by the CANONICAL file name read from the hpkg
+# (a stub `package info`), so a non-standard download name (b.hpkg) installs and
+# verifies (#1153); --min-version refuses a stale "update" that kept the old
+# version with rc 0.
 #
 #   --mutate   run the suite against a guard whose solution check always passes,
 #              and assert it goes RED.
@@ -66,7 +70,8 @@ if [ "$np" -gt 0 ]; then
 	p=0; cur=0
 	prompt() {
 		echo "Please select a solution, skip the problem for now or quit."
-		printf 'select [1...%s/s/q]: ' "$cur"
+		# PackageManager.cpp:103-106: "1...N" only when there is more than one.
+		if [ "$cur" -gt 1 ]; then printf 'select [1...%s/s/q]: ' "$cur"; else printf 'select [1/s/q]: '; fi
 		IFS= read -r a <&3 || exit 1
 		echo "$a" >> "$STUB_DIR/chosen"
 	}
@@ -109,11 +114,28 @@ done
 EOF
 chmod +x "$T/bin/pkgman"
 
+# `package info -f <fmt> <file>` (src/bin/package/command_info.cpp:23-105). The
+# fake hpkg's content is its .PackageInfo, "<name> <version> <arch>"; an empty
+# file is a package whose canonical name is its file name. %fileName% is the
+# CANONICAL name (PackageInfo.cpp:617), whatever the file is called.
+cat > "$T/bin/package" <<'PKG'
+#!/usr/bin/env bash
+[ "$1" = info ] && [ "$2" = -f ] || exit 2
+fmt=$3; f=$4
+[ -f "$f" ] || { echo "Error: Failed to read package file \"$f\"" >&2; exit 1; }
+if [ -s "$f" ]; then read -r name ver arch < "$f"
+else b=${f##*/}; b=${b%.hpkg}; arch=${b##*-}; b=${b%-*}; name=${b%%-*}; ver=${b#*-}; fi
+out=${fmt//%fileName%/$name-$ver-$arch.hpkg}; out=${out//%name%/$name}; out=${out//%version%/$ver}
+printf '%s' "$out"
+PKG
+chmod +x "$T/bin/package"
+
 # case <name> <verb> <scenario...>: fresh packages dir + stub state, run the guard.
 setup() {
 	rm -rf "$T/s" "$T/pk"; mkdir -p "$T/s" "$T/pk"
 	for f in haiku.hpkg zstd-1.5.6_bootstrap-1-arm64.hpkg gcc-13.3.0-1-arm64.hpkg \
 		texinfo-7.2_bootstrap-1-arm64.hpkg; do touch "$T/pk/$f"; done
+	rm -rf "$T/in"; mkdir -p "$T/in"
 	printf '%s\n' "$@" > "$T/s/scenario"
 }
 run() {
@@ -228,12 +250,90 @@ run install debeos_aws
 
 # 10e. an hpkg FILE request is checked by name AND version
 setup nothing
-run install /x/zstd-1.5.7-1-arm64.hpkg
-[ "$RC" != 0 ] && echo "$OUT" | grep -q 'zstd-1.5.7-1 is not active' \
+touch "$T/in/zstd-1.5.7-1-arm64.hpkg"
+run install "$T/in/zstd-1.5.7-1-arm64.hpkg"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'zstd-1.5.7-1-arm64 is not active' \
 	&& ok "nothing to do for a file whose version is not active: refused" || bad "file version: rc $RC: $OUT"
 setup nothing
-run install /x/zstd-1.5.6_bootstrap-1-arm64.hpkg
+touch "$T/in/zstd-1.5.6_bootstrap-1-arm64.hpkg"
+run install "$T/in/zstd-1.5.6_bootstrap-1-arm64.hpkg"
 [ "$RC" = 0 ] && ok "nothing to do for a file whose exact version is active: ok" || bad "file active: rc $RC: $OUT"
+
+# 10f. #1153: a file with a non-standard name. pkgman activates it under its
+# canonical name (PackageManager.cpp:562), so the check must use that name.
+setup "change install package rsync-3.2.7-2 from repository DeBeOS" "commit-add rsync-3.2.7-2-arm64.hpkg"
+echo "rsync 3.2.7-2 arm64" > "$T/in/b.hpkg"
+run install "$T/in/b.hpkg"
+[ "$RC" = 0 ] && committed && ok "file b.hpkg: verified by its canonical name rsync-3.2.7-2-arm64.hpkg" \
+	|| { bad "b.hpkg: rc $RC"; echo "$OUT"; }
+# ... and still refused when what got activated is another version
+setup "change install package rsync-3.2.7-2 from repository DeBeOS" "commit-add rsync-3.2.6-1-arm64.hpkg"
+echo "rsync 3.2.7-2 arm64" > "$T/in/b.hpkg"
+run install "$T/in/b.hpkg"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'rsync-3.2.7-2-arm64 is not active' \
+	&& ok "file b.hpkg: refused when another version is active" || { bad "b.hpkg wrong version: rc $RC"; echo "$OUT"; }
+# ... and an active file that is NOT under its canonical name matches by name-version
+setup nothing
+echo "rsync 3.2.7-2 arm64" > "$T/pk/rsync.hpkg"; echo "rsync 3.2.7-2 arm64" > "$T/in/b.hpkg"
+run install "$T/in/b.hpkg"
+[ "$RC" = 0 ] && ok "file b.hpkg: matches a non-canonically named active file by name-version" \
+	|| { bad "non-canonical active: rc $RC"; echo "$OUT"; }
+# ... and an unreadable hpkg is a refusal, not a pass
+setup nothing
+run install "$T/in/missing.hpkg"
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'cannot read the package info' \
+	&& ok "unreadable hpkg file: refused" || { bad "unreadable: rc $RC"; echo "$OUT"; }
+
+# ... and with no `package` tool (off-box only) the file name is taken as canonical
+setup nothing
+mv "$T/bin/package" "$T/package.off"
+touch "$T/in/zstd-1.5.6_bootstrap-1-arm64.hpkg"; echo "zstd 1.5.6_bootstrap-1 arm64" > "$T/in/b.hpkg"
+run install "$T/in/zstd-1.5.6_bootstrap-1-arm64.hpkg"; r1=$RC; o1=$OUT
+run install "$T/in/b.hpkg"; r2=$RC
+mv "$T/package.off" "$T/bin/package"
+[ "$r1" = 0 ] && echo "$o1" | grep -q 'no `package` tool' && [ "$r2" != 0 ] \
+	&& ok "no package tool: file name taken as canonical, with a warning" || { bad "no package tool: rc $r1/$r2"; echo "$o1"; }
+
+# 10g. #1153: --min-version. A stale repo cache makes `update` say "Nothing to do."
+# and keep the old version with rc 0; a caller that needs a version asserts it.
+setup nothing
+touch "$T/pk/debeos_aws-0.1.0-1-arm64.hpkg"
+run --min-version debeos_aws=0.2.1 update debeos_aws
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'debeos_aws is not at version >= 0.2.1 .*active: 0.1.0-1' \
+	&& ok "--min-version: a stale 'Nothing to do.' update is refused" || { bad "min-version stale: rc $RC"; echo "$OUT"; }
+setup "change upgrade package debeos_aws-0.1.0-1 to 0.2.1-1 from repository DeBeOS" \
+	"commit-rm debeos_aws-0.1.0-1-arm64.hpkg" "commit-add debeos_aws-0.2.1-1-arm64.hpkg"
+touch "$T/pk/debeos_aws-0.1.0-1-arm64.hpkg"
+run --min-version debeos_aws=0.2.1 update debeos_aws
+[ "$RC" = 0 ] && [ -e "$T/pk/debeos_aws-0.2.1-1-arm64.hpkg" ] && [ ! -e "$T/pk/debeos_aws-0.1.0-1-arm64.hpkg" ] \
+	&& ok "--min-version: a real upgrade to 0.2.1-1 passes" || { bad "min-version upgrade: rc $RC"; echo "$OUT"; }
+setup nothing
+touch "$T/pk/debeos_aws-0.2.1-1-arm64.hpkg"
+run --min-version debeos_aws=0.2.1-2 update debeos_aws
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'is not at version >=' && ok "--min-version with a revision: 0.2.1-1 < 0.2.1-2 refused" || bad "min-version revision: rc $RC"
+run --min-version debeos_aws=0.10 update debeos_aws
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'is not at version >=' && ok "--min-version compares numerically: 0.2.1 < 0.10" || bad "min-version numeric: rc $RC"
+run --min-version debeos_aws=0.2 update debeos_aws
+[ "$RC" = 0 ] && ok "--min-version: 0.2.1 >= 0.2" || bad "min-version shorter: rc $RC: $OUT"
+run --min-version debeos_aws=0.2.1-1 update debeos_aws
+[ "$RC" = 0 ] && ok "--min-version: 0.2.1-1 >= 0.2.1-1" || bad "min-version equal: rc $RC: $OUT"
+setup nothing
+run --min-version zstd=1.5.7 install zstd
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'is not at version >=' && ok "--min-version: 1.5.6_bootstrap < 1.5.7" || bad "min-version bootstrap: rc $RC"
+setup nothing
+run --min-version zstd=1.5.6 install zstd
+[ "$RC" = 0 ] && ok "--min-version: 1.5.6_bootstrap >= 1.5.6" || bad "min-version bootstrap eq: rc $RC: $OUT"
+setup nothing
+run --min-version absent_pkg=1 install gcc
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'active: none' && ok "--min-version on an absent package: refused" || bad "min-version absent: rc $RC: $OUT"
+run --min-version gcc install gcc; [ "$RC" = 2 ] && ok "--min-version without =: usage (rc 2)" || bad "min-version usage: rc $RC"
+
+# 10h. the stub's one-solution prompt is pkgman's "select [1/s/q]" (PackageManager.cpp:106)
+setup "problem x" "sol 1 $VC" "change install package zstd_devel-1.5.7-1 from repository DeBeOS" \
+	"commit-add zstd_devel-1.5.7-1-arm64.hpkg"
+run install zstd_devel
+grep -q '^select \[1/s/q\]: ' "$T/s/transcript" && ! grep -q '1\.\.\.1/' "$T/s/transcript" \
+	&& ok "one-solution problem: prompt is 'select [1/s/q]'" || bad "prompt: $(grep select "$T/s/transcript")"
 
 # 11. usage
 run frobnicate x; [ "$RC" = 2 ] && ok "unknown verb: usage (rc 2)" || bad "verb: rc $RC"

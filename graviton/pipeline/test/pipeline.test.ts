@@ -3786,7 +3786,7 @@ test('867: the bake installs debeos-aws and refuses to create an image when the 
 // is not the expected vendor change. Driven end to end: the remote script runs
 // locally (ssm-run = `sh -s`) against a pkgman stub that speaks pkgman's prompts.
 function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThenNothing?: boolean }):
-    { rc: number; out: string; calls: string[]; client: boolean } {
+    { rc: number; out: string; calls: string[]; client: boolean; version: string; pkgs: string[] } {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'inst1134-'));
   const bin = path.join(tmp, 'bin');
   const pk = path.join(tmp, 'packages');
@@ -3811,7 +3811,12 @@ function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThen
       'printf "select [1/s/q]: "; read a',
       'echo "Nothing to do." >&2; exit 0',
     ].join('\n') : '',
-    'if [ "$1" = update ]; then echo "Nothing to do." >&2; exit 0; fi',
+    // `update` of the installed 0.1.0-1 is a real upgrade (#1153): pkgman lists
+    // it as "upgrade package <old> to <new>" (_PrintResult,
+    // src/bin/pkgman/PackageManager.cpp:356-414) and on "yes" swaps the hpkg.
+    'if [ "$1" = update ]; then',
+    '  CH="upgrade package debeos_aws-0.1.0-1 to 0.2.1-1 from repository DeBeOS"',
+    'else CH="install package debeos_aws-0.2.1-1 from repository DeBeOS"; fi',
     opts.nonVendor ? [
       'echo "Encountered problems:"',
       'echo "problem 1: conflicting requests"',
@@ -3821,9 +3826,10 @@ function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThen
     ].join('\n') : '',
     'echo "The following changes will be made:"',
     'echo "  in system:"',
-    'echo "    install package debeos_aws-0.2.1-1 from repository DeBeOS"',
+    'echo "    $CH"',
     'while :; do printf "Continue? [yes/no] (yes) : "; read a || exit 1',
     '  case "$a" in yes) break ;; no) exit 1 ;; esac; done',
+    `rm -f ${path.join(pk, 'debeos_aws-0.1.0-1-arm64.hpkg')}`,
     `printf '#!/bin/sh\\necho debeos-aws 0.2.1\\n' > ${client}; chmod +x ${client}`,
     `: > ${path.join(pk, 'debeos_aws-0.2.1-1-arm64.hpkg')}`,
   ].join('\n') + '\n', { mode: 0o755 });
@@ -3844,8 +3850,11 @@ function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThen
   const out = (res.stdout || '') + (res.stderr || '');
   const c = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : [];
   const has = fs.existsSync(client);
+  const version = has
+    ? child_process.spawnSync(client, ['version'], { encoding: 'utf8' }).stdout.trim() : '';
+  const pkgs = fs.readdirSync(pk).sort();
   fs.rmSync(tmp, { recursive: true, force: true });
-  return { rc: res.status ?? -1, out, calls: c, client: has };
+  return { rc: res.status ?? -1, out, calls: c, client: has, version, pkgs };
 }
 
 test('#1134: repo-mode install puts debeos_aws on a box that has none, via plan then apply', () => {
@@ -3859,8 +3868,15 @@ test('#1134: repo-mode install puts debeos_aws on a box that has none, via plan 
 test('#1134: repo-mode install UPDATES an existing client rather than keeping it', () => {
   const r = runRepoInstall({ present: true });
   expect(r.rc).toBe(0);
-  expect(r.calls).toContain('update debeos_aws');
+  // Plan then apply, both `update`, never `install`.
+  expect(r.calls.filter((l) => l === 'update debeos_aws')).toHaveLength(2);
   expect(r.calls).not.toContain('install debeos_aws');
+  // The old client really was replaced (#1153): the box ends on 0.2.1, the
+  // 0.1.0 hpkg is gone, and the guard reported the upgrade it applied.
+  expect(r.out).toContain('debeos-aws present: debeos-aws 0.1.0');
+  expect(r.version).toBe('debeos-aws 0.2.1');
+  expect(r.pkgs).toEqual(['debeos_aws-0.2.1-1-arm64.hpkg']);
+  expect(r.out).toContain('pkgman-guard:     upgrade package debeos_aws-0.1.0-1 to 0.2.1-1');
 });
 
 test('#1134: repo-mode install refuses a solution 1 that is not the vendor change', () => {

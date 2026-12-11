@@ -4,7 +4,8 @@
 # `pkgman update` with answers fed non-interactively, but only the answers we
 # mean (#1134 review).
 #
-#   haiku-pkgman-guarded-install install|update <package or hpkg file>...
+#   haiku-pkgman-guarded-install [--min-version <name>=<version>]... \
+#       install|update <package or hpkg file>...
 #
 # WHY. A lean base ships "Haiku Project" bootstrap packages that the DeBeOS repo
 # supersedes, so installing from it raises numbered solver problems whose wanted
@@ -34,6 +35,22 @@
 # every requested package is active (by name; an hpkg file by name-version):
 # a solution that drops the request ends in "Nothing to do." as well.
 #
+# An hpkg FILE argument is checked by its CANONICAL file name, not the name it
+# was downloaded under: pkgman stores every package it activates as
+# Info().FileName() (src/kits/package/manager/PackageManager.cpp:562), which is
+# CanonicalFileName() "<name>-<version>-<arch>.hpkg" unless a file name was set
+# (src/kits/package/PackageInfo.cpp:463,617). The canonical name is read from the
+# hpkg itself with `package info -f '%fileName%'` (src/bin/package/
+# command_info.cpp:93-94), so a b.hpkg installs and verifies like any other.
+#
+# --min-version <name>=<version> (repeatable): after success (including "Nothing
+# to do."), FAIL unless an active <name> has a version >= <version>. pkgman can
+# succeed without upgrading: `pkgman refresh || true` with a stale repo cache
+# makes `update X` keep the old X with rc 0 (#1153). <version> is
+# <major>[.<minor>...][-<revision>]; without a revision only the version part is
+# compared. Components compare numerically when both are numbers, else as
+# strings; a pre-release ("~") on either side is refused rather than guessed.
+#
 # Env: PACKAGES_DIR (default /boot/system/packages), GUARD_LOG_DIR (default
 #      $TMPDIR or /tmp; plan.log and apply.log are kept there on failure).
 # Exit: 0 installed or nothing to do; 1 refused or failed; 2 usage.
@@ -43,11 +60,20 @@ PATH="/boot/system/bin:$PATH"; export PATH
 PACKAGES_DIR="${PACKAGES_DIR:-/boot/system/packages}"
 LOGDIR="${GUARD_LOG_DIR:-${TMPDIR:-/tmp}}"
 
+usage() { echo "usage: haiku-pkgman-guarded-install [--min-version <name>=<version>]... install|update <packages...>" >&2; exit 2; }
+MINVER=""
+while [ "${1:-}" = --min-version ]; do
+	case "${2:-}" in
+	?*=?*) case "$2" in *[!A-Za-z0-9_.=~-]*) usage ;; esac
+		MINVER="$MINVER $2"; shift 2 ;;
+	*) usage ;;
+	esac
+done
 case "${1:-}" in
 install|update) VERB="$1"; shift ;;
-*) echo "usage: haiku-pkgman-guarded-install install|update <packages...>" >&2; exit 2 ;;
+*) usage ;;
 esac
-[ $# -gt 0 ] || { echo "usage: haiku-pkgman-guarded-install install|update <packages...>" >&2; exit 2; }
+[ $# -gt 0 ] || usage
 
 die() { echo "pkgman-guard: FATAL: $*" >&2; exit 1; }
 
@@ -86,6 +112,59 @@ check_problems() {
 changes() { sed -n '/The following changes will be made:$/,/Continue?/p' "$1" | grep -E '^    (install|upgrade|uninstall) package ' || true; }
 names() { for f in "$PACKAGES_DIR"/*.hpkg; do [ -e "$f" ] || continue; f=${f##*/}; f=${f%.hpkg}; echo "${f%%-*}"; done; }
 
+# `package info -f <fmt> <hpkg>` (src/bin/package/command_info.cpp:23-105):
+# %name%, %version% (with revision) and %fileName% (the CANONICAL name) read from
+# the package's own .PackageInfo.
+pkginfo() { package info -f "$1" "$2" 2>/dev/null; }
+
+# The active hpkg files of package <name>: package names have no "-", so this
+# glob matches exactly <name>, canonical (<name>-...) or not (<name>.hpkg).
+active_files() { for f in "$PACKAGES_DIR/$1"-*.hpkg "$PACKAGES_DIR/$1.hpkg"; do [ ! -e "$f" ] || echo "$f"; done; }
+
+# Version (with revision) of an active hpkg file. pkgman stores what it
+# activates under the canonical <name>-<version>-<arch>.hpkg (see the header),
+# and an arch name has no "-", so the file name carries the version; any other
+# name (an image-build haiku.hpkg) is read with `package info`.
+active_version() {
+	b=${2##*/}
+	case "$b" in
+	"$1"-*-*.hpkg) b=${b#"$1"-}; echo "${b%-*}" ;;
+	*) pkginfo '%version%' "$2" ;;
+	esac
+}
+
+# 0 if version $1 >= $2. Components split on "." and "-"; a revision on $2 is
+# only compared when $2 has one. Pre-releases ("~") are refused (rc 2).
+version_ge() {
+	case "$1$2" in *"~"*) return 2 ;; esac
+	have=$1; want=$2
+	case "$want" in *-*) ;; *) have=${have%-*} ;; esac
+	have=$(printf '%s' "$have" | tr '.-' '  '); want=$(printf '%s' "$want" | tr '.-' '  ')
+	set -- $have; for w in $want; do
+		h=${1:-}; [ $# -gt 0 ] && shift
+		[ -z "$h" ] && return 1                  # 1.2 < 1.2.1
+		case "$h$w" in
+		*[!0-9]*) [ "$h" = "$w" ] && continue
+			[ "$(printf '%s\n%s\n' "$h" "$w" | LC_ALL=C sort | sed -n 1p)" = "$w" ] && return 0; return 1 ;;
+		esac
+		[ "$h" -gt "$w" ] && return 0; [ "$h" -lt "$w" ] && return 1
+	done
+	return 0
+}
+
+check_min_versions() {
+	for r in $MINVER; do
+		n=${r%%=*}; v=${r#*=}; best=""
+		for f in $(active_files "$n"); do
+			best="$best $(active_version "$n" "$f")"
+			rc=0; version_ge "$(active_version "$n" "$f")" "$v" || rc=$?
+			[ $rc = 2 ] && die "--min-version $n=$v: cannot compare pre-release versions ($best )"
+			[ $rc = 0 ] && continue 2
+		done
+		die "$n is not at version >= $v after pkgman $VERB (active:${best:- none}) -- a stale repo cache?"
+	done
+}
+
 # Every requested package must be active afterwards: by name, or for an hpkg
 # file argument by name AND version. This is what makes "Nothing to do." safe to
 # honour: a solution that dropped the request also ends in "Nothing to do."
@@ -93,12 +172,27 @@ verify_installed() {
 	for a in "$@"; do
 		case "$a" in
 		*.hpkg)
-			nv=${a##*/}; nv=${nv%.hpkg}; nv=${nv%-*}   # name-version-revision, arch dropped
+			if command -v package >/dev/null 2>&1; then
+				want=$(pkginfo '%fileName%' "$a") && [ -n "$want" ] \
+					|| die "cannot read the package info of $a (package info -f %fileName%)"
+			else
+				# No `package` tool: only off-box (an offline selftest that stubs
+				# pkgman alone); every Haiku image has /boot/system/bin/package.
+				# Then the file must already carry its canonical name.
+				echo "pkgman-guard: warning: no \`package\` tool; taking ${a##*/} as the canonical file name" >&2
+				want=${a##*/}
+			fi
 			found=""
-			for f in "$PACKAGES_DIR/$nv"-*.hpkg "$PACKAGES_DIR/$nv.hpkg"; do
-				[ -e "$f" ] && found=1
-			done
-			[ -n "$found" ] || die "$nv is not active in $PACKAGES_DIR after pkgman $VERB (log $D)" ;;
+			if [ -e "$PACKAGES_DIR/$want" ]; then found=1
+			elif command -v package >/dev/null 2>&1; then
+				# Not under its canonical name (an image-build file): match by
+				# name-version read from each active file of that name.
+				nv=$(pkginfo '%name%-%version%' "$a")
+				for f in $(active_files "${nv%%-*}"); do
+					[ "$(pkginfo '%name%-%version%' "$f")" = "$nv" ] && found=1
+				done
+			fi
+			[ -n "$found" ] || die "${want%.hpkg} is not active in $PACKAGES_DIR after pkgman $VERB (log $D)" ;;
 		*)
 			names | grep -qxF "$a" || die "$a is not active in $PACKAGES_DIR after pkgman $VERB (log $D)" ;;
 		esac
@@ -115,6 +209,7 @@ answers no | pkgman "$VERB" "$@" > "$D/plan.log" 2>&1 || true
 msg=$(check_problems "$D/plan.log") || die "$msg (log $D/plan.log)"
 if grep -q 'Nothing to do\.$' "$D/plan.log"; then
 	verify_installed "$@"
+	check_min_versions
 	echo "pkgman-guard: nothing to do for: $* (all active)"; rm -rf "$D"; exit 0
 fi
 grep -q 'The following changes will be made:$' "$D/plan.log" || {
@@ -143,5 +238,6 @@ while IFS= read -r n; do
 done < "$D/before"
 [ -z "$lost" ] || die "packages disappeared from $PACKAGES_DIR:$lost (log $D/apply.log)"
 verify_installed "$@"
+check_min_versions
 sed 's/^/pkgman-guard: /' "$D/apply.changes"
 rm -rf "$D"
