@@ -51,8 +51,12 @@
 # Of those, only /bin exists, and it is the rootfs symlink to /boot/system/bin,
 # the packagefs view. /usr is absent, and the rootfs is rebuilt every boot, so
 # nothing written there survives into an AMI. A tool reaches an SSM-driven bake
-# only by being in a PACKAGE. That also holds under amazon_ssm_agent, whose PATH
-# starts with /boot/system/bin.
+# only by being in a PACKAGE. The canonical AMI ami-079d827ec4e1989ea (2026-12-11)
+# runs amazon_ssm_agent 3.3.3270.0 instead, whose shell gets
+# PATH=/boot/system/bin:/bin:/boot/system/non-packaged/bin from its launch job.
+# A --from-canonical bake therefore runs under that PATH, and the image it
+# produces carries whichever agent it is baked with. /boot/system/bin is on both
+# PATHs, so the packaged jam resolves under either agent.
 # So jam, and a python3 link when no other package provides one, go into one
 # local hpkg, debeos_jam, installed through the guard. The old
 # /boot/system/non-packaged/bin/jam from #1134 is removed so it cannot shadow
@@ -145,13 +149,18 @@ fi
 # (#1151). "Is there a python3?" is not enough: after the first bake that carries
 # the link, the python3 found is debeos_jam's own, and a debeos_jam built without
 # it would remove it on the next upgrade (#1155 review). So ask packagefs which
-# package owns the entry: every packagefs node carries a SYS:PACKAGE attribute
-# naming its package file
-# (src/add-ons/kernel/file_systems/packagefs/util/StringConstantsPrivate.h:18).
+# package owns the entry. Every packagefs node carries a SYS:PACKAGE attribute
+# (packagefs/util/StringConstantsPrivate.h:18) whose value is the owning
+# package's versioned name, for example python3.14-3.14.7-1
+# (AutoPackageAttributes.cpp:109-114, Package::VersionedName). -P is
+# load-bearing: catattr follows symlinks by default (src/bin/catattr.cpp:140,320,330),
+# and debeos_jam's bin/python3 is a symlink to python3.14. Without -P, the
+# check would read python3.14's owner, and the link would be dropped again
+# on the next upgrade (#1155 delta review).
 PY3_TARGET=""
 py3_owner=""
-if [ -e "$SYSTEM_BIN/python3" ]; then
-	py3_owner=$(catattr -d SYS:PACKAGE "$SYSTEM_BIN/python3" 2>/dev/null || true)
+if [ -e "$SYSTEM_BIN/python3" ] || [ -L "$SYSTEM_BIN/python3" ]; then
+	py3_owner=$(catattr -P -d SYS:PACKAGE "$SYSTEM_BIN/python3" 2>/dev/null || true)
 	[ -n "$py3_owner" ] || die "$SYSTEM_BIN/python3 has no SYS:PACKAGE attribute; cannot tell which package owns it"
 fi
 case "$py3_owner" in

@@ -22,8 +22,9 @@
 #
 #   --mutate   run the suite against copies of the script with (a) the bison
 #              repair short-circuited, (b) zstd_bin dropped from the package
-#              set and (c) the SSM-PATH `command -v` check emptied, and assert
-#              each goes RED. Exit 0 when all three are caught.
+#              set, (c) the SSM-PATH `command -v` check emptied and (d) catattr
+#              run without -P (follows debeos_jam's python3 symlink), and assert
+#              each goes RED. Exit 0 when all four are caught.
 #
 # Override (used by --mutate): HG_SELFTEST_TOOL.
 # Exit status: 0 pass; 1 an assertion failed.
@@ -37,8 +38,9 @@ if [ "${1:-}" = "--mutate" ]; then
 	sed 's/^if bison_works; then$/if true; then/' "$HERE/haiku-provision-image-bake-tools" > "$m/a"
 	sed 's/ zstd_devel zstd_bin / zstd_devel /' "$HERE/haiku-provision-image-bake-tools" > "$m/b"
 	sed 's/^for t in \$SSM_TOOLS; do$/for t in ; do/' "$HERE/haiku-provision-image-bake-tools" > "$m/c"
+	sed 's/catattr -P -d SYS:PACKAGE/catattr -d SYS:PACKAGE/' "$HERE/haiku-provision-image-bake-tools" > "$m/d"
 	caught=0
-	for x in a b c; do
+	for x in a b c d; do
 		chmod +x "$m/$x"
 		cmp -s "$m/$x" "$HERE/haiku-provision-image-bake-tools" && { echo "MUTATE $x: sed did not apply"; exit 1; }
 		if HG_SELFTEST_TOOL="$m/$x" "$0" >"$m/$x.log" 2>&1; then
@@ -47,8 +49,8 @@ if [ "${1:-}" = "--mutate" ]; then
 			echo "MUTATE $x: caught"; caught=$((caught+1))
 		fi
 	done
-	[ "$caught" = 3 ] && { echo "mutate: PASS (3/3 caught)"; exit 0; }
-	echo "mutate: FAIL ($caught/3 caught)"; exit 1
+	[ "$caught" = 4 ] && { echo "mutate: PASS (4/4 caught)"; exit 0; }
+	echo "mutate: FAIL ($caught/4 caught)"; exit 1
 fi
 
 fail=0; n=0
@@ -59,7 +61,7 @@ bad() { n=$((n+1)); echo "FAIL $n $1"; fail=1; }
 mkenv() {
 	local d="$1" t
 	mkdir -p "$d/bin" "$d/state" "$d/home" "$d/sysbin" "$d/legacy" "$d/owner"
-	for t in sh cat sed tail mkdir rm mv ln chmod basename grep dirname cp env touch sha256sum; do
+	for t in sh cat sed tail mkdir rm mv ln chmod basename grep dirname cp env touch sha256sum readlink; do
 		ln -sf "$(command -v "$t")" "$d/bin/$t"
 	done
 	S="$d/state"; PK="$d/packages"
@@ -124,7 +126,7 @@ for p in "\$@"; do
 			done
 			rm -f "$PK"/debeos_jam-*.hpkg
 			[ -e "$S/jam_not_activated" ] || for f in "\$(cat "\$p")"/bin/*; do
-				cp -P "\$f" "$d/sysbin/"; basename "\$p" > "$d/owner/\$(basename "\$f")"
+				cp -P "\$f" "$d/sysbin/"; b=\$(basename "\$p"); echo "\${b%-*.hpkg}" > "$d/owner/\$(basename "\$f")"
 			done ;;
 		esac
 		: > "$PK/\$(basename "\$p")" ;;
@@ -166,14 +168,22 @@ EOF
 	# python3.14 is a packaged command: it lives in the stub /boot/system/bin.
 	printf '#!/bin/sh\necho "Python 3.14.7"\n' > "$d/sysbin/python3.14"
 	chmod +x "$d/sysbin/python3.14"
-	echo python3.14-3.14.7-1-arm64.hpkg > "$d/owner/python3.14"
+	echo python3.14-3.14.7-1 > "$d/owner/python3.14"
 	printf '#!/bin/sh\necho arm64\n' > "$d/bin/getarch"
-	# catattr -d SYS:PACKAGE <file>: the owning package, as packagefs reports it.
+	# catattr [-P] -d SYS:PACKAGE <file>: the owning package's versioned name, as
+	# packagefs reports it. Like the real one, it FOLLOWS a symlink unless -P is
+	# given (src/bin/catattr.cpp:140,320,330).
 	cat > "$d/bin/catattr" <<EOF
 #!/bin/sh
+follow=1
+[ "\$1" = -P ] && { follow=0; shift; }
 [ "\$1" = -d ] && [ "\$2" = SYS:PACKAGE ] || exit 2
-[ -e "\$3" ] && [ -e "$d/owner/\$(basename "\$3")" ] || { echo "catattr: no SYS:PACKAGE" >&2; exit 1; }
-cat "$d/owner/\$(basename "\$3")"
+f="\$3"
+while [ "\$follow" = 1 ] && [ -L "\$f" ]; do
+	t=\$(readlink "\$f"); case "\$t" in /*) f="\$t" ;; *) f="\$(dirname "\$f")/\$t" ;; esac
+done
+{ [ -e "\$f" ] || [ -L "\$f" ]; } && [ -e "$d/owner/\$(basename "\$f")" ] || { echo "catattr: no SYS:PACKAGE" >&2; exit 1; }
+cat "$d/owner/\$(basename "\$f")"
 EOF
 	# git: clone creates a buildtools tree; rev-parse prints a sha.
 	cat > "$d/bin/git" <<EOF
@@ -307,7 +317,7 @@ run "$T/a"
 # --- A3: the #1134 unpackaged jam is removed (it shadows the packaged one) ------------
 mkenv "$T/a3"; printf '#!/bin/sh\necho old jam\n' > "$T/a3/legacy/jam"; chmod +x "$T/a3/legacy/jam"
 printf '#!/bin/sh\necho "Python 3.14.7"\n' > "$T/a3/sysbin/python3"; chmod +x "$T/a3/sysbin/python3"
-echo python3-3.14.7-1-arm64.hpkg > "$T/a3/owner/python3"
+echo python3-3.14.7-1 > "$T/a3/owner/python3"
 run "$T/a3"
 [ "$RC" = 0 ] && [ ! -e "$T/a3/legacy/jam" ] && ok "A3: the old non-packaged jam is removed" \
 	|| { bad "A3: rc $RC, legacy jam $(ls "$T/a3/legacy")"; echo "$OUT" | tail -5; }

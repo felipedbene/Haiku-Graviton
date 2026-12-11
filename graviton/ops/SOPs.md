@@ -484,7 +484,7 @@ the versions. Its pkgman installs go through `haiku-pkgman-guarded-install`
 Project" -> "DeBeOS" vendor change, and fails if any package disappears. jam is
 built from a pinned buildtools commit, recorded in the AMI tag `buildtools-rev`,
 and installed as the local package `debeos_jam`, so it lands in `/boot/system/bin`
-(#1151). The builder AMI runs the interim `debeos_ssm_agent` 0.4.0, not
+(#1151). The candidate builder AMI `ami-0117158d28fada224` runs the interim `debeos_ssm_agent` 0.4.0, not
 `amazon_ssm_agent`. Its launch job sets no env, and launch_daemon passes on only
 `SAFEMODE`, so the agent's `/bin/sh` starts with no PATH. bash then uses its
 built-in `/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin:.`. Of
@@ -497,11 +497,14 @@ different PATH. That catches a changed shell, not a changed agent. The
 to an older buildtools commit is a downgrade: the guard refuses it and the bake
 fails, which is intended.
 `python3` goes into `debeos_jam` only when no other package owns
-`/boot/system/bin/python3` (packagefs `SYS:PACKAGE`). python3.14 provides it on
-the current image.
-The bake takes the instance profile from the `DebeosOpsStack` output
-`BuilderInstanceProfileArn`. `haiku-bake-builder --dry-run` prints what it
-resolved and launches nothing.
+`/boot/system/bin/python3`. Ownership is read with `catattr -P -d SYS:PACKAGE`:
+`-P` matters because catattr follows symlinks by default. The canonical AMI
+(`ami-079d827ec4e1989ea`) has no python at all. After `pkgman install python3.14`
+there, `/boot/system/bin/python3 -> python3.14` is owned by `python3.14-3.14.7-1`
+(measured 2026-12-11), so in practice `debeos_jam` carries no python3. That
+canonical image runs `amazon_ssm_agent` 3.3.3270.0, whose shell gets
+`PATH=/boot/system/bin:/bin:/boot/system/non-packaged/bin`. `/boot/system/bin`
+is on both agents' PATHs.
 
 - **Bake** with `haiku-bake-builder --base <ami> --provision`; smoke-prove the
   new capability end-to-end (build a representative port, rc=0 on the tool you
