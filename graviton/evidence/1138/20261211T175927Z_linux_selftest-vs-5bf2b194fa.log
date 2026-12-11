@@ -1,0 +1,136 @@
+# same selftest against the pre-review checker (git show 5bf2b194fa:graviton/scripts/haiku-image-parity)
+# unparsable-listing rc 0 = the fail-open the review found
+backend: stub (/home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/package-stub)
+PASS baseline           rc 0 (want 0)
+PASS missing-file       rc 1 (want 1)
+FAIL file-type          rc 1 (want 1)  missing in output: ['file type/target differs: home/config/settings/ssh.conf (A f, B l -> ssh.conf.real)']
+    | A: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/A
+    | B: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/B-ftype
+    | files: A 10, B 10    packages: A 3, B 3
+    | 
+    | size drift (information only, never a failure): 3 of 3 packages
+    |   package                          same-size     payload A     payload B  payload contain.
+    |   bash                              5/5             900300        900300   +0.00%  +21.64%
+    |   haiku                             6/7            2120017       2120025   +0.00%  +12.89%
+    |   openssh_debeos                    2/3            1700000       1695904   -0.24%  +28.03%
+    | 
+    | FAIL: 1 list/set difference(s)
+    |   file type differs: home/config/settings/ssh.conf (A f, B l)
+    | 
+FAIL file-symlink       rc 0 (want 1)  missing in output: ['file type/target differs: pkgs (A l -> system/packages, B l -> system)']
+    | A: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/A
+    | B: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/B-fsym
+    | files: A 10, B 10    packages: A 3, B 3
+    | 
+    | size drift (information only, never a failure): 3 of 3 packages
+    |   package                          same-size     payload A     payload B  payload contain.
+    |   bash                              5/5             900300        900300   +0.00%  +21.64%
+    |   haiku                             6/7            2120017       2120025   +0.00%  +12.89%
+    |   openssh_debeos                    2/3            1700000       1695904   -0.24%  +28.03%
+    | 
+    | PASS: same file list, same package set and versions, same entry names in every hpkg
+    | 
+PASS extra-package      rc 1 (want 1)
+PASS missing-package    rc 1 (want 1)
+PASS renamed-entry      rc 1 (want 1)
+FAIL trailing-space     rc 0 (want 1)  missing in output: ['entry only in A: haiku: lib/with space.so\n', 'entry only in B: haiku: lib/with space.so \n']
+    | A: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/A
+    | B: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/B-trail
+    | files: A 10, B 10    packages: A 3, B 3
+    | 
+    | size drift (information only, never a failure): 3 of 3 packages
+    |   package                          same-size     payload A     payload B  payload contain.
+    |   bash                              5/5             900300        900300   +0.00%  +21.64%
+    |   haiku                             6/7            2120017       2120025   +0.00%  +13.24%
+    |   openssh_debeos                    2/3            1700000       1695904   -0.24%  +28.03%
+    | 
+    | PASS: same file list, same package set and versions, same entry names in every hpkg
+    | 
+PASS removed-entry      rc 1 (want 1)
+PASS entry-type         rc 1 (want 1)
+FAIL entry-symlink      rc 0 (want 1)  missing in output: ['entry symlink target differs: haiku: bin/sh (A -> bash, B -> dash)']
+    | A: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/A
+    | B: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/B-esym
+    | files: A 10, B 10    packages: A 3, B 3
+    | 
+    | size drift (information only, never a failure): 3 of 3 packages
+    |   package                          same-size     payload A     payload B  payload contain.
+    |   bash                              5/5             900300        900300   +0.00%  +21.64%
+    |   haiku                             6/7            2120017       2120025   +0.00%  +12.89%
+    |   openssh_debeos                    2/3            1700000       1695904   -0.24%  +28.03%
+    | 
+    | PASS: same file list, same package set and versions, same entry names in every hpkg
+    | 
+PASS version            rc 1 (want 1)
+PASS manifest           rc 0 (want 0)
+FAIL unparsable-listing rc 0 (want 2)  missing in output: ['long-listing lines have the entry format']
+    | A: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/A
+    | B: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/B-baseline
+    | files: A 10, B 10    packages: A 3, B 3
+    | 
+    | size drift (information only, never a failure): 3 of 3 packages
+    |   package                          same-size     payload A     payload B  payload contain.
+    |   bash                              0/0                  0             0   +0.00%  +21.64%
+    |   haiku                             0/0                  0             0   +0.00%  +12.89%
+    |   openssh_debeos                    0/0                  0             0   +0.00%  +28.03%
+    | 
+    | PASS: same file list, same package set and versions, same entry names in every hpkg
+    | 
+FAIL no-entries         rc 0 (want 2)  missing in output: ['printed no entries']
+    | A: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/A
+    | B: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/B-baseline
+    | files: A 10, B 10    packages: A 3, B 3
+    | 
+    | size drift (information only, never a failure): 3 of 3 packages
+    |   package                          same-size     payload A     payload B  payload contain.
+    |   bash                              5/5             900300        900300   +0.00%  +21.64%
+    |   haiku                             6/7            2120017       2120025   +0.00%  +12.89%
+    |   openssh_debeos                    2/3            1700000       1695904   -0.24%  +28.03%
+    | 
+    | PASS: same file list, same package set and versions, same entry names in every hpkg
+    | 
+FAIL bad-manifest       rc 1 (want 2)  missing in output: ['unreadable manifest']
+    | Traceback (most recent call last):
+    |   File "/home/benfelip/.kiro/crew/scratch/ed49ad0e/parity-old.py", line 371, in <module>
+    |     sys.exit(main())
+    |   File "/home/benfelip/.kiro/crew/scratch/ed49ad0e/parity-old.py", line 356, in main
+    |     a = load_source(args.sources[0])
+    |   File "/home/benfelip/.kiro/crew/scratch/ed49ad0e/parity-old.py", line 238, in load_source
+    |     man = json.load(f)
+    |   File "/usr/lib64/python3.9/json/__init__.py", line 293, in load
+    |     return loads(fp.read(),
+    |   File "/usr/lib64/python3.9/json/__init__.py", line 346, in loads
+    |     return _default_decoder.decode(s)
+    |   File "/usr/lib64/python3.9/json/decoder.py", line 337, in decode
+    |     obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+    |   File "/usr/lib64/python3.9/json/decoder.py", line 353, in raw_decode
+    |     obj, end = self.scan_once(s, idx)
+    | json.decoder.JSONDecodeError: Unterminated string starting at: line 51 column 5 (char 957)
+    | 
+FAIL partial-manifest   rc 1 (want 2)  missing in output: ['no packages']
+    | Traceback (most recent call last):
+    |   File "/home/benfelip/.kiro/crew/scratch/ed49ad0e/parity-old.py", line 371, in <module>
+    |     sys.exit(main())
+    |   File "/home/benfelip/.kiro/crew/scratch/ed49ad0e/parity-old.py", line 362, in main
+    |     r = compare(a, b)
+    |   File "/home/benfelip/.kiro/crew/scratch/ed49ad0e/parity-old.py", line 263, in compare
+    |     pa, pb = a["packages"], b["packages"]
+    | KeyError: 'packages'
+    | 
+FAIL unreadable-dir     rc 1 (want 2)  missing in output: ['cannot list']
+    | A: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/A
+    | B: /home/benfelip/.kiro/crew/scratch/edb0ec4a/image-parity-selftest-7i94q07e/B-locked
+    | files: A 10, B 8    packages: A 3, B 3
+    | 
+    | size drift (information only, never a failure): 3 of 3 packages
+    |   package                          same-size     payload A     payload B  payload contain.
+    |   bash                              5/5             900300        900300   +0.00%  +21.64%
+    |   haiku                             6/7            2120017       2120025   +0.00%  +12.89%
+    |   openssh_debeos                    2/3            1700000       1695904   -0.24%  +28.03%
+    | 
+    | FAIL: 2 list/set difference(s)
+    |   file only in A: home/config/settings (d)
+    |   file only in A: home/config/settings/ssh.conf (f)
+    | 
+9/18 cases passed
+rc=1
