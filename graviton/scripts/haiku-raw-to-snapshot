@@ -57,7 +57,7 @@ ZERO = bytes(BLOCK)
 
 
 def log(msg):
-    print("raw-to-snapshot: %s" % msg, flush=True)
+    print("raw-to-snapshot: %s" % msg, file=sys.stderr, flush=True)
 
 
 class Fail(Exception):
