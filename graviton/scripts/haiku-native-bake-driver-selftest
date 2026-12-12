@@ -154,6 +154,12 @@ argv = sys.argv[1:]
 with open(os.environ["FAKE_LOG"], "a") as f:
     f.write(json.dumps({"tool": "rts", "argv": argv}) + "\n")
 sc = json.load(open(os.environ["FAKE_SCENARIO"]))
+if argv[:1] == ["--print-gpt-guid"]:
+    src = argv[argv.index("--source") + 1]
+    g = sc.get("guid:" + ("native" if src.startswith("s3://") else "codebuild"))
+    if g is None:
+        sys.exit(1)
+    print(g); sys.exit(0)
 label = "native" if "Name=haiku-native-parity-native" in argv else "codebuild"
 ans = sc.get("rts:" + label, {"id": "snap-%s" % label, "rc": 0})
 if ans.get("id"):
@@ -429,6 +435,7 @@ def case_sweep(driver):
     check(not aws_calls(calls, "ec2 delete-snapshot"),
           "sweep: the bake does not touch snapshots (its role cannot delete them)")
     sc["ec2 run-instances"] = "i-00000000000parity"
+    sc["guid:native"], sc["guid:codebuild"] = NAT_GUID, REF_GUID
     p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
     desc = aws_calls(calls, "ec2 describe-instances")
     check(bool(desc) and "Name=tag:Name,Values=haiku-native-parity" in desc[0],
@@ -443,6 +450,37 @@ def case_sweep(driver):
     check("Name=description,Values=DeBeOS parity *" in q, "sweep: the snapshot query filters on the description")
 
 
+NAT_GUID = "6733a32bb843034ebf1198cf80a7bb19"
+REF_GUID = "0f0e0d0c0b0a09080706050403020100"
+
+
+def run_box_disk_lookup(script, layout, boot="0"):
+    """Run the parity script's disk lookup ON THIS HOST against fake NVMe nodes.
+
+    layout: {"0": guid-or-None, ...}; each becomes <dir>/<n>/raw holding a
+    1024-byte LBA0+LBA1 with that GPT disk GUID (None: no GPT). A fake `df`
+    reports /boot on partition <dir>/<boot>/0 (boot None: df names no device).
+    Returns the `native disk ..., codebuild disk ...` line or the failure output.
+    """
+    a = script.index("NVME=/dev/disk/nvme")
+    b = script.index('echo "native disk')
+    tmp = tempfile.mkdtemp(prefix="nvme-")
+    for n, g in layout.items():
+        os.makedirs(os.path.join(tmp, n))
+        h = bytearray(1024)
+        if g:
+            h[512:520] = b"EFI PART"
+            h[568:584] = bytes.fromhex(g)
+        open(os.path.join(tmp, n, "raw"), "wb").write(bytes(h))
+    body = script[a:b].replace("NVME=/dev/disk/nvme", "NVME='%s'" % tmp)
+    body += 'echo "native disk $nat, codebuild disk $ref"\n'
+    dev = "%s/%s/0" % (tmp, boot) if boot is not None else ""
+    body = 'df() { echo "Volume Name: \\"Haiku\\""; echo "       Device: %s"; }\n' % dev + body
+    p = subprocess.run(["bash", "-c", body], capture_output=True, text=True)
+    shutil.rmtree(tmp, ignore_errors=True)
+    return p.returncode, (p.stdout + p.stderr).replace(tmp, "<nvme>")
+
+
 def parity_scenario(marker_out, rc):
     sc = base_scenario()
     sc["ec2 run-instances"] = "i-00000000000parity"
@@ -450,6 +488,8 @@ def parity_scenario(marker_out, rc):
     sc["ec2 describe-snapshots"] = ""
     sc["rts:native"] = {"id": "snap-0000000000native", "rc": 0}
     sc["rts:codebuild"] = {"id": "snap-000000000000ref", "rc": 0}
+    sc["guid:native"] = NAT_GUID
+    sc["guid:codebuild"] = REF_GUID
     sc["ssm:parity"] = {"out": marker_out, "rc": rc}
     return sc
 
@@ -473,7 +513,7 @@ def case_parity_pass(driver):
           and '"SnapshotId":"snap-000000000000ref","VolumeSize":22' in a,
           "parity: both volumes are in the LAUNCH mapping, sized apart (21/22 GiB)")
     check("{Key=auto-stop,Value=no}" in a and "auto-delete" not in a, "parity: SpringClean tags as for the builder")
-    rts = [c["argv"] for c in calls if c["tool"] == "rts"]
+    rts = [c["argv"] for c in calls if c["tool"] == "rts" and "--print-gpt-guid" not in c["argv"]]
     srcs = [a[a.index("--source") + 1] for a in rts]
     check(srcs[:1] == ["s3://work-bucket/import/haiku-ec2-native-1-x.raw"] and len(srcs) == 2
           and srcs[1].endswith("haiku-ec2.raw"),
@@ -493,6 +533,37 @@ def case_parity_pass(driver):
     par = [c for c in calls if c.get("kind") == "parity"]
     check(bool(par) and "haiku-image-parity" in par[0]["script"] and "base64 -d" in par[0]["script"],
           "parity: the checker from this tree travels with the request")
+    # The disk lookup, executed: devfs gives a whole disk st_size 0 (oven run
+    # 37a1d075 failed closed on exactly that), so the host must find each disk
+    # by GPT disk GUID. Root disk first, then the two in either order.
+    script = par[0]["script"] if par else ""
+    if "NVME=/dev/disk/nvme" in script:
+        rc1, out1 = run_box_disk_lookup(script, {"0": "11" * 16, "1": REF_GUID, "2": NAT_GUID})
+        check(rc1 == 0 and "native disk <nvme>/2, codebuild disk <nvme>/1" in out1,
+              "parity host: finds each disk by its GPT GUID (%s)" % out1.strip())
+        rc2, out2 = run_box_disk_lookup(script, {"0": None, "1": NAT_GUID, "2": "22" * 16})
+        check(rc2 == 2 and "non-boot disk with GPT GUID %s (codebuild), found 0" % REF_GUID in out2
+              and "GUID none" in out2 and "boot disk <nvme>/0" in out2,
+              "parity host: a missing disk fails with exit 2 and lists every disk's GUID")
+        # The boot disk is never chosen, even when its GUID collides.
+        rc3, out3 = run_box_disk_lookup(script, {"0": REF_GUID, "1": REF_GUID, "2": NAT_GUID})
+        check(rc3 == 0 and "native disk <nvme>/2, codebuild disk <nvme>/1" in out3,
+              "parity host: a boot disk sharing a GUID is skipped (%s)" % out3.strip())
+        rc4, out4 = run_box_disk_lookup(script, {"0": REF_GUID, "1": "22" * 16, "2": NAT_GUID})
+        check(rc4 == 2 and "(codebuild), found 0" in out4 and "codebuild disk <nvme>/0" not in out4,
+              "parity host: the boot disk is not taken when the attached disk is missing (%s)" % out4.strip())
+        rc4b, out4b = run_box_disk_lookup(script, {"0": "11" * 16, "1": REF_GUID, "2": NAT_GUID}, boot="2")
+        check(rc4b == 2 and "(native), found 0" in out4b,
+              "parity host: the boot disk is found from df /boot, not assumed to be 0 (%s)" % out4b.strip())
+        # Exactly one attached disk per GUID.
+        rc5, out5 = run_box_disk_lookup(script, {"0": "11" * 16, "1": NAT_GUID, "2": NAT_GUID, "3": REF_GUID})
+        check(rc5 == 2 and "(native), found 2" in out5,
+              "parity host: two attached disks with one GUID fail with exit 2 (%s)" % out5.strip())
+        rc6, out6 = run_box_disk_lookup(script, {"0": "11" * 16, "1": REF_GUID, "2": NAT_GUID}, boot=None)
+        check(rc6 == 2 and "cannot tell the boot disk" in out6,
+              "parity host: an unknown boot disk fails closed with exit 2 (%s)" % out6.strip())
+    else:
+        check(False, "parity host: the disk lookup is by GPT GUID (no NVME= block in the script)")
     parity_common(calls, "parity pass")
 
 
@@ -519,6 +590,37 @@ def case_parity_bad_key(driver):
         check(p.returncode == 1 and not aws_calls(calls, "ec2 run-instances")
               and not [c for c in calls if c["tool"] == "rts"],
               "parity: %s (not import/haiku-ec2-native-*.raw) is refused before anything is created" % bad)
+
+
+def parity_nothing_created(calls):
+    return (not aws_calls(calls, "ec2 run-instances") and not aws_calls(calls, "ec2 delete-snapshot")
+            and not [c for c in calls if c["tool"] == "rts" and "--print-gpt-guid" not in c["argv"]])
+
+
+def case_parity_same_guid(driver):
+    sc = parity_scenario("PARITY-RC 0\n", 0)
+    sc["guid:codebuild"] = NAT_GUID
+    p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    check(p.returncode == 1 and "share GPT disk GUID" in p.stderr and parity_nothing_created(calls),
+          "parity: two raws with the same GPT GUID fail closed before any snapshot or host is created")
+
+
+def case_parity_bad_guid(driver):
+    """The GUIDs are spliced into the host script: anything but 32 lowercase hex fails, first."""
+    for label, bad in (("non-hex", "zz" * 16), ("short", "abc"), ("long", NAT_GUID + "00"),
+                       ("shell", "6733a32b; reboot #" + "0" * 13), ("empty", "")):
+        for side in ("native", "codebuild"):
+            sc = parity_scenario("PARITY-RC 0\n", 0)
+            sc["guid:" + side] = bad
+            p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+            check(p.returncode == 1 and "bad GPT disk GUIDs" in p.stderr and parity_nothing_created(calls),
+                  "parity: a bad (%s) %s GUID fails closed before anything is created" % (label, side))
+    for side, msg in (("native", "native raw's GPT disk GUID"), ("codebuild", "CodeBuild raw's GPT disk GUID")):
+        sc = parity_scenario("PARITY-RC 0\n", 0)
+        sc["guid:" + side] = None
+        p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+        check(p.returncode == 1 and ("cannot read the " + msg) in p.stderr and parity_nothing_created(calls),
+              "parity: a GUID reader that exits 1 (%s) fails closed before anything is created" % side)
 
 
 def case_parity_upload_failed(driver):
@@ -618,6 +720,8 @@ def main():
     case_parity_no_verdict(DRIVER)
     case_parity_bad_key(DRIVER)
     case_parity_upload_failed(DRIVER)
+    case_parity_same_guid(DRIVER)
+    case_parity_bad_guid(DRIVER)
     print("== driver: watchdog-probe")
     case_watchdog_probe(DRIVER)
     print("== on-box haiku-native-image-bake")

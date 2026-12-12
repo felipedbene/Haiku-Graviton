@@ -361,7 +361,7 @@ user_data() {
 }
 
 # The bootstrap's report on the user-data watchdog (the oven run checks it).
-UD_REPORT="if [ -f '$BOX_WORK/watchdog-userdata' ]; then echo \"USERDATA-WATCHDOG armed \$(cat '$BOX_WORK/watchdog-userdata')\"; else echo 'USERDATA-WATCHDOG absent'; fi"
+UD_REPORT="if [ -f '$BOX_WORK/watchdog-userdata' ]; then echo \"USERDATA-WATCHDOG \$(cat '$BOX_WORK/watchdog-userdata')\"; else echo 'USERDATA-WATCHDOG absent'; fi"
 ud_result() {
 	case "$1" in
 		*"USERDATA-WATCHDOG armed"*) result_put USERDATA_WATCHDOG armed ;;
@@ -523,11 +523,33 @@ to_snapshot() {
 
 do_parity() {
 	local ref_raw="${HG_REFERENCE_RAW:?HG_REFERENCE_RAW (the CodeBuild raw)}" native_key="${RAW_S3_KEY:?RAW_S3_KEY}"
-	local ami snap_native snap_ref iid out rc nat_gib ref_gib checker_b64 t0=$SECONDS snap_deadline
+	local ami snap_native snap_ref iid out rc nat_gib ref_gib checker_b64 t0=$SECONDS snap_deadline nat_guid ref_guid
 	case "$native_key" in "$IMPORT_PREFIX"/haiku-ec2-native-*.raw) ;; *) die "RAW_S3_KEY '$native_key' is not a native raw under $IMPORT_PREFIX/haiku-ec2-native-*.raw" ;; esac
 	[ -f "$ref_raw" ] || die "reference raw $ref_raw not found"
 	[ -f "$here/haiku-image-parity" ] || die "haiku-image-parity not found next to this script"
 	[ -f "$RAW_TO_SNAPSHOT" ] || die "haiku-raw-to-snapshot not found at $RAW_TO_SNAPSHOT"
+	# The arm64 NVMe driver enumerates disks only at boot, so both volumes are in
+	# the launch mapping (a hot attach is never seen; haiku-perf-gate). Their
+	# order under /dev/disk/nvme is not promised, and their SIZE cannot tell them
+	# apart on the host: devfs reports st_size 0 for a whole disk's `raw` node --
+	# it sizes only nodes backed by a partition object
+	# (src/system/kernel/device_manager/devfs.cpp:1913-1918) -- which is how the
+	# first oven run (execution 37a1d075) failed closed with "no 21 GiB disk".
+	# So the host finds each disk by its GPT disk GUID (LBA 1, bytes 56..71),
+	# read here from each raw; make-gpt-image.sh's `sgdisk -g` makes it random
+	# per image. Equal GUIDs would make the two indistinguishable: fail closed.
+	# Read (and validated) BEFORE any snapshot is written, so a bad or shared
+	# GUID fails in seconds with nothing to clean up. The validation is what
+	# makes splicing the GUIDs into the host script below safe.
+	nat_guid=$(python3 "$RAW_TO_SNAPSHOT" --print-gpt-guid --source "s3://$WORK_BUCKET/$native_key") \
+		|| die "cannot read the native raw's GPT disk GUID"
+	ref_guid=$(python3 "$RAW_TO_SNAPSHOT" --print-gpt-guid --source "$ref_raw") \
+		|| die "cannot read the CodeBuild raw's GPT disk GUID"
+	case "$nat_guid$ref_guid" in *[!0-9a-f]*|"") die "bad GPT disk GUIDs '$nat_guid' / '$ref_guid'" ;; esac
+	[ "${#nat_guid}" = 32 ] && [ "${#ref_guid}" = 32 ] || die "bad GPT disk GUIDs '$nat_guid' / '$ref_guid'"
+	[ "$nat_guid" != "$ref_guid" ] || die "the native and CodeBuild raws share GPT disk GUID $nat_guid; the host could not tell them apart"
+	say "GPT disk GUIDs: native $nat_guid, codebuild $ref_guid"
+
 	sweep_stale haiku-native-parity
 	resolve_subnets
 	resolve_ami
@@ -541,12 +563,7 @@ do_parity() {
 	say "snapshots: native $snap_native, codebuild $snap_ref (after $((SECONDS - t0))s)"
 	result_put PARITY_SNAPSHOT_SECS "$((SECONDS - t0))"
 
-	# The arm64 NVMe driver enumerates disks only at boot, so both volumes are in
-	# the launch mapping (a hot attach is never seen; haiku-perf-gate). Their
-	# order under /dev/disk/nvme is not promised, so they get different sizes and
-	# the host tells them apart by the raw device's st_size, which devfs reports
-	# for a partition -- and the whole disk is the root partition
-	# (src/system/kernel/device_manager/devfs.cpp:1917-1918).
+	# Sizes still differ (harmless, and visible in the console).
 	nat_gib=$((ROOT_GIB + 1)); ref_gib=$((ROOT_GIB + 2))
 	launch haiku-native-parity "$PARITY_TYPES" "${HG_PARITY_PROFILE:?HG_PARITY_PROFILE}" "$ami" \
 		"[{\"DeviceName\":\"/dev/sdf\",\"Ebs\":{\"SnapshotId\":\"$snap_native\",\"VolumeSize\":$nat_gib,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}},{\"DeviceName\":\"/dev/sdg\",\"Ebs\":{\"SnapshotId\":\"$snap_ref\",\"VolumeSize\":$ref_gib,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
@@ -565,13 +582,33 @@ do_parity() {
 	$(watchdog_snippet "$((PARITY_BUDGET + 900))" bootstrap)
 	W='$BOX_WORK'
 	printf '%s' '$checker_b64' | base64 -d > "\$W/haiku-image-parity"
-	# Find each volume by size, then the partition on it holding system/packages.
+	# Find each volume by its GPT disk GUID, then the partition on it holding
+	# system/packages. NVME is a variable only so the selftest can run this.
+	NVME=/dev/disk/nvme
+	disk_guid() {
+		python3 -c 'import sys; h = open(sys.argv[1], "rb").read(1024); print(h[568:584].hex() if h[512:520] == b"EFI PART" else "none")' "\$1" 2>/dev/null || echo unreadable
+	}
+	# The boot disk is never a candidate: it is the NVMe disk holding the
+	# partition /boot is mounted from (df prints "Device: <partition node>").
+	boot_disk() {
+		local dev rel
+		dev=\$(df /boot 2>/dev/null | sed -n 's/^ *Device: *//p')
+		case "\$dev" in "\$NVME"/*/*) rel=\${dev#"\$NVME"/}; echo "\$NVME/\${rel%%/*}" ;; *) return 1 ;; esac
+	}
+	BOOT=\$(boot_disk) || { echo "cannot tell the boot disk from df /boot:"; df /boot; exit 2; }
+	# Exactly one non-boot disk may carry each GUID; zero or several fail.
 	find_disk() {
-		for d in /dev/disk/nvme/*/raw; do
-			s=\$(python3 -c 'import os, sys; print(os.stat(sys.argv[1]).st_size)' "\$d" 2>/dev/null || echo 0)
-			[ "\$s" = "\$1" ] && { dirname "\$d"; return 0; }
+		local d hit="" n=0
+		for d in "\$NVME"/*/raw; do
+			[ "\$(dirname "\$d")" = "\$BOOT" ] && continue
+			[ "\$(disk_guid "\$d")" = "\$1" ] && { hit=\$(dirname "\$d"); n=\$((n + 1)); }
 		done
-		return 1
+		[ "\$n" = 1 ] || { echo "\$n"; return 1; }
+		echo "\$hit"
+	}
+	list_disks() {
+		echo "  boot disk \$BOOT"
+		for d in "\$NVME"/*/raw; do echo "  \$d GUID \$(disk_guid "\$d")"; done
 	}
 	mount_tree() {
 		mkdir -p "\$2"
@@ -584,8 +621,9 @@ do_parity() {
 		done
 		echo "no partition of \$1 holds system/packages" >&2; return 1
 	}
-	nat=\$(find_disk $((nat_gib * 1073741824))) || { echo "no ${nat_gib} GiB disk:"; ls -l /dev/disk/nvme; exit 2; }
-	ref=\$(find_disk $((ref_gib * 1073741824))) || { echo "no ${ref_gib} GiB disk:"; ls -l /dev/disk/nvme; exit 2; }
+	nat=\$(find_disk $nat_guid) || { echo "need exactly one non-boot disk with GPT GUID $nat_guid (native), found \$nat:"; list_disks; exit 2; }
+	ref=\$(find_disk $ref_guid) || { echo "need exactly one non-boot disk with GPT GUID $ref_guid (codebuild), found \$ref:"; list_disks; exit 2; }
+	[ "\$nat" != "\$ref" ] || { echo "both GUIDs resolved to \$nat"; exit 2; }
 	echo "native disk \$nat, codebuild disk \$ref"
 	mount_tree "\$nat" /native-image || exit 2
 	mount_tree "\$ref" /codebuild-image || exit 2
