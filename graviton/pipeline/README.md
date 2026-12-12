@@ -673,6 +673,127 @@ Two gotchas, both shared with the variant pipelines above:
   *including every `*_devel*`) exactly as for a variant, or the bake quietly ships a
   feature-capped image.
 
+## Native bake (#1133)
+
+The bake can also run **natively** on a DeBeOS builder launched from
+`/haiku-graviton/builder-ami-id`. It is off by default and selected per stack with a
+context flag:
+
+```sh
+cdk synth HaikuGravitonOvenPipeline -c haiku:nativeBake.HaikuGravitonOvenPipeline=false
+```
+
+| Stack | Default | Override |
+|---|---|---|
+| `HaikuGravitonBakePipeline` (trunk) | **off** | `-c haiku:nativeBake.HaikuGravitonBakePipeline=true` |
+| `HaikuGravitonOvenPipeline` (oven) | **on** | `-c haiku:nativeBake.HaikuGravitonOvenPipeline=false` |
+| variants 2/3/4, QUIC oven | off | not wired |
+
+A value other than `true` or `false` fails the synth. With the flag off the template
+is byte-identical to the one without the feature, and jest pins it against
+`test/fixtures/trunk-template.json`.
+
+With the flag on, the stages are:
+
+```
+Source → Build { CrossBuild_minimum_mmc ‖ NativeBake_minimum_mmc }
+       → Parity { Native_vs_CodeBuild_Parity } → Register → Test [→ Approve → Promote]
+```
+
+- **`<prefix>-native-bake`** (`buildspecs/native-bake.yml`) runs
+  `scripts/haiku-native-bake-driver bake`. The driver launches one builder
+  (`c8g.4xlarge`, falling back to `c7g.4xlarge` and then `m8g.4xlarge`, with a
+  150 GiB root), checks out the exact source commit on it over SSM, and detaches
+  `scripts/haiku-native-image-bake` with Python's `start_new_session`. It then
+  polls a state file every 60 s. The on-box script is the native mirror of
+  `cross-build.yml` and uploads the raw to `import/haiku-ec2-native-<stamp>-<run>.raw`.
+  The driver exports that key as `#{native.RAW_S3_KEY}`.
+- **`<prefix>-native-parity`** (`buildspecs/native-parity.yml`) writes both raws
+  into new snapshots with the EBS direct APIs (`scripts/haiku-raw-to-snapshot`):
+  - The native raw is read from S3 and the CodeBuild raw from local disk. All-zero
+    blocks are skipped, and every block is checksummed.
+  - Each snapshot is tagged in its creating `StartSnapshot` call.
+  - The driver then attaches both snapshots at launch to a second host, because
+    the arm64 NVMe driver only enumerates disks at boot.
+  - It mounts both read-only and runs `haiku-image-parity`. A 0 passes; a 1 or
+    anything else, including no verdict, fails the pipeline.
+- **Register** gets `RAW_S3_KEY` and imports that object in place. It tags the AMI
+  `bake-path=native` and accepts only `$IMPORT_PREFIX/haiku-ec2-native-*.raw`.
+  When `RAW_S3_KEY` is unset, Register is unchanged.
+
+**Why not `ec2 import-snapshot` for parity.** VM Import creates the snapshot
+*untagged*. Its `--tag-specifications` land on the import task only, as checked in
+us-east-2. Deleting that snapshot would need a free-standing `ec2:CreateTags` on
+`snapshot/*`, and that grant can claim any snapshot and then delete it.
+
+With `StartSnapshot`, the parity role's grants are:
+
+| Grant | Resource and conditions |
+|---|---|
+| `ebs:StartSnapshot` | the parity tags, only those six keys, no parent snapshot |
+| `ec2:CreateTags` | only the literal `snapshot/${*}` that `StartSnapshot`'s tags are authorized against; a `create-tags` on a real snapshot is denied |
+| `ebs:PutSnapshotBlock`, `ebs:CompleteSnapshot`, `ec2:DeleteSnapshot` | only snapshots that already carry the parity tags |
+
+This was checked with a scratch role in us-east-2, and jest models it.
+
+That makes the marker safe only if no other role can write it. Register and the
+perf gate both hold broad `ec2:CreateTags`. So whenever the native path is on, every
+other IAM role in the stack gets `DenyParityMarkerTagging`: an explicit Deny of
+`ec2:CreateTags` and `ec2:DeleteTags` whenever `aws:TagKeys` contains
+`parity-reference`. Jest evaluates every role, oven and trunk-with-flag, Allows and
+Denies together, and checks that only the parity role can write or strip the marker.
+
+As defence in depth, the stale sweep also requires the description that only the
+parity `StartSnapshot` sets: `DeBeOS parity <label> <stamp> (<prefix>) via
+StartSnapshot`. A snapshot's description cannot be changed after creation.
+
+**Reaping.** Every instance is tagged `debeos-pipeline=<prefix>`,
+`run-id=<CodeBuild build id>`, `ephemeral=true` and `auto-stop=no`. Snapshots get
+the first three plus `parity-reference=true`. Nothing is ever tagged `auto-delete`.
+Four layers remove them:
+
+1. The driver's `EXIT` trap, which also runs on TERM and INT. It deletes a
+   snapshot whose upload failed, too.
+2. A user-data watchdog that `cloud_init_lite` starts at first boot. It runs
+   `shutdown -q` after every budget from launch, and the instance is launched with
+   shutdown behaviour terminate. The bootstrap re-arms a second watchdog and
+   reports `USERDATA_WATCHDOG=armed|absent`.
+3. The next run sweeps this pipeline's resources once they are older than 4.5 h.
+4. SpringClean.
+
+`post_build` also sweeps by `run-id`, but it is not counted as a layer: CodeBuild
+does not promise `post_build` for a timed-out or stopped build.
+
+`haiku-native-bake-driver watchdog-probe` launches one small builder and only
+watches it. It passes when the box terminates itself.
+
+**Oven-run acceptance.**
+
+1. `watchdog-probe` passes, and the time from launch to `shutting-down` is recorded.
+2. `USERDATA_WATCHDOG=armed` on both boxes.
+3. `PARITY_SNAPSHOT_SECS` for the two 20 GiB raws is recorded and well inside
+   `HG_SNAPSHOT_BUDGET` (3600 s).
+4. Every instance and snapshot is reaped.
+
+**Budgets.**
+
+| Item | Budget | Timeout |
+|---|---|---|
+| Bake | SSM 900 s, bootstrap 900 s, bake 9000 s | `native-bake` project timeout 240 min |
+| Bake, `starting` state | 300 s, then fail | |
+| Bake, process `dead` | fails at the next poll | |
+| Parity snapshots | 3600 s for both, one deadline | `native-parity` project timeout 180 min |
+| Parity SSM wait | 900 s | |
+| Parity check | 1800 s | |
+
+Jest re-adds the driver's own defaults against each timeout.
+
+**Rollback.** Redeploy with `-c haiku:nativeBake.<stack>=false`, which brings back
+the pre-#1133 template.
+
+**Known gap.** The native bake does not archive `haiku_devel` yet. Add that before
+the flag is turned on for the trunk.
+
 ---
 
 ## Limits / what does not cleanly automate

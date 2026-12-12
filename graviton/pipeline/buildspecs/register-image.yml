@@ -7,6 +7,9 @@ version: 0.2
 # Inputs:
 #   primary   = source artifact (the Haiku tree; has graviton/pipeline/scripts)
 #   RawImage  = build artifact (haiku-ec2.raw), at $CODEBUILD_SRC_DIR_RawImage
+#   or, in a native-bake pipeline (issue 1133), no RawImage and RAW_S3_KEY = the
+#   import/ key the NativeBake action uploaded (import-and-register.sh imports it
+#   in place).
 #
 # Exports AMI_ID as a pipeline variable so the Promote stage can consume it.
 
@@ -36,8 +39,16 @@ phases:
       - set -euo pipefail
       - RAW_DIR="${CODEBUILD_SRC_DIR_RawImage:-$CODEBUILD_SRC_DIR}"
       - export RAW_IMAGE="$RAW_DIR/haiku-ec2.raw"
+      # RAW_S3_KEY is set only by a native-bake pipeline (issue 1133): the
+      # NativeBake action has already uploaded the raw to import/, so there is no
+      # local file and nothing to upload. Unset (every other pipeline), this step
+      # is exactly what it was.
       - |
-        test -f "$RAW_IMAGE" || { echo "raw image not found at $RAW_IMAGE" >&2; ls -l "$RAW_DIR" || true; exit 1; }
+        if [ -n "${RAW_S3_KEY:-}" ]; then
+          echo "registering the native raw already at s3://$WORK_BUCKET/$RAW_S3_KEY"
+        else
+          test -f "$RAW_IMAGE" || { echo "raw image not found at $RAW_IMAGE" >&2; ls -l "$RAW_DIR" || true; exit 1; }
+        fi
       - export AMI_ID_OUT=/tmp/ami_id
       - bash "$CODEBUILD_SRC_DIR/graviton/pipeline/scripts/import-and-register.sh"
       - export AMI_ID="$(cat /tmp/ami_id)"

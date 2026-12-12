@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
-import { loadConfig, loadSharedConfig } from '../lib/config';
+import { loadConfig, loadSharedConfig, nativeBakeFor } from '../lib/config';
 import { HaikuGravitonPipelineStack } from '../lib/haiku-graviton-pipeline-stack';
 import { OpsStack } from '../lib/ops-stack';
 
@@ -32,6 +32,8 @@ if (connectionArn) {
       '(OpenSSH hpkg + jam @minimum-mmc via UserBuildConfig injection) -> GPT image ' +
       'assembly -> import-snapshot -> register-image (arm64/uefi/ena) -> gated canonical promotion.',
     config,
+    // CodeBuild cross-build until the native path is proven in the oven (#1133).
+    nativeBake: nativeBakeFor(app, 'HaikuGravitonBakePipeline', false),
     tags: {
       project: 'haiku-graviton',
       component: 'bake-pipeline',
@@ -115,6 +117,11 @@ if (connectionArn) {
       'first-class promotion candidates for an out-of-band `haiku-canonical promote`.',
     config: { ...config, amiNamePrefix: 'haiku-oven', workBucketName: undefined },
     testOnly: true,
+    // The oven is where the native bake path is tried (#1133, phase 2): a native
+    // bake, gated on parity with the CodeBuild bake of the same commit, then the
+    // usual Register and hardware Test.
+    // -c haiku:nativeBake.HaikuGravitonOvenPipeline=false puts it back on CodeBuild only.
+    nativeBake: nativeBakeFor(app, 'HaikuGravitonOvenPipeline', true),
     tags: { project: 'haiku-graviton', component: 'oven-pipeline' },
   });
 

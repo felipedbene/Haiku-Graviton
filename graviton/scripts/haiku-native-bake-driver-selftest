@@ -1,0 +1,630 @@
+#!/usr/bin/env python3
+"""haiku-native-bake-driver-selftest [--mutate]
+
+Offline test of graviton/scripts/haiku-native-bake-driver (issue 1133, phase 2)
+and of the on-box haiku-native-image-bake. No AWS, no network: the driver runs
+against a fake `aws` and a fake `ssm-run` that answer from a per-case scenario
+and log every call, and the assertions read that log.
+
+What it pins, because each one is a way to leak an instance or pass a bad image:
+  * every exit path -- success, a failed bake, a bake past its budget, a box that
+    never reaches SSM, a raw of the wrong size, a SIGTERM from CodeBuild --
+    terminates the instance it launched;
+  * the launch carries instance-initiated-shutdown=terminate, the SpringClean
+    tags (auto-stop=no, ephemeral=true, NO auto-delete) and this pipeline's
+    debeos-pipeline tag, and walks the next pool on a capacity error;
+  * the bake hands back an import/ key and only after S3 says the object is
+    there at ROOT_VOLUME_BYTES;
+  * every box is launched with the user-data watchdog (`shutdown -q`, detached),
+    so it frees itself even before the driver first reaches it over SSM;
+  * a bake whose process died without its trap (`dead <pid>`), or that never
+    left `starting`, fails at once instead of burning the whole budget;
+  * parity passes only on the checker's `PARITY-RC 0`, fails on 1, fails CLOSED
+    on anything else, writes both raws with haiku-raw-to-snapshot under ONE
+    deadline, and always deletes both snapshots -- also one whose upload failed;
+  * the stale sweep reaps only this pipeline's instances of the same mode older
+    than the cutoff;
+  * the builder AMI must carry builder-canonical=true;
+  * watchdog-probe passes only when the box terminates by itself;
+  * haiku-native-image-bake's pool --include list and must-have list are the
+    ones in cross-build.yml (the two bakes must stage the same inputs, or the
+    parity gate compares different images), and it refuses a key outside import/.
+
+  --mutate   run the leak cases against a scratch copy of the driver with its
+             `trap cleanup EXIT` removed and require them to FAIL, so this test
+             is shown to detect a leak. The tracked file is never touched.
+
+Exit status: 0 pass; 1 an assertion failed.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DRIVER = os.path.join(HERE, "haiku-native-bake-driver")
+IMAGE_BAKE = os.path.join(HERE, "haiku-native-image-bake")
+CROSS_BUILD = os.path.join(HERE, "..", "pipeline", "buildspecs", "cross-build.yml")
+SHA = "0a654ba8ed7721276f831a6fcdadd0d3f52db25c"
+ROOT_BYTES = 21474836480
+
+FAILURES = []
+
+
+def check(cond, msg):
+    print("  %s %s" % ("ok  " if cond else "FAIL", msg))
+    if not cond:
+        FAILURES.append(msg)
+
+
+# The fake aws: answers from $FAKE_SCENARIO (json), logs argv to $FAKE_LOG.
+# Sequenced answers are lists, consumed one per call; the last one repeats.
+FAKE_AWS = r'''#!/usr/bin/env python3
+import json, os, sys
+argv = sys.argv[1:]
+with open(os.environ["FAKE_LOG"], "a") as f:
+    f.write(json.dumps({"tool": "aws", "argv": argv}) + "\n")
+sc = json.load(open(os.environ["FAKE_SCENARIO"]))
+words = [a for a in argv if not a.startswith("-")]
+# drop --region <r> and its value
+clean = []
+skip = False
+for a in argv:
+    if skip:
+        skip = False; continue
+    if a in ("--region",):
+        skip = True; continue
+    clean.append(a)
+key = " ".join(clean[:2])
+state_file = os.environ["FAKE_LOG"] + ".state"
+st = json.load(open(state_file)) if os.path.exists(state_file) else {}
+def ids():
+    out, take = [], False
+    for a in clean:
+        if a == "--instance-ids":
+            take = True; continue
+        if take:
+            if a.startswith("-"):
+                break
+            out.append(a)
+    return out
+if key == "ec2 terminate-instances":
+    st["terminated"] = sorted(set(st.get("terminated", [])) | set(ids()))
+    json.dump(st, open(state_file, "w"))
+# Once an instance was asked to terminate, describing it says so (the trap's
+# bounded wait depends on it).
+if key == "ec2 describe-instances" and ids() and set(ids()) <= set(st.get("terminated", [])):
+    print("terminated"); sys.exit(0)
+ans = None
+joined = " ".join(argv)
+for k in sc:
+    if k.startswith(key + "#") and k.split("#", 1)[1] in joined:
+        ans = sc[k]; key = k; break
+if ans is None:
+    ans = sc.get(key)
+if ans is None:
+    if key.startswith("sts "):
+        print("000000000000"); sys.exit(0)
+    print(""); sys.exit(0)
+if isinstance(ans, list):
+    i = st.get(key, 0)
+    st[key] = i + 1
+    json.dump(st, open(state_file, "w"))
+    ans = ans[min(i, len(ans) - 1)]
+if isinstance(ans, dict):
+    sys.stdout.write(ans.get("out", ""))
+    sys.stderr.write(ans.get("err", ""))
+    sys.exit(ans.get("rc", 0))
+sys.stdout.write(str(ans) + "\n")
+'''
+
+# The fake ssm-run: classifies the script it is given, answers from the scenario.
+FAKE_SSM = r'''#!/usr/bin/env python3
+import json, os, sys
+script = sys.stdin.read()
+kind = ("bootstrap" if "BAKE-STARTED" in script else
+        "parity" if "PARITY-RC" in script else
+        "tail" if "--- timings" in script else
+        "poll" if "/state'" in script else "other")
+with open(os.environ["FAKE_LOG"], "a") as f:
+    f.write(json.dumps({"tool": "ssm-run", "argv": sys.argv[1:], "kind": kind,
+                        "script": script}) + "\n")
+sc = json.load(open(os.environ["FAKE_SCENARIO"]))
+state_file = os.environ["FAKE_LOG"] + ".ssm"
+st = json.load(open(state_file)) if os.path.exists(state_file) else {}
+ans = sc.get("ssm:" + kind, {"out": "", "rc": 0})
+if isinstance(ans, list):
+    i = st.get(kind, 0); st[kind] = i + 1
+    json.dump(st, open(state_file, "w"))
+    ans = ans[min(i, len(ans) - 1)]
+sys.stdout.write(ans.get("out", ""))
+sys.exit(ans.get("rc", 0))
+'''
+
+
+# The fake haiku-raw-to-snapshot: writes the scenario's snapshot id to --id-file
+# (before "failing", like the real one), logs its argv, exits the scenario's rc.
+FAKE_RTS = r'''#!/usr/bin/env python3
+import json, os, sys, time
+argv = sys.argv[1:]
+with open(os.environ["FAKE_LOG"], "a") as f:
+    f.write(json.dumps({"tool": "rts", "argv": argv}) + "\n")
+sc = json.load(open(os.environ["FAKE_SCENARIO"]))
+label = "native" if "Name=haiku-native-parity-native" in argv else "codebuild"
+ans = sc.get("rts:" + label, {"id": "snap-%s" % label, "rc": 0})
+if ans.get("id"):
+    open(argv[argv.index("--id-file") + 1], "w").write(ans["id"] + "\n")
+sys.exit(ans.get("rc", 0))
+'''
+
+
+def base_scenario():
+    return {
+        "ssm get-parameter": "ami-0builder000000000",
+        "ec2 describe-images": "/dev/xvda",
+        "ec2 describe-images#builder-canonical": "true",
+        "ec2 describe-vpcs": "vpc-0000000000000000a",
+        "ec2 describe-subnets": "subnet-000000000000000a1\tsubnet-000000000000000a2",
+        "ec2 run-instances": "i-0000000000000bake",
+        "ssm describe-instance-information": "Online",
+        # cleanup's wait reads states; the SSM wait reads one state.
+        "ec2 describe-instances": "running",
+        "ec2 terminate-instances": "shutting-down",
+        "ssm:bootstrap": {"out": "USERDATA-WATCHDOG armed 1 12600\nwatchdog armed\nBAKE-STARTED %s\n" % SHA, "rc": 0},
+        "ssm:poll": [{"out": "running 123 1\n=== t pass1\n"}, {"out": "done 0 2\n=== t finished\n"}],
+        "ssm:tail": {"out": "--- timings (s)\npass1 184\n", "rc": 0},
+        "s3api head-object": str(ROOT_BYTES),
+    }
+
+
+def run_driver(mode, scenario, driver=DRIVER, extra_env=None, timeout=60):
+    tmp = tempfile.mkdtemp(prefix="nbd-selftest-")
+    bindir = os.path.join(tmp, "bin")
+    os.makedirs(bindir)
+    with open(os.path.join(bindir, "aws"), "w") as f:
+        f.write(FAKE_AWS)
+    ssm = os.path.join(tmp, "ssm-run")
+    with open(ssm, "w") as f:
+        f.write(FAKE_SSM)
+    rts = os.path.join(tmp, "haiku-raw-to-snapshot")
+    with open(rts, "w") as f:
+        f.write(FAKE_RTS)
+    for p in (os.path.join(bindir, "aws"), ssm, rts):
+        os.chmod(p, 0o755)
+    # haiku-s3 must not reach S3 either; route it to the fake aws.
+    log = os.path.join(tmp, "calls.log")
+    scen = os.path.join(tmp, "scenario.json")
+    json.dump(scenario, open(scen, "w"))
+    result = os.path.join(tmp, "result.env")
+    ref = os.path.join(tmp, "haiku-ec2.raw")
+    open(ref, "w").write("raw")
+    env = dict(os.environ)
+    env.update({
+        "PATH": bindir + os.pathsep + env.get("PATH", ""),
+        "FAKE_LOG": log, "FAKE_SCENARIO": scen,
+        "AWS_ACCESS_KEY_ID": "AKIAFAKE", "AWS_DEFAULT_REGION": "us-east-2", "AWS_REGION": "us-east-2",
+        "WORK_BUCKET": "work-bucket", "IMPORT_PREFIX": "import",
+        "ROOT_VOLUME_BYTES": str(ROOT_BYTES), "HAIKU_REVISION": "hrev59996",
+        "AMI_NAME_PREFIX": "haiku-oven",
+        "HG_NATIVE_PROFILE": "native-profile", "HG_PARITY_PROFILE": "parity-profile",
+        "HG_NATIVE_SG": "sg-000000000000000aa",
+        "HG_SOURCE_REPO": "https://github.com/test-owner/Haiku-Graviton.git",
+        "HG_SOURCE_COMMIT": SHA, "CODEBUILD_BUILD_ID": "haiku-oven-native-bake:0000",
+        "HAIKU_GRAVITON_BUCKET": "ssm-out-bucket",
+        "HG_RESULT_FILE": result, "HG_SSM_RUN": ssm, "HG_SLEEP": "true",
+        "HG_POLL_SECS": "0", "HG_SSM_WAIT": "5", "HG_NATIVE_BAKE_BUDGET": "5",
+        "HG_SNAPSHOT_BUDGET": "60", "HG_REFERENCE_RAW": ref, "HG_RAW_TO_SNAPSHOT": rts,
+        "HG_WATCHDOG_PROBE_SECS": "1",
+    })
+    env.pop("AWS_PROFILE", None)
+    env.update(extra_env or {})
+    p = subprocess.run(["bash", driver, mode], env=env, capture_output=True, text=True,
+                       timeout=timeout)
+    calls = []
+    if os.path.exists(log):
+        calls = [json.loads(l) for l in open(log)]
+    res = {}
+    if os.path.exists(result):
+        for line in open(result):
+            if "=" in line:
+                k, v = line.rstrip("\n").split("=", 1)
+                res[k] = v
+    shutil.rmtree(tmp, ignore_errors=True)
+    return p, calls, res
+
+
+def aws_calls(calls, key):
+    out = []
+    for c in calls:
+        if c["tool"] != "aws":
+            continue
+        a = [x for i, x in enumerate(c["argv"]) if not (x == "--region" or (i and c["argv"][i - 1] == "--region"))]
+        if " ".join(a[:2]) == key:
+            out.append(a)
+    return out
+
+
+def terminated(calls, iid):
+    return any(iid in a for a in aws_calls(calls, "ec2 terminate-instances"))
+
+
+# ------------------------------------------------------------------- cases
+def case_bake_success(driver):
+    p, calls, res = run_driver("bake", base_scenario(), driver,
+                               {"HG_SSM_WAIT": "900", "HG_BOOTSTRAP_BUDGET": "900", "HG_NATIVE_BAKE_BUDGET": "9000"})
+    check(p.returncode == 0, "bake: success exits 0 (rc %d: %s)" % (p.returncode, p.stderr[-300:]))
+    check(res.get("RAW_S3_KEY", "").startswith("import/haiku-ec2-native-")
+          and res["RAW_S3_KEY"].endswith(".raw"), "bake: RAW_S3_KEY is an import/ .raw key (%s)" % res.get("RAW_S3_KEY"))
+    run = aws_calls(calls, "ec2 run-instances")
+    check(len(run) == 1, "bake: exactly one instance launched")
+    a = " ".join(run[0]) if run else ""
+    check("--instance-initiated-shutdown-behavior terminate" in a, "bake: shutdown behaviour is terminate")
+    check("{Key=auto-stop,Value=no}" in a, "bake: tagged auto-stop=no (SpringClean, issue 761)")
+    check("{Key=ephemeral,Value=true}" in a, "bake: tagged ephemeral=true")
+    check("auto-delete" not in a, "bake: NOT tagged auto-delete (a leak stays reclaimable)")
+    check("{Key=Name,Value=haiku-native-bake}" in a, "bake: Name=haiku-native-bake")
+    check("{Key=debeos-pipeline,Value=haiku-oven}" in a, "bake: debeos-pipeline names this pipeline")
+    check("ami-0builder000000000" in a, "bake: launches the AMI the SSM param names")
+    check('"VolumeSize":150' in a, "bake: root volume sized per launch (150 GiB)")
+    boot = [c for c in calls if c.get("kind") == "bootstrap"]
+    s = boot[0]["script"] if boot else ""
+    check("start_new_session=True" in s and "haiku-native-image-bake" in s,
+          "bake: the bake is started detached (start_new_session)")
+    check("shutdown -q" in s, "bake: the bootstrap re-arms an on-box watchdog")
+    i = run[0].index("--user-data") if run and "--user-data" in run[0] else -1
+    ud = run[0][i + 1] if i >= 0 else ""
+    check(ud.startswith("#!/bin/bash\n") and "shutdown -q" in ud and "start_new_session=True" in ud
+          and "sleep 12600" in ud,
+          "bake: launched with the user-data watchdog, detached, after every budget (900+900+9000+1800 s)")
+    check("USERDATA-WATCHDOG" in s and res.get("USERDATA_WATCHDOG") == "armed",
+          "bake: the bootstrap reports the user-data watchdog as armed")
+    check("fetch -q --depth 1 origin '%s'" % SHA in s and "rev-parse HEAD" in s,
+          "bake: checks out and verifies the exact commit")
+    check(terminated(calls, "i-0000000000000bake"), "bake: the builder is terminated on success")
+
+
+def case_bake_failed(driver):
+    sc = base_scenario()
+    sc["ssm:poll"] = {"out": "done 3 2\n=== t pass2\n"}
+    p, calls, res = run_driver("bake", sc, driver)
+    check(p.returncode == 1, "bake fails: exit 1 when the on-box bake exits 3")
+    check("RAW_S3_KEY" not in res, "bake fails: no RAW_S3_KEY is handed on")
+    tails = [c for c in calls if c.get("kind") == "tail"]
+    check(bool(tails) and "tail -n 200" in tails[0]["script"], "bake fails: the long log tail is printed")
+    check(terminated(calls, "i-0000000000000bake"), "bake fails: the builder is terminated")
+
+
+def case_bake_budget(driver):
+    sc = base_scenario()
+    sc["ssm:poll"] = {"out": "running 1 1\n=== t pass1\n"}
+    p, calls, _ = run_driver("bake", sc, driver, {"HG_NATIVE_BAKE_BUDGET": "2"})
+    check(p.returncode == 1 and "budget" in p.stderr, "bake budget: a bake past its budget fails")
+    check(terminated(calls, "i-0000000000000bake"), "bake budget: the builder is terminated")
+
+
+def case_bake_dead(driver):
+    """kill -9 / OOM: the pid is gone and the state still says running."""
+    sc = base_scenario()
+    sc["ssm:poll"] = [{"out": "running 123 1\n=== t pass1\n"}, {"out": "dead 123\n=== t pass1\n"}]
+    p, calls, res = run_driver("bake", sc, driver, {"HG_NATIVE_BAKE_BUDGET": "600"})
+    check(p.returncode == 1 and "died without writing its result" in p.stderr,
+          "bake dead: a bake killed without its trap fails at once, not at the budget")
+    check(len([c for c in calls if c.get("kind") == "poll"]) == 2, "bake dead: no polling after `dead`")
+    check(terminated(calls, "i-0000000000000bake"), "bake dead: the builder is terminated")
+    poll = [c for c in calls if c.get("kind") == "poll"]
+    check(bool(poll) and "kill -0" in poll[0]["script"], "bake dead: the poll checks the bake's pid")
+
+
+def case_bake_never_started(driver):
+    sc = base_scenario()
+    sc["ssm:poll"] = {"out": "starting %s\n" % SHA}
+    p, calls, _ = run_driver("bake", sc, driver,
+                             {"HG_NATIVE_BAKE_BUDGET": "600", "HG_START_GRACE": "2",
+                              "HG_SLEEP": "sleep", "HG_POLL_SECS": "1"}, timeout=120)
+    check(p.returncode == 1 and "never started" in p.stderr,
+          "bake never started: `starting` past the grace fails (not the whole budget)")
+    check(terminated(calls, "i-0000000000000bake"), "bake never started: the builder is terminated")
+
+
+def case_not_builder_ami(driver):
+    sc = base_scenario()
+    sc["ec2 describe-images#builder-canonical"] = "None"
+    p, calls, _ = run_driver("bake", sc, driver)
+    check(p.returncode == 1 and "builder-canonical" in p.stderr and not aws_calls(calls, "ec2 run-instances"),
+          "an AMI without builder-canonical=true is refused before any launch")
+
+
+def case_userdata_absent(driver):
+    sc = base_scenario()
+    sc["ssm:bootstrap"] = {"out": "USERDATA-WATCHDOG absent\nBAKE-STARTED %s\n" % SHA, "rc": 0}
+    p, calls, res = run_driver("bake", sc, driver)
+    check(p.returncode == 0 and res.get("USERDATA_WATCHDOG") == "absent" and "WARNING" in p.stdout,
+          "a box that did not arm the user-data watchdog is reported (USERDATA_WATCHDOG=absent)")
+
+
+def case_watchdog_probe(driver):
+    sc = base_scenario()
+    sc["ec2 describe-instances"] = ["running", "running", "shutting-down"]
+    p, calls, res = run_driver("watchdog-probe", sc, driver)
+    run = aws_calls(calls, "ec2 run-instances")
+    check(p.returncode == 0 and res.get("WATCHDOG_PROBE") == "pass",
+          "watchdog-probe: passes when the box goes shutting-down by itself (%s)" % p.stderr[-200:])
+    check(not [c for c in calls if c["tool"] == "ssm-run"], "watchdog-probe: sends no SSM command")
+    a = " ".join(run[0]) if run else ""
+    check("--instance-initiated-shutdown-behavior terminate" in a and "sleep 1;" in a,
+          "watchdog-probe: launched with terminate-on-shutdown and the short user-data watchdog")
+    sc = base_scenario()
+    sc["ec2 describe-instances"] = "running"
+    p, calls, res = run_driver("watchdog-probe", sc, driver, {"HG_SSM_WAIT": "0", "HG_PROBE_GRACE": "1"})
+    check(p.returncode == 1 and res.get("WATCHDOG_PROBE") == "fail" and terminated(calls, "i-0000000000000bake"),
+          "watchdog-probe: fails, and the trap terminates the box, when it never shuts itself down")
+
+
+def case_ssm_never(driver):
+    sc = base_scenario()
+    sc["ssm describe-instance-information"] = "None"
+    p, calls, _ = run_driver("bake", sc, driver, {"HG_SSM_WAIT": "2"})
+    check(p.returncode == 1 and "never registered" in p.stderr, "no SSM: fails as an apparatus failure")
+    check(terminated(calls, "i-0000000000000bake"), "no SSM: the builder is terminated")
+
+
+def case_bad_size(driver):
+    sc = base_scenario()
+    sc["s3api head-object"] = "123"
+    p, calls, res = run_driver("bake", sc, driver)
+    check(p.returncode == 1 and "expected %d" % ROOT_BYTES in p.stderr, "short raw: a wrong-size object fails the bake")
+    check("RAW_S3_KEY" not in res, "short raw: no RAW_S3_KEY is handed on")
+    check(terminated(calls, "i-0000000000000bake"), "short raw: the builder is terminated")
+
+
+def case_sigterm(driver):
+    """CodeBuild stops a build with SIGTERM; the trap must still reap."""
+    sc = base_scenario()
+    sc["ssm:poll"] = {"out": "running 1 1\n=== t pass1\n"}
+    tmpd = tempfile.mkdtemp()
+    wrapper = os.path.join(tmpd, "w.sh")
+    with open(wrapper, "w") as f:
+        f.write('#!/bin/bash\nbash "%s" "$1" & pid=$!\nsleep 4\nkill -TERM $pid\nwait $pid\nexit $?\n' % driver)
+    os.chmod(wrapper, 0o755)
+    p, calls, _ = run_driver("bake", sc, wrapper,
+                             {"HG_SLEEP": "sleep", "HG_POLL_SECS": "1", "HG_NATIVE_BAKE_BUDGET": "600"},
+                             timeout=120)
+    check(p.returncode != 0, "SIGTERM: the driver exits non-zero (rc %d)" % p.returncode)
+    check(terminated(calls, "i-0000000000000bake"), "SIGTERM: the builder is terminated by the trap")
+    shutil.rmtree(tmpd, ignore_errors=True)
+
+
+def case_capacity_walk(driver):
+    sc = base_scenario()
+    sc["ec2 run-instances"] = [
+        {"err": "An error occurred (InsufficientInstanceCapacity) ...", "rc": 254},
+        "i-0000000000000bake"]
+    p, calls, _ = run_driver("bake", sc, driver)
+    run = aws_calls(calls, "ec2 run-instances")
+    check(p.returncode == 0 and len(run) == 2, "capacity: a dry pool moves on to the next one")
+    check(len(run) == 2 and run[0] != run[1], "capacity: the retry is a different pool")
+
+
+def case_sweep(driver):
+    sc = base_scenario()
+    sc["ec2 describe-instances"] = [
+        "i-00000000000000old\t2020-01-01T00:00:00+00:00\ni-00000000000000new\t2999-01-01T00:00:00+00:00",
+        "running"]
+    sc["ec2 describe-snapshots"] = (
+        "snap-0000000000000old\t2020-01-01T00:00:00.000Z\tDeBeOS parity native 1 (haiku-oven) via StartSnapshot\n"
+        "snap-00000000000other\t2020-01-01T00:00:00.000Z\tCreated by AWS-VMImport service for import-snap-1\n"
+        "snap-0000000000000new\t2999-01-01T00:00:00.000Z\tDeBeOS parity native 9 (haiku-oven) via StartSnapshot")
+    p, calls, _ = run_driver("bake", sc, driver)
+    check(terminated(calls, "i-00000000000000old"), "sweep: a stale instance of this pipeline is terminated")
+    check(not terminated(calls, "i-00000000000000new"), "sweep: a recent one is left alone")
+    desc = aws_calls(calls, "ec2 describe-instances")
+    check(bool(desc) and "Name=tag:debeos-pipeline,Values=haiku-oven" in desc[0],
+          "sweep: scoped to this pipeline's debeos-pipeline tag")
+    check(bool(desc) and "Name=tag:Name,Values=haiku-native-bake" in desc[0],
+          "sweep: the bake sweeps only bake builders (its role cannot terminate parity hosts)")
+    check(not aws_calls(calls, "ec2 delete-snapshot"),
+          "sweep: the bake does not touch snapshots (its role cannot delete them)")
+    sc["ec2 run-instances"] = "i-00000000000parity"
+    p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    desc = aws_calls(calls, "ec2 describe-instances")
+    check(bool(desc) and "Name=tag:Name,Values=haiku-native-parity" in desc[0],
+          "sweep: the parity run sweeps only parity hosts")
+    check(any("snap-0000000000000old" in a for a in aws_calls(calls, "ec2 delete-snapshot")),
+          "sweep: a stale parity snapshot of this pipeline is deleted by the parity run")
+    dels = " ".join(" ".join(a) for a in aws_calls(calls, "ec2 delete-snapshot"))
+    check("snap-00000000000other" not in dels,
+          "sweep: a snapshot carrying the tags but not a parity StartSnapshot's description is left alone")
+    check("snap-0000000000000new" not in dels, "sweep: a recent parity snapshot is left alone")
+    q = " ".join(" ".join(a) for a in aws_calls(calls, "ec2 describe-snapshots"))
+    check("Name=description,Values=DeBeOS parity *" in q, "sweep: the snapshot query filters on the description")
+
+
+def parity_scenario(marker_out, rc):
+    sc = base_scenario()
+    sc["ec2 run-instances"] = "i-00000000000parity"
+    sc["ec2 describe-instances"] = "running"
+    sc["ec2 describe-snapshots"] = ""
+    sc["rts:native"] = {"id": "snap-0000000000native", "rc": 0}
+    sc["rts:codebuild"] = {"id": "snap-000000000000ref", "rc": 0}
+    sc["ssm:parity"] = {"out": marker_out, "rc": rc}
+    return sc
+
+
+def parity_common(calls, label):
+    check(terminated(calls, "i-00000000000parity"), "%s: the parity host is terminated" % label)
+    dels = " ".join(" ".join(a) for a in aws_calls(calls, "ec2 delete-snapshot"))
+    check("snap-0000000000native" in dels and "snap-000000000000ref" in dels,
+          "%s: both parity snapshots are deleted" % label)
+    check(not aws_calls(calls, "ec2 import-snapshot") and not aws_calls(calls, "s3 cp")
+          and not aws_calls(calls, "s3 rm"), "%s: no VM Import, no reference upload" % label)
+
+
+def case_parity_pass(driver):
+    p, calls, res = run_driver("parity", parity_scenario("files: A 128, B 128\nPASS\nPARITY-RC 0\n", 0), driver,
+                               {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    check(p.returncode == 0 and res.get("PARITY") == "pass", "parity pass: exit 0, PARITY=pass (%s)" % p.stderr[-300:])
+    run = aws_calls(calls, "ec2 run-instances")
+    a = " ".join(run[0]) if run else ""
+    check('"SnapshotId":"snap-0000000000native","VolumeSize":21' in a
+          and '"SnapshotId":"snap-000000000000ref","VolumeSize":22' in a,
+          "parity: both volumes are in the LAUNCH mapping, sized apart (21/22 GiB)")
+    check("{Key=auto-stop,Value=no}" in a and "auto-delete" not in a, "parity: SpringClean tags as for the builder")
+    rts = [c["argv"] for c in calls if c["tool"] == "rts"]
+    srcs = [a[a.index("--source") + 1] for a in rts]
+    check(srcs[:1] == ["s3://work-bucket/import/haiku-ec2-native-1-x.raw"] and len(srcs) == 2
+          and srcs[1].endswith("haiku-ec2.raw"),
+          "parity: writes the native raw from S3 and the CodeBuild raw from disk (%s)" % srcs)
+    dl = {a[a.index("--deadline-epoch") + 1] for a in rts}
+    check(len(rts) == 2 and len(dl) == 1, "parity: ONE deadline for both snapshots")
+    descs = [a[a.index("--description") + 1] for a in rts]
+    check(len(descs) == 2 and all(d.startswith("DeBeOS parity ") and d.endswith("(haiku-oven) via StartSnapshot")
+                                  for d in descs),
+          "parity: each snapshot is started with the description the sweep keys on (%s)" % descs)
+    tags = [" ".join(a) for a in rts]
+    check(all("parity-reference=true" in t and "debeos-pipeline=haiku-oven" in t and "run-id=" in t
+              for t in tags) and len(tags) == 2,
+          "parity: each snapshot is tagged in its creating call")
+    i = run[0].index("--user-data") if run and "--user-data" in run[0] else -1
+    check(i >= 0 and "shutdown -q" in run[0][i + 1], "parity: the host is launched with the user-data watchdog")
+    par = [c for c in calls if c.get("kind") == "parity"]
+    check(bool(par) and "haiku-image-parity" in par[0]["script"] and "base64 -d" in par[0]["script"],
+          "parity: the checker from this tree travels with the request")
+    parity_common(calls, "parity pass")
+
+
+def case_parity_fail(driver):
+    p, calls, res = run_driver("parity", parity_scenario("FAIL: package set differs\nPARITY-RC 1\n", 1), driver,
+                               {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    check(p.returncode == 1 and res.get("PARITY") == "fail", "parity fail: a difference fails the action")
+    parity_common(calls, "parity fail")
+
+
+def case_parity_no_verdict(driver):
+    p, calls, res = run_driver("parity", parity_scenario("mount: No such file\n", 1), driver,
+                               {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    check(p.returncode == 1 and res.get("PARITY") == "error", "parity no verdict: fails CLOSED")
+    p2, calls2, res2 = run_driver("parity", parity_scenario("PARITY-RC 2\n", 2), driver,
+                                  {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    check(p2.returncode == 1 and res2.get("PARITY") == "error", "parity tool error (rc 2): fails closed")
+    parity_common(calls, "parity no verdict")
+
+
+def case_parity_bad_key(driver):
+    for bad in ("elsewhere/x.raw", "import/haiku-ec2-1-x.raw"):
+        p, calls, _ = run_driver("parity", parity_scenario("PARITY-RC 0\n", 0), driver, {"RAW_S3_KEY": bad})
+        check(p.returncode == 1 and not aws_calls(calls, "ec2 run-instances")
+              and not [c for c in calls if c["tool"] == "rts"],
+              "parity: %s (not import/haiku-ec2-native-*.raw) is refused before anything is created" % bad)
+
+
+def case_parity_upload_failed(driver):
+    """The second upload dies after StartSnapshot: both snapshots are deleted, no host."""
+    sc = parity_scenario("PARITY-RC 0\n", 0)
+    sc["rts:codebuild"] = {"id": "snap-000000000000ref", "rc": 1}
+    p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    dels = " ".join(" ".join(a) for a in aws_calls(calls, "ec2 delete-snapshot"))
+    check(p.returncode == 1 and "snap-0000000000native" in dels and "snap-000000000000ref" in dels
+          and not aws_calls(calls, "ec2 run-instances"),
+          "parity upload fails: both snapshots (the failed one too) are deleted, nothing launched")
+
+
+# ------------------------------------------------------ the on-box script
+def shell_words(block):
+    return re.findall(r'--include "([^"]+)"', block)
+
+
+def case_image_bake_lists():
+    src = open(IMAGE_BAKE).read()
+    cb = open(CROSS_BUILD).read()
+    sync = [l for l in cb.splitlines() if 'aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/"' in l]
+    check(len(sync) == 1, "cross-build.yml has exactly one hpkg-pool sync line")
+    cb_inc = shell_words(sync[0]) if sync else []
+    m = re.search(r"POOL_INCLUDES=\(\n(.*?)\n\)", src, re.S)
+    nb_inc = m.group(1).split() if m else []
+    check(cb_inc and cb_inc == nb_inc,
+          "pool --include list matches cross-build.yml exactly (%d vs %d)" % (len(cb_inc), len(nb_inc)))
+    m1 = re.search(r"for pkg in (amazon_ssm_agent.*?); do", cb, re.S)
+    cb_must = m1.group(1).replace("\\", " ").split() if m1 else []
+    m2 = re.search(r"MUST_HAVE=\(\n(.*?)\n\)", src, re.S)
+    nb_must = m2.group(1).split() if m2 else []
+    check(cb_must and cb_must == nb_must,
+          "must-have list matches cross-build.yml exactly (%d vs %d)" % (len(cb_must), len(nb_must)))
+    for v in ("ncursesFileName", "icuFileName"):
+        check(("local %s = " % v) in cb and v in src, "force-add pin %s is guarded in both" % v)
+    for tool in ("haiku-hpkg-provenance\" check-pool", "haiku-stage-local-packages",
+                 "haiku-bake-host-tools\" revendor", "build-openssh-arm64.sh",
+                 "-sHAIKU_IMAGE_SIZE=19000 @minimum-mmc", "make-gpt-image.sh"):
+        check(tool in cb and tool in src, "both bakes run %s" % tool)
+    # The key guard, executed.
+    env = dict(os.environ, HAIKU_TOP="/nonexistent", WORK=tempfile.mkdtemp(), WORK_BUCKET="b",
+               RAW_S3_KEY="cache/x.raw", ROOT_VOLUME_BYTES="1", HAIKU_REVISION="hrev59996")
+    p = subprocess.run(["bash", IMAGE_BAKE], env=env, capture_output=True, text=True)
+    check(p.returncode == 2 and "import/" in p.stderr, "image bake refuses a key outside import/")
+    # The state protocol, executed: a failure still writes `done <rc>`.
+    work = tempfile.mkdtemp()
+    fakebin = tempfile.mkdtemp()
+    env.update(WORK=work, RAW_S3_KEY="import/x.raw", PATH=fakebin + os.pathsep + "/usr/bin:/bin")
+    p = subprocess.run(["bash", IMAGE_BAKE], env=env, capture_output=True, text=True)
+    st = open(os.path.join(work, "state")).read().split() if os.path.exists(os.path.join(work, "state")) else []
+    check(p.returncode == 1 and st[:2] == ["done", "1"] and "lacks" in p.stderr,
+          "image bake: a missing builder tool fails with `done 1` in the state file (%s)" % st)
+
+
+def mutate():
+    tmp = tempfile.mkdtemp()
+    m = os.path.join(tmp, "haiku-native-bake-driver")
+    src = open(DRIVER).read()
+    assert "trap cleanup EXIT" in src
+    open(m, "w").write(src.replace("trap cleanup EXIT", "true"))
+    for name in ("haiku-aws-env.sh", "haiku-image-parity", "haiku-s3", "haiku-raw-to-snapshot"):
+        shutil.copy(os.path.join(HERE, name), tmp)
+    os.chmod(m, 0o755)
+    before = len(FAILURES)
+    case_bake_failed(m)
+    case_ssm_never(m)
+    caught = len(FAILURES) > before
+    del FAILURES[before:]
+    shutil.rmtree(tmp, ignore_errors=True)
+    print("== mutation (no EXIT trap) %s" % ("DETECTED" if caught else "NOT detected"))
+    return 0 if caught else 1
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mutate", action="store_true")
+    args = ap.parse_args()
+    if args.mutate:
+        return mutate()
+    print("== driver: bake")
+    case_bake_success(DRIVER)
+    case_bake_failed(DRIVER)
+    case_bake_budget(DRIVER)
+    case_bake_dead(DRIVER)
+    case_bake_never_started(DRIVER)
+    case_not_builder_ami(DRIVER)
+    case_userdata_absent(DRIVER)
+    case_ssm_never(DRIVER)
+    case_bad_size(DRIVER)
+    case_sigterm(DRIVER)
+    case_capacity_walk(DRIVER)
+    case_sweep(DRIVER)
+    print("== driver: parity")
+    case_parity_pass(DRIVER)
+    case_parity_fail(DRIVER)
+    case_parity_no_verdict(DRIVER)
+    case_parity_bad_key(DRIVER)
+    case_parity_upload_failed(DRIVER)
+    print("== driver: watchdog-probe")
+    case_watchdog_probe(DRIVER)
+    print("== on-box haiku-native-image-bake")
+    case_image_bake_lists()
+    print("\n%s" % ("PASS" if not FAILURES else "FAIL: %d assertion(s)" % len(FAILURES)))
+    return 1 if FAILURES else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -51,6 +51,8 @@ LAUNCHERS = [
     "scripts/haiku-bake-builder",
     "scripts/haiku-perf-gate",
     "scripts/haiku-repo-publish-ephemeral",
+    # The native OS-image bake and its parity host (issue 1133, phase 2).
+    "scripts/haiku-native-bake-driver",
     "pipeline/ops-lambdas/launch_builder.py",
 ]
 
