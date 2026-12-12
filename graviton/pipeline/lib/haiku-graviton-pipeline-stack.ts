@@ -10,6 +10,9 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { HaikuPipelineConfig, regionalName } from './config';
 
+/** The tag key that marks a snapshot as the native parity gate's own (issue 1133). */
+export const PARITY_MARKER_KEY = 'parity-reference';
+
 export interface HaikuGravitonPipelineStackProps extends cdk.StackProps {
   readonly config: HaikuPipelineConfig;
   /**
@@ -971,6 +974,36 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
         description: 'ARN of the trunk bake WorkBucket; consumed by DebeosOpsStack '
           + 'to grant the incremental-publish CodeBuild read on the banked host tools.',
       });
+    }
+
+    // ---------------------------------------------------------------------
+    // Native path: only the parity role may ever carry the parity marker.
+    // ---------------------------------------------------------------------
+    // ParityDeleteOwnSnapshots (and the parity run's stale sweep) treat a
+    // snapshot tagged parity-reference=true + debeos-pipeline=<prefix> as the
+    // parity role's own. The parity role can set that tag only inside its own
+    // StartSnapshot, but other roles here hold broad ec2:CreateTags (Register's
+    // TagCandidateResources, the perf gate's LaunchEphemeralTestInstances): one
+    // of them could mark ANY snapshot, and the next parity run would delete it.
+    // So every other role in the stack gets an explicit Deny on writing -- or
+    // stripping -- the marker key, in any call (CreateTags, or a tag-on-create
+    // in RunInstances/CopySnapshot/CreateVolume, which is authorized as
+    // CreateTags too). Same shape as DenyCanonicalTagMutation, but attached
+    // whenever the native path exists, not only in the oven, so it comes with
+    // the flag if the trunk ever turns it on.
+    if (native) {
+      const parityRole = native.parity.role!;
+      const roles = this.node.findAll()
+        .filter((c): c is iam.Role => c instanceof iam.Role && c !== parityRole);
+      for (const role of roles) {
+        role.addToPrincipalPolicy(new iam.PolicyStatement({
+          sid: 'DenyParityMarkerTagging',
+          effect: iam.Effect.DENY,
+          actions: ['ec2:CreateTags', 'ec2:DeleteTags'],
+          resources: ['*'],
+          conditions: { 'ForAnyValue:StringEquals': { 'aws:TagKeys': [PARITY_MARKER_KEY] } },
+        }));
+      }
     }
   }
 

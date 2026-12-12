@@ -736,6 +736,17 @@ With `StartSnapshot`, the parity role's grants are:
 
 This was checked with a scratch role in us-east-2, and jest models it.
 
+That makes the marker safe only if no other role can write it. Register and the
+perf gate both hold broad `ec2:CreateTags`. So whenever the native path is on, every
+other IAM role in the stack gets `DenyParityMarkerTagging`: an explicit Deny of
+`ec2:CreateTags` and `ec2:DeleteTags` whenever `aws:TagKeys` contains
+`parity-reference`. Jest evaluates every role, oven and trunk-with-flag, Allows and
+Denies together, and checks that only the parity role can write or strip the marker.
+
+As defence in depth, the stale sweep also requires the description that only the
+parity `StartSnapshot` sets: `DeBeOS parity <label> <stamp> (<prefix>) via
+StartSnapshot`. A snapshot's description cannot be changed after creation.
+
 **Reaping.** Every instance is tagged `debeos-pipeline=<prefix>`,
 `run-id=<CodeBuild build id>`, `ephemeral=true` and `auto-stop=no`. Snapshots get
 the first three plus `parity-reference=true`. Nothing is ever tagged `auto-delete`.
@@ -755,6 +766,14 @@ does not promise `post_build` for a timed-out or stopped build.
 
 `haiku-native-bake-driver watchdog-probe` launches one small builder and only
 watches it. It passes when the box terminates itself.
+
+**Oven-run acceptance.**
+
+1. `watchdog-probe` passes, and the time from launch to `shutting-down` is recorded.
+2. `USERDATA_WATCHDOG=armed` on both boxes.
+3. `PARITY_SNAPSHOT_SECS` for the two 20 GiB raws is recorded and well inside
+   `HG_SNAPSHOT_BUDGET` (3600 s).
+4. Every instance and snapshot is reaped.
 
 **Budgets.**
 

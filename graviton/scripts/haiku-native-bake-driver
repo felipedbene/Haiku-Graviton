@@ -230,11 +230,19 @@ sweep_stale() {
 	done <<< "$rows"
 	# Only the parity role may delete (its own) snapshots.
 	[ "$name" = haiku-native-parity ] || return 0
+	# Only snapshots this pipeline's parity role STARTED: the tags, AND the
+	# description only its StartSnapshot sets (checked again here, exactly).
 	rows=$(aws --region "$REGION" ec2 describe-snapshots --owner-ids self \
 		--filters "Name=tag:parity-reference,Values=true" "Name=tag:debeos-pipeline,Values=$PIPELINE" \
-		--query 'Snapshots[].[SnapshotId,StartTime]' --output text 2>/dev/null || true)
-	while read -r snap lt; do
+		          "Name=description,Values=${PARITY_DESC_PREFIX}*" \
+		--query 'Snapshots[].[SnapshotId,StartTime,Description]' --output text 2>/dev/null || true)
+	local desc
+	while IFS=$'\t' read -r snap lt desc; do
 		case "$snap" in snap-*) ;; *) continue ;; esac
+		case "$desc" in
+			"$PARITY_DESC_PREFIX"*" ($PIPELINE) via StartSnapshot") ;;
+			*) say "sweep: leaving $snap alone: its description '$desc' is not a parity StartSnapshot's"; continue ;;
+		esac
 		[[ "$lt" < "$cutoff" ]] || continue
 		say "sweep: deleting stale parity snapshot $snap (started $lt)"
 		out=$(aws --region "$REGION" ec2 delete-snapshot --snapshot-id "$snap" 2>&1 >/dev/null) \
@@ -479,6 +487,14 @@ do_bake() {
 }
 
 # ===================================================================== parity
+# The description every parity snapshot is started with. A snapshot's
+# description is fixed at creation and nothing can change it later, and VM
+# Import / CopySnapshot / CreateSnapshot by other roles write their own, so the
+# stale sweep keys on it as well as on the tags (defence in depth: IAM already
+# denies every other role in the stack the parity-reference tag).
+PARITY_DESC_PREFIX="DeBeOS parity "
+parity_description() { printf '%s%s %s (%s) via StartSnapshot' "$PARITY_DESC_PREFIX" "$1" "$STAMP" "$PIPELINE"; }
+
 # to_snapshot <source> <label> <deadline-epoch>: write a raw (a local file or
 # s3://bucket/key) into a NEW snapshot tagged in the creating call; sets SNAP.
 # The id is recorded for the trap from the uploader's id file whether or not
@@ -494,7 +510,7 @@ to_snapshot() {
 	timeout --signal=TERM --kill-after=30 "$((left + 60))" python3 "$RAW_TO_SNAPSHOT" \
 		--source "$src" --expect-bytes "$ROOT_VOLUME_BYTES" --id-file "$idf" \
 		--deadline-epoch "$deadline" \
-		--description "DeBeOS parity $label $STAMP ($PIPELINE)" \
+		--description "$(parity_description "$label")" \
 		--tag "Name=haiku-native-parity-$label" --tag Project=haiku-graviton \
 		--tag ephemeral=true --tag parity-reference=true \
 		--tag "debeos-pipeline=$PIPELINE" --tag "run-id=$RUN_ID" || rc=$?

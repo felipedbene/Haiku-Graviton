@@ -414,7 +414,10 @@ def case_sweep(driver):
     sc["ec2 describe-instances"] = [
         "i-00000000000000old\t2020-01-01T00:00:00+00:00\ni-00000000000000new\t2999-01-01T00:00:00+00:00",
         "running"]
-    sc["ec2 describe-snapshots"] = "snap-0000000000000old\t2020-01-01T00:00:00.000Z"
+    sc["ec2 describe-snapshots"] = (
+        "snap-0000000000000old\t2020-01-01T00:00:00.000Z\tDeBeOS parity native 1 (haiku-oven) via StartSnapshot\n"
+        "snap-00000000000other\t2020-01-01T00:00:00.000Z\tCreated by AWS-VMImport service for import-snap-1\n"
+        "snap-0000000000000new\t2999-01-01T00:00:00.000Z\tDeBeOS parity native 9 (haiku-oven) via StartSnapshot")
     p, calls, _ = run_driver("bake", sc, driver)
     check(terminated(calls, "i-00000000000000old"), "sweep: a stale instance of this pipeline is terminated")
     check(not terminated(calls, "i-00000000000000new"), "sweep: a recent one is left alone")
@@ -432,6 +435,12 @@ def case_sweep(driver):
           "sweep: the parity run sweeps only parity hosts")
     check(any("snap-0000000000000old" in a for a in aws_calls(calls, "ec2 delete-snapshot")),
           "sweep: a stale parity snapshot of this pipeline is deleted by the parity run")
+    dels = " ".join(" ".join(a) for a in aws_calls(calls, "ec2 delete-snapshot"))
+    check("snap-00000000000other" not in dels,
+          "sweep: a snapshot carrying the tags but not a parity StartSnapshot's description is left alone")
+    check("snap-0000000000000new" not in dels, "sweep: a recent parity snapshot is left alone")
+    q = " ".join(" ".join(a) for a in aws_calls(calls, "ec2 describe-snapshots"))
+    check("Name=description,Values=DeBeOS parity *" in q, "sweep: the snapshot query filters on the description")
 
 
 def parity_scenario(marker_out, rc):
@@ -471,6 +480,10 @@ def case_parity_pass(driver):
           "parity: writes the native raw from S3 and the CodeBuild raw from disk (%s)" % srcs)
     dl = {a[a.index("--deadline-epoch") + 1] for a in rts}
     check(len(rts) == 2 and len(dl) == 1, "parity: ONE deadline for both snapshots")
+    descs = [a[a.index("--description") + 1] for a in rts]
+    check(len(descs) == 2 and all(d.startswith("DeBeOS parity ") and d.endswith("(haiku-oven) via StartSnapshot")
+                                  for d in descs),
+          "parity: each snapshot is started with the description the sweep keys on (%s)" % descs)
     tags = [" ".join(a) for a in rts]
     check(all("parity-reference=true" in t and "debeos-pipeline=haiku-oven" in t and "run-id=" in t
               for t in tags) and len(tags) == 2,

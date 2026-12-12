@@ -15,6 +15,8 @@ What it pins:
   * the snapshot id is in --id-file BEFORE any block is written, so a failed
     upload still leaves the caller something to delete;
   * a failed block write, a size mismatch and a passed deadline all exit 1;
+  * an S3 body read that dies mid-stream is retried (botocore does not), and
+    one that keeps dying fails the upload;
   * the uploader waits for `completed`, and an `error` state fails it.
 
   --mutate   run the cases against scratch copies with (a) a wrong per-block
@@ -192,6 +194,32 @@ def cases(path):
     rc, sid = run(tool, "s3://wb/import/haiku-ec2-native-1-x.raw", nbytes, ebs, s3)
     check(rc == 0 and sid in ebs.snaps and ebs.disk(sid, nbytes) == data and s3.ranges > 1,
           "s3 source: ranged reads, the snapshot is the object byte for byte")
+
+    class FlakyBody(io.BytesIO):
+        def read(self, *a):
+            raise ConnectionResetError("connection reset by peer (injected)")
+
+    class FlakyS3(FakeS3):
+        def __init__(self, objects, fail_times):
+            super().__init__(objects)
+            self.fail_times = fail_times
+
+        def get_object(self, Bucket, Key, Range):
+            if self.fail_times > 0:
+                self.fail_times -= 1
+                return {"Body": FlakyBody(b"")}
+            return super().get_object(Bucket, Key, Range)
+
+    os.environ["HG_RTS_BACKOFF"] = "0"
+    ebs = FakeEbs()
+    s3 = FlakyS3({("wb", "import/haiku-ec2-native-1-x.raw"): data}, fail_times=2)
+    rc, sid = run(tool, "s3://wb/import/haiku-ec2-native-1-x.raw", nbytes, ebs, s3)
+    check(rc == 0 and sid in ebs.snaps and ebs.disk(sid, nbytes) == data,
+          "s3 source: a body read that fails mid-stream is retried, and the result is still exact")
+    ebs = FakeEbs()
+    s3 = FlakyS3({("wb", "import/haiku-ec2-native-1-x.raw"): data}, fail_times=10 ** 6)
+    rc, sid = run(tool, "s3://wb/import/haiku-ec2-native-1-x.raw", nbytes, ebs, s3)
+    check(rc == 1 and sid.startswith("snap-"), "s3 source: a read that keeps failing gives up (exit 1), id kept")
 
     ebs = FakeEbs(fail_at=40)
     rc, sid = run(tool, src, nbytes, ebs)

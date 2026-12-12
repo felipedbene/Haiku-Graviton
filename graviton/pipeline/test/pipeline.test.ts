@@ -4500,6 +4500,16 @@ function synthNativeOven(): Template {
   return Template.fromStack(stack);
 }
 
+function synthNativeTrunk(): Template {
+  const app = new cdk.App();
+  const stack = new HaikuGravitonPipelineStack(app, 'TestNativeTrunkStack', {
+    env: { account: config.account, region: config.region },
+    config: { ...config, amiNamePrefix: 'haiku-oven', workBucketName: undefined },
+    nativeBake: true,
+  });
+  return Template.fromStack(stack);
+}
+
 function pipelineStages(t: Template): any[] {
   const p = Object.values(t.findResources('AWS::CodePipeline::Pipeline')) as any[];
   expect(p).toHaveLength(1);
@@ -4619,7 +4629,11 @@ test('#1133: the native instance roles are least-privilege for their box', () =>
   const roleId = (frag: string) => Object.keys(roles).find((k) => k.startsWith(frag))!;
   const docsFor = (frag: string) => policyDocuments(t).filter(({ id }) =>
     JSON.stringify(t.findResources('AWS::IAM::Policy')[id]?.Properties.Roles ?? []).includes(roleId(frag)));
-  const builder = docsFor('NativeBuilderRole').flatMap((d) => d.statements);
+  const allow = (st: any[]) => st.filter((s: any) => (s.Effect ?? 'Allow') === 'Allow');
+  const denySids = (st: any[]) => st.filter((s: any) => s.Effect === 'Deny').map((s: any) => s.Sid);
+  const builderAll = docsFor('NativeBuilderRole').flatMap((d) => d.statements);
+  expect(denySids(builderAll)).toEqual(['DenyParityMarkerTagging']);
+  const builder = allow(builderAll);
   expect(builder.map((s: any) => s.Sid).sort())
     .toEqual(['ListHpkgPool', 'ReadHpkgPool', 'SsmRunOutput', 'WriteNativeRaw']);
   const bySid = Object.fromEntries(builder.map((s: any) => [s.Sid, s]));
@@ -4629,8 +4643,9 @@ test('#1133: the native instance roles are least-privilege for their box', () =>
   for (const a of ['s3:DeleteObject', 'ec2:CreateTags', 'ec2:RunInstances', 'iam:PassRole']) {
     expect(allowsAction(builder, a)).toEqual([]);
   }
-  const parityHost = docsFor('NativeParityRole').flatMap((d) => d.statements);
-  expect(parityHost.map((s: any) => s.Sid)).toEqual(['SsmRunOutput']);
+  const parityHostAll = docsFor('NativeParityRole').flatMap((d) => d.statements);
+  expect(denySids(parityHostAll)).toEqual(['DenyParityMarkerTagging']);
+  expect(allow(parityHostAll).map((s: any) => s.Sid)).toEqual(['SsmRunOutput']);
   // Both carry only the SSM core managed policy beyond that.
   for (const frag of ['NativeBuilderRole', 'NativeParityRole']) {
     expect(JSON.stringify(roles[roleId(frag)].Properties.ManagedPolicyArns))
@@ -4696,6 +4711,8 @@ function iamConditionHolds(cond: any, ctx: Record<string, string | string[]>): b
         if (have === undefined || Array.isArray(have) || !want.includes(have)) return false;
       } else if (op === 'ForAllValues:StringEquals') {
         if (!([] as string[]).concat(have ?? []).every((x) => want.includes(x))) return false;
+      } else if (op === 'ForAnyValue:StringEquals') {
+        if (!([] as string[]).concat(have ?? []).some((x) => want.includes(x))) return false;
       } else if (op === 'Null') {
         if ((have === undefined) !== (want[0] === 'true')) return false;
       } else {
@@ -4710,6 +4727,66 @@ function iamAllows(statements: any[], action: string, arn: string, ctx: Record<s
     ([] as string[]).concat(s.Resource).some((r) => typeof r === 'string' && iamResourceMatches(r, arn))
     && iamConditionHolds(s.Condition, ctx));
 }
+
+// Explicit Deny wins, as in IAM.
+function iamPermits(statements: any[], action: string, arn: string, ctx: Record<string, string | string[]>): boolean {
+  const matches = (s: any) => ([] as string[]).concat(s.Action ?? []).some((a) => authorizes(a, action))
+    && ([] as string[]).concat(s.Resource).some((r) => typeof r === 'string' && iamResourceMatches(r, arn))
+    && iamConditionHolds(s.Condition, ctx);
+  if (statements.some((s: any) => s.Effect === 'Deny' && matches(s))) return false;
+  return statements.some((s: any) => (s.Effect ?? 'Allow') === 'Allow' && matches(s));
+}
+
+// Every IAM role in a template with the statements of every policy attached to it.
+function statementsByRole(t: Template): Record<string, any[]> {
+  const out: Record<string, any[]> = {};
+  for (const id of Object.keys(t.findResources('AWS::IAM::Role'))) out[id] = [];
+  for (const type of ['AWS::IAM::Policy', 'AWS::IAM::ManagedPolicy']) {
+    for (const res of Object.values(t.findResources(type)) as any[]) {
+      for (const r of res.Properties.Roles ?? []) {
+        const id = r.Ref;
+        if (id && out[id]) out[id].push(...res.Properties.PolicyDocument.Statement);
+      }
+    }
+  }
+  return out;
+}
+
+test('#1133: no role in the stack but the parity role can put (or strip) the parity marker (delta review of PR 1157)', () => {
+  for (const [label, t] of [['oven', synthNativeOven()], ['trunk with the flag on', synthNativeTrunk()]] as const) {
+    const region = config.region;
+    const byRole = statementsByRole(t);
+    const parityRoles = Object.entries(byRole)
+      .filter(([, st]) => st.some((s: any) => s.Sid === 'ParityDeleteOwnSnapshots')).map(([id]) => id);
+    expect([label, parityRoles.length]).toEqual([label, 1]);
+    const victim = `arn:aws:ec2:${region}::snapshot/snap-0123456789abcdef0`;
+    const marker = {
+      'aws:RequestedRegion': region,
+      'aws:RequestTag/parity-reference': 'true', 'aws:RequestTag/debeos-pipeline': 'haiku-oven',
+      'aws:TagKeys': ['parity-reference', 'debeos-pipeline'],
+    };
+    const others = Object.entries(byRole).filter(([id]) => id !== parityRoles[0]);
+    expect(others.length).toBeGreaterThan(5);
+    for (const [id, st] of others) {
+      // Tagging an existing snapshot (or anything) with the marker, and
+      // stripping it, are both denied -- whatever the role's Allows say.
+      for (const action of ['ec2:CreateTags', 'ec2:DeleteTags']) {
+        expect([label, id, action, iamPermits(st, action, victim, marker)]).toEqual([label, id, action, false]);
+        expect([label, id, action, iamPermits(st, action, '*', marker)]).toEqual([label, id, action, false]);
+      }
+      // ... and nobody else may delete a snapshot at all.
+      expect([label, id, iamPermits(st, 'ec2:DeleteSnapshot', victim, {
+        'aws:RequestedRegion': region,
+        'aws:ResourceTag/parity-reference': 'true', 'aws:ResourceTag/debeos-pipeline': 'haiku-oven',
+      })]).toEqual([label, id, false]);
+    }
+    // The Deny must not cost the other roles their ordinary tagging.
+    const register = others.find(([id]) => id.startsWith('RegisterImageRole'));
+    expect(register).toBeDefined();
+    expect(iamPermits(register![1], 'ec2:CreateTags', victim,
+      { 'aws:RequestedRegion': region, 'aws:RequestTag/Name': 'x', 'aws:TagKeys': ['Name'] })).toBe(true);
+  }
+});
 
 test('#1133: the parity role cannot claim and delete a snapshot it did not create (review of PR 1157)', () => {
   const t = synthNativeOven();
