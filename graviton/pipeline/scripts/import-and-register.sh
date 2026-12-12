@@ -22,12 +22,18 @@
 # Optional:
 #   HAIKU_REVISION     stamped into a tag
 #   HG_BAKE_LANE       `oven` => also tag the image `oven=true` (default `trunk`)
+#   RAW_S3_KEY         the raw is ALREADY at s3://$WORK_BUCKET/$RAW_S3_KEY (the
+#                      native bake uploaded it, issue 1133): skip the upload,
+#                      import that key, tag the image `bake-path=native`. Must be
+#                      under $IMPORT_PREFIX/ (the only prefix vmimport reads).
+#                      RAW_IMAGE is then not needed. Unset => unchanged behaviour.
 #
 # Writes the registered AMI id to $AMI_ID_OUT (default /tmp/ami_id) so the
 # buildspec can export it as a pipeline variable.
 set -euo pipefail
 
-: "${RAW_IMAGE:?path to haiku-ec2.raw}"
+RAW_S3_KEY="${RAW_S3_KEY:-}"
+[ -n "$RAW_S3_KEY" ] || : "${RAW_IMAGE:?path to haiku-ec2.raw}"
 : "${WORK_BUCKET:?S3 work bucket}"
 : "${AWS_DEFAULT_REGION:?region}"
 IMPORT_PREFIX="${IMPORT_PREFIX:-import}"
@@ -44,6 +50,12 @@ STAMP="$(date -u +%s)"
 # landed last. CODEBUILD_BUILD_ID is unique per build; $$ covers a hand run.
 RUN_TAG="$(printf '%s' "${CODEBUILD_BUILD_ID:-local-$$}" | tr -c 'A-Za-z0-9._-' '-')"
 KEY="${IMPORT_PREFIX}/haiku-ec2-${STAMP}-${RUN_TAG}.raw"
+if [ -n "$RAW_S3_KEY" ]; then
+  case "$RAW_S3_KEY" in
+    "$IMPORT_PREFIX"/*) KEY="$RAW_S3_KEY" ;;
+    *) echo "RAW_S3_KEY '$RAW_S3_KEY' is not under $IMPORT_PREFIX/ (the only prefix vmimport reads)" >&2; exit 1 ;;
+  esac
+fi
 NAME="${AMI_NAME_PREFIX}-${STAMP}"
 ROOT_GIB=$(( (ROOT_VOLUME_BYTES + 1073741823) / 1073741824 ))
 
@@ -56,13 +68,16 @@ ROOT_GIB=$(( (ROOT_VOLUME_BYTES + 1073741823) / 1073741824 ))
 # skipped. Resolved relative to the source artifact, which is where the pipeline
 # checks out the tree.
 HG_S3="${CODEBUILD_SRC_DIR:-}/graviton/scripts/haiku-s3"
-echo "==> uploading $RAW_IMAGE -> s3://$WORK_BUCKET/$KEY"
-if [ -x "$HG_S3" ]; then
+if [ -n "$RAW_S3_KEY" ]; then
+	echo "==> native raw already uploaded by the native bake: s3://$WORK_BUCKET/$KEY (no upload)"
+elif [ -x "$HG_S3" ]; then
+	echo "==> uploading $RAW_IMAGE -> s3://$WORK_BUCKET/$KEY"
 	command -v s5cmd >/dev/null 2>&1 \
 		&& echo "    (haiku-s3 / s5cmd, parallel multipart)" \
 		|| echo "    (haiku-s3, but s5cmd absent -- falling back to aws s3 cp)"
 	AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION" "$HG_S3" put "$RAW_IMAGE" "s3://$WORK_BUCKET/$KEY"
 else
+	echo "==> uploading $RAW_IMAGE -> s3://$WORK_BUCKET/$KEY"
 	echo "    (haiku-s3 not found at $HG_S3 -- using aws s3 cp)"
 	aws s3 cp "$RAW_IMAGE" "s3://$WORK_BUCKET/$KEY" --region "$AWS_DEFAULT_REGION"
 fi
@@ -182,6 +197,11 @@ fi
 LANE_TAGS=()
 if [ "$HG_BAKE_LANE" = "oven" ]; then
   LANE_TAGS+=("Key=oven,Value=true")
+fi
+# Which build produced the bytes. Additive and only on the native path, so a
+# CodeBuild-baked image is tagged exactly as before (issue 1133).
+if [ -n "$RAW_S3_KEY" ]; then
+  LANE_TAGS+=("Key=bake-path,Value=native")
 fi
 
 echo "==> tagging as candidate (canonical NOT set here)"

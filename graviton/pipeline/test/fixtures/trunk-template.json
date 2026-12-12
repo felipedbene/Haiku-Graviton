@@ -1,0 +1,2759 @@
+{
+ "Resources": {
+  "WorkBucketF885502B": {
+   "Type": "AWS::S3::Bucket",
+   "Properties": {
+    "BucketEncryption": {
+     "ServerSideEncryptionConfiguration": [
+      {
+       "ServerSideEncryptionByDefault": {
+        "SSEAlgorithm": "AES256"
+       }
+      }
+     ]
+    },
+    "LifecycleConfiguration": {
+     "Rules": [
+      {
+       "ExpirationInDays": 14,
+       "Prefix": "import/",
+       "Status": "Enabled"
+      }
+     ]
+    },
+    "PublicAccessBlockConfiguration": {
+     "BlockPublicAcls": true,
+     "BlockPublicPolicy": true,
+     "IgnorePublicAcls": true,
+     "RestrictPublicBuckets": true
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain"
+  },
+  "WorkBucketPolicyFAA9A071": {
+   "Type": "AWS::S3::BucketPolicy",
+   "Properties": {
+    "Bucket": {
+     "Ref": "WorkBucketF885502B"
+    },
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "s3:*",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "WorkBucketF885502B",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "WorkBucketF885502B",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "s3:GetObject",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": "arn:aws:iam::000000000000:role/vmimport"
+       },
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Fn::GetAtt": [
+            "WorkBucketF885502B",
+            "Arn"
+           ]
+          },
+          "/import/*"
+         ]
+        ]
+       },
+       "Sid": "AllowVmimportReadRawImage"
+      },
+      {
+       "Action": [
+        "s3:GetBucketLocation",
+        "s3:ListBucket"
+       ],
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": "arn:aws:iam::000000000000:role/vmimport"
+       },
+       "Resource": {
+        "Fn::GetAtt": [
+         "WorkBucketF885502B",
+         "Arn"
+        ]
+       },
+       "Sid": "AllowVmimportBucketMetadata"
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "CrossBuildLogsDE69C50B": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "RetentionInDays": 30
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "CrossBuildRole6832BCFE": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "codebuild.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "CrossBuildRoleDefaultPolicy282F9125": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "CrossBuildLogsDE69C50B",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":logs:us-east-2:000000000000:log-group:/aws/codebuild/",
+           {
+            "Ref": "CrossBuildA4AD8793"
+           }
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":logs:us-east-2:000000000000:log-group:/aws/codebuild/",
+           {
+            "Ref": "CrossBuildA4AD8793"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "codebuild:CreateReportGroup",
+        "codebuild:CreateReport",
+        "codebuild:UpdateReport",
+        "codebuild:BatchPutTestCases",
+        "codebuild:BatchPutCodeCoverages"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":codebuild:us-east-2:000000000000:report-group/",
+          {
+           "Ref": "CrossBuildA4AD8793"
+          },
+          "-*"
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*",
+        "s3:DeleteObject*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging",
+        "s3:Abort*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "WorkBucketF885502B",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "WorkBucketF885502B",
+             "Arn"
+            ]
+           },
+           "/cache/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "WorkBucketF885502B",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "WorkBucketF885502B",
+             "Arn"
+            ]
+           },
+           "/hpkg-pool/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*",
+        "s3:DeleteObject*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging",
+        "s3:Abort*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "BakePipelineArtifactsBucket548F40E7",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "BakePipelineArtifactsBucket548F40E7",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:Encrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "codestar-connections:UseConnection",
+       "Effect": "Allow",
+       "Resource": "arn:aws:codeconnections:us-east-2:000000000000:connection/00000000-0000-0000-0000-000000000000"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "CrossBuildRoleDefaultPolicy282F9125",
+    "Roles": [
+     {
+      "Ref": "CrossBuildRole6832BCFE"
+     }
+    ]
+   }
+  },
+  "CrossBuildA4AD8793": {
+   "Type": "AWS::CodeBuild::Project",
+   "Properties": {
+    "Artifacts": {
+     "Type": "CODEPIPELINE"
+    },
+    "Cache": {
+     "Type": "NO_CACHE"
+    },
+    "EncryptionKey": {
+     "Fn::GetAtt": [
+      "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+      "Arn"
+     ]
+    },
+    "Environment": {
+     "ComputeType": "BUILD_GENERAL1_2XLARGE",
+     "EnvironmentVariables": [
+      {
+       "Name": "AWS_DEFAULT_REGION",
+       "Type": "PLAINTEXT",
+       "Value": "us-east-2"
+      },
+      {
+       "Name": "HAIKU_REVISION",
+       "Type": "PLAINTEXT",
+       "Value": "hrev59996"
+      },
+      {
+       "Name": "HG_SSH_DIR",
+       "Type": "PLAINTEXT",
+       "Value": "/opt/haiku/ssh"
+      },
+      {
+       "Name": "WORK_BUCKET",
+       "Type": "PLAINTEXT",
+       "Value": {
+        "Ref": "WorkBucketF885502B"
+       }
+      },
+      {
+       "Name": "IMPORT_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "import"
+      },
+      {
+       "Name": "CACHE_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "cache"
+      },
+      {
+       "Name": "BUILDTOOLS_REPO",
+       "Type": "PLAINTEXT",
+       "Value": "https://github.com/felipedbene/buildtools.git"
+      },
+      {
+       "Name": "BUILDTOOLS_BRANCH",
+       "Type": "PLAINTEXT",
+       "Value": "master"
+      },
+      {
+       "Name": "HAIKU_ON_EC2_REPO",
+       "Type": "PLAINTEXT",
+       "Value": "https://github.com/felipedbene/haiku-on-ec2.git"
+      },
+      {
+       "Name": "HAIKU_ON_EC2_BRANCH",
+       "Type": "PLAINTEXT",
+       "Value": "main"
+      },
+      {
+       "Name": "ROOT_VOLUME_BYTES",
+       "Type": "PLAINTEXT",
+       "Value": "21474836480"
+      },
+      {
+       "Name": "AMI_NAME_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "haiku-graviton"
+      },
+      {
+       "Name": "HG_BAKE_LANE",
+       "Type": "PLAINTEXT",
+       "Value": "trunk"
+      }
+     ],
+     "Image": "public.ecr.aws/ubuntu/ubuntu:24.04",
+     "ImagePullCredentialsType": "SERVICE_ROLE",
+     "PrivilegedMode": false,
+     "Type": "ARM_CONTAINER"
+    },
+    "LogsConfig": {
+     "CloudWatchLogs": {
+      "GroupName": {
+       "Ref": "CrossBuildLogsDE69C50B"
+      },
+      "Status": "ENABLED"
+     }
+    },
+    "Name": "haiku-graviton-cross-build",
+    "ServiceRole": {
+     "Fn::GetAtt": [
+      "CrossBuildRole6832BCFE",
+      "Arn"
+     ]
+    },
+    "Source": {
+     "BuildSpec": "graviton/pipeline/buildspecs/cross-build.yml",
+     "Type": "CODEPIPELINE"
+    },
+    "TimeoutInMinutes": 360
+   }
+  },
+  "RegisterLogsDD1E8307": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "RetentionInDays": 30
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "RegisterImageRoleBC851841": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "codebuild.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "RegisterImageRoleDefaultPolicy5C6D1D80": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "RegisterLogsDD1E8307",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":logs:us-east-2:000000000000:log-group:/aws/codebuild/",
+           {
+            "Ref": "RegisterImage575B01DC"
+           }
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":logs:us-east-2:000000000000:log-group:/aws/codebuild/",
+           {
+            "Ref": "RegisterImage575B01DC"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "codebuild:CreateReportGroup",
+        "codebuild:CreateReport",
+        "codebuild:UpdateReport",
+        "codebuild:BatchPutTestCases",
+        "codebuild:BatchPutCodeCoverages"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":codebuild:us-east-2:000000000000:report-group/",
+          {
+           "Ref": "RegisterImage575B01DC"
+          },
+          "-*"
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*",
+        "s3:DeleteObject*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging",
+        "s3:Abort*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "WorkBucketF885502B",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "WorkBucketF885502B",
+             "Arn"
+            ]
+           },
+           "/import/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "ec2:ImportSnapshot",
+        "ec2:DescribeImportSnapshotTasks",
+        "ec2:DescribeSnapshots",
+        "ec2:DescribeImages",
+        "ec2:RegisterImage"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "aws:RequestedRegion": "us-east-2"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "ImportAndRegister"
+      },
+      {
+       "Action": "iam:PassRole",
+       "Condition": {
+        "StringEquals": {
+         "iam:PassedToService": "vmie.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:iam::000000000000:role/vmimport",
+       "Sid": "PassVmimportRole"
+      },
+      {
+       "Action": "ec2:CreateTags",
+       "Condition": {
+        "StringEquals": {
+         "aws:RequestedRegion": "us-east-2"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "TagCandidateResources"
+      },
+      {
+       "Action": [
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "BakePipelineArtifactsBucket548F40E7",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "BakePipelineArtifactsBucket548F40E7",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:Encrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "codestar-connections:UseConnection",
+       "Effect": "Allow",
+       "Resource": "arn:aws:codeconnections:us-east-2:000000000000:connection/00000000-0000-0000-0000-000000000000"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "RegisterImageRoleDefaultPolicy5C6D1D80",
+    "Roles": [
+     {
+      "Ref": "RegisterImageRoleBC851841"
+     }
+    ]
+   }
+  },
+  "RegisterImage575B01DC": {
+   "Type": "AWS::CodeBuild::Project",
+   "Properties": {
+    "Artifacts": {
+     "Type": "CODEPIPELINE"
+    },
+    "Cache": {
+     "Type": "NO_CACHE"
+    },
+    "EncryptionKey": {
+     "Fn::GetAtt": [
+      "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+      "Arn"
+     ]
+    },
+    "Environment": {
+     "ComputeType": "BUILD_GENERAL1_LARGE",
+     "EnvironmentVariables": [
+      {
+       "Name": "AWS_DEFAULT_REGION",
+       "Type": "PLAINTEXT",
+       "Value": "us-east-2"
+      },
+      {
+       "Name": "HAIKU_REVISION",
+       "Type": "PLAINTEXT",
+       "Value": "hrev59996"
+      },
+      {
+       "Name": "HG_SSH_DIR",
+       "Type": "PLAINTEXT",
+       "Value": "/opt/haiku/ssh"
+      },
+      {
+       "Name": "WORK_BUCKET",
+       "Type": "PLAINTEXT",
+       "Value": {
+        "Ref": "WorkBucketF885502B"
+       }
+      },
+      {
+       "Name": "IMPORT_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "import"
+      },
+      {
+       "Name": "CACHE_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "cache"
+      },
+      {
+       "Name": "BUILDTOOLS_REPO",
+       "Type": "PLAINTEXT",
+       "Value": "https://github.com/felipedbene/buildtools.git"
+      },
+      {
+       "Name": "BUILDTOOLS_BRANCH",
+       "Type": "PLAINTEXT",
+       "Value": "master"
+      },
+      {
+       "Name": "HAIKU_ON_EC2_REPO",
+       "Type": "PLAINTEXT",
+       "Value": "https://github.com/felipedbene/haiku-on-ec2.git"
+      },
+      {
+       "Name": "HAIKU_ON_EC2_BRANCH",
+       "Type": "PLAINTEXT",
+       "Value": "main"
+      },
+      {
+       "Name": "ROOT_VOLUME_BYTES",
+       "Type": "PLAINTEXT",
+       "Value": "21474836480"
+      },
+      {
+       "Name": "AMI_NAME_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "haiku-graviton"
+      },
+      {
+       "Name": "HG_BAKE_LANE",
+       "Type": "PLAINTEXT",
+       "Value": "trunk"
+      }
+     ],
+     "Image": "aws/codebuild/amazonlinux2-aarch64-standard:3.0",
+     "ImagePullCredentialsType": "CODEBUILD",
+     "PrivilegedMode": false,
+     "Type": "ARM_CONTAINER"
+    },
+    "LogsConfig": {
+     "CloudWatchLogs": {
+      "GroupName": {
+       "Ref": "RegisterLogsDD1E8307"
+      },
+      "Status": "ENABLED"
+     }
+    },
+    "Name": "haiku-graviton-register",
+    "ServiceRole": {
+     "Fn::GetAtt": [
+      "RegisterImageRoleBC851841",
+      "Arn"
+     ]
+    },
+    "Source": {
+     "BuildSpec": "graviton/pipeline/buildspecs/register-image.yml",
+     "Type": "CODEPIPELINE"
+    },
+    "TimeoutInMinutes": 120
+   }
+  },
+  "PerfGatePeerRole49934B05": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "ec2.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/AmazonSSMManagedInstanceCore"
+       ]
+      ]
+     }
+    ],
+    "RoleName": "haiku-graviton-perf-gate-peer-us-east-2"
+   }
+  },
+  "PerfGatePeerRoleDefaultPolicy66F56DA3": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": "arn:aws:secretsmanager:us-east-2:000000000000:secret:haiku-graviton/baron-ssh-key-*",
+       "Sid": "FetchBaronSshKey"
+      },
+      {
+       "Action": "s3:GetObject",
+       "Effect": "Allow",
+       "Resource": "arn:aws:s3:::haiku-graviton-000000000000-us-east-2/tools/*",
+       "Sid": "FetchNettputPeerScript"
+      },
+      {
+       "Action": "s3:PutObject",
+       "Effect": "Allow",
+       "Resource": "arn:aws:s3:::haiku-graviton-000000000000-us-east-2/ssm-out/*",
+       "Sid": "WriteSsmCommandOutput"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "PerfGatePeerRoleDefaultPolicy66F56DA3",
+    "Roles": [
+     {
+      "Ref": "PerfGatePeerRole49934B05"
+     }
+    ]
+   }
+  },
+  "PerfGatePeerProfile": {
+   "Type": "AWS::IAM::InstanceProfile",
+   "Properties": {
+    "InstanceProfileName": "haiku-graviton-perf-gate-peer-us-east-2",
+    "Roles": [
+     {
+      "Ref": "PerfGatePeerRole49934B05"
+     }
+    ]
+   }
+  },
+  "PerfGateTestSg0707D447": {
+   "Type": "AWS::EC2::SecurityGroup",
+   "Properties": {
+    "GroupDescription": "Perf-gate: peer + candidate. Self-referencing so the peer can drive the candidate; owned by this stack so it cannot be deleted out from under the gate.",
+    "SecurityGroupEgress": [
+     {
+      "CidrIp": "0.0.0.0/0",
+      "Description": "Allow all outbound traffic by default",
+      "IpProtocol": "-1"
+     }
+    ],
+    "VpcId": "vpc-12345"
+   }
+  },
+  "PerfGateTestSgfromHaikuGravitonBakePipelinePerfGateTestSgBA0ADB5B22A590500B": {
+   "Type": "AWS::EC2::SecurityGroupIngress",
+   "Properties": {
+    "Description": "peer drives the candidate over ssh",
+    "FromPort": 22,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "PerfGateTestSg0707D447",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "SourceSecurityGroupId": {
+     "Fn::GetAtt": [
+      "PerfGateTestSg0707D447",
+      "GroupId"
+     ]
+    },
+    "ToPort": 22
+   }
+  },
+  "PerfGateTestSgfromHaikuGravitonBakePipelinePerfGateTestSgBA0ADB5B53015310D4153A1F": {
+   "Type": "AWS::EC2::SecurityGroupIngress",
+   "Properties": {
+    "Description": "nettput throughput peer ports",
+    "FromPort": 5301,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "PerfGateTestSg0707D447",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "SourceSecurityGroupId": {
+     "Fn::GetAtt": [
+      "PerfGateTestSg0707D447",
+      "GroupId"
+     ]
+    },
+    "ToPort": 5310
+   }
+  },
+  "PerfGateTestSgfromHaikuGravitonBakePipelinePerfGateTestSgBA0ADB5BALLICMPAA5D8226": {
+   "Type": "AWS::EC2::SecurityGroupIngress",
+   "Properties": {
+    "Description": "reachability probe: separates a dead NIC from a stalled userland",
+    "FromPort": -1,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "PerfGateTestSg0707D447",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "icmp",
+    "SourceSecurityGroupId": {
+     "Fn::GetAtt": [
+      "PerfGateTestSg0707D447",
+      "GroupId"
+     ]
+    },
+    "ToPort": -1
+   }
+  },
+  "PerfTestLogs62833D21": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "RetentionInDays": 30
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "PerfTestRole9D070CA2": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "codebuild.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "PerfTestRoleDefaultPolicyE13409A0": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "PerfTestLogs62833D21",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":logs:us-east-2:000000000000:log-group:/aws/codebuild/",
+           {
+            "Ref": "PerfTest11C663D1"
+           }
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":logs:us-east-2:000000000000:log-group:/aws/codebuild/",
+           {
+            "Ref": "PerfTest11C663D1"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "codebuild:CreateReportGroup",
+        "codebuild:CreateReport",
+        "codebuild:UpdateReport",
+        "codebuild:BatchPutTestCases",
+        "codebuild:BatchPutCodeCoverages"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":codebuild:us-east-2:000000000000:report-group/",
+          {
+           "Ref": "PerfTest11C663D1"
+          },
+          "-*"
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":s3:::haiku-graviton-000000000000-us-east-2"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":s3:::haiku-graviton-000000000000-us-east-2/ssm-out/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "ec2:RunInstances",
+        "ec2:DescribeInstances",
+        "ec2:DescribeImages",
+        "ec2:CreateTags",
+        "ec2:DescribeVpcs",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeSecurityGroups"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "aws:RequestedRegion": "us-east-2"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "LaunchEphemeralTestInstances"
+      },
+      {
+       "Action": "ssm:GetParameter",
+       "Effect": "Allow",
+       "Resource": "arn:aws:ssm:us-east-2::parameter/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id",
+       "Sid": "ReadPeerAmiParam"
+      },
+      {
+       "Action": "iam:PassRole",
+       "Condition": {
+        "StringEquals": {
+         "iam:PassedToService": "ec2.amazonaws.com"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "PerfGatePeerRole49934B05",
+         "Arn"
+        ]
+       },
+       "Sid": "PassPeerInstanceProfileRole"
+      },
+      {
+       "Action": "ec2:TerminateInstances",
+       "Condition": {
+        "StringEquals": {
+         "aws:RequestedRegion": "us-east-2",
+         "ec2:ResourceTag/ephemeral": "true",
+         "ec2:ResourceTag/Name": [
+          "haiku-perf-gate",
+          "haiku-perf-gate-peer"
+         ]
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "TerminateOnlyOwnEphemeralInstances"
+      },
+      {
+       "Action": [
+        "ec2:StopInstances",
+        "ec2:StartInstances"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "aws:RequestedRegion": "us-east-2",
+         "ec2:ResourceTag/ephemeral": "true",
+         "ec2:ResourceTag/Name": "haiku-perf-gate"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "CycleOnlyOwnEphemeralInstances"
+      },
+      {
+       "Action": "ssm:SendCommand",
+       "Effect": "Allow",
+       "Resource": "arn:aws:ssm:us-east-2::document/AWS-RunShellScript",
+       "Sid": "SendCommandDocument"
+      },
+      {
+       "Action": "ssm:SendCommand",
+       "Condition": {
+        "StringEquals": {
+         "ssm:resourceTag/Project": "haiku-graviton",
+         "ssm:resourceTag/ephemeral": "true",
+         "ssm:resourceTag/Name": "haiku-perf-gate-peer"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "arn:aws:ec2:us-east-2:000000000000:instance/*",
+       "Sid": "SendCommandToEphemeralPeer"
+      },
+      {
+       "Action": [
+        "ssm:GetCommandInvocation",
+        "ssm:ListCommandInvocations"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "aws:RequestedRegion": "us-east-2"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "ReadSsmCommandResults"
+      },
+      {
+       "Action": [
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "BakePipelineArtifactsBucket548F40E7",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "BakePipelineArtifactsBucket548F40E7",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:Encrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "codestar-connections:UseConnection",
+       "Effect": "Allow",
+       "Resource": "arn:aws:codeconnections:us-east-2:000000000000:connection/00000000-0000-0000-0000-000000000000"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "PerfTestRoleDefaultPolicyE13409A0",
+    "Roles": [
+     {
+      "Ref": "PerfTestRole9D070CA2"
+     }
+    ]
+   }
+  },
+  "PerfTest11C663D1": {
+   "Type": "AWS::CodeBuild::Project",
+   "Properties": {
+    "Artifacts": {
+     "Type": "CODEPIPELINE"
+    },
+    "Cache": {
+     "Type": "NO_CACHE"
+    },
+    "ConcurrentBuildLimit": 1,
+    "EncryptionKey": {
+     "Fn::GetAtt": [
+      "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+      "Arn"
+     ]
+    },
+    "Environment": {
+     "ComputeType": "BUILD_GENERAL1_SMALL",
+     "EnvironmentVariables": [
+      {
+       "Name": "AWS_DEFAULT_REGION",
+       "Type": "PLAINTEXT",
+       "Value": "us-east-2"
+      },
+      {
+       "Name": "HAIKU_REVISION",
+       "Type": "PLAINTEXT",
+       "Value": "hrev59996"
+      },
+      {
+       "Name": "HG_SSH_DIR",
+       "Type": "PLAINTEXT",
+       "Value": "/opt/haiku/ssh"
+      },
+      {
+       "Name": "WORK_BUCKET",
+       "Type": "PLAINTEXT",
+       "Value": {
+        "Ref": "WorkBucketF885502B"
+       }
+      },
+      {
+       "Name": "IMPORT_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "import"
+      },
+      {
+       "Name": "CACHE_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "cache"
+      },
+      {
+       "Name": "BUILDTOOLS_REPO",
+       "Type": "PLAINTEXT",
+       "Value": "https://github.com/felipedbene/buildtools.git"
+      },
+      {
+       "Name": "BUILDTOOLS_BRANCH",
+       "Type": "PLAINTEXT",
+       "Value": "master"
+      },
+      {
+       "Name": "HAIKU_ON_EC2_REPO",
+       "Type": "PLAINTEXT",
+       "Value": "https://github.com/felipedbene/haiku-on-ec2.git"
+      },
+      {
+       "Name": "HAIKU_ON_EC2_BRANCH",
+       "Type": "PLAINTEXT",
+       "Value": "main"
+      },
+      {
+       "Name": "ROOT_VOLUME_BYTES",
+       "Type": "PLAINTEXT",
+       "Value": "21474836480"
+      },
+      {
+       "Name": "AMI_NAME_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "haiku-graviton"
+      },
+      {
+       "Name": "HG_BAKE_LANE",
+       "Type": "PLAINTEXT",
+       "Value": "trunk"
+      },
+      {
+       "Name": "AWS_REGION",
+       "Type": "PLAINTEXT",
+       "Value": "us-east-2"
+      },
+      {
+       "Name": "HG_PEER_INSTANCE_PROFILE",
+       "Type": "PLAINTEXT",
+       "Value": "haiku-graviton-perf-gate-peer-us-east-2"
+      },
+      {
+       "Name": "HG_PEER_AMI_PARAM",
+       "Type": "PLAINTEXT",
+       "Value": "/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id"
+      },
+      {
+       "Name": "HG_TOOLS_S3",
+       "Type": "PLAINTEXT",
+       "Value": "s3://haiku-graviton-000000000000-us-east-2/tools/nettput-peer.py"
+      },
+      {
+       "Name": "HG_TEST_SUBNET",
+       "Type": "PLAINTEXT",
+       "Value": ""
+      },
+      {
+       "Name": "HG_TEST_SG",
+       "Type": "PLAINTEXT",
+       "Value": {
+        "Fn::GetAtt": [
+         "PerfGateTestSg0707D447",
+         "GroupId"
+        ]
+       }
+      },
+      {
+       "Name": "HG_TEST_TYPE",
+       "Type": "PLAINTEXT",
+       "Value": "c7g.large"
+      },
+      {
+       "Name": "HG_TEST_KEY",
+       "Type": "PLAINTEXT",
+       "Value": "haiku-uaf-ed25519"
+      },
+      {
+       "Name": "HG_MIN_RX_MBPS",
+       "Type": "PLAINTEXT",
+       "Value": "3000"
+      },
+      {
+       "Name": "HG_MIN_TX_MBPS",
+       "Type": "PLAINTEXT",
+       "Value": "2000"
+      },
+      {
+       "Name": "HG_BUILDER_WAIT_SECS",
+       "Type": "PLAINTEXT",
+       "Value": "900"
+      }
+     ],
+     "Image": "aws/codebuild/amazonlinux2-aarch64-standard:3.0",
+     "ImagePullCredentialsType": "CODEBUILD",
+     "PrivilegedMode": false,
+     "Type": "ARM_CONTAINER"
+    },
+    "LogsConfig": {
+     "CloudWatchLogs": {
+      "GroupName": {
+       "Ref": "PerfTestLogs62833D21"
+      },
+      "Status": "ENABLED"
+     }
+    },
+    "Name": "haiku-graviton-perf-test",
+    "ServiceRole": {
+     "Fn::GetAtt": [
+      "PerfTestRole9D070CA2",
+      "Arn"
+     ]
+    },
+    "Source": {
+     "BuildSpec": "graviton/pipeline/buildspecs/perf-test.yml",
+     "Type": "CODEPIPELINE"
+    },
+    "TimeoutInMinutes": 75
+   }
+  },
+  "PromoteLogs052DE12C": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "RetentionInDays": 30
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "PromoteRole35ADDD48": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "codebuild.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "PromoteRoleDefaultPolicy00411B27": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "PromoteLogs052DE12C",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":logs:us-east-2:000000000000:log-group:/aws/codebuild/",
+           {
+            "Ref": "Promote869D577D"
+           }
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":logs:us-east-2:000000000000:log-group:/aws/codebuild/",
+           {
+            "Ref": "Promote869D577D"
+           },
+           ":*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "codebuild:CreateReportGroup",
+        "codebuild:CreateReport",
+        "codebuild:UpdateReport",
+        "codebuild:BatchPutTestCases",
+        "codebuild:BatchPutCodeCoverages"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":codebuild:us-east-2:000000000000:report-group/",
+          {
+           "Ref": "Promote869D577D"
+          },
+          "-*"
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "ec2:DescribeImages",
+        "ec2:CreateTags",
+        "ec2:DeleteTags"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "aws:RequestedRegion": "us-east-2"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "*",
+       "Sid": "CanonicalTagManagement"
+      },
+      {
+       "Action": "ssm:PutParameter",
+       "Effect": "Allow",
+       "Resource": "arn:aws:ssm:us-east-2:000000000000:parameter/haiku-graviton/canonical-ami-id",
+       "Sid": "MirrorCanonicalAmiIdToSsm"
+      },
+      {
+       "Action": [
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "BakePipelineArtifactsBucket548F40E7",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "BakePipelineArtifactsBucket548F40E7",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:Encrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "codestar-connections:UseConnection",
+       "Effect": "Allow",
+       "Resource": "arn:aws:codeconnections:us-east-2:000000000000:connection/00000000-0000-0000-0000-000000000000"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "PromoteRoleDefaultPolicy00411B27",
+    "Roles": [
+     {
+      "Ref": "PromoteRole35ADDD48"
+     }
+    ]
+   }
+  },
+  "Promote869D577D": {
+   "Type": "AWS::CodeBuild::Project",
+   "Properties": {
+    "Artifacts": {
+     "Type": "CODEPIPELINE"
+    },
+    "Cache": {
+     "Type": "NO_CACHE"
+    },
+    "EncryptionKey": {
+     "Fn::GetAtt": [
+      "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+      "Arn"
+     ]
+    },
+    "Environment": {
+     "ComputeType": "BUILD_GENERAL1_SMALL",
+     "EnvironmentVariables": [
+      {
+       "Name": "AWS_DEFAULT_REGION",
+       "Type": "PLAINTEXT",
+       "Value": "us-east-2"
+      },
+      {
+       "Name": "HAIKU_REVISION",
+       "Type": "PLAINTEXT",
+       "Value": "hrev59996"
+      },
+      {
+       "Name": "HG_SSH_DIR",
+       "Type": "PLAINTEXT",
+       "Value": "/opt/haiku/ssh"
+      },
+      {
+       "Name": "WORK_BUCKET",
+       "Type": "PLAINTEXT",
+       "Value": {
+        "Ref": "WorkBucketF885502B"
+       }
+      },
+      {
+       "Name": "IMPORT_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "import"
+      },
+      {
+       "Name": "CACHE_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "cache"
+      },
+      {
+       "Name": "BUILDTOOLS_REPO",
+       "Type": "PLAINTEXT",
+       "Value": "https://github.com/felipedbene/buildtools.git"
+      },
+      {
+       "Name": "BUILDTOOLS_BRANCH",
+       "Type": "PLAINTEXT",
+       "Value": "master"
+      },
+      {
+       "Name": "HAIKU_ON_EC2_REPO",
+       "Type": "PLAINTEXT",
+       "Value": "https://github.com/felipedbene/haiku-on-ec2.git"
+      },
+      {
+       "Name": "HAIKU_ON_EC2_BRANCH",
+       "Type": "PLAINTEXT",
+       "Value": "main"
+      },
+      {
+       "Name": "ROOT_VOLUME_BYTES",
+       "Type": "PLAINTEXT",
+       "Value": "21474836480"
+      },
+      {
+       "Name": "AMI_NAME_PREFIX",
+       "Type": "PLAINTEXT",
+       "Value": "haiku-graviton"
+      },
+      {
+       "Name": "HG_BAKE_LANE",
+       "Type": "PLAINTEXT",
+       "Value": "trunk"
+      },
+      {
+       "Name": "AWS_REGION",
+       "Type": "PLAINTEXT",
+       "Value": "us-east-2"
+      },
+      {
+       "Name": "HG_SKIP_PRUNE",
+       "Type": "PLAINTEXT",
+       "Value": "1"
+      }
+     ],
+     "Image": "aws/codebuild/amazonlinux2-aarch64-standard:3.0",
+     "ImagePullCredentialsType": "CODEBUILD",
+     "PrivilegedMode": false,
+     "Type": "ARM_CONTAINER"
+    },
+    "LogsConfig": {
+     "CloudWatchLogs": {
+      "GroupName": {
+       "Ref": "PromoteLogs052DE12C"
+      },
+      "Status": "ENABLED"
+     }
+    },
+    "Name": "haiku-graviton-promote",
+    "ServiceRole": {
+     "Fn::GetAtt": [
+      "PromoteRole35ADDD48",
+      "Arn"
+     ]
+    },
+    "Source": {
+     "BuildSpec": "graviton/pipeline/buildspecs/promote.yml",
+     "Type": "CODEPIPELINE"
+    },
+    "TimeoutInMinutes": 15
+   }
+  },
+  "BakePipelineArtifactsBucketEncryptionKey1B75E330": {
+   "Type": "AWS::KMS::Key",
+   "Properties": {
+    "KeyPolicy": {
+     "Statement": [
+      {
+       "Action": "kms:*",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": {
+         "Fn::Join": [
+          "",
+          [
+           "arn:",
+           {
+            "Ref": "AWS::Partition"
+           },
+           ":iam::000000000000:root"
+          ]
+         ]
+        }
+       },
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "BakePipelineArtifactsBucketEncryptionKeyAlias1827129D": {
+   "Type": "AWS::KMS::Alias",
+   "Properties": {
+    "AliasName": "alias/codepipeline-haikugravitonbakepipelinea18464c0",
+    "TargetKeyId": {
+     "Fn::GetAtt": [
+      "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+      "Arn"
+     ]
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "BakePipelineArtifactsBucket548F40E7": {
+   "Type": "AWS::S3::Bucket",
+   "Properties": {
+    "BucketEncryption": {
+     "ServerSideEncryptionConfiguration": [
+      {
+       "ServerSideEncryptionByDefault": {
+        "KMSMasterKeyID": {
+         "Fn::GetAtt": [
+          "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+          "Arn"
+         ]
+        },
+        "SSEAlgorithm": "aws:kms"
+       }
+      }
+     ]
+    },
+    "PublicAccessBlockConfiguration": {
+     "BlockPublicAcls": true,
+     "BlockPublicPolicy": true,
+     "IgnorePublicAcls": true,
+     "RestrictPublicBuckets": true
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain"
+  },
+  "BakePipelineArtifactsBucketPolicy86BA2DCD": {
+   "Type": "AWS::S3::BucketPolicy",
+   "Properties": {
+    "Bucket": {
+     "Ref": "BakePipelineArtifactsBucket548F40E7"
+    },
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "s3:*",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "BakePipelineArtifactsBucket548F40E7",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "BakePipelineArtifactsBucket548F40E7",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "BakePipelineRole491AB8B9": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "codepipeline.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "BakePipelineRoleDefaultPolicy01938C24": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*",
+        "s3:DeleteObject*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging",
+        "s3:Abort*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "BakePipelineArtifactsBucket548F40E7",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "BakePipelineArtifactsBucket548F40E7",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineSourceGitHubSourceCodePipelineActionRoleFA6993EE",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineCrossBuildCrossBuildminimummmcCodePipelineActionRoleE54F6C9E",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineRegisterImportandRegisterCodePipelineActionRole526B4AFD",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineTestHardwarePerfGateCodePipelineActionRole0C150E6C",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineApproveApproveCanonicalPromotionCodePipelineActionRole0E3206AA",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelinePromotePromoteCanonicalCodePipelineActionRoleBF82F176",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "BakePipelineRoleDefaultPolicy01938C24",
+    "Roles": [
+     {
+      "Ref": "BakePipelineRole491AB8B9"
+     }
+    ]
+   }
+  },
+  "BakePipeline87465C97": {
+   "Type": "AWS::CodePipeline::Pipeline",
+   "Properties": {
+    "ArtifactStore": {
+     "EncryptionKey": {
+      "Id": {
+       "Fn::GetAtt": [
+        "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+        "Arn"
+       ]
+      },
+      "Type": "KMS"
+     },
+     "Location": {
+      "Ref": "BakePipelineArtifactsBucket548F40E7"
+     },
+     "Type": "S3"
+    },
+    "ExecutionMode": "SUPERSEDED",
+    "Name": "haiku-graviton-bake",
+    "PipelineType": "V2",
+    "RestartExecutionOnUpdate": false,
+    "RoleArn": {
+     "Fn::GetAtt": [
+      "BakePipelineRole491AB8B9",
+      "Arn"
+     ]
+    },
+    "Stages": [
+     {
+      "Actions": [
+       {
+        "ActionTypeId": {
+         "Category": "Source",
+         "Owner": "AWS",
+         "Provider": "CodeStarSourceConnection",
+         "Version": "1"
+        },
+        "Configuration": {
+         "ConnectionArn": "arn:aws:codeconnections:us-east-2:000000000000:connection/00000000-0000-0000-0000-000000000000",
+         "FullRepositoryId": "test-owner/Haiku-Graviton",
+         "BranchName": "graviton",
+         "OutputArtifactFormat": "CODEBUILD_CLONE_REF",
+         "DetectChanges": false
+        },
+        "Name": "GitHub_Source",
+        "OutputArtifacts": [
+         {
+          "Name": "Source"
+         }
+        ],
+        "RoleArn": {
+         "Fn::GetAtt": [
+          "BakePipelineSourceGitHubSourceCodePipelineActionRoleFA6993EE",
+          "Arn"
+         ]
+        },
+        "RunOrder": 1
+       }
+      ],
+      "Name": "Source"
+     },
+     {
+      "Actions": [
+       {
+        "ActionTypeId": {
+         "Category": "Build",
+         "Owner": "AWS",
+         "Provider": "CodeBuild",
+         "Version": "1"
+        },
+        "Configuration": {
+         "ProjectName": {
+          "Ref": "CrossBuildA4AD8793"
+         }
+        },
+        "InputArtifacts": [
+         {
+          "Name": "Source"
+         }
+        ],
+        "Name": "CrossBuild_minimum_mmc",
+        "OutputArtifacts": [
+         {
+          "Name": "RawImage"
+         }
+        ],
+        "RoleArn": {
+         "Fn::GetAtt": [
+          "BakePipelineCrossBuildCrossBuildminimummmcCodePipelineActionRoleE54F6C9E",
+          "Arn"
+         ]
+        },
+        "RunOrder": 1
+       }
+      ],
+      "Name": "CrossBuild"
+     },
+     {
+      "Actions": [
+       {
+        "ActionTypeId": {
+         "Category": "Build",
+         "Owner": "AWS",
+         "Provider": "CodeBuild",
+         "Version": "1"
+        },
+        "Configuration": {
+         "ProjectName": {
+          "Ref": "RegisterImage575B01DC"
+         },
+         "PrimarySource": "Source"
+        },
+        "InputArtifacts": [
+         {
+          "Name": "Source"
+         },
+         {
+          "Name": "RawImage"
+         }
+        ],
+        "Name": "Import_and_Register",
+        "Namespace": "reg",
+        "RoleArn": {
+         "Fn::GetAtt": [
+          "BakePipelineRegisterImportandRegisterCodePipelineActionRole526B4AFD",
+          "Arn"
+         ]
+        },
+        "RunOrder": 1
+       }
+      ],
+      "Name": "Register"
+     },
+     {
+      "Actions": [
+       {
+        "ActionTypeId": {
+         "Category": "Build",
+         "Owner": "AWS",
+         "Provider": "CodeBuild",
+         "Version": "1"
+        },
+        "Configuration": {
+         "ProjectName": {
+          "Ref": "PerfTest11C663D1"
+         },
+         "EnvironmentVariables": "[{\"name\":\"AMI_ID\",\"type\":\"PLAINTEXT\",\"value\":\"#{reg.AMI_ID}\"}]"
+        },
+        "InputArtifacts": [
+         {
+          "Name": "Source"
+         }
+        ],
+        "Name": "Hardware_Perf_Gate",
+        "RoleArn": {
+         "Fn::GetAtt": [
+          "BakePipelineTestHardwarePerfGateCodePipelineActionRole0C150E6C",
+          "Arn"
+         ]
+        },
+        "RunOrder": 1
+       }
+      ],
+      "Name": "Test"
+     },
+     {
+      "Actions": [
+       {
+        "ActionTypeId": {
+         "Category": "Approval",
+         "Owner": "AWS",
+         "Provider": "Manual",
+         "Version": "1"
+        },
+        "Configuration": {
+         "CustomData": "The Test stage already booted AMI #{reg.AMI_ID} on real Graviton hardware and checked that it comes up, negotiates MTU 9001, meets both throughput floors, and survives a stop/start with sshd answering again -- its log has the measured numbers and the shutdown duration. Read the log for a WARNING line: a stop that consumed EC2's full ACPI grace period means the guest never handled the power button, which passes on purpose but is worth knowing before you promote. Approve to make this the single canonical=true image, which removes canonical from every prior holder."
+        },
+        "Name": "Approve_Canonical_Promotion",
+        "RoleArn": {
+         "Fn::GetAtt": [
+          "BakePipelineApproveApproveCanonicalPromotionCodePipelineActionRole0E3206AA",
+          "Arn"
+         ]
+        },
+        "RunOrder": 1
+       }
+      ],
+      "Name": "Approve"
+     },
+     {
+      "Actions": [
+       {
+        "ActionTypeId": {
+         "Category": "Build",
+         "Owner": "AWS",
+         "Provider": "CodeBuild",
+         "Version": "1"
+        },
+        "Configuration": {
+         "ProjectName": {
+          "Ref": "Promote869D577D"
+         },
+         "EnvironmentVariables": "[{\"name\":\"AMI_ID\",\"type\":\"PLAINTEXT\",\"value\":\"#{reg.AMI_ID}\"}]"
+        },
+        "InputArtifacts": [
+         {
+          "Name": "Source"
+         }
+        ],
+        "Name": "Promote_Canonical",
+        "RoleArn": {
+         "Fn::GetAtt": [
+          "BakePipelinePromotePromoteCanonicalCodePipelineActionRoleBF82F176",
+          "Arn"
+         ]
+        },
+        "RunOrder": 1
+       }
+      ],
+      "Name": "Promote"
+     }
+    ]
+   },
+   "DependsOn": [
+    "BakePipelineRoleDefaultPolicy01938C24",
+    "BakePipelineRole491AB8B9"
+   ]
+  },
+  "BakePipelineSourceGitHubSourceCodePipelineActionRoleFA6993EE": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": {
+         "Fn::GetAtt": [
+          "BakePipelineRole491AB8B9",
+          "Arn"
+         ]
+        }
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "BakePipelineSourceGitHubSourceCodePipelineActionRoleDefaultPolicy8A3895F0": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "codestar-connections:UseConnection",
+       "Effect": "Allow",
+       "Resource": "arn:aws:codeconnections:us-east-2:000000000000:connection/00000000-0000-0000-0000-000000000000"
+      },
+      {
+       "Action": [
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*",
+        "s3:DeleteObject*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging",
+        "s3:Abort*"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "BakePipelineArtifactsBucket548F40E7",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "BakePipelineArtifactsBucket548F40E7",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "BakePipelineArtifactsBucketEncryptionKey1B75E330",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:PutObjectAcl",
+        "s3:PutObjectVersionAcl"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Fn::GetAtt": [
+            "BakePipelineArtifactsBucket548F40E7",
+            "Arn"
+           ]
+          },
+          "/*"
+         ]
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "BakePipelineSourceGitHubSourceCodePipelineActionRoleDefaultPolicy8A3895F0",
+    "Roles": [
+     {
+      "Ref": "BakePipelineSourceGitHubSourceCodePipelineActionRoleFA6993EE"
+     }
+    ]
+   }
+  },
+  "BakePipelineCrossBuildCrossBuildminimummmcCodePipelineActionRoleE54F6C9E": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": {
+         "Fn::GetAtt": [
+          "BakePipelineRole491AB8B9",
+          "Arn"
+         ]
+        }
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "BakePipelineCrossBuildCrossBuildminimummmcCodePipelineActionRoleDefaultPolicyF9AB8BE6": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "codebuild:BatchGetBuilds",
+        "codebuild:StartBuild",
+        "codebuild:StopBuild"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "CrossBuildA4AD8793",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "BakePipelineCrossBuildCrossBuildminimummmcCodePipelineActionRoleDefaultPolicyF9AB8BE6",
+    "Roles": [
+     {
+      "Ref": "BakePipelineCrossBuildCrossBuildminimummmcCodePipelineActionRoleE54F6C9E"
+     }
+    ]
+   }
+  },
+  "BakePipelineRegisterImportandRegisterCodePipelineActionRole526B4AFD": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": {
+         "Fn::GetAtt": [
+          "BakePipelineRole491AB8B9",
+          "Arn"
+         ]
+        }
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "BakePipelineRegisterImportandRegisterCodePipelineActionRoleDefaultPolicyC26DB188": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "codebuild:BatchGetBuilds",
+        "codebuild:StartBuild",
+        "codebuild:StopBuild"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "RegisterImage575B01DC",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "BakePipelineRegisterImportandRegisterCodePipelineActionRoleDefaultPolicyC26DB188",
+    "Roles": [
+     {
+      "Ref": "BakePipelineRegisterImportandRegisterCodePipelineActionRole526B4AFD"
+     }
+    ]
+   }
+  },
+  "BakePipelineTestHardwarePerfGateCodePipelineActionRole0C150E6C": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": {
+         "Fn::GetAtt": [
+          "BakePipelineRole491AB8B9",
+          "Arn"
+         ]
+        }
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "BakePipelineTestHardwarePerfGateCodePipelineActionRoleDefaultPolicy95E5AF4D": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "codebuild:BatchGetBuilds",
+        "codebuild:StartBuild",
+        "codebuild:StopBuild"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "PerfTest11C663D1",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "BakePipelineTestHardwarePerfGateCodePipelineActionRoleDefaultPolicy95E5AF4D",
+    "Roles": [
+     {
+      "Ref": "BakePipelineTestHardwarePerfGateCodePipelineActionRole0C150E6C"
+     }
+    ]
+   }
+  },
+  "BakePipelineApproveApproveCanonicalPromotionCodePipelineActionRole0E3206AA": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": {
+         "Fn::GetAtt": [
+          "BakePipelineRole491AB8B9",
+          "Arn"
+         ]
+        }
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "BakePipelinePromotePromoteCanonicalCodePipelineActionRoleBF82F176": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": {
+         "Fn::GetAtt": [
+          "BakePipelineRole491AB8B9",
+          "Arn"
+         ]
+        }
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   }
+  },
+  "BakePipelinePromotePromoteCanonicalCodePipelineActionRoleDefaultPolicy78168A7F": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "codebuild:BatchGetBuilds",
+        "codebuild:StartBuild",
+        "codebuild:StopBuild"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "Promote869D577D",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "BakePipelinePromotePromoteCanonicalCodePipelineActionRoleDefaultPolicy78168A7F",
+    "Roles": [
+     {
+      "Ref": "BakePipelinePromotePromoteCanonicalCodePipelineActionRoleBF82F176"
+     }
+    ]
+   }
+  },
+  "WorkBucketArnParam3A641B93": {
+   "Type": "AWS::SSM::Parameter",
+   "Properties": {
+    "Description": "ARN of the trunk bake WorkBucket; consumed by DebeosOpsStack to grant the incremental-publish CodeBuild read on the banked host tools.",
+    "Name": "/debeos/bake/workbucket-arn",
+    "Type": "String",
+    "Value": {
+     "Fn::GetAtt": [
+      "WorkBucketF885502B",
+      "Arn"
+     ]
+    }
+   }
+  }
+ },
+ "Outputs": {
+  "PerfGateTestSubnetId": {
+   "Description": "Reference subnet CDK resolves at synth. Unless HG_TEST_SUBNET is pinned, the perf-gate re-resolves a Private subnet in BuildVpc at runtime.",
+   "Value": "p-12345"
+  },
+  "PerfGateTestSecurityGroupId": {
+   "Description": "Self-referencing SG for the perf-gate peer + candidate.",
+   "Value": {
+    "Fn::GetAtt": [
+     "PerfGateTestSg0707D447",
+     "GroupId"
+    ]
+   }
+  },
+  "WorkBucketName": {
+   "Description": "S3 bucket for the raw image (import/) and cross-tools cache (cache/). vmimport is granted read on import/* by a bucket policy; no manual IAM step. Seed cache/cross-tools-arm64.tar.zst and hpkg-pool/ before the first bake.",
+   "Value": {
+    "Ref": "WorkBucketF885502B"
+   }
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

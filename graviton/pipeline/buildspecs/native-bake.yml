@@ -1,0 +1,63 @@
+version: 0.2
+
+# Native bake action (issue 1133, phase 2): bake @minimum-mmc ON a DeBeOS builder
+# launched from the pinned builder AMI (/haiku-graviton/builder-ami-id), instead
+# of cross-building it on this Linux container.
+#
+# This container only DRIVES: graviton/scripts/haiku-native-bake-driver launches
+# the builder, checks this commit out on it, starts
+# graviton/scripts/haiku-native-image-bake detached over SSM, polls it, verifies
+# the uploaded raw in S3 and terminates the builder on every exit path. The raw
+# lands at s3://$WORK_BUCKET/import/haiku-ec2-native-*.raw -- the same bucket and
+# prefix Register already imports from -- and its key is exported as RAW_S3_KEY
+# for the Parity and Register actions.
+#
+# Present only in a stack built with nativeBake (see
+# haiku-graviton-pipeline-stack.ts); a pipeline without it never references
+# this file.
+
+env:
+  exported-variables:
+    - RAW_S3_KEY
+    - NATIVE_INSTANCE_ID
+    - BUILDER_AMI_ID
+    - NATIVE_BAKE_SECS
+    - NATIVE_TOTAL_SECS
+
+phases:
+  build:
+    commands:
+      - set -euo pipefail
+      - export AWS_REGION="${AWS_REGION:-$AWS_DEFAULT_REGION}"
+      - export HG_RESULT_FILE=/tmp/native-bake-result
+      - export HG_SOURCE_COMMIT="$CODEBUILD_RESOLVED_SOURCE_VERSION"
+      - bash "$CODEBUILD_SRC_DIR/graviton/scripts/haiku-native-bake-driver" bake
+      - |
+        get() { sed -n "s/^$1=//p" "$HG_RESULT_FILE" | tail -n 1; }
+        export RAW_S3_KEY="$(get RAW_S3_KEY)"
+        export NATIVE_INSTANCE_ID="$(get NATIVE_INSTANCE_ID)"
+        export BUILDER_AMI_ID="$(get BUILDER_AMI_ID)"
+        export NATIVE_BAKE_SECS="$(get NATIVE_BAKE_SECS)"
+        export NATIVE_TOTAL_SECS="$(get NATIVE_TOTAL_SECS)"
+        test -n "$RAW_S3_KEY" || { echo "the driver reported no RAW_S3_KEY" >&2; exit 1; }
+        echo "native raw: s3://$WORK_BUCKET/$RAW_S3_KEY (bake ${NATIVE_BAKE_SECS}s, total ${NATIVE_TOTAL_SECS}s, builder $NATIVE_INSTANCE_ID from $BUILDER_AMI_ID)"
+  post_build:
+    commands:
+      # The driver's EXIT trap has already terminated its builder. This sweep is
+      # for a container killed mid-run before the trap could fire. Scoped to THIS
+      # build's run-id, like the perf gate's sweep: sweeping by Name alone would
+      # reach another pipeline's (or another execution's) builder.
+      - |
+        set +e
+        rid="$(printf '%s' "${CODEBUILD_BUILD_ID:-}" | tr -c 'A-Za-z0-9._:/=+@-' '-')"
+        [ -n "$rid" ] || { echo "no CODEBUILD_BUILD_ID; skipping the straggler sweep"; exit 0; }
+        left=$(aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 describe-instances \
+          --filters "Name=tag:Name,Values=haiku-native-bake" "Name=tag:ephemeral,Values=true" \
+                    "Name=tag:run-id,Values=$rid" \
+                    "Name=instance-state-name,Values=running,pending,stopping,stopped" \
+          --query 'Reservations[].Instances[].InstanceId' --output text 2>/dev/null)
+        if [ -n "$left" ]; then
+          echo "sweeping leaked native builders: $left"
+          aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 terminate-instances --instance-ids $left >/dev/null 2>&1
+        fi
+        exit 0

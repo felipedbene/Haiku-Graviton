@@ -191,6 +191,15 @@ export interface HaikuPipelineConfig {
   readonly testKeyName: string;
   readonly minReceiveMbps: string;
   readonly minTransmitMbps: string;
+
+  /**
+   * Native bake (issue 1133): builder instance types to try in order, and its
+   * root volume in GiB. Optional; the stack defaults to the spike's
+   * c8g.4xlarge (with c7g/m8g fallbacks) and 150 GiB. Used only by a stack
+   * built with nativeBake.
+   */
+  readonly nativeBuilderTypes?: string;
+  readonly nativeBuilderDiskGib?: string;
 }
 
 /**
@@ -396,5 +405,25 @@ export function loadConfig(scope: Construct): HaikuPipelineConfig {
     testKeyName: ctx(scope, 'haiku:testKeyName', 'HAIKU_TEST_KEY', 'haiku-uaf-ed25519'),
     minReceiveMbps: ctx(scope, 'haiku:minReceiveMbps', 'HAIKU_MIN_RX_MBPS', '3000'),
     minTransmitMbps: ctx(scope, 'haiku:minTransmitMbps', 'HAIKU_MIN_TX_MBPS', '2000'),
+    nativeBuilderTypes: ctx(scope, 'haiku:nativeBuilderTypes', 'HAIKU_NATIVE_BUILDER_TYPES',
+      'c8g.4xlarge,c7g.4xlarge,m8g.4xlarge'),
+    nativeBuilderDiskGib: ctx(scope, 'haiku:nativeBuilderDiskGib', 'HAIKU_NATIVE_BUILDER_DISK_GIB', '150'),
   };
+}
+
+/**
+ * Whether stack `stackId` gets the native bake path (issue 1133, phase 2).
+ *
+ * Per stack, so the oven can try it while the trunk keeps baking on CodeBuild:
+ * `-c haiku:nativeBake.<stackId>=true|false` overrides `dflt`. Read from context
+ * only (not the environment), for the same reason as workBucketName: whether a
+ * deploy flips a pipeline's bake path must be visible in the command or the tree,
+ * never inherited from a shell variable.
+ */
+export function nativeBakeFor(scope: Construct, stackId: string, dflt: boolean): boolean {
+  const v = scope.node.tryGetContext(`haiku:nativeBake.${stackId}`);
+  if (v === undefined || v === '') return dflt;
+  if (v === true || v === 'true') return true;
+  if (v === false || v === 'false') return false;
+  throw new Error(`haiku:nativeBake.${stackId} must be true or false (got '${v}')`);
 }

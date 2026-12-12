@@ -673,6 +673,76 @@ Two gotchas, both shared with the variant pipelines above:
   *including every `*_devel*`) exactly as for a variant, or the bake quietly ships a
   feature-capped image.
 
+## Native bake (#1133)
+
+The bake can also run **natively** on a DeBeOS builder launched from
+`/haiku-graviton/builder-ami-id`. It is off by default and selected per stack with a
+context flag:
+
+```sh
+cdk synth HaikuGravitonOvenPipeline -c haiku:nativeBake.HaikuGravitonOvenPipeline=false
+```
+
+| Stack | Default | Override |
+|---|---|---|
+| `HaikuGravitonBakePipeline` (trunk) | **off** | `-c haiku:nativeBake.HaikuGravitonBakePipeline=true` |
+| `HaikuGravitonOvenPipeline` (oven) | **on** | `-c haiku:nativeBake.HaikuGravitonOvenPipeline=false` |
+| variants 2/3/4, QUIC oven | off | not wired |
+
+A value other than `true` or `false` fails the synth. With the flag off the template
+is byte-identical to the one without the feature, and jest pins it against
+`test/fixtures/trunk-template.json`.
+
+With the flag on, the stages are:
+
+```
+Source → Build { CrossBuild_minimum_mmc ‖ NativeBake_minimum_mmc }
+       → Parity { Native_vs_CodeBuild_Parity } → Register → Test [→ Approve → Promote]
+```
+
+- **`<prefix>-native-bake`** (`buildspecs/native-bake.yml`) runs
+  `scripts/haiku-native-bake-driver bake`. The driver launches one builder
+  (`c8g.4xlarge`, falling back to `c7g.4xlarge` and then `m8g.4xlarge`, with a
+  150 GiB root), checks out the exact source commit on it over SSM, and detaches
+  `scripts/haiku-native-image-bake` with Python's `start_new_session`. It then
+  polls a state file every 60 s. The on-box script is the native mirror of
+  `cross-build.yml` and uploads the raw to `import/haiku-ec2-native-<stamp>-<run>.raw`.
+  The driver exports that key as `#{native.RAW_S3_KEY}`.
+- **`<prefix>-native-parity`** (`buildspecs/native-parity.yml`) imports both raws
+  as snapshots. It attaches them at launch to a second host, because the arm64 NVMe
+  driver only enumerates disks at boot. It mounts both read-only and runs
+  `haiku-image-parity`: 0 passes, 1 fails the pipeline, and anything else (including
+  no verdict) also fails it.
+- **Register** gets `RAW_S3_KEY` and imports that object in place. It tags the AMI
+  `bake-path=native` and refuses any key outside `$IMPORT_PREFIX/`. When
+  `RAW_S3_KEY` is unset, Register is unchanged.
+
+**Reaping.** Every instance and snapshot the driver creates is tagged
+`debeos-pipeline=<prefix>`, `run-id=<CodeBuild build id>`, `ephemeral=true` and
+`auto-stop=no`, and is never tagged `auto-delete`. Five layers remove them:
+
+1. The driver's `EXIT` trap, which also runs on TERM and INT.
+2. `post_build`, which sweeps by `run-id`.
+3. An on-box `shutdown` watchdog, with shutdown behaviour set to terminate.
+4. The next run sweeps this pipeline's resources once they are older than 4.5 h.
+5. SpringClean.
+
+**Budgets.**
+
+| Item | Budget | Timeout |
+|---|---|---|
+| Bake | 9000 s | `native-bake` project timeout 240 min |
+| SSM online | 900 s | |
+| Snapshot import | 3600 s | `native-parity` project timeout 180 min |
+
+Jest asserts that each timeout is above its budget.
+
+**Rollback.** Redeploy with `-c haiku:nativeBake.<stack>=false`, which brings back
+the pre-#1133 template.
+
+**Known gap.** The native bake does not archive `haiku_devel` yet. Add that before
+the flag is turned on for the trunk.
+
 ---
 
 ## Limits / what does not cleanly automate

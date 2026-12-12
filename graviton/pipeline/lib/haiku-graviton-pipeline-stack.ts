@@ -43,6 +43,24 @@ export interface HaikuGravitonPipelineStackProps extends cdk.StackProps {
    * @default false
    */
   readonly testOnly?: boolean;
+
+  /**
+   * Add the NATIVE bake path (issue 1133, phase 2): bake @minimum-mmc on a
+   * DeBeOS builder launched from the pinned builder AMI, gate it on
+   * haiku-image-parity against the CodeBuild cross-build of the same commit, and
+   * register the NATIVE image.
+   *
+   * Off, the stack is exactly what it was (a jest golden test holds the trunk
+   * template byte-for-byte). On, the pipeline becomes
+   *   Source -> Build{CrossBuild || NativeBake} -> Parity -> Register(native) -> Test [...]
+   * and the CodeBuild cross-build stays in it as the parity reference and the
+   * fallback: turning the flag off again is the rollback, and needs nothing else.
+   *
+   * bin/pipeline.ts turns it on for the oven only; see nativeBakeFor in config.ts.
+   *
+   * @default false
+   */
+  readonly nativeBake?: boolean;
 }
 
 /**
@@ -79,6 +97,7 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
     super(scope, id, props);
     const cfg = props.config;
     const testOnly = props.testOnly ?? false;
+    const nativeBake = props.nativeBake ?? false;
 
     // ---------------------------------------------------------------------
     // Work bucket: raw disk image (import-snapshot source) + cross-tools cache.
@@ -646,6 +665,13 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
     );
 
     // ---------------------------------------------------------------------
+    // Native bake path (issue 1133, phase 2). Constructed ONLY with nativeBake,
+    // so a stack without it synthesizes exactly the template it always did.
+    // ---------------------------------------------------------------------
+    const native = nativeBake ? this.nativeBakePath(cfg, workBucket, buildVpc,
+      smallArmEnvironment, registerArmEnvironment, commonEnvVars, IMPORT_PREFIX) : undefined;
+
+    // ---------------------------------------------------------------------
     // Stage 4 project: canonical promotion. The only privileged tag mutation.
     // Tightly scoped to describe/create/delete tags in the target region.
     //
@@ -739,7 +765,9 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
     // technicality (an alias path, a differing leading slash).
     // ---------------------------------------------------------------------
     if (testOnly) {
-      for (const project of [crossBuild, register, perfTest]) {
+      const projects = [crossBuild, register, perfTest];
+      if (native) projects.push(native.bake, native.parity);
+      for (const project of projects) {
         project.addToRolePolicy(
           new iam.PolicyStatement({
             sid: 'DenyCanonicalTagMutation',
@@ -793,15 +821,46 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
       outputs: [rawArtifact],
     });
 
-    const registerAction = new cpactions.CodeBuildAction({
-      actionName: 'Import_and_Register',
-      project: register,
-      // Register needs both the raw image (build output) and the scripts/tools
-      // that live in the source tree (haiku-canonical, import helper).
+    // Native path: the bake and the parity gate, wired before Register.
+    const nativeBakeAction = native && new cpactions.CodeBuildAction({
+      actionName: 'NativeBake_minimum_mmc',
+      project: native.bake,
+      input: sourceArtifact,
+      variablesNamespace: 'native',
+    });
+    const parityAction = nativeBakeAction && new cpactions.CodeBuildAction({
+      actionName: 'Native_vs_CodeBuild_Parity',
+      project: native!.parity,
+      // The CodeBuild raw is the reference; the native raw is already in S3.
       input: sourceArtifact,
       extraInputs: [rawArtifact],
-      variablesNamespace: 'reg',
+      environmentVariables: {
+        RAW_S3_KEY: { value: nativeBakeAction.variable('RAW_S3_KEY') },
+      },
+      variablesNamespace: 'parity',
     });
+
+    const registerAction = nativeBakeAction
+      // Native: register the image the native bake uploaded. No RawImage input,
+      // so Register never downloads the CodeBuild raw it will not use.
+      ? new cpactions.CodeBuildAction({
+        actionName: 'Import_and_Register',
+        project: register,
+        input: sourceArtifact,
+        environmentVariables: {
+          RAW_S3_KEY: { value: nativeBakeAction.variable('RAW_S3_KEY') },
+        },
+        variablesNamespace: 'reg',
+      })
+      : new cpactions.CodeBuildAction({
+        actionName: 'Import_and_Register',
+        project: register,
+        // Register needs both the raw image (build output) and the scripts/tools
+        // that live in the source tree (haiku-canonical, import helper).
+        input: sourceArtifact,
+        extraInputs: [rawArtifact],
+        variablesNamespace: 'reg',
+      });
 
     const perfTestAction = new cpactions.CodeBuildAction({
       actionName: 'Hardware_Perf_Gate',
@@ -839,12 +898,16 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
     // from the array, so they are absent from the deployed pipeline. Built by
     // appending rather than by filtering a six-entry list, so a stage cannot be
     // reintroduced by a predicate that silently evaluates the wrong way.
-    const stages: codepipeline.StageProps[] = [
-      { stageName: 'Source', actions: [sourceAction] },
-      { stageName: 'CrossBuild', actions: [crossBuildAction] },
-      { stageName: 'Register', actions: [registerAction] },
-      { stageName: 'Test', actions: [perfTestAction] },
-    ];
+    const stages: codepipeline.StageProps[] = [{ stageName: 'Source', actions: [sourceAction] }];
+    if (nativeBakeAction && parityAction) {
+      // The two bakes run side by side (same runOrder); the gate needs both.
+      stages.push({ stageName: 'Build', actions: [crossBuildAction, nativeBakeAction] });
+      stages.push({ stageName: 'Parity', actions: [parityAction] });
+    } else {
+      stages.push({ stageName: 'CrossBuild', actions: [crossBuildAction] });
+    }
+    stages.push({ stageName: 'Register', actions: [registerAction] });
+    stages.push({ stageName: 'Test', actions: [perfTestAction] });
     if (approvalAction && promoteAction) {
       stages.push({ stageName: 'Approve', actions: [approvalAction] });
       stages.push({ stageName: 'Promote', actions: [promoteAction] });
@@ -909,5 +972,285 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
           + 'to grant the incremental-publish CodeBuild read on the banked host tools.',
       });
     }
+  }
+
+  /**
+   * The native bake path's projects, roles, profiles and security group (issue
+   * 1133, phase 2). Everything here is new and exists only when nativeBake is on.
+   *
+   * Two CodeBuild drivers (graviton/scripts/haiku-native-bake-driver):
+   *   NativeBake  launches a builder from cfg.builderAmiParam, runs
+   *               haiku-native-image-bake on it over SSM, exports RAW_S3_KEY;
+   *   Parity      imports both raws as throwaway snapshots, boots one host with
+   *               a volume from each and runs haiku-image-parity.
+   * Two instance roles, each least-privilege for its box:
+   *   NativeBuilderRole  SSM + read hpkg-pool/ + write import/haiku-ec2-native-*
+   *                      + ssm-run's ssm-out/ (the box uploads its own output);
+   *   NativeParityRole   SSM + ssm-out/ only -- the parity host reads its two
+   *                      images off EBS, not S3.
+   * They are this stack's own, scoped to THIS stack's work bucket: the ops stack's
+   * BuilderRole is scoped to the trunk bake bucket only, so it cannot serve an
+   * oven, whose bucket is auto-named.
+   */
+  private nativeBakePath(
+    cfg: HaikuPipelineConfig, workBucket: s3.Bucket, buildVpc: ec2.IVpc,
+    driverEnv: codebuild.BuildEnvironment, parityEnv: codebuild.BuildEnvironment,
+    commonEnvVars: Record<string, codebuild.BuildEnvironmentVariable>, importPrefix: string,
+  ): { bake: codebuild.PipelineProject; parity: codebuild.PipelineProject } {
+    const region = cfg.region;
+    const account = cfg.account;
+    const regionCondition = { StringEquals: { 'aws:RequestedRegion': region } };
+    const pipelineTag = cfg.amiNamePrefix;
+    const NATIVE_NAME = 'haiku-native-bake';
+    const PARITY_NAME = 'haiku-native-parity';
+    const ssmOutArn = `arn:aws:s3:::${cfg.ssmOutBucketName}`;
+
+    // ---- instance identities ------------------------------------------------
+    const builderRole = new iam.Role(this, 'NativeBuilderRole', {
+      roleName: regionalName(`${cfg.amiNamePrefix}-native-builder`, region),
+      assumedBy: new iam.ServicePrincipal('ec2.amazonaws.com'),
+      managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('AmazonSSMManagedInstanceCore')],
+    });
+    // The pool the bake builds the image from: the same hpkg-pool/ prefix
+    // cross-build.yml syncs, read-only, list prefix-conditioned.
+    builderRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'ReadHpkgPool',
+      actions: ['s3:GetObject'],
+      resources: [workBucket.arnForObjects('hpkg-pool/*')],
+    }));
+    builderRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'ListHpkgPool',
+      actions: ['s3:ListBucket'],
+      resources: [workBucket.bucketArn],
+      conditions: { StringLike: { 's3:prefix': ['hpkg-pool/*', 'hpkg-pool'] } },
+    }));
+    // The raw, into the one prefix vmimport reads. Write-only, and only the
+    // native key shape the driver chooses: no read, no list, no delete.
+    builderRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'WriteNativeRaw',
+      actions: ['s3:PutObject', 's3:AbortMultipartUpload'],
+      resources: [workBucket.arnForObjects(`${importPrefix}/haiku-ec2-native-*`)],
+    }));
+    const parityHostRole = new iam.Role(this, 'NativeParityRole', {
+      roleName: regionalName(`${cfg.amiNamePrefix}-native-parity`, region),
+      assumedBy: new iam.ServicePrincipal('ec2.amazonaws.com'),
+      managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('AmazonSSMManagedInstanceCore')],
+    });
+    // ssm-run's box-side wrapper uploads the command's stdout/stderr itself (the
+    // DeBeOS agent never writes OutputS3, #1137) and fetches a staged script
+    // when one is too large to inline.
+    for (const role of [builderRole, parityHostRole]) {
+      role.addToPolicy(new iam.PolicyStatement({
+        sid: 'SsmRunOutput',
+        actions: ['s3:PutObject', 's3:GetObject'],
+        resources: [`${ssmOutArn}/ssm-out/*`],
+      }));
+    }
+    const builderProfileName = regionalName(`${cfg.amiNamePrefix}-native-builder`, region);
+    const builderProfile = new iam.CfnInstanceProfile(this, 'NativeBuilderProfile', {
+      instanceProfileName: builderProfileName,
+      roles: [builderRole.roleName],
+    });
+    const parityProfileName = regionalName(`${cfg.amiNamePrefix}-native-parity`, region);
+    const parityProfile = new iam.CfnInstanceProfile(this, 'NativeParityProfile', {
+      instanceProfileName: parityProfileName,
+      roles: [parityHostRole.roleName],
+    });
+
+    // Egress only: both boxes are driven over SSM, fetch from GitHub/S3 through
+    // the VPC's NAT and endpoints, and accept no connections at all.
+    const sg = new ec2.SecurityGroup(this, 'NativeBakeSg', {
+      vpc: buildVpc,
+      description: 'Native bake builder + parity host: egress only, driven over SSM.',
+      allowAllOutbound: true,
+    });
+
+    const driverVars: Record<string, codebuild.BuildEnvironmentVariable> = {
+      ...commonEnvVars,
+      AWS_REGION: { value: region },
+      HG_BUILDER_AMI_PARAM: { value: cfg.builderAmiParam },
+      HG_NATIVE_PROFILE: { value: builderProfileName },
+      HG_PARITY_PROFILE: { value: parityProfileName },
+      HG_NATIVE_SG: { value: sg.securityGroupId },
+      HG_NATIVE_VPC_NAME: { value: cfg.testVpcName },
+      HG_NATIVE_TYPES: { value: cfg.nativeBuilderTypes ?? 'c8g.4xlarge,c7g.4xlarge,m8g.4xlarge' },
+      HG_NATIVE_DISK_GIB: { value: cfg.nativeBuilderDiskGib ?? '150' },
+      HG_SOURCE_REPO: { value: `https://github.com/${cfg.repoOwner}/${cfg.repoName}.git` },
+      HAIKU_GRAVITON_BUCKET: { value: cfg.ssmOutBucketName },
+    };
+    const logGroup = (id: string) => new logs.LogGroup(this, id, {
+      retention: logs.RetentionDays.ONE_MONTH,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+    });
+
+    const bake = new codebuild.PipelineProject(this, 'NativeBake', {
+      projectName: `${cfg.amiNamePrefix}-native-bake`,
+      environment: driverEnv,
+      // Above the driver's own ceiling, so CodeBuild never kills the container
+      // before its EXIT trap reaps the builder: launch + SSM wait (900 s) +
+      // bootstrap (900 s) + bake budget (9000 s) + teardown (300 s) ~= 3 h 5 min.
+      timeout: cdk.Duration.hours(4),
+      environmentVariables: driverVars,
+      buildSpec: codebuild.BuildSpec.fromSourceFilename('graviton/pipeline/buildspecs/native-bake.yml'),
+      logging: { cloudWatch: { logGroup: logGroup('NativeBakeLogs') } },
+    });
+    const parity = new codebuild.PipelineProject(this, 'NativeParity', {
+      projectName: `${cfg.amiNamePrefix}-native-parity`,
+      // Uploads the 20 GiB reference raw: Register's bandwidth-sized environment.
+      environment: parityEnv,
+      // upload (~3 min) + imports (3600 s) + SSM (900 s) + parity (1800 s) +
+      // teardown ~= 1 h 55 min.
+      timeout: cdk.Duration.hours(3),
+      environmentVariables: driverVars,
+      buildSpec: codebuild.BuildSpec.fromSourceFilename('graviton/pipeline/buildspecs/native-parity.yml'),
+      logging: { cloudWatch: { logGroup: logGroup('NativeParityLogs') } },
+    });
+
+    // ---- driver grants, shared shape ---------------------------------------
+    const ssmOut = s3.Bucket.fromBucketName(this, 'NativeSsmOutBucket', cfg.ssmOutBucketName);
+    const grantDriver = (project: codebuild.PipelineProject, name: string,
+      profile: iam.CfnInstanceProfile, role: iam.Role, sid: string) => {
+      project.addToRolePolicy(new iam.PolicyStatement({
+        sid: `${sid}ReadBuilderAmiParam`,
+        actions: ['ssm:GetParameter'],
+        resources: [`arn:aws:ssm:${region}:${account}:parameter${cfg.builderAmiParam}`],
+      }));
+      project.addToRolePolicy(new iam.PolicyStatement({
+        sid: `${sid}Describe`,
+        actions: ['ec2:DescribeImages', 'ec2:DescribeInstances', 'ec2:DescribeVpcs',
+          'ec2:DescribeSubnets', 'ec2:DescribeSnapshots', 'ec2:DescribeImportSnapshotTasks',
+          'ssm:DescribeInstanceInformation', 'ssm:GetCommandInvocation', 'ssm:ListCommandInvocations'],
+        resources: ['*'],
+        conditions: regionCondition,
+      }));
+      // The INSTANCE half of RunInstances: only with this driver's own profile,
+      // only tagged as its own box. The other resources a launch touches are in
+      // the next statement (an instance-only condition would deny them).
+      project.addToRolePolicy(new iam.PolicyStatement({
+        sid: `${sid}LaunchOwnInstance`,
+        actions: ['ec2:RunInstances'],
+        resources: [`arn:aws:ec2:${region}:${account}:instance/*`],
+        conditions: {
+          StringEquals: {
+            'ec2:InstanceProfile': profile.attrArn,
+            'aws:RequestTag/Name': name,
+            'aws:RequestTag/ephemeral': 'true',
+            'aws:RequestTag/debeos-pipeline': pipelineTag,
+          },
+        },
+      }));
+      project.addToRolePolicy(new iam.PolicyStatement({
+        sid: `${sid}LaunchResources`,
+        actions: ['ec2:RunInstances'],
+        resources: [
+          `arn:aws:ec2:${region}::image/*`,
+          `arn:aws:ec2:${region}::snapshot/*`,
+          `arn:aws:ec2:${region}:${account}:subnet/*`,
+          `arn:aws:ec2:${region}:${account}:security-group/*`,
+          `arn:aws:ec2:${region}:${account}:network-interface/*`,
+          `arn:aws:ec2:${region}:${account}:volume/*`,
+        ],
+      }));
+      // Tag-on-create only: these drivers never tag an existing resource
+      // except the parity snapshots (granted to Parity alone, below).
+      project.addToRolePolicy(new iam.PolicyStatement({
+        sid: `${sid}TagOnLaunch`,
+        actions: ['ec2:CreateTags'],
+        resources: ['*'],
+        conditions: { StringEquals: { 'aws:RequestedRegion': region, 'ec2:CreateAction': 'RunInstances' } },
+      }));
+      project.addToRolePolicy(new iam.PolicyStatement({
+        sid: `${sid}TerminateOwnInstance`,
+        actions: ['ec2:TerminateInstances'],
+        resources: [`arn:aws:ec2:${region}:${account}:instance/*`],
+        conditions: {
+          StringEquals: {
+            'ec2:ResourceTag/Name': name,
+            'ec2:ResourceTag/ephemeral': 'true',
+            'ec2:ResourceTag/debeos-pipeline': pipelineTag,
+          },
+        },
+      }));
+      project.addToRolePolicy(new iam.PolicyStatement({
+        sid: `${sid}PassInstanceRole`,
+        actions: ['iam:PassRole'],
+        resources: [role.roleArn],
+        conditions: { StringEquals: { 'iam:PassedToService': 'ec2.amazonaws.com' } },
+      }));
+      // SendCommand: the document alone (it has no tags), then only this
+      // driver's own tagged box (same split as the perf gate's).
+      project.addToRolePolicy(new iam.PolicyStatement({
+        sid: `${sid}SendCommandDocument`,
+        actions: ['ssm:SendCommand'],
+        resources: [`arn:aws:ssm:${region}::document/AWS-RunShellScript`],
+      }));
+      project.addToRolePolicy(new iam.PolicyStatement({
+        sid: `${sid}SendCommandToOwnBox`,
+        actions: ['ssm:SendCommand'],
+        resources: [`arn:aws:ec2:${region}:${account}:instance/*`],
+        conditions: {
+          StringEquals: {
+            'ssm:resourceTag/Name': name,
+            'ssm:resourceTag/ephemeral': 'true',
+            'ssm:resourceTag/debeos-pipeline': pipelineTag,
+          },
+        },
+      }));
+      // ssm-run reads the box's output from ssm-out/, and stages an oversized
+      // script there.
+      ssmOut.grantReadWrite(project, 'ssm-out/*');
+    };
+    grantDriver(bake, NATIVE_NAME, builderProfile, builderRole, 'Native');
+    grantDriver(parity, PARITY_NAME, parityProfile, parityHostRole, 'Parity');
+
+    // Bake: confirm the raw landed (head-object needs s3:GetObject).
+    workBucket.grantRead(bake, `${importPrefix}/haiku-ec2-native-*`);
+
+    // Parity: upload the reference raw, import both, tag and later delete the
+    // two snapshots, delete the reference raw.
+    workBucket.grantPut(parity, `${importPrefix}/haiku-ec2-parity-ref-*`);
+    workBucket.grantDelete(parity, `${importPrefix}/haiku-ec2-parity-ref-*`);
+    parity.addToRolePolicy(new iam.PolicyStatement({
+      sid: 'ParityImportSnapshots',
+      actions: ['ec2:ImportSnapshot', 'ec2:CancelImportTask'],
+      resources: ['*'],
+      conditions: regionCondition,
+    }));
+    parity.addToRolePolicy(new iam.PolicyStatement({
+      sid: 'ParityTagImportTask',
+      actions: ['ec2:CreateTags'],
+      resources: ['*'],
+      conditions: { StringEquals: { 'aws:RequestedRegion': region, 'ec2:CreateAction': 'ImportSnapshot' } },
+    }));
+    // Tag a snapshot only with the parity-reference marker (the delete below and
+    // the stale sweep select on it), and only snapshots.
+    parity.addToRolePolicy(new iam.PolicyStatement({
+      sid: 'ParityTagSnapshots',
+      actions: ['ec2:CreateTags'],
+      resources: [`arn:aws:ec2:${region}::snapshot/*`],
+      conditions: {
+        StringEquals: { 'aws:RequestTag/parity-reference': 'true', 'aws:RequestTag/debeos-pipeline': pipelineTag },
+      },
+    }));
+    parity.addToRolePolicy(new iam.PolicyStatement({
+      sid: 'ParityDeleteOwnSnapshots',
+      actions: ['ec2:DeleteSnapshot'],
+      resources: [`arn:aws:ec2:${region}::snapshot/*`],
+      conditions: {
+        StringEquals: { 'ec2:ResourceTag/parity-reference': 'true', 'ec2:ResourceTag/debeos-pipeline': pipelineTag },
+      },
+    }));
+    parity.addToRolePolicy(new iam.PolicyStatement({
+      sid: 'ParityPassVmimportRole',
+      actions: ['iam:PassRole'],
+      resources: [`arn:aws:iam::${account}:role/vmimport`],
+      conditions: { StringEquals: { 'iam:PassedToService': 'vmie.amazonaws.com' } },
+    }));
+
+    new cdk.CfnOutput(this, 'NativeBakeSecurityGroupId', {
+      value: sg.securityGroupId,
+      description: 'Egress-only SG for the native bake builder and the parity host (issue 1133).',
+    });
+    return { bake, parity };
   }
 }

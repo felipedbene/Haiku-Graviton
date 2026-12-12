@@ -4424,3 +4424,295 @@ test('#1134: BuilderRole can write the bake bucket import/ prefix, and only that
     }
   }
 });
+
+// ============================================================================
+// Native bake path (issue 1133, phase 2)
+// ============================================================================
+//
+// The trunk pipeline must not change AT ALL while the native path is tried in
+// the oven. The golden file was synthesized from origin/graviton 0a654ba8ed --
+// the commit before this change -- with test/golden-config.ts, so this test is
+// red on any edit that touches the trunk template, including this one if it had.
+// Regenerate it ONLY for an intended trunk change, and say so in the PR.
+import { goldenConfig } from './golden-config';
+import { nativeBakeFor } from '../lib/config';
+
+function synthTrunkLikeBin(nativeBake?: boolean): any {
+  const app = new cdk.App();
+  const stack = new HaikuGravitonPipelineStack(app, 'HaikuGravitonBakePipeline', {
+    env: { account: goldenConfig.account, region: goldenConfig.region },
+    config: goldenConfig,
+    ...(nativeBake === undefined ? {} : { nativeBake }),
+    tags: { project: 'haiku-graviton', component: 'bake-pipeline' },
+  });
+  return Template.fromStack(stack).toJSON();
+}
+
+const TRUNK_GOLDEN = path.join(__dirname, 'fixtures', 'trunk-template.json');
+
+test('#1133: with the native flag off, the trunk template is byte-for-byte unchanged', () => {
+  const golden = JSON.parse(fs.readFileSync(TRUNK_GOLDEN, 'utf8'));
+  expect(synthTrunkLikeBin()).toEqual(golden);
+  expect(synthTrunkLikeBin(false)).toEqual(golden);
+});
+
+test('#1133: the golden test can fail -- the native flag changes the trunk template', () => {
+  // Guards the guard: if the flag did nothing, the test above would prove nothing.
+  const golden = JSON.parse(fs.readFileSync(TRUNK_GOLDEN, 'utf8'));
+  expect(synthTrunkLikeBin(true)).not.toEqual(golden);
+});
+
+test('#1133: nativeBakeFor -- off for the trunk, on for the oven, overridable per stack', () => {
+  const ctxApp = (ctx: Record<string, string>) => new cdk.App({ context: ctx });
+  expect(nativeBakeFor(ctxApp({}), 'HaikuGravitonBakePipeline', false)).toBe(false);
+  expect(nativeBakeFor(ctxApp({}), 'HaikuGravitonOvenPipeline', true)).toBe(true);
+  expect(nativeBakeFor(ctxApp({ 'haiku:nativeBake.HaikuGravitonOvenPipeline': 'false' }),
+    'HaikuGravitonOvenPipeline', true)).toBe(false);
+  expect(nativeBakeFor(ctxApp({ 'haiku:nativeBake.HaikuGravitonOvenPipeline': 'false' }),
+    'HaikuGravitonBakePipeline', false)).toBe(false);
+  expect(() => nativeBakeFor(ctxApp({ 'haiku:nativeBake.X': 'yes' }), 'X', false)).toThrow(/true or false/);
+  // The environment cannot flip it (only context, visible in the command).
+  process.env['haiku:nativeBake.HaikuGravitonBakePipeline'] = 'true';
+  try {
+    expect(nativeBakeFor(ctxApp({}), 'HaikuGravitonBakePipeline', false)).toBe(false);
+  } finally {
+    delete process.env['haiku:nativeBake.HaikuGravitonBakePipeline'];
+  }
+});
+
+test('#1133: bin/pipeline.ts wires the flag off for the trunk and on for the oven only', () => {
+  const bin = fs.readFileSync(path.join(__dirname, '..', 'bin', 'pipeline.ts'), 'utf8');
+  expect(bin).toContain("nativeBake: nativeBakeFor(app, 'HaikuGravitonBakePipeline', false)");
+  expect(bin).toContain("nativeBake: nativeBakeFor(app, 'HaikuGravitonOvenPipeline', true)");
+  // Exactly those two stacks name the flag: the 2/3/4 variants and the QUIC oven
+  // keep their CodeBuild-only shape.
+  expect(bin.match(/nativeBake:/g)).toHaveLength(2);
+});
+
+function synthNativeOven(): Template {
+  const app = new cdk.App();
+  const stack = new HaikuGravitonPipelineStack(app, 'TestNativeOvenStack', {
+    env: { account: config.account, region: config.region },
+    config: { ...config, amiNamePrefix: 'haiku-oven', workBucketName: undefined },
+    testOnly: true,
+    nativeBake: true,
+  });
+  return Template.fromStack(stack);
+}
+
+function pipelineStages(t: Template): any[] {
+  const p = Object.values(t.findResources('AWS::CodePipeline::Pipeline')) as any[];
+  expect(p).toHaveLength(1);
+  return p[0].Properties.Stages;
+}
+
+test('#1133: native oven: both bakes side by side, parity gate, then Register and Test', () => {
+  const stages = pipelineStages(synthNativeOven());
+  expect(stages.map((s: any) => s.Name)).toEqual(['Source', 'Build', 'Parity', 'Register', 'Test']);
+  const build = stages[1].Actions;
+  expect(build.map((a: any) => a.Name).sort()).toEqual(['CrossBuild_minimum_mmc', 'NativeBake_minimum_mmc']);
+  // Same runOrder -> they run in parallel.
+  expect(new Set(build.map((a: any) => a.RunOrder ?? 1)).size).toBe(1);
+  const native = build.find((a: any) => a.Name === 'NativeBake_minimum_mmc');
+  expect(native.Namespace).toBe('native');
+  // Parity gets the CodeBuild raw as an artifact and the native key as a variable.
+  const parity = stages[2].Actions[0];
+  expect(parity.InputArtifacts.map((a: any) => a.Name).sort()).toEqual(['RawImage', 'Source']);
+  expect(JSON.parse(parity.Configuration.EnvironmentVariables))
+    .toEqual([{ name: 'RAW_S3_KEY', type: 'PLAINTEXT', value: '#{native.RAW_S3_KEY}' }]);
+  // Register imports the NATIVE key in place and never downloads the CodeBuild raw.
+  const reg = stages[3].Actions[0];
+  expect(reg.InputArtifacts.map((a: any) => a.Name)).toEqual(['Source']);
+  expect(JSON.parse(reg.Configuration.EnvironmentVariables))
+    .toEqual([{ name: 'RAW_S3_KEY', type: 'PLAINTEXT', value: '#{native.RAW_S3_KEY}' }]);
+  expect(reg.Namespace).toBe('reg');
+  // The hardware gate still tests the registered (native) AMI.
+  expect(JSON.stringify(stages[4].Actions[0].Configuration)).toContain('#{reg.AMI_ID}');
+});
+
+test('#1133: native oven still cannot promote, and every CodeBuild role carries the canonical Deny', () => {
+  const t = synthNativeOven();
+  const names = Object.values(t.findResources('AWS::CodeBuild::Project'))
+    .map((p: any) => p.Properties.Name).sort();
+  expect(names).toEqual(['haiku-oven-cross-build', 'haiku-oven-native-bake', 'haiku-oven-native-parity',
+    'haiku-oven-perf-test', 'haiku-oven-register']);
+  expect(JSON.stringify(t.toJSON())).not.toContain('buildspecs/promote.yml');
+  const categories = pipelineStages(t).flatMap((s: any) => s.Actions.map((a: any) => a.ActionTypeId.Category));
+  expect(categories).not.toContain('Approval');
+  const docs = policyDocuments(t);
+  for (const { id, statements } of docs) {
+    expect({ id, d: allowsAction(statements, 'ec2:DeleteTags') }).toEqual({ id, d: [] });
+    expect({ id, p: allowsAction(statements, 'ssm:PutParameter') }).toEqual({ id, p: [] });
+  }
+  let checked = 0;
+  for (const { statements } of docs) {
+    if (allowsAction(statements, 'ec2:CreateTags').length === 0) continue;
+    checked++;
+    expect(statements.find((s: any) => s.Effect === 'Deny'
+      && ([] as string[]).concat(s.Action ?? []).includes('ec2:CreateTags'))).toBeDefined();
+  }
+  // register, perf-test, native-bake, native-parity all tag something.
+  expect(checked).toBeGreaterThanOrEqual(4);
+  const denying = docs.filter(({ statements }) => statements.some((s: any) =>
+    s.Effect === 'Deny' && ([] as string[]).concat(s.Action ?? []).includes('ssm:PutParameter')));
+  expect(denying.length).toBeGreaterThanOrEqual(5);
+});
+
+function nativeStatements(t: Template, sidPrefix: string): any[] {
+  return policyDocuments(t).flatMap(({ statements }) => statements)
+    .filter((s: any) => typeof s.Sid === 'string' && s.Sid.startsWith(sidPrefix));
+}
+
+test('#1133: the native drivers may launch, drive and terminate only their own tagged box', () => {
+  const t = synthNativeOven();
+  for (const [prefix, name] of [['Native', 'haiku-native-bake'], ['Parity', 'haiku-native-parity']]) {
+    const st = Object.fromEntries(nativeStatements(t, prefix).map((s: any) => [s.Sid, s]));
+    const term = st[`${prefix}TerminateOwnInstance`];
+    expect(term.Action).toBe('ec2:TerminateInstances');
+    expect(term.Condition.StringEquals).toEqual({
+      'ec2:ResourceTag/Name': name, 'ec2:ResourceTag/ephemeral': 'true',
+      'ec2:ResourceTag/debeos-pipeline': 'haiku-oven',
+    });
+    const launch = st[`${prefix}LaunchOwnInstance`];
+    expect(JSON.stringify(launch.Resource)).toContain(':instance/*');
+    expect(launch.Condition.StringEquals['aws:RequestTag/Name']).toBe(name);
+    expect(launch.Condition.StringEquals['aws:RequestTag/debeos-pipeline']).toBe('haiku-oven');
+    expect(launch.Condition.StringEquals['ec2:InstanceProfile']).toBeDefined();
+    // The non-instance half of RunInstances names no instance resource.
+    expect(JSON.stringify(st[`${prefix}LaunchResources`].Resource)).not.toContain(':instance/');
+    expect(st[`${prefix}TagOnLaunch`].Condition.StringEquals['ec2:CreateAction']).toBe('RunInstances');
+    const send = st[`${prefix}SendCommandToOwnBox`];
+    expect(send.Condition.StringEquals).toEqual({
+      'ssm:resourceTag/Name': name, 'ssm:resourceTag/ephemeral': 'true',
+      'ssm:resourceTag/debeos-pipeline': 'haiku-oven',
+    });
+    expect(st[`${prefix}PassInstanceRole`].Condition.StringEquals['iam:PassedToService']).toBe('ec2.amazonaws.com');
+  }
+  // Parity alone deletes, and only its own marked snapshots.
+  const del = policyDocuments(t).flatMap(({ statements }) => allowsAction(statements, 'ec2:DeleteSnapshot'));
+  expect(del.map((s: any) => s.Sid)).toEqual(['ParityDeleteOwnSnapshots']);
+  expect(del[0].Condition.StringEquals).toEqual({
+    'ec2:ResourceTag/parity-reference': 'true', 'ec2:ResourceTag/debeos-pipeline': 'haiku-oven',
+  });
+  // Nothing in the native path may stop/start/reboot anything.
+  for (const a of ['ec2:StopInstances', 'ec2:StartInstances', 'ec2:RebootInstances']) {
+    const grants = policyDocuments(t).flatMap(({ statements }) => allowsAction(statements, a));
+    expect(grants.every((s: any) => s.Sid === 'CycleOnlyOwnEphemeralInstances')).toBe(true);
+  }
+});
+
+test('#1133: the native instance roles are least-privilege for their box', () => {
+  const t = synthNativeOven();
+  const roles = t.findResources('AWS::IAM::Role');
+  const roleId = (frag: string) => Object.keys(roles).find((k) => k.startsWith(frag))!;
+  const docsFor = (frag: string) => policyDocuments(t).filter(({ id }) =>
+    JSON.stringify(t.findResources('AWS::IAM::Policy')[id]?.Properties.Roles ?? []).includes(roleId(frag)));
+  const builder = docsFor('NativeBuilderRole').flatMap((d) => d.statements);
+  expect(builder.map((s: any) => s.Sid).sort())
+    .toEqual(['ListHpkgPool', 'ReadHpkgPool', 'SsmRunOutput', 'WriteNativeRaw']);
+  const bySid = Object.fromEntries(builder.map((s: any) => [s.Sid, s]));
+  expect(JSON.stringify(bySid.WriteNativeRaw.Resource)).toContain('/import/haiku-ec2-native-*');
+  expect(bySid.WriteNativeRaw.Action).not.toContain('s3:GetObject');
+  expect(bySid.ListHpkgPool.Condition.StringLike['s3:prefix']).toEqual(['hpkg-pool/*', 'hpkg-pool']);
+  for (const a of ['s3:DeleteObject', 'ec2:CreateTags', 'ec2:RunInstances', 'iam:PassRole']) {
+    expect(allowsAction(builder, a)).toEqual([]);
+  }
+  const parityHost = docsFor('NativeParityRole').flatMap((d) => d.statements);
+  expect(parityHost.map((s: any) => s.Sid)).toEqual(['SsmRunOutput']);
+  // Both carry only the SSM core managed policy beyond that.
+  for (const frag of ['NativeBuilderRole', 'NativeParityRole']) {
+    expect(JSON.stringify(roles[roleId(frag)].Properties.ManagedPolicyArns))
+      .toContain('AmazonSSMManagedInstanceCore');
+    expect(roles[roleId(frag)].Properties.ManagedPolicyArns).toHaveLength(1);
+  }
+  // Egress-only security group.
+  const sgs = Object.entries(t.findResources('AWS::EC2::SecurityGroup'))
+    .filter(([k]) => k.startsWith('NativeBakeSg'));
+  expect(sgs).toHaveLength(1);
+  expect((sgs[0][1] as any).Properties.SecurityGroupIngress).toBeUndefined();
+});
+
+test('#1133: native CodeBuild timeouts sit above the driver\'s own budgets', () => {
+  const t = synthNativeOven();
+  const drv = fs.readFileSync(path.join(__dirname, '..', '..', 'scripts', 'haiku-native-bake-driver'), 'utf8');
+  const dflt = (v: string) => Number(new RegExp(`${v}="\\$\\{${v}:-(\\d+)\\}"`).exec(
+    drv.replace(/SSM_WAIT="\$\{HG_SSM_WAIT/, 'HG_SSM_WAIT="${HG_SSM_WAIT')
+       .replace(/BAKE_BUDGET="\$\{HG_NATIVE_BAKE_BUDGET/, 'HG_NATIVE_BAKE_BUDGET="${HG_NATIVE_BAKE_BUDGET')
+       .replace(/IMPORT_BUDGET="\$\{HG_IMPORT_BUDGET/, 'HG_IMPORT_BUDGET="${HG_IMPORT_BUDGET')
+       .replace(/PARITY_BUDGET="\$\{HG_PARITY_BUDGET/, 'HG_PARITY_BUDGET="${HG_PARITY_BUDGET'))![1]);
+  const ssm = dflt('HG_SSM_WAIT'); const bake = dflt('HG_NATIVE_BAKE_BUDGET');
+  const imp = dflt('HG_IMPORT_BUDGET'); const par = dflt('HG_PARITY_BUDGET');
+  const projects = Object.values(t.findResources('AWS::CodeBuild::Project')) as any[];
+  const minutes = (n: string) => projects.find((p) => p.Properties.Name === n).Properties.TimeoutInMinutes;
+  // launch/boot + SSM + bootstrap (900) + bake + teardown (300), with 10 min slack.
+  expect(minutes('haiku-oven-native-bake') * 60).toBeGreaterThan(ssm + 900 + bake + 300 + 600);
+  // upload (~600) + import + SSM + parity + teardown.
+  expect(minutes('haiku-oven-native-parity') * 60).toBeGreaterThan(600 + imp + ssm + par + 300 + 600);
+  // The stale sweep must not reach a live run: it waits past the longer timeout.
+  const stale = Number(/STALE_SECS="\$\{HG_STALE_SECS:-(\d+)\}"/.exec(drv)![1]);
+  expect(stale).toBeGreaterThan(Math.max(minutes('haiku-oven-native-bake'), minutes('haiku-oven-native-parity')) * 60);
+});
+
+test('#1133: the native driver and on-box bake selftest passes, and detects a missing EXIT trap', () => {
+  const st = path.join(__dirname, '..', '..', 'scripts', 'haiku-native-bake-driver-selftest');
+  const out = child_process.execFileSync('python3', [st], { encoding: 'utf8', timeout: 240000 });
+  expect(out).toMatch(/\nPASS\n?$/);
+  const mut = child_process.execFileSync('python3', [st, '--mutate'], { encoding: 'utf8', timeout: 240000 });
+  expect(mut).toContain('mutation (no EXIT trap) DETECTED');
+}, 300000);
+
+// import-and-register.sh, executed with a stub aws: the native key is imported in
+// place (no upload) and tagged bake-path=native; without it, nothing changes.
+function runImportAndRegister(extra: Record<string, string>): { status: number; calls: string } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iar-test-'));
+  const calls = path.join(dir, 'calls.log');
+  const bin = path.join(dir, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'aws'), [
+    '#!/usr/bin/env bash',
+    `printf '%s\\n' "$*" >> ${calls}`,
+    'case "$*" in',
+    '  *"ec2 import-snapshot"*) echo import-snap-0000000000000000a ;;',
+    '  *describe-import-snapshot-tasks*) printf "completed\\tsnap-0000000000000000a\\tok\\n" ;;',
+    '  *"ec2 register-image"*) echo ami-0000000000000000a ;;',
+    'esac',
+    'exit 0', ''].join('\n'), { mode: 0o755 });
+  const raw = path.join(dir, 'haiku-ec2.raw');
+  fs.writeFileSync(raw, 'x');
+  let status = 0;
+  try {
+    child_process.execFileSync('bash', [path.join(__dirname, '..', 'scripts', 'import-and-register.sh')], {
+      env: {
+        ...process.env, PATH: `${bin}:${process.env.PATH}`, CODEBUILD_SRC_DIR: dir,
+        WORK_BUCKET: 'wb', IMPORT_PREFIX: 'import', AWS_DEFAULT_REGION: 'us-east-2',
+        AMI_NAME_PREFIX: 'haiku-oven', ROOT_VOLUME_BYTES: '21474836480',
+        AMI_ID_OUT: path.join(dir, 'ami'), RAW_IMAGE: raw, ...extra,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (e: any) {
+    status = e.status;
+  }
+  return { status, calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8') : '' };
+}
+
+test('#1133: Register imports the native key in place and tags it bake-path=native', () => {
+  const r = runImportAndRegister({ RAW_S3_KEY: 'import/haiku-ec2-native-1-x.raw', RAW_IMAGE: '' });
+  expect(r.status).toBe(0);
+  expect(r.calls).not.toMatch(/^s3 cp /m);
+  expect(r.calls).toContain('S3Key=import/haiku-ec2-native-1-x.raw');
+  expect(r.calls).toContain('Key=bake-path,Value=native');
+});
+
+test('#1133: Register without RAW_S3_KEY uploads and tags exactly as before', () => {
+  const r = runImportAndRegister({});
+  expect(r.status).toBe(0);
+  expect(r.calls).toMatch(/^s3 cp .*haiku-ec2\.raw s3:\/\/wb\/import\/haiku-ec2-/m);
+  expect(r.calls).not.toContain('bake-path');
+});
+
+test('#1133: Register refuses a native key outside import/', () => {
+  const r = runImportAndRegister({ RAW_S3_KEY: 'cache/x.raw' });
+  expect(r.status).not.toBe(0);
+  expect(r.calls).not.toContain('import-snapshot');
+});

@@ -1,0 +1,234 @@
+#!/usr/bin/env bash
+#
+# haiku-native-image-bake -- the @minimum-mmc OS-image bake, run NATIVELY on a
+# DeBeOS builder (issue 1133, phase 2).
+#
+# This is the on-box half of the native bake step in the bake pipeline. The
+# CodeBuild half, graviton/scripts/haiku-native-bake-driver, launches a builder
+# from /haiku-graviton/builder-ami-id, checks this tree out on it at the commit
+# being baked, starts THIS script detached and polls the state file it writes.
+#
+# It is graviton/pipeline/buildspecs/cross-build.yml's build phase with the
+# cross-compile parts taken out, in the same order and with the same inputs, so
+# the two images can be compared by haiku-image-parity:
+#   pool sync (the same --include list) -> configure (the box's own gcc, no
+#   --build-cross-tools) -> the same must-have/provenance/vendor guards -> jam
+#   pass 0 -> pass 1 -> build-openssh-arm64.sh -> image files -> revendor
+#   (haiku-bake-host-tools, host-aware since #1136) -> UserBuildConfig + pass 2 ->
+#   make-gpt-image.sh (native sgdisk, #1134) -> upload the raw to the import/ key
+#   the driver chose, with debeos-aws (#1145, #1152).
+# The recipe was proven by hand on 2026-12-11 on a box from the rebaked builder
+# AMI ami-01c56b0e3cee85419 (#1134): boot, SSM, pkgman, sshd restart and
+# haiku-image-parity all PASS. The lists below are pinned to cross-build.yml by
+# haiku-native-image-bake-selftest, so they cannot drift apart silently.
+#
+# Not done here, on purpose: the post_build archival of haiku_devel and of the
+# cross-tools / Linux host-tools caches. In native mode the CodeBuild cross-build
+# still runs beside this one (it is the parity reference) and does those itself.
+# Before the CodeBuild path can be retired, the haiku_devel archival has to move
+# here (the trunk Promote publishes it).
+#
+# Usage (normally only from haiku-native-bake-driver):
+#   HAIKU_TOP=<checkout> WORK=<dir> WORK_BUCKET=<bake bucket> \
+#   RAW_S3_KEY=import/<key>.raw ROOT_VOLUME_BYTES=<n> HAIKU_REVISION=hrev59996 \
+#     haiku-native-image-bake
+# Optional: NPROC (default: the box's CPU count), AWS_REGION (default us-east-2),
+#   HG_NATIVE_BAKE_DRY_RUN=1 (print the plan, check the tools, do nothing).
+#
+# Protocol with the driver -- every file is under $WORK:
+#   state     one line: `running <pid> <epoch>` while it runs, then
+#             `done <rc> <epoch>` from the EXIT trap, on every exit path that
+#             runs bash's traps (a kill -9 or a power-off does not; the driver
+#             then sees the box or the state stop moving and its own budget ends
+#             the bake).
+#   bake.log  everything, with `=== <UTC> <step>` markers (stdout of the caller).
+#   timings   `<step> <seconds>` per finished step.
+#   result    `raw_s3_key=` and `raw_bytes=` once the upload succeeded.
+set -euo pipefail
+
+: "${HAIKU_TOP:?HAIKU_TOP (the checkout to bake)}"
+: "${WORK:?WORK (scratch dir for state/log/raw)}"
+: "${WORK_BUCKET:?WORK_BUCKET (the bake work bucket)}"
+: "${RAW_S3_KEY:?RAW_S3_KEY (import/<key>.raw, chosen by the driver)}"
+: "${ROOT_VOLUME_BYTES:?ROOT_VOLUME_BYTES}"
+: "${HAIKU_REVISION:?HAIKU_REVISION (pinned, see lib/config.ts haikuRevision)}"
+REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-2}}"
+export HAIKU_REVISION
+
+# import/ is the only prefix the account's vmimport role may read, and the only
+# one the builder role may write in the bake bucket. A key outside it would
+# upload nowhere useful (or 403) after a full bake, so refuse it up front.
+case "$RAW_S3_KEY" in
+	import/*.raw) ;;
+	*) echo "haiku-native-image-bake: RAW_S3_KEY must be import/<name>.raw (got '$RAW_S3_KEY')" >&2; exit 2 ;;
+esac
+
+mkdir -p "$WORK"
+STATE="$WORK/state"
+TIMINGS="$WORK/timings"
+RESULT="$WORK/result"
+: > "$TIMINGS"
+rm -f "$RESULT"
+printf 'running %s %s\n' "$$" "$(date -u +%s)" > "$STATE"
+# The trap is what tells the driver how this ended. It writes state LAST and
+# atomically (rename), so the driver never reads a half-written line.
+on_exit() {
+	local rc=$?
+	printf 'done %s %s\n' "$rc" "$(date -u +%s)" > "$STATE.tmp" && mv -f "$STATE.tmp" "$STATE"
+	return 0
+}
+trap on_exit EXIT
+
+if [ -z "${NPROC:-}" ]; then
+	NPROC="$(nproc 2>/dev/null || echo 16)"
+fi
+
+STEP=""
+STEP_T0=0
+step() {
+	local now
+	now=$(date -u +%s)
+	[ -z "$STEP" ] || printf '%s %s\n' "$STEP" "$((now - STEP_T0))" >> "$TIMINGS"
+	STEP="$1"
+	STEP_T0=$now
+	printf '=== %s %s\n' "$(date -u +%FT%TZ)" "$1"
+}
+
+# ---- tools: the builder AMI must already carry all of them (#1134) -----------
+# A native bake never pkgman-installs anything: the builder is a pinned image
+# (SOP section 11) so that a bad bake cannot change the box that bakes the next
+# one. A missing tool is therefore an AMI defect, reported as one.
+step tools
+missing_tools=""
+for t in jam git gcc g++ ld make sgdisk debeos-aws nasm perl bison flex tar gzip rsync zstd python3; do
+	p="$(command -v "$t" 2>/dev/null || true)"
+	printf '  %-10s %s\n' "$t" "${p:-MISSING}"
+	[ -n "$p" ] || missing_tools="$missing_tools $t"
+done
+if [ -n "$missing_tools" ]; then
+	echo "FATAL: the builder AMI lacks:$missing_tools" >&2
+	echo "These belong in haiku-provision-image-bake-tools; rebake and repoint the builder (SOP section 11)." >&2
+	exit 1
+fi
+echo "  HEAD $(git -C "$HAIKU_TOP" rev-parse HEAD)  NPROC=$NPROC  key s3://$WORK_BUCKET/$RAW_S3_KEY"
+if [ "${HG_NATIVE_BAKE_DRY_RUN:-0}" = 1 ]; then
+	echo "dry run: tools present, stopping before the bake"
+	exit 0
+fi
+
+export GEN="$HAIKU_TOP/generated.arm64"
+export HG_POOL_DIR="$HAIKU_TOP/hpkg-pool"
+export HG_SSH_DIR="$WORK/ssh"
+RAW="$WORK/haiku-ec2.raw"
+
+# ---- pool: the SAME include list as cross-build.yml --------------------------
+# Pinned to cross-build.yml by the selftest. --region is passed explicitly
+# because the box's default region is whatever its config says.
+step pool
+mkdir -p "$HG_POOL_DIR"
+POOL_INCLUDES=(
+	ncurses6-* icu74-* openssl3-* openssl3_devel-* openssl3_man-* zstd-* zstd_devel-*
+	zstd_source-* zlib-* zlib_devel-* ca_root_certificates-* amazon_ssm_agent-*
+	debeos_cloudwatch-* fluidlite-* fluidlite_devel-* libvorbis-* libvorbis_devel-*
+	libpng16-* libpng16_devel-* libjpeg_turbo-* libjpeg_turbo_devel-* jasper-*
+	jasper_devel-* tiff-* tiff_devel-*
+)
+include_args=()
+for pat in "${POOL_INCLUDES[@]}"; do include_args+=(--include "$pat"); done
+debeos-aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/" "$HG_POOL_DIR/" --region "$REGION" \
+	--exclude "*" "${include_args[@]}"
+echo "  pool files: $(ls "$HG_POOL_DIR" | wc -l)"
+
+# ---- configure: the box's own gcc, no cross-tools ----------------------------
+step configure
+mkdir -p "$GEN"
+cd "$GEN"
+"$HAIKU_TOP/configure" --use-gcc-pipe -j"$NPROC"
+grep -E '^(HOST_PLATFORM|HAIKU_CC_arm64)' build/BuildConfig || true
+
+# ---- the pool guards: the SAME must-have list as cross-build.yml ------------
+# Why each package is a must-have is written next to the list in cross-build.yml;
+# not repeated here. Exact pinned filename when HaikuPortsLocal pins one, else a
+# name-only check, then the two UserBuildConfig force-add pins, the
+# amazon_ssm_agent provenance check, and the vendor check of
+# haiku-stage-local-packages (exit 1 tolerated, exit 2 fatal).
+step guards
+MUST_HAVE=(
+	amazon_ssm_agent debeos_cloudwatch openssl3 openssl3_devel openssl3_man zstd zstd_devel zstd_source
+	zlib zlib_devel ca_root_certificates
+	libpng16 libpng16_devel libjpeg_turbo libjpeg_turbo_devel jasper jasper_devel tiff tiff_devel
+)
+LOCAL_LIST="$HAIKU_TOP/build/jam/repositories/HaikuPortsLocal/arm64"
+missing=""
+for pkg in "${MUST_HAVE[@]}"; do
+	pin=""
+	if [ -f "$LOCAL_LIST" ]; then
+		pin=$(sed -e 's/#.*//' "$LOCAL_LIST" | tr -d '[:blank:]' | grep -E "^${pkg}-[0-9]" | head -1 || true)
+	fi
+	if [ -n "$pin" ]; then
+		[ -f "$HG_POOL_DIR/$pin-arm64.hpkg" ] || [ -f "$HG_POOL_DIR/$pin-any.hpkg" ] \
+			|| missing="$missing $pin-{arm64,any}.hpkg"
+	else
+		ls "$HG_POOL_DIR/${pkg}"-[0-9]*.hpkg >/dev/null 2>&1 || missing="$missing $pkg"
+	fi
+done
+for var in ncursesFileName icuFileName; do
+	pinfile=$(sed -n "s/^[[:space:]]*local $var = \([^ ]*\.hpkg\) ;.*/\1/p" \
+		"$HAIKU_TOP/graviton/ssh/UserBuildConfig" | head -1)
+	if [ -z "$pinfile" ]; then
+		echo "FATAL: could not read 'local $var = ...' out of graviton/ssh/UserBuildConfig." >&2
+		exit 1
+	fi
+	[ -f "$HG_POOL_DIR/$pinfile" ] || missing="$missing $pinfile"
+done
+if [ -n "$missing" ]; then
+	echo "FATAL: hpkg pool s3://$WORK_BUCKET/hpkg-pool/ did not provide required package(s):$missing" >&2
+	exit 1
+fi
+python3 "$HAIKU_TOP/graviton/scripts/haiku-hpkg-provenance" check-pool \
+	--package amazon_ssm_agent --top "$HAIKU_TOP" "$HG_POOL_DIR"
+rc=0
+( cd "$HAIKU_TOP" && ./graviton/scripts/haiku-stage-local-packages "$GEN" "$HG_POOL_DIR" ) || rc=$?
+if [ "$rc" -ge 2 ]; then
+	echo "FATAL: haiku-stage-local-packages rejected a pool package on its vendor (see above)." >&2
+	exit 1
+elif [ "$rc" -ne 0 ]; then
+	echo "stage-local-packages reported missing packages (features for any un-staged pkg stay off)"
+fi
+
+# ---- jam passes, OpenSSH, revendor: as cross-build.yml -----------------------
+step pass0
+jam -q -j"$NPROC" haiku-extract-build-features
+step pass1
+jam -q -j"$NPROC" @minimum-mmc
+
+step openssh
+mkdir -p "$HG_SSH_DIR"
+HAIKU_TOP="$HAIKU_TOP" GEN="$GEN" OUT="$HG_SSH_DIR" bash "$HAIKU_TOP/graviton/ssh/build-openssh-arm64.sh"
+for f in launch-cloud-init remote-desktop.sh launch-remote-desktop UserSetupEnvironment cargo-config.toml launch-partition-grow partition-grow.sh; do
+	cp "$HAIKU_TOP/graviton/ssh/files/$f" "$HG_SSH_DIR/image/$f"
+done
+
+step revendor
+bash "$HAIKU_TOP/graviton/scripts/haiku-bake-host-tools" revendor --top "$HAIKU_TOP" --gen "$GEN"
+
+step pass2
+cp "$HAIKU_TOP/graviton/ssh/UserBuildConfig" "$GEN/UserBuildConfig"
+HG_POOL_DIR="$HG_POOL_DIR" HG_SSH_DIR="$HG_SSH_DIR" jam -q -j"$NPROC" -sHAIKU_IMAGE_SIZE=19000 @minimum-mmc
+
+# ---- MBR mmc -> GPT raw, natively (sgdisk is on the builder since #1134) ----
+step gpt
+MMC="$GEN/haiku-mmc.image"
+[ -f "$MMC" ] || MMC="$(find "$GEN" -maxdepth 2 \( -name 'haiku-mmc.image' -o -name 'haiku-*.mmc' \) | head -1)"
+[ -n "$MMC" ] && [ -f "$MMC" ] || { echo "FATAL: no mmc image produced by jam under $GEN" >&2; exit 1; }
+echo "  mmc image: $MMC ($(stat -c %s "$MMC") bytes)"
+bash "$HAIKU_TOP/graviton/builder/make-gpt-image.sh" "$MMC" "$RAW" "$ROOT_VOLUME_BYTES"
+sgdisk -p "$RAW" || true
+RAW_BYTES="$(stat -c %s "$RAW")"
+
+# ---- upload to the driver's import/ key --------------------------------------
+step upload
+debeos-aws s3 cp "$RAW" "s3://$WORK_BUCKET/$RAW_S3_KEY" --region "$REGION"
+printf 'raw_s3_key=%s\nraw_bytes=%s\n' "$RAW_S3_KEY" "$RAW_BYTES" > "$RESULT"
+step finished
+echo "NATIVE-BAKE-DONE s3://$WORK_BUCKET/$RAW_S3_KEY ($RAW_BYTES bytes)"

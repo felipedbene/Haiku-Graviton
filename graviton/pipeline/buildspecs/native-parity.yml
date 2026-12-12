@@ -1,0 +1,68 @@
+version: 0.2
+
+# Parity gate action (issue 1133, phase 2): the native image must match the
+# CodeBuild image of the same commit before anything is registered.
+#
+# Inputs:
+#   primary   = source artifact (this tree: the driver and haiku-image-parity)
+#   RawImage  = the CodeBuild cross-build's haiku-ec2.raw ($CODEBUILD_SRC_DIR_RawImage)
+#   RAW_S3_KEY (action variable) = the native raw's import/ key, from NativeBake
+#
+# graviton/scripts/haiku-native-bake-driver parity imports both raws as
+# throwaway snapshots, boots one DeBeOS host with a volume from each, mounts both
+# read-only and runs graviton/scripts/haiku-image-parity: a different file list,
+# package set or hpkg entry list fails this action and the pipeline (exit 1); a
+# tool or input error fails it too (exit 2 -> closed). Size drift is reported and
+# never fails. Both snapshots, the reference raw and the host are deleted on
+# every exit path.
+
+env:
+  exported-variables:
+    - PARITY
+
+phases:
+  install:
+    commands:
+      # Same optional s5cmd speed-up as register-image.yml, for the 20 GiB
+      # reference upload; haiku-s3 falls back to aws s3 cp without it.
+      - |
+        S5_VER=2.2.2
+        curl -sSLf "https://github.com/peak/s5cmd/releases/download/v${S5_VER}/s5cmd_${S5_VER}_Linux-arm64.tar.gz" \
+          -o /tmp/s5cmd.tgz \
+          && tar -xzf /tmp/s5cmd.tgz -C /usr/local/bin s5cmd \
+          && chmod +x /usr/local/bin/s5cmd \
+          && s5cmd version \
+          || echo "s5cmd install failed (non-fatal); haiku-s3 falls back to aws s3 cp"
+  build:
+    commands:
+      - set -euo pipefail
+      - export AWS_REGION="${AWS_REGION:-$AWS_DEFAULT_REGION}"
+      - export HG_RESULT_FILE=/tmp/native-parity-result
+      - export HG_SOURCE_COMMIT="$CODEBUILD_RESOLVED_SOURCE_VERSION"
+      - export HG_REFERENCE_RAW="${CODEBUILD_SRC_DIR_RawImage:-$CODEBUILD_SRC_DIR}/haiku-ec2.raw"
+      - test -n "${RAW_S3_KEY:-}" || { echo "RAW_S3_KEY not provided by the NativeBake action" >&2; exit 1; }
+      - bash "$CODEBUILD_SRC_DIR/graviton/scripts/haiku-native-bake-driver" parity
+      - export PARITY="$(sed -n 's/^PARITY=//p' "$HG_RESULT_FILE" | tail -n 1)"
+  post_build:
+    commands:
+      - |
+        set +e
+        rid="$(printf '%s' "${CODEBUILD_BUILD_ID:-}" | tr -c 'A-Za-z0-9._:/=+@-' '-')"
+        [ -n "$rid" ] || { echo "no CODEBUILD_BUILD_ID; skipping the straggler sweep"; exit 0; }
+        left=$(aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 describe-instances \
+          --filters "Name=tag:Name,Values=haiku-native-parity" "Name=tag:ephemeral,Values=true" \
+                    "Name=tag:run-id,Values=$rid" \
+                    "Name=instance-state-name,Values=running,pending,stopping,stopped" \
+          --query 'Reservations[].Instances[].InstanceId' --output text 2>/dev/null)
+        if [ -n "$left" ]; then
+          echo "sweeping leaked parity hosts: $left"
+          aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 terminate-instances --instance-ids $left >/dev/null 2>&1
+        fi
+        snaps=$(aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 describe-snapshots --owner-ids self \
+          --filters "Name=tag:parity-reference,Values=true" "Name=tag:run-id,Values=$rid" \
+          --query 'Snapshots[].SnapshotId' --output text 2>/dev/null)
+        for s in $snaps; do
+          echo "deleting leaked parity snapshot $s"
+          aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 delete-snapshot --snapshot-id "$s" >/dev/null 2>&1
+        done
+        exit 0

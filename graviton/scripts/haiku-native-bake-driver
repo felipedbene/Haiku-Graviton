@@ -1,0 +1,552 @@
+#!/usr/bin/env bash
+#
+# haiku-native-bake-driver -- the CodeBuild half of the native OS-image bake
+# (issue 1133, phase 2). Two subcommands, one per pipeline action:
+#
+#   bake    launch a builder from the PINNED builder AMI (/haiku-graviton/
+#           builder-ami-id), check this commit out on it, run
+#           graviton/scripts/haiku-native-image-bake detached, poll it to the end,
+#           and hand back the import/ key of the raw image it uploaded. Register
+#           then imports that key exactly as it imports the CodeBuild raw today.
+#   parity  import the native raw and the CodeBuild raw as two throwaway EBS
+#           snapshots, boot one DeBeOS host with a volume from each, mount both
+#           read-only and run graviton/scripts/haiku-image-parity between them.
+#           Any difference in file list, package set or hpkg entry names fails
+#           the action, and with it the pipeline, before Register.
+#
+# Why a CodeBuild driver over SSM (and not Step Functions / a Lambda chain): the
+# hardware gate (haiku-perf-gate) already launches, drives over SSM and reaps
+# instances from a CodeBuild action, CodePipeline runs a CodeBuild action
+# natively, and the whole lifetime of every resource sits inside ONE process
+# with ONE EXIT trap. The build-wave state machine (pipeline/ops-lambdas) is
+# the other pattern in this tree; its launch shape (tags, root-device lookup,
+# capacity walk over subnets and types) is reused here, its multi-Lambda reap is
+# not needed when one process owns the instance from launch to terminate.
+#
+# The long-job pattern. A native bake takes ~15 min of build plus clone, pool,
+# GPT and upload, and is budgeted at HG_NATIVE_BAKE_BUDGET (default 9000 s). An
+# SSM command must not carry it: ssm-run's deadline kills the script's process
+# group, and if CodeBuild or the agent drops the command the bake dies with it.
+# So the bootstrap command checks the tree out and starts the bake with Python's
+# start_new_session (DeBeOS has no setsid; the proven hand run on 2026-12-11
+# used the same call), then returns. Every poll after that is a short ssm-run
+# that reads $WORK/state. The driver's own wall clock bounds the bake.
+#
+# No orphaned instances, on any path:
+#   1. the EXIT trap terminates every instance this run launched (and, for
+#      parity, deletes its two snapshots, cancels an in-flight import and
+#      deletes the reference raw it uploaded), then waits for `terminated`;
+#   2. every wait is budgeted, and the CodeBuild timeout sits above the sum
+#      (see the stack), so CodeBuild never kills the container before the trap;
+#   3. the instance is launched with instance-initiated-shutdown=terminate and,
+#      before anything else, starts an on-box watchdog that powers it off
+#      (`shutdown -q`, src/bin/shutdown.cpp) after the budget plus a margin --
+#      the backstop when the container dies hard (a CodeBuild host loss, a
+#      stopped build) and the trap never runs;
+#   4. at start, a sweep terminates this pipeline's own native instances and
+#      deletes its own parity snapshots older than HG_STALE_SECS -- the
+#      backstop for the backstop. Scoped by the debeos-pipeline tag, so one
+#      pipeline never reaps another's (IAM enforces the same scope);
+#   5. volumes are DeleteOnTermination; the import/ objects expire (14 days).
+#
+# Tags (SpringClean): Project=haiku-graviton, Name, ephemeral=true,
+# auto-stop=no (its shift-end sweep stops untagged instances with no liveness
+# check -- issue 761 -- and a stopped builder is a failed bake), and
+# deliberately NO auto-delete: a box every layer above failed to reap is still
+# reclaimed by the account janitor. debeos-pipeline and run-id say whose it is.
+#
+# Environment (set by the CodeBuild project; see haiku-graviton-pipeline-stack.ts):
+#   AWS_DEFAULT_REGION  region
+#   WORK_BUCKET         bake work bucket (hpkg-pool/ in, import/ out)
+#   IMPORT_PREFIX       import (the only prefix vmimport reads)
+#   ROOT_VOLUME_BYTES   raw image size
+#   HAIKU_REVISION      pinned revision (lib/config.ts)
+#   AMI_NAME_PREFIX     this pipeline's prefix; stamped as debeos-pipeline
+#   HG_BUILDER_AMI_PARAM  SSM param naming the pinned builder AMI
+#   HG_NATIVE_PROFILE   instance profile for the bake builder
+#   HG_PARITY_PROFILE   instance profile for the parity host
+#   HG_NATIVE_SG        security group (egress only)
+#   HG_NATIVE_VPC_NAME  VPC (Name tag) whose Private subnets the boxes go in;
+#                       HG_NATIVE_SUBNET pins one instead
+#   HG_NATIVE_TYPES     instance types to try, in order (default
+#                       c8g.4xlarge,c7g.4xlarge,m8g.4xlarge)
+#   HG_PARITY_TYPES     the same for the parity host (default c8g.xlarge,c7g.xlarge)
+#   HG_NATIVE_DISK_GIB  builder root volume (default 150)
+#   HG_SOURCE_REPO      https clone URL of this repository
+#   HG_SOURCE_COMMIT    commit to bake (default CODEBUILD_RESOLVED_SOURCE_VERSION)
+#   HAIKU_GRAVITON_BUCKET  ssm-run's output bucket
+#   HG_RESULT_FILE      where `key=value` results go (the buildspec exports them)
+#   RAW_S3_KEY          (parity) the native raw's key, from the bake action
+#   HG_REFERENCE_RAW    (parity) the CodeBuild raw on local disk
+# Budgets (seconds): HG_SSM_WAIT (900), HG_NATIVE_BAKE_BUDGET (9000),
+#   HG_IMPORT_BUDGET (3600), HG_PARITY_BUDGET (1800), HG_STALE_SECS (16200),
+#   HG_POLL_SECS (60).
+# Test hooks: HG_SSM_RUN (path of ssm-run), HG_SLEEP (the sleep command).
+#
+# Exit: 0 success; 1 the bake or the gate failed (or an apparatus failure --
+# the message says which); 2 usage.
+set -uo pipefail
+
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# Same credential resolution as every tool here (ambient creds in CodeBuild).
+. "$here/haiku-aws-env.sh"
+
+MODE="${1:-}"
+case "$MODE" in
+	bake|parity) ;;
+	*) echo "usage: haiku-native-bake-driver bake|parity" >&2; exit 2 ;;
+esac
+
+REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-2}}"
+SSM_RUN="${HG_SSM_RUN:-$here/ssm-run}"
+SLEEP="${HG_SLEEP:-sleep}"
+IMPORT_PREFIX="${IMPORT_PREFIX:-import}"
+PIPELINE="${AMI_NAME_PREFIX:-haiku-graviton}"
+AMI_PARAM="${HG_BUILDER_AMI_PARAM:-/haiku-graviton/builder-ami-id}"
+VPC_NAME="${HG_NATIVE_VPC_NAME:-DebeosOpsStack/BuildVpc}"
+SUBNET_PIN="${HG_NATIVE_SUBNET:-}"
+NATIVE_TYPES="${HG_NATIVE_TYPES:-c8g.4xlarge,c7g.4xlarge,m8g.4xlarge}"
+PARITY_TYPES="${HG_PARITY_TYPES:-c8g.xlarge,c7g.xlarge}"
+DISK_GIB="${HG_NATIVE_DISK_GIB:-150}"
+SSM_WAIT="${HG_SSM_WAIT:-900}"
+BAKE_BUDGET="${HG_NATIVE_BAKE_BUDGET:-9000}"
+IMPORT_BUDGET="${HG_IMPORT_BUDGET:-3600}"
+PARITY_BUDGET="${HG_PARITY_BUDGET:-1800}"
+STALE_SECS="${HG_STALE_SECS:-16200}"
+POLL_SECS="${HG_POLL_SECS:-60}"
+RESULT_FILE="${HG_RESULT_FILE:-}"
+COMMIT="${HG_SOURCE_COMMIT:-${CODEBUILD_RESOLVED_SOURCE_VERSION:-}}"
+SOURCE_REPO="${HG_SOURCE_REPO:-}"
+# On-box paths. /boot/home is the DeBeOS home; the root BFS grows to the volume.
+BOX_WORK=/boot/home/native-bake
+STAMP="$(date -u +%s)"
+RUN_ID="$(printf '%s' "${CODEBUILD_BUILD_ID:-local-$$-$STAMP}" | tr -c 'A-Za-z0-9._:/=+@-' '-')"
+RUN_TAG="$(printf '%s' "${CODEBUILD_BUILD_ID:-local-$$}" | tr -c 'A-Za-z0-9._-' '-')"
+
+die() { printf 'native-bake: %s\n' "$*" >&2; exit 1; }
+say() { printf 'native-bake: %s\n' "$*"; }
+result_put() { [ -z "$RESULT_FILE" ] || printf '%s=%s\n' "$1" "$2" >> "$RESULT_FILE"; }
+[ -z "$RESULT_FILE" ] || : > "$RESULT_FILE"
+
+: "${WORK_BUCKET:?WORK_BUCKET}"
+: "${ROOT_VOLUME_BYTES:?ROOT_VOLUME_BYTES}"
+: "${HAIKU_REVISION:?HAIKU_REVISION}"
+[ -x "$SSM_RUN" ] || die "ssm-run not found at $SSM_RUN"
+case "$COMMIT" in
+	[0-9a-f]*) [ "${#COMMIT}" -eq 40 ] || die "HG_SOURCE_COMMIT must be a full 40-hex sha (got '$COMMIT')" ;;
+	*) die "no source commit (HG_SOURCE_COMMIT / CODEBUILD_RESOLVED_SOURCE_VERSION)" ;;
+esac
+case "$SOURCE_REPO" in
+	https://*) ;;
+	*) die "HG_SOURCE_REPO must be an https clone URL (got '$SOURCE_REPO')" ;;
+esac
+ROOT_GIB=$(( (ROOT_VOLUME_BYTES + 1073741823) / 1073741824 ))
+
+# --------------------------------------------------------------- cleanup
+INSTANCES=()      # every instance this run launched
+SNAPSHOTS=()      # parity: every snapshot this run imported
+IMPORT_TASKS=()   # parity: every import task this run started
+REF_KEY=""        # parity: the reference raw this run uploaded
+
+cleanup() {
+	local rc=$?
+	trap - EXIT
+	local iid snap task
+	for iid in ${INSTANCES[@]+"${INSTANCES[@]}"}; do
+		say "terminating $iid"
+		aws --region "$REGION" ec2 terminate-instances --instance-ids "$iid" \
+			--query 'TerminatingInstances[].CurrentState.Name' --output text 2>&1 | sed 's/^/  /' || true
+	done
+	for task in ${IMPORT_TASKS[@]+"${IMPORT_TASKS[@]}"}; do
+		# Cancelling a finished task is an error; that is fine, it is finished.
+		aws --region "$REGION" ec2 cancel-import-task --import-task-id "$task" >/dev/null 2>&1 || true
+	done
+	# Volumes made from a snapshot do not hold it, so the snapshots can go at
+	# once; the instance's volumes go with it (DeleteOnTermination).
+	for snap in ${SNAPSHOTS[@]+"${SNAPSHOTS[@]}"}; do
+		say "deleting parity snapshot $snap"
+		aws --region "$REGION" ec2 delete-snapshot --snapshot-id "$snap" 2>&1 | sed 's/^/  /' || true
+	done
+	if [ -n "$REF_KEY" ]; then
+		say "deleting the reference raw s3://$WORK_BUCKET/$REF_KEY"
+		aws --region "$REGION" s3 rm "s3://$WORK_BUCKET/$REF_KEY" --only-show-errors 2>&1 | sed 's/^/  /' || true
+	fi
+	# Wait (bounded) so the log says the instance is gone, not just asked to go.
+	if [ "${#INSTANCES[@]}" -gt 0 ]; then
+		local deadline=$((SECONDS + 300)) states
+		while [ "$SECONDS" -lt "$deadline" ]; do
+			states=$(aws --region "$REGION" ec2 describe-instances --instance-ids "${INSTANCES[@]}" \
+				--query 'Reservations[].Instances[].State.Name' --output text 2>/dev/null || true)
+			case "$states" in
+				*pending*|*running*|*stopping*|*stopped*|*shutting-down*) ;;
+				*) say "reaped: ${INSTANCES[*]} (${states:-gone})"; break ;;
+			esac
+			"$SLEEP" 10
+		done
+		[ "$SECONDS" -lt "$deadline" ] || say "WARNING: ${INSTANCES[*]} not yet terminated after 300 s (last: $states)"
+	fi
+	exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+
+# --------------------------------------------------------------- stale sweep
+# The backstop for a run whose container died before its trap (and whose box
+# watchdog then also failed). Only instances and snapshots carrying THIS
+# pipeline's debeos-pipeline tag, and only ones older than every budget here
+# combined, so a live run of the same pipeline is never touched (the oven takes
+# one execution at a time, and STALE_SECS exceeds the CodeBuild timeout).
+sweep_stale() {
+	local cutoff rows iid lt snap
+	# ISO-8601 UTC strings compare correctly as strings; JMESPath cannot order
+	# strings, so the age test is done here rather than in --query.
+	cutoff=$(date -u -d "@$((STAMP - STALE_SECS))" +%Y-%m-%dT%H:%M:%S 2>/dev/null) || return 0
+	rows=$(aws --region "$REGION" ec2 describe-instances \
+		--filters "Name=tag:Name,Values=haiku-native-bake,haiku-native-parity" \
+		          "Name=tag:ephemeral,Values=true" \
+		          "Name=tag:debeos-pipeline,Values=$PIPELINE" \
+		          "Name=instance-state-name,Values=pending,running,stopping,stopped" \
+		--query 'Reservations[].Instances[].[InstanceId,LaunchTime]' --output text 2>/dev/null || true)
+	while read -r iid lt; do
+		case "$iid" in i-*) ;; *) continue ;; esac
+		[[ "$lt" < "$cutoff" ]] || continue
+		say "sweep: terminating stale $iid (launched $lt, before $cutoff)"
+		aws --region "$REGION" ec2 terminate-instances --instance-ids "$iid" >/dev/null 2>&1 || true
+	done <<< "$rows"
+	rows=$(aws --region "$REGION" ec2 describe-snapshots --owner-ids self \
+		--filters "Name=tag:parity-reference,Values=true" "Name=tag:debeos-pipeline,Values=$PIPELINE" \
+		--query 'Snapshots[].[SnapshotId,StartTime]' --output text 2>/dev/null || true)
+	while read -r snap lt; do
+		case "$snap" in snap-*) ;; *) continue ;; esac
+		[[ "$lt" < "$cutoff" ]] || continue
+		say "sweep: deleting stale parity snapshot $snap (started $lt)"
+		aws --region "$REGION" ec2 delete-snapshot --snapshot-id "$snap" >/dev/null 2>&1 || true
+	done <<< "$rows"
+	return 0
+}
+
+# --------------------------------------------------------------- launch
+SUBNETS=()
+resolve_subnets() {
+	if [ -n "$SUBNET_PIN" ]; then SUBNETS=("$SUBNET_PIN"); return 0; fi
+	local vpc out
+	vpc=$(aws --region "$REGION" ec2 describe-vpcs --filters "Name=tag:Name,Values=$VPC_NAME" \
+		--query 'Vpcs[0].VpcId' --output text 2>&1)
+	case "$vpc" in vpc-*) ;; *) die "no VPC tagged Name='$VPC_NAME' ($vpc); set HG_NATIVE_SUBNET" ;; esac
+	# One --filters with both conditions (a second --filters would replace the first).
+	out=$(aws --region "$REGION" ec2 describe-subnets \
+		--filters "Name=vpc-id,Values=$vpc" "Name=tag:aws-cdk:subnet-type,Values=Private" \
+		--query 'Subnets[].SubnetId' --output text 2>&1)
+	for s in $out; do case "$s" in subnet-*) SUBNETS+=("$s") ;; esac; done
+	[ "${#SUBNETS[@]}" -gt 0 ] || die "no Private subnet in '$VPC_NAME' ($vpc): $out"
+	say "subnets: ${SUBNETS[*]}"
+}
+
+# Functions that set state the trap needs (INSTANCES, SNAPSHOTS, IMPORT_TASKS)
+# report through globals, never through $(...): a subshell's array changes and
+# its `die` are both lost to the caller.
+AMI=""
+resolve_ami() {
+	AMI=$(aws --region "$REGION" ssm get-parameter --name "$AMI_PARAM" \
+		--query 'Parameter.Value' --output text 2>&1)
+	case "$AMI" in ami-*) ;; *) die "cannot read $AMI_PARAM: $AMI" ;; esac
+}
+
+root_device() {
+	# A mapping whose DeviceName is not the AMI's root device is silently
+	# ignored and the box boots at the baked size (launch_builder.py).
+	local dev
+	dev=$(aws --region "$REGION" ec2 describe-images --image-ids "$1" \
+		--query 'Images[0].RootDeviceName' --output text 2>/dev/null)
+	case "$dev" in /dev/*) printf '%s' "$dev" ;; *) printf '/dev/xvda' ;; esac
+}
+
+# launch <name> <types-csv> <profile> <ami> <bdm-json>
+# Walks every type x subnet on capacity errors (issue 838's lesson), on-demand:
+# a spot interruption mid-bake is a failed bake. Prints the instance id.
+LAUNCHED=""
+launch() {
+	local name="$1" types="$2" profile="$3" ami="$4" bdm="$5" t s out
+	LAUNCHED=""
+	for t in ${types//,/ }; do
+		for s in "${SUBNETS[@]}"; do
+			out=$(aws --region "$REGION" ec2 run-instances \
+				--image-id "$ami" --instance-type "$t" --subnet-id "$s" \
+				--security-group-ids "$HG_NATIVE_SG" \
+				--iam-instance-profile "Name=$profile" \
+				--instance-initiated-shutdown-behavior terminate \
+				--block-device-mappings "$bdm" \
+				--tag-specifications "ResourceType=instance,Tags=[{Key=Project,Value=haiku-graviton},{Key=Name,Value=$name},{Key=ephemeral,Value=true},{Key=auto-stop,Value=no},{Key=debeos-pipeline,Value=$PIPELINE},{Key=run-id,Value=$RUN_ID},{Key=source-commit,Value=$COMMIT}]" "ResourceType=volume,Tags=[{Key=Project,Value=haiku-graviton},{Key=Name,Value=$name},{Key=ephemeral,Value=true},{Key=debeos-pipeline,Value=$PIPELINE}]" \
+				--query 'Instances[0].InstanceId' --output text 2>&1)
+			case "$out" in
+				i-*) LAUNCHED="$out"; INSTANCES+=("$out"); say "launched $name $out ($t in $s, from $ami)"; return 0 ;;
+				*InsufficientInstanceCapacity*|*Unsupported*) say "no capacity for $t in $s, trying the next pool" ;;
+				*) die "run-instances ($name) failed: $out" ;;
+			esac
+		done
+	done
+	die "no capacity for $name in any of $types x ${SUBNETS[*]}"
+}
+
+wait_ssm() {
+	local iid="$1" deadline=$((SECONDS + SSM_WAIT)) ping state
+	say "waiting for $iid to register with SSM (budget ${SSM_WAIT}s)"
+	while [ "$SECONDS" -lt "$deadline" ]; do
+		ping=$(aws --region "$REGION" ssm describe-instance-information \
+			--filters "Key=InstanceIds,Values=$iid" \
+			--query 'InstanceInformationList[0].PingStatus' --output text 2>/dev/null || true)
+		[ "$ping" = Online ] && { say "$iid is Online after $((SSM_WAIT - deadline + SECONDS))s"; return 0; }
+		state=$(aws --region "$REGION" ec2 describe-instances --instance-ids "$iid" \
+			--query 'Reservations[0].Instances[0].State.Name' --output text 2>/dev/null || true)
+		case "$state" in
+			shutting-down|terminated|stopping|stopped) die "$iid went $state before it reached SSM" ;;
+		esac
+		"$SLEEP" 10
+	done
+	die "$iid never registered with SSM within ${SSM_WAIT}s (APPARATUS failure, not a verdict on the image)"
+}
+
+# The on-box watchdog: power off after <secs>. With instance-initiated-shutdown
+# =terminate that terminates the box, so a run whose container died still frees
+# it. Detached with start_new_session, like the bake, so it outlives ssm-run's
+# process-group kill.
+watchdog_snippet() {
+	cat <<-EOF
+	mkdir -p '$BOX_WORK'
+	python3 -c 'import subprocess; subprocess.Popen(["bash", "-c", "sleep $1; echo watchdog fired; shutdown -q"], stdout=open("$BOX_WORK/watchdog.log", "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)'
+	echo "watchdog armed: power-off in $1 s"
+	EOF
+}
+
+# ======================================================================= bake
+do_bake() {
+	local ami iid key out state rc t0 elapsed fails=0 started_at
+	key="$IMPORT_PREFIX/haiku-ec2-native-$STAMP-$RUN_TAG.raw"
+	sweep_stale
+	resolve_subnets
+	resolve_ami
+	ami="$AMI"
+	say "builder AMI $ami (from $AMI_PARAM); commit $COMMIT; key s3://$WORK_BUCKET/$key"
+	t0=$SECONDS
+	launch haiku-native-bake "$NATIVE_TYPES" "${HG_NATIVE_PROFILE:?HG_NATIVE_PROFILE}" "$ami" \
+		"[{\"DeviceName\":\"$(root_device "$ami")\",\"Ebs\":{\"VolumeSize\":$DISK_GIB,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]"
+	iid="$LAUNCHED"
+	result_put NATIVE_INSTANCE_ID "$iid"
+	result_put BUILDER_AMI_ID "$ami"
+	wait_ssm "$iid"
+	result_put NATIVE_BOOT_SECS "$((SECONDS - t0))"
+
+	say "checking out $COMMIT and starting the bake (detached)"
+	out=$("$SSM_RUN" "$iid" -t 900 -q <<-EOF
+	set -euo pipefail
+	$(watchdog_snippet "$((BAKE_BUDGET + 1800))")
+	W='$BOX_WORK'
+	rm -rf "\$W/haiku"
+	git init -q "\$W/haiku"
+	git -C "\$W/haiku" remote add origin '$SOURCE_REPO'
+	git -C "\$W/haiku" fetch -q --depth 1 origin '$COMMIT'
+	git -C "\$W/haiku" checkout -q FETCH_HEAD
+	got=\$(git -C "\$W/haiku" rev-parse HEAD)
+	[ "\$got" = '$COMMIT' ] || { echo "checked out \$got, wanted $COMMIT" >&2; exit 1; }
+	export HAIKU_TOP="\$W/haiku" WORK="\$W" WORK_BUCKET='$WORK_BUCKET' RAW_S3_KEY='$key'
+	export ROOT_VOLUME_BYTES='$ROOT_VOLUME_BYTES' HAIKU_REVISION='$HAIKU_REVISION' AWS_REGION='$REGION'
+	echo "starting \$got" > "\$W/state"
+	python3 -c 'import subprocess, os; W = os.environ["WORK"]; subprocess.Popen(["bash", os.environ["HAIKU_TOP"] + "/graviton/scripts/haiku-native-image-bake"], stdout=open(W + "/bake.log", "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, cwd=W)'
+	echo "BAKE-STARTED \$got"
+	EOF
+	) || die "could not start the bake on $iid: $out"
+	printf '%s\n' "$out" | sed 's/^/  /'
+	printf '%s' "$out" | grep -q "BAKE-STARTED $COMMIT" || die "the bootstrap did not confirm the bake started"
+
+	started_at=$SECONDS
+	while :; do
+		elapsed=$((SECONDS - started_at))
+		[ "$elapsed" -lt "$BAKE_BUDGET" ] || die "the native bake exceeded its ${BAKE_BUDGET}s budget"
+		"$SLEEP" "$POLL_SECS"
+		if ! out=$("$SSM_RUN" "$iid" -t 120 -q <<-EOF
+		cat '$BOX_WORK/state' 2>/dev/null || echo missing
+		grep '^=== ' '$BOX_WORK/bake.log' 2>/dev/null | tail -n 1
+		EOF
+		); then
+			fails=$((fails + 1))
+			state=$(aws --region "$REGION" ec2 describe-instances --instance-ids "$iid" \
+				--query 'Reservations[0].Instances[0].State.Name' --output text 2>/dev/null || true)
+			case "$state" in
+				shutting-down|terminated|stopping|stopped) die "the builder $iid went $state mid-bake" ;;
+			esac
+			[ "$fails" -lt 5 ] || die "5 polls in a row failed to reach $iid over SSM"
+			say "poll failed ($fails/5, instance $state); retrying"
+			continue
+		fi
+		fails=0
+		state=$(printf '%s\n' "$out" | head -n 1)
+		say "[$((elapsed / 60))m] $state | $(printf '%s\n' "$out" | sed -n 2p)"
+		case "$state" in
+			done\ *) rc=$(printf '%s' "$state" | awk '{print $2}'); break ;;
+			running\ *|starting\ *) ;;
+			*) die "unexpected bake state '$state'" ;;
+		esac
+	done
+
+	say "bake finished rc=$rc; step timings and the log tail:"
+	"$SSM_RUN" "$iid" -t 300 -q <<-EOF | sed 's/^/  /'
+	echo '--- timings (s)'; cat '$BOX_WORK/timings' 2>/dev/null
+	echo '--- result'; cat '$BOX_WORK/result' 2>/dev/null
+	echo '--- log tail'; tail -n $([ "$rc" = 0 ] && echo 40 || echo 200) '$BOX_WORK/bake.log'
+	EOF
+	[ "$rc" = 0 ] || die "the native bake failed (rc $rc); the log tail is above"
+
+	# The upload is the bake's last step, so trust only S3 for whether it landed:
+	# the object must exist and be exactly ROOT_VOLUME_BYTES (make-gpt-image.sh
+	# writes the raw at that size).
+	local len
+	len=$(aws --region "$REGION" s3api head-object --bucket "$WORK_BUCKET" --key "$key" \
+		--query ContentLength --output text 2>&1) || die "the raw is not at s3://$WORK_BUCKET/$key: $len"
+	[ "$len" = "$ROOT_VOLUME_BYTES" ] || die "s3://$WORK_BUCKET/$key is $len bytes, expected $ROOT_VOLUME_BYTES"
+	say "native raw verified: s3://$WORK_BUCKET/$key ($len bytes); total $((SECONDS - t0))s"
+	result_put RAW_S3_KEY "$key"
+	result_put NATIVE_BAKE_SECS "$((SECONDS - started_at))"
+	result_put NATIVE_TOTAL_SECS "$((SECONDS - t0))"
+	return 0
+}
+
+# ===================================================================== parity
+# import_start <key> <label>: start an import-snapshot task; sets TASK.
+TASK=""
+import_start() {
+	local task
+	TASK=""
+	task=$(aws --region "$REGION" ec2 import-snapshot \
+		--description "DeBeOS parity $2 $STAMP ($PIPELINE)" \
+		--disk-container "Format=raw,UserBucket={S3Bucket=$WORK_BUCKET,S3Key=$1}" \
+		--tag-specifications "ResourceType=import-snapshot-task,Tags=[{Key=Project,Value=haiku-graviton},{Key=debeos-pipeline,Value=$PIPELINE},{Key=parity-reference,Value=true}]" \
+		--query ImportTaskId --output text 2>&1)
+	case "$task" in import-snap-*) IMPORT_TASKS+=("$task"); TASK="$task" ;; *) die "import-snapshot ($2) failed: $task" ;; esac
+}
+
+# import_wait <task> <label>: wait, tag the snapshot (the tags are what the
+# delete grant and the sweep select on); sets SNAP.
+SNAP=""
+import_wait() {
+	local task="$1" deadline=$((SECONDS + IMPORT_BUDGET)) status snap msg
+	SNAP=""
+	while [ "$SECONDS" -lt "$deadline" ]; do
+		read -r status snap msg < <(aws --region "$REGION" ec2 describe-import-snapshot-tasks \
+			--import-task-ids "$task" \
+			--query 'ImportSnapshotTasks[0].SnapshotTaskDetail.[Status,SnapshotId,StatusMessage]' \
+			--output text 2>/dev/null || echo "unknown None")
+		case "$status" in
+			completed)
+				case "$snap" in snap-*) ;; *) die "import $task ($2) completed with no snapshot" ;; esac
+				# Recorded BEFORE tagging, so a failed tag still leaves it to the trap.
+				SNAPSHOTS+=("$snap")
+				SNAP="$snap"
+				aws --region "$REGION" ec2 create-tags --resources "$snap" --tags \
+					"Key=Name,Value=haiku-native-parity-$2" "Key=Project,Value=haiku-graviton" \
+					"Key=ephemeral,Value=true" "Key=parity-reference,Value=true" \
+					"Key=debeos-pipeline,Value=$PIPELINE" "Key=run-id,Value=$RUN_ID" >/dev/null \
+					|| die "cannot tag $snap (the delete grant needs parity-reference=true)"
+				return 0 ;;
+			deleted|deleting|error) die "import $task ($2) failed: $status $msg" ;;
+		esac
+		"$SLEEP" 30
+	done
+	die "import $task ($2) did not finish within ${IMPORT_BUDGET}s"
+}
+
+do_parity() {
+	local ref_raw="${HG_REFERENCE_RAW:?HG_REFERENCE_RAW (the CodeBuild raw)}" native_key="${RAW_S3_KEY:?RAW_S3_KEY}"
+	local ami t_native t_ref snap_native snap_ref iid out rc nat_gib ref_gib checker_b64 t0=$SECONDS
+	case "$native_key" in "$IMPORT_PREFIX"/*.raw) ;; *) die "RAW_S3_KEY '$native_key' is not under $IMPORT_PREFIX/" ;; esac
+	[ -f "$ref_raw" ] || die "reference raw $ref_raw not found"
+	[ -f "$here/haiku-image-parity" ] || die "haiku-image-parity not found next to this script"
+	sweep_stale
+	resolve_subnets
+	resolve_ami
+	ami="$AMI"
+
+	REF_KEY="$IMPORT_PREFIX/haiku-ec2-parity-ref-$STAMP-$RUN_TAG.raw"
+	say "uploading the CodeBuild raw $ref_raw -> s3://$WORK_BUCKET/$REF_KEY"
+	AWS_DEFAULT_REGION="$REGION" "$here/haiku-s3" put "$ref_raw" "s3://$WORK_BUCKET/$REF_KEY" \
+		|| die "reference upload failed"
+	# Both imports run at once; the waits are sequential but overlap in time.
+	import_start "$native_key" native; t_native="$TASK"
+	import_start "$REF_KEY" codebuild; t_ref="$TASK"
+	say "import tasks: native $t_native, codebuild $t_ref"
+	import_wait "$t_native" native; snap_native="$SNAP"
+	import_wait "$t_ref" codebuild; snap_ref="$SNAP"
+	say "snapshots: native $snap_native, codebuild $snap_ref (after $((SECONDS - t0))s)"
+
+	# The arm64 NVMe driver enumerates disks only at boot, so both volumes are in
+	# the launch mapping (a hot attach is never seen; haiku-perf-gate). Their
+	# order under /dev/disk/nvme is not promised, so they get different sizes and
+	# the host tells them apart by the raw device's st_size, which devfs reports
+	# for a partition -- and the whole disk is the root partition
+	# (src/system/kernel/device_manager/devfs.cpp:1917-1918).
+	nat_gib=$((ROOT_GIB + 1)); ref_gib=$((ROOT_GIB + 2))
+	launch haiku-native-parity "$PARITY_TYPES" "${HG_PARITY_PROFILE:?HG_PARITY_PROFILE}" "$ami" \
+		"[{\"DeviceName\":\"/dev/sdf\",\"Ebs\":{\"SnapshotId\":\"$snap_native\",\"VolumeSize\":$nat_gib,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}},{\"DeviceName\":\"/dev/sdg\",\"Ebs\":{\"SnapshotId\":\"$snap_ref\",\"VolumeSize\":$ref_gib,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]"
+	iid="$LAUNCHED"
+	result_put PARITY_INSTANCE_ID "$iid"
+	wait_ssm "$iid"
+
+	# The checker travels with the request, from THIS commit's tree, so the gate
+	# that runs is the one under review (no second clone on the host).
+	checker_b64=$(base64 -w0 < "$here/haiku-image-parity")
+	rc=0
+	out=$("$SSM_RUN" "$iid" -t "$PARITY_BUDGET" -q <<-EOF
+	set -uo pipefail
+	$(watchdog_snippet "$((PARITY_BUDGET + 900))")
+	W='$BOX_WORK'
+	printf '%s' '$checker_b64' | base64 -d > "\$W/haiku-image-parity"
+	# Find each volume by size, then the partition on it holding system/packages.
+	find_disk() {
+		for d in /dev/disk/nvme/*/raw; do
+			s=\$(python3 -c 'import os, sys; print(os.stat(sys.argv[1]).st_size)' "\$d" 2>/dev/null || echo 0)
+			[ "\$s" = "\$1" ] && { dirname "\$d"; return 0; }
+		done
+		return 1
+	}
+	mount_tree() {
+		mkdir -p "\$2"
+		for p in "\$1"/[0-9]*; do
+			[ -e "\$p" ] || continue
+			if mount -ro "\$p" "\$2" 2>/dev/null; then
+				[ -d "\$2/system/packages" ] && { echo "mounted \$p on \$2"; return 0; }
+				unmount "\$2" 2>/dev/null || true
+			fi
+		done
+		echo "no partition of \$1 holds system/packages" >&2; return 1
+	}
+	nat=\$(find_disk $((nat_gib * 1073741824))) || { echo "no ${nat_gib} GiB disk:"; ls -l /dev/disk/nvme; exit 2; }
+	ref=\$(find_disk $((ref_gib * 1073741824))) || { echo "no ${ref_gib} GiB disk:"; ls -l /dev/disk/nvme; exit 2; }
+	echo "native disk \$nat, codebuild disk \$ref"
+	mount_tree "\$nat" /native-image || exit 2
+	mount_tree "\$ref" /codebuild-image || exit 2
+	rc=0
+	python3 "\$W/haiku-image-parity" /native-image /codebuild-image || rc=\$?
+	unmount /native-image 2>/dev/null; unmount /codebuild-image 2>/dev/null
+	echo "PARITY-RC \$rc"
+	exit \$rc
+	EOF
+	) || rc=$?
+	printf '%s\n' "$out" | sed 's/^/  /'
+	# Trust the marker, not only ssm-run's status: a transport failure is 1 too.
+	local marker
+	marker=$(printf '%s\n' "$out" | sed -n 's/^PARITY-RC \([0-9]*\)$/\1/p' | tail -n 1)
+	result_put PARITY_SECS "$((SECONDS - t0))"
+	case "$marker" in
+		0) [ "$rc" = 0 ] || die "parity printed PASS but ssm-run returned $rc"
+		   say "PARITY PASS: native and CodeBuild images have the same file list, package set and hpkg entry names"
+		   result_put PARITY "pass"; return 0 ;;
+		1) result_put PARITY "fail"; die "PARITY FAIL: the native image differs from the CodeBuild image (report above)" ;;
+		"") result_put PARITY "error"; die "parity did not run to a verdict (ssm-run rc $rc); this fails closed" ;;
+		*) result_put PARITY "error"; die "parity tool/input error (rc $marker); this fails closed" ;;
+	esac
+}
+
+case "$MODE" in
+	bake) do_bake ;;
+	parity) do_parity ;;
+esac
