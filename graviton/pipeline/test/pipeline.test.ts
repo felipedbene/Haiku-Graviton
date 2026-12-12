@@ -4578,8 +4578,15 @@ test('#1133: the native drivers may launch, drive and terminate only their own t
     expect(launch.Condition.StringEquals['aws:RequestTag/Name']).toBe(name);
     expect(launch.Condition.StringEquals['aws:RequestTag/debeos-pipeline']).toBe('haiku-oven');
     expect(launch.Condition.StringEquals['ec2:InstanceProfile']).toBeDefined();
-    // The non-instance half of RunInstances names no instance resource.
+    // The non-instance half of RunInstances names no instance resource, and no
+    // image: the image half is the promoted builder only.
     expect(JSON.stringify(st[`${prefix}LaunchResources`].Resource)).not.toContain(':instance/');
+    expect(JSON.stringify(st[`${prefix}LaunchResources`].Resource)).not.toContain(':image/');
+    const img = st[`${prefix}LaunchBuilderImage`];
+    expect(img.Resource).toBe(`arn:aws:ec2:${config.region}::image/*`);
+    expect(img.Condition).toEqual({
+      StringEquals: { 'ec2:Owner': config.account, 'ec2:ResourceTag/builder-canonical': 'true' },
+    });
     expect(st[`${prefix}TagOnLaunch`].Condition.StringEquals['ec2:CreateAction']).toBe('RunInstances');
     const send = st[`${prefix}SendCommandToOwnBox`];
     expect(send.Condition.StringEquals).toEqual({
@@ -4592,8 +4599,13 @@ test('#1133: the native drivers may launch, drive and terminate only their own t
   const del = policyDocuments(t).flatMap(({ statements }) => allowsAction(statements, 'ec2:DeleteSnapshot'));
   expect(del.map((s: any) => s.Sid)).toEqual(['ParityDeleteOwnSnapshots']);
   expect(del[0].Condition.StringEquals).toEqual({
-    'ec2:ResourceTag/parity-reference': 'true', 'ec2:ResourceTag/debeos-pipeline': 'haiku-oven',
+    'aws:ResourceTag/parity-reference': 'true', 'aws:ResourceTag/debeos-pipeline': 'haiku-oven',
   });
+  // No VM Import in the native path: nothing to cancel, no vmimport to pass.
+  for (const a of ['ec2:ImportSnapshot', 'ec2:CancelImportTask']) {
+    expect(nativeStatements(t, 'Parity').filter((s: any) => allowsAction([s], a).length)).toEqual([]);
+    expect(nativeStatements(t, 'Native').filter((s: any) => allowsAction([s], a).length)).toEqual([]);
+  }
   // Nothing in the native path may stop/start/reboot anything.
   for (const a of ['ec2:StopInstances', 'ec2:StartInstances', 'ec2:RebootInstances']) {
     const grants = policyDocuments(t).flatMap(({ statements }) => allowsAction(statements, a));
@@ -4632,25 +4644,133 @@ test('#1133: the native instance roles are least-privilege for their box', () =>
   expect((sgs[0][1] as any).Properties.SecurityGroupIngress).toBeUndefined();
 });
 
-test('#1133: native CodeBuild timeouts sit above the driver\'s own budgets', () => {
+test('#1133: native CodeBuild timeouts sit above everything the driver can spend', () => {
   const t = synthNativeOven();
   const drv = fs.readFileSync(path.join(__dirname, '..', '..', 'scripts', 'haiku-native-bake-driver'), 'utf8');
-  const dflt = (v: string) => Number(new RegExp(`${v}="\\$\\{${v}:-(\\d+)\\}"`).exec(
-    drv.replace(/SSM_WAIT="\$\{HG_SSM_WAIT/, 'HG_SSM_WAIT="${HG_SSM_WAIT')
-       .replace(/BAKE_BUDGET="\$\{HG_NATIVE_BAKE_BUDGET/, 'HG_NATIVE_BAKE_BUDGET="${HG_NATIVE_BAKE_BUDGET')
-       .replace(/IMPORT_BUDGET="\$\{HG_IMPORT_BUDGET/, 'HG_IMPORT_BUDGET="${HG_IMPORT_BUDGET')
-       .replace(/PARITY_BUDGET="\$\{HG_PARITY_BUDGET/, 'HG_PARITY_BUDGET="${HG_PARITY_BUDGET'))![1]);
-  const ssm = dflt('HG_SSM_WAIT'); const bake = dflt('HG_NATIVE_BAKE_BUDGET');
-  const imp = dflt('HG_IMPORT_BUDGET'); const par = dflt('HG_PARITY_BUDGET');
+  // The driver's own defaults, read from the script, so a raised budget
+  // without a raised timeout fails here.
+  const dflt = (v: string) => {
+    const m = new RegExp(`="\\$\\{${v}:-(\\d+)\\}"`).exec(drv);
+    expect(m).not.toBeNull();
+    return Number(m![1]);
+  };
+  const ssm = dflt('HG_SSM_WAIT'); const boot = dflt('HG_BOOTSTRAP_BUDGET');
+  const bake = dflt('HG_NATIVE_BAKE_BUDGET'); const snap = dflt('HG_SNAPSHOT_BUDGET');
+  const par = dflt('HG_PARITY_BUDGET');
+  const TAIL = 300;        // the bake's log-tail read (ssm-run -t 300)
+  const TEARDOWN = 300;    // the trap's bounded wait for `terminated`
+  const SOURCE = 900;      // DOWNLOAD_SOURCE: the parity action's 20 GiB RawImage artifact
+  const SLACK = 600;       // launch calls, polls, capacity walk
   const projects = Object.values(t.findResources('AWS::CodeBuild::Project')) as any[];
   const minutes = (n: string) => projects.find((p) => p.Properties.Name === n).Properties.TimeoutInMinutes;
-  // launch/boot + SSM + bootstrap (900) + bake + teardown (300), with 10 min slack.
-  expect(minutes('haiku-oven-native-bake') * 60).toBeGreaterThan(ssm + 900 + bake + 300 + 600);
-  // upload (~600) + import + SSM + parity + teardown.
-  expect(minutes('haiku-oven-native-parity') * 60).toBeGreaterThan(600 + imp + ssm + par + 300 + 600);
+  expect(minutes('haiku-oven-native-bake') * 60).toBeGreaterThan(ssm + boot + bake + TAIL + TEARDOWN + SLACK);
+  // The parity budget is spent ONCE for both snapshots -- the driver computes a
+  // single deadline and hands it to both uploads. If it ever went back to a
+  // budget per snapshot, this sum would have to count it twice.
+  expect((drv.match(/snap_deadline=\$\(\(/g) ?? []).length).toBe(1);
+  expect((drv.match(/to_snapshot "[^"]+" \w+ "\$snap_deadline"/g) ?? []).length).toBe(2);
+  expect(minutes('haiku-oven-native-parity') * 60).toBeGreaterThan(SOURCE + snap + ssm + par + TEARDOWN + SLACK);
+  // The user-data watchdogs fire after the run's own budgets, never inside them.
+  expect(drv).toContain('user_data "$((SSM_WAIT + BOOTSTRAP_BUDGET + BAKE_BUDGET + 1800))"');
+  expect(drv).toContain('user_data "$((SSM_WAIT + PARITY_BUDGET + 900))"');
   // The stale sweep must not reach a live run: it waits past the longer timeout.
-  const stale = Number(/STALE_SECS="\$\{HG_STALE_SECS:-(\d+)\}"/.exec(drv)![1]);
+  const stale = dflt('HG_STALE_SECS');
   expect(stale).toBeGreaterThan(Math.max(minutes('haiku-oven-native-bake'), minutes('haiku-oven-native-parity')) * 60);
+});
+
+// A small model of IAM evaluation for the statements that could tag or delete a
+// snapshot: resource wildcards (with `${*}` as IAM's literal asterisk) and the
+// StringEquals / ForAllValues:StringEquals / Null operators these grants use.
+// A key the request does not carry fails StringEquals, as in IAM.
+function iamResourceMatches(pattern: string, arn: string): boolean {
+  const parts = pattern.split('${*}').map((p) => p.split('*')
+    .map((x) => x.replace(/[.+?^$()|[\]\\{}]/g, '\\$&')).join('.*'));
+  return new RegExp(`^${parts.join('\\*')}$`).test(arn);
+}
+function iamConditionHolds(cond: any, ctx: Record<string, string | string[]>): boolean {
+  for (const [op, kv] of Object.entries(cond ?? {})) {
+    for (const [k, v] of Object.entries(kv as any)) {
+      const want = ([] as string[]).concat(v as any);
+      const have = ctx[k];
+      if (op === 'StringEquals') {
+        if (have === undefined || Array.isArray(have) || !want.includes(have)) return false;
+      } else if (op === 'ForAllValues:StringEquals') {
+        if (!([] as string[]).concat(have ?? []).every((x) => want.includes(x))) return false;
+      } else if (op === 'Null') {
+        if ((have === undefined) !== (want[0] === 'true')) return false;
+      } else {
+        throw new Error(`model does not know ${op}`);
+      }
+    }
+  }
+  return true;
+}
+function iamAllows(statements: any[], action: string, arn: string, ctx: Record<string, string | string[]>): any[] {
+  return allowsAction(statements, action).filter((s: any) =>
+    ([] as string[]).concat(s.Resource).some((r) => typeof r === 'string' && iamResourceMatches(r, arn))
+    && iamConditionHolds(s.Condition, ctx));
+}
+
+test('#1133: the parity role cannot claim and delete a snapshot it did not create (review of PR 1157)', () => {
+  const t = synthNativeOven();
+  const region = config.region;
+  // Every statement on the parity project's role, not only the Parity* ones.
+  const parityStatements = policyDocuments(t)
+    .filter(({ statements }) => statements.some((s: any) => s.Sid === 'ParityDeleteOwnSnapshots'))
+    .flatMap(({ statements }) => statements);
+  expect(parityStatements.length).toBeGreaterThan(5);
+  const claim = {
+    'aws:RequestedRegion': region,
+    'aws:RequestTag/parity-reference': 'true', 'aws:RequestTag/debeos-pipeline': 'haiku-oven',
+    'aws:TagKeys': ['parity-reference', 'debeos-pipeline'],
+  };
+  const someoneElses = `arn:aws:ec2:${region}::snapshot/snap-0123456789abcdef0`;
+  // The attack: tag an existing snapshot with the parity marker...
+  expect(iamAllows(parityStatements, 'ec2:CreateTags', someoneElses, claim)).toEqual([]);
+  // ...or overwrite its Name/Project.
+  expect(iamAllows(parityStatements, 'ec2:CreateTags', someoneElses, {
+    'aws:RequestedRegion': region, 'aws:RequestTag/Name': 'x', 'aws:TagKeys': ['Name'],
+  })).toEqual([]);
+  // ...so an untagged snapshot cannot be deleted, nor one carrying other tags.
+  expect(iamAllows(parityStatements, 'ec2:DeleteSnapshot', someoneElses, { 'aws:RequestedRegion': region })).toEqual([]);
+  expect(iamAllows(parityStatements, 'ec2:DeleteSnapshot', someoneElses, {
+    'aws:RequestedRegion': region, 'aws:ResourceTag/Project': 'haiku-graviton',
+  })).toEqual([]);
+  // What the driver does still works: StartSnapshot with the six tags (its tags
+  // are authorized as CreateTags on the literal `snapshot/*`), and deleting a
+  // snapshot that carries the tags only that call can set.
+  const start = {
+    ...claim, 'aws:RequestTag/Name': 'haiku-native-parity-native', 'aws:RequestTag/run-id': 'r',
+    'aws:TagKeys': ['Name', 'Project', 'ephemeral', 'parity-reference', 'debeos-pipeline', 'run-id'],
+  };
+  expect(iamAllows(parityStatements, 'ebs:StartSnapshot', `arn:aws:ec2:${region}::snapshot/*`, start)).not.toEqual([]);
+  expect(iamAllows(parityStatements, 'ec2:CreateTags', `arn:aws:ec2:${region}::snapshot/*`, start)).not.toEqual([]);
+  // ... but never with an extra tag key, another pipeline's marker, or a parent.
+  expect(iamAllows(parityStatements, 'ebs:StartSnapshot', `arn:aws:ec2:${region}::snapshot/*`,
+    { ...start, 'aws:TagKeys': [...(start['aws:TagKeys'] as string[]), 'canonical'] })).toEqual([]);
+  expect(iamAllows(parityStatements, 'ebs:StartSnapshot', `arn:aws:ec2:${region}::snapshot/*`,
+    { ...start, 'aws:RequestTag/debeos-pipeline': 'haiku-graviton' })).toEqual([]);
+  expect(iamAllows(parityStatements, 'ebs:StartSnapshot', `arn:aws:ec2:${region}::snapshot/*`,
+    { ...start, 'ebs:ParentSnapshot': `arn:aws:ec2:${region}::snapshot/snap-0aaaaaaaaaaaaaaaa` })).toEqual([]);
+  const own = { 'aws:RequestedRegion': region,
+    'aws:ResourceTag/parity-reference': 'true', 'aws:ResourceTag/debeos-pipeline': 'haiku-oven' };
+  expect(iamAllows(parityStatements, 'ec2:DeleteSnapshot', someoneElses, own)).not.toEqual([]);
+  expect(iamAllows(parityStatements, 'ebs:PutSnapshotBlock', someoneElses, own)).not.toEqual([]);
+  // Every CreateTags grant anywhere in the native path is tag-on-create.
+  for (const st of [...nativeStatements(t, 'Native'), ...nativeStatements(t, 'Parity')]) {
+    if (!allowsAction([st], 'ec2:CreateTags').length) continue;
+    const onCreate = st.Condition?.StringEquals?.['ec2:CreateAction'] !== undefined;
+    const literalStar = ([] as string[]).concat(st.Resource).every((r) => /::snapshot\/\$\{\*\}$/.test(r));
+    expect([st.Sid, onCreate || literalStar]).toEqual([st.Sid, true]);
+  }
+});
+
+test('#1133: haiku-raw-to-snapshot selftest passes, and detects a skipped checksum', () => {
+  const st = path.join(__dirname, '..', '..', 'scripts', 'haiku-raw-to-snapshot-selftest');
+  const out = child_process.execFileSync('python3', [st], { encoding: 'utf8', timeout: 120000 });
+  expect(out).toMatch(/\nPASS\n?$/);
+  const mut = child_process.execFileSync('python3', [st, '--mutate'], { encoding: 'utf8', timeout: 120000 });
+  expect(mut).toContain('== mutations DETECTED');
 });
 
 test('#1133: the native driver and on-box bake selftest passes, and detects a missing EXIT trap', () => {
@@ -4711,8 +4831,11 @@ test('#1133: Register without RAW_S3_KEY uploads and tags exactly as before', ()
   expect(r.calls).not.toContain('bake-path');
 });
 
-test('#1133: Register refuses a native key outside import/', () => {
-  const r = runImportAndRegister({ RAW_S3_KEY: 'cache/x.raw' });
-  expect(r.status).not.toBe(0);
-  expect(r.calls).not.toContain('import-snapshot');
+test('#1133: Register accepts only the native key shape, import/haiku-ec2-native-*.raw', () => {
+  for (const bad of ['cache/x.raw', 'import/haiku-ec2-1-x.raw', 'import/haiku-ec2-parity-ref-1.raw',
+    'import/haiku-ec2-native-1-x.vmdk']) {
+    const r = runImportAndRegister({ RAW_S3_KEY: bad });
+    expect([bad, r.status]).not.toEqual([bad, 0]);
+    expect(r.calls).not.toContain('import-snapshot');
+  }
 });

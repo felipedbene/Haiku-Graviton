@@ -52,8 +52,10 @@ RUN_TAG="$(printf '%s' "${CODEBUILD_BUILD_ID:-local-$$}" | tr -c 'A-Za-z0-9._-' 
 KEY="${IMPORT_PREFIX}/haiku-ec2-${STAMP}-${RUN_TAG}.raw"
 if [ -n "$RAW_S3_KEY" ]; then
   case "$RAW_S3_KEY" in
-    "$IMPORT_PREFIX"/*) KEY="$RAW_S3_KEY" ;;
-    *) echo "RAW_S3_KEY '$RAW_S3_KEY' is not under $IMPORT_PREFIX/ (the only prefix vmimport reads)" >&2; exit 1 ;;
+    # The one key shape the native bake writes (and its builder role may write):
+    # bake, Parity and Register agree on a single contract.
+    "$IMPORT_PREFIX"/haiku-ec2-native-*.raw) KEY="$RAW_S3_KEY" ;;
+    *) echo "RAW_S3_KEY '$RAW_S3_KEY' is not a native raw ($IMPORT_PREFIX/haiku-ec2-native-*.raw)" >&2; exit 1 ;;
   esac
 fi
 NAME="${AMI_NAME_PREFIX}-${STAMP}"

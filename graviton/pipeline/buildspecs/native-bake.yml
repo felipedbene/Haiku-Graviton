@@ -23,6 +23,7 @@ env:
     - BUILDER_AMI_ID
     - NATIVE_BAKE_SECS
     - NATIVE_TOTAL_SECS
+    - USERDATA_WATCHDOG
 
 phases:
   build:
@@ -39,12 +40,16 @@ phases:
         export BUILDER_AMI_ID="$(get BUILDER_AMI_ID)"
         export NATIVE_BAKE_SECS="$(get NATIVE_BAKE_SECS)"
         export NATIVE_TOTAL_SECS="$(get NATIVE_TOTAL_SECS)"
+        export USERDATA_WATCHDOG="$(get USERDATA_WATCHDOG)"
         test -n "$RAW_S3_KEY" || { echo "the driver reported no RAW_S3_KEY" >&2; exit 1; }
         echo "native raw: s3://$WORK_BUCKET/$RAW_S3_KEY (bake ${NATIVE_BAKE_SECS}s, total ${NATIVE_TOTAL_SECS}s, builder $NATIVE_INSTANCE_ID from $BUILDER_AMI_ID)"
   post_build:
     commands:
       # The driver's EXIT trap has already terminated its builder. This sweep is
-      # for a container killed mid-run before the trap could fire. Scoped to THIS
+      # a best-effort extra for a driver that died before its trap fired; it is
+      # NOT one of the reaping layers (CodeBuild does not promise post_build for
+      # a timed-out or stopped build -- the box's user-data watchdog and the next
+      # run's stale sweep are the layers that cover that). Scoped to THIS
       # build's run-id, like the perf gate's sweep: sweeping by Name alone would
       # reach another pipeline's (or another execution's) builder.
       - |

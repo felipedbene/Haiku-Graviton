@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""haiku-raw-to-snapshot -- write a raw disk image straight into a NEW, tagged
+EBS snapshot with the EBS direct APIs (StartSnapshot / PutSnapshotBlock /
+CompleteSnapshot). Issue 1133, phase 2: the parity gate's two disks.
+
+Why not `ec2 import-snapshot`: VM Import creates the snapshot UNTAGGED (its
+--tag-specifications land on the import task only; checked in us-east-2 on
+2026-12-12, import-snap-085e5aa295cf2d07t -> snap-037e0034612e0d6f7, Tags null).
+A role that must then delete that snapshot needs a free-standing CreateTags on
+snapshot/*, which lets it claim and delete ANY snapshot (review of PR 1157).
+StartSnapshot takes the tags in the creating call, so the role's only tagging
+grant is CreateTags on the literal `snapshot/${*}` that StartSnapshot is
+authorized against, and DeleteSnapshot keys on tags only a snapshot this role
+created can carry.
+
+  haiku-raw-to-snapshot --source <file | s3://bucket/key> --expect-bytes N
+                        --id-file F --description D --tag K=V [--tag K=V ...]
+                        [--deadline-epoch E] [--workers W] [--timeout-min M]
+
+  * The snapshot id is written to --id-file the moment StartSnapshot returns,
+    BEFORE any data moves, so a caller's cleanup can delete it whatever happens
+    next (a pending snapshot can be deleted).
+  * All-zero 512 KiB blocks are not sent: a snapshot with no parent reads
+    unwritten blocks as zero, so the result is the same disk.
+  * Each block carries its SHA-256; CompleteSnapshot carries the LINEAR
+    aggregate (SHA-256 over the per-block digests in block order), so EBS
+    rejects a snapshot that is not byte-for-byte the source.
+  * The source must be exactly --expect-bytes long (the pipeline's
+    ROOT_VOLUME_BYTES); the snapshot is that size rounded up to a GiB.
+  * Returns only once the snapshot is `completed` (or fails).
+
+Exit: 0 completed (prints `SNAPSHOT-DONE <id> ...`); 1 failure; 2 usage.
+"""
+import argparse
+import base64
+import concurrent.futures
+import hashlib
+import os
+import sys
+import threading
+import time
+import uuid
+
+BLOCK = 512 * 1024              # the EBS direct API block size
+CHUNK_BLOCKS = 16               # blocks per read (8 MiB)
+GIB = 1024 ** 3
+ZERO = bytes(BLOCK)
+
+
+def log(msg):
+    print("raw-to-snapshot: %s" % msg, flush=True)
+
+
+class Fail(Exception):
+    pass
+
+
+def parse_source(src):
+    if src.startswith("s3://"):
+        rest = src[5:]
+        bucket, _, key = rest.partition("/")
+        if not bucket or not key:
+            raise Fail("bad s3 source %r" % src)
+        return ("s3", bucket, key)
+    return ("file", src, None)
+
+
+class Reader:
+    """Random-access reads from a local file or an S3 object (ranged GETs)."""
+
+    def __init__(self, source, s3=None):
+        self.kind, self.a, self.b = parse_source(source)
+        self.s3 = s3
+        self._local = threading.local()
+
+    def size(self):
+        if self.kind == "s3":
+            return int(self.s3.head_object(Bucket=self.a, Key=self.b)["ContentLength"])
+        return os.path.getsize(self.a)
+
+    def read(self, offset, length):
+        if self.kind == "s3":
+            r = self.s3.get_object(Bucket=self.a, Key=self.b,
+                                   Range="bytes=%d-%d" % (offset, offset + length - 1))
+            data = r["Body"].read()
+        else:
+            fd = getattr(self._local, "fd", None)
+            if fd is None:
+                fd = self._local.fd = os.open(self.a, os.O_RDONLY)
+            data = os.pread(fd, length, offset)
+        if len(data) != length:
+            raise Fail("short read at %d: %d of %d bytes" % (offset, len(data), length))
+        return data
+
+
+def b64(digest):
+    return base64.b64encode(digest).decode()
+
+
+def upload(args, ebs, ec2, s3):
+    tags = []
+    for t in args.tag:
+        k, sep, v = t.partition("=")
+        if not sep or not k:
+            raise Fail("bad --tag %r (want K=V)" % t)
+        tags.append({"Key": k, "Value": v})
+    reader = Reader(args.source, s3)
+    size = reader.size()
+    if size != args.expect_bytes:
+        raise Fail("%s is %d bytes, expected %d" % (args.source, size, args.expect_bytes))
+    gib = (size + GIB - 1) // GIB
+    nblocks = (size + BLOCK - 1) // BLOCK
+
+    def remaining():
+        return args.deadline_epoch - time.time() if args.deadline_epoch else 1e9
+
+    if remaining() <= 0:
+        raise Fail("deadline already passed")
+    r = ebs.start_snapshot(VolumeSize=gib, Tags=tags, Description=args.description,
+                           Timeout=args.timeout_min, ClientToken=str(uuid.uuid4()))
+    sid = r["SnapshotId"]
+    with open(args.id_file, "w") as f:
+        f.write(sid + "\n")
+    log("started %s (%d GiB, %d blocks) from %s" % (sid, gib, nblocks, args.source))
+
+    t0 = time.time()
+    digests = {}
+    lock = threading.Lock()
+    stop = threading.Event()
+
+    def do_chunk(first):
+        if stop.is_set():
+            return 0
+        if remaining() <= 0:
+            raise Fail("deadline passed while writing %s" % sid)
+        last = min(first + CHUNK_BLOCKS, nblocks)
+        off = first * BLOCK
+        length = min(last * BLOCK, size) - off
+        data = reader.read(off, length)
+        sent = 0
+        for i in range(first, last):
+            blk = data[(i - first) * BLOCK:(i - first + 1) * BLOCK]
+            if len(blk) < BLOCK:
+                blk = blk + bytes(BLOCK - len(blk))
+            if blk == ZERO:
+                continue
+            d = hashlib.sha256(blk).digest()
+            ebs.put_snapshot_block(SnapshotId=sid, BlockIndex=i, BlockData=blk, DataLength=BLOCK,
+                                   Checksum=b64(d), ChecksumAlgorithm="SHA256")
+            with lock:
+                digests[i] = d
+            sent += 1
+        return sent
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futs = [pool.submit(do_chunk, c) for c in range(0, nblocks, CHUNK_BLOCKS)]
+        try:
+            for n, fut in enumerate(concurrent.futures.as_completed(futs), 1):
+                fut.result()
+                if n % 256 == 0:
+                    log("%d/%d chunks, %d data blocks, %ds" % (n, len(futs), len(digests), time.time() - t0))
+        except BaseException:
+            stop.set()
+            for f in futs:
+                f.cancel()
+            raise
+
+    order = sorted(digests)
+    if order:
+        agg = hashlib.sha256(b"".join(digests[i] for i in order)).digest()
+        ebs.complete_snapshot(SnapshotId=sid, ChangedBlocksCount=len(order), Checksum=b64(agg),
+                              ChecksumAlgorithm="SHA256", ChecksumAggregationMethod="LINEAR")
+    else:
+        ebs.complete_snapshot(SnapshotId=sid, ChangedBlocksCount=0)
+    log("sealed %s: %d data blocks of %d written in %ds" % (sid, len(order), nblocks, time.time() - t0))
+
+    while True:
+        st = ec2.describe_snapshots(SnapshotIds=[sid])["Snapshots"][0]
+        state = st.get("State")
+        if state == "completed":
+            break
+        if state == "error":
+            raise Fail("%s went to error: %s" % (sid, st.get("StateMessage", "")))
+        if remaining() <= 0:
+            raise Fail("%s still %s at the deadline" % (sid, state))
+        time.sleep(args.poll_secs)
+    print("SNAPSHOT-DONE %s blocks=%d bytes=%d secs=%d" % (sid, len(order), size, time.time() - t0), flush=True)
+    return sid
+
+
+def make_clients(region):
+    import boto3
+    from botocore.config import Config
+    cfg = Config(retries={"max_attempts": 10, "mode": "adaptive"}, max_pool_connections=64)
+    s = boto3.Session(region_name=region)
+    return s.client("ebs", config=cfg), s.client("ec2", config=cfg), s.client("s3", config=cfg)
+
+
+def main(argv=None, clients=None):
+    ap = argparse.ArgumentParser(prog="haiku-raw-to-snapshot")
+    ap.add_argument("--source", required=True)
+    ap.add_argument("--expect-bytes", type=int, required=True)
+    ap.add_argument("--id-file", required=True)
+    ap.add_argument("--description", required=True)
+    ap.add_argument("--tag", action="append", default=[])
+    ap.add_argument("--deadline-epoch", type=float, default=0)
+    ap.add_argument("--workers", type=int, default=32)
+    ap.add_argument("--timeout-min", type=int, default=120)
+    ap.add_argument("--poll-secs", type=float, default=10)
+    try:
+        args = ap.parse_args(argv)
+    except SystemExit as e:
+        return 2 if e.code else 0
+    try:
+        if clients is None:
+            region = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "us-east-2"
+            clients = make_clients(region)
+        upload(args, *clients)
+        return 0
+    except Fail as e:
+        log("FAILED: %s" % e)
+        return 1
+    except Exception as e:  # botocore errors, I/O
+        log("FAILED: %s: %s" % (type(e).__name__, e))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

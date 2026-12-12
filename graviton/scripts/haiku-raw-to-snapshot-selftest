@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""haiku-raw-to-snapshot-selftest [--mutate]
+
+Offline test of graviton/scripts/haiku-raw-to-snapshot (issue 1133, phase 2).
+No AWS: the uploader runs against in-memory fake EBS / EC2 / S3 clients that
+check what the real EBS direct API checks (block size, block index range,
+per-block SHA-256, the LINEAR aggregate checksum and the changed-block count on
+CompleteSnapshot), and the test rebuilds the disk from the blocks it received.
+
+What it pins:
+  * the snapshot is the source, byte for byte (a local file and an S3 object,
+    including a final partial block, which is zero-padded);
+  * all-zero blocks are not sent;
+  * the tags and the description go in the StartSnapshot call itself;
+  * the snapshot id is in --id-file BEFORE any block is written, so a failed
+    upload still leaves the caller something to delete;
+  * a failed block write, a size mismatch and a passed deadline all exit 1;
+  * the uploader waits for `completed`, and an `error` state fails it.
+
+  --mutate   run the cases against scratch copies with (a) a wrong per-block
+             checksum and (b) the id file written only at the end, and require
+             each to be caught. The tracked file is never touched.
+
+Exit status: 0 pass; 1 an assertion failed.
+"""
+import argparse
+import base64
+import hashlib
+import importlib.machinery
+import importlib.util
+import io
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOL = os.path.join(HERE, "haiku-raw-to-snapshot")
+BLOCK = 512 * 1024
+GIB = 1024 ** 3
+FAILURES = []
+
+
+def check(cond, msg):
+    print("  %s %s" % ("ok  " if cond else "FAIL", msg))
+    if not cond:
+        FAILURES.append(msg)
+
+
+def load(path):
+    loader = importlib.machinery.SourceFileLoader("rts_%d" % abs(hash(path)), path)
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+class ApiError(Exception):
+    pass
+
+
+class FakeEbs:
+    def __init__(self, fail_at=None, id_file=None):
+        self.snaps = {}
+        self.lock = threading.Lock()
+        self.fail_at = fail_at
+        self.id_file = id_file
+        self.id_seen_before_first_put = None
+
+    def start_snapshot(self, VolumeSize, Tags, Description, Timeout, ClientToken):
+        sid = "snap-%017x" % (len(self.snaps) + 1)
+        self.snaps[sid] = {"size": VolumeSize, "tags": Tags, "desc": Description,
+                           "blocks": {}, "state": "pending", "timeout": Timeout}
+        return {"SnapshotId": sid, "Status": "pending"}
+
+    def put_snapshot_block(self, SnapshotId, BlockIndex, BlockData, DataLength, Checksum, ChecksumAlgorithm):
+        s = self.snaps[SnapshotId]
+        with self.lock:
+            if self.id_seen_before_first_put is None:
+                self.id_seen_before_first_put = bool(
+                    self.id_file and os.path.exists(self.id_file)
+                    and open(self.id_file).read().strip() == SnapshotId)
+        if self.fail_at is not None and BlockIndex == self.fail_at:
+            raise ApiError("InternalServerException (injected)")
+        if DataLength != BLOCK or len(BlockData) != BLOCK:
+            raise ApiError("ValidationException: block must be 512 KiB")
+        if not (0 <= BlockIndex < s["size"] * GIB // BLOCK):
+            raise ApiError("ValidationException: block index out of range")
+        if ChecksumAlgorithm != "SHA256" or base64.b64encode(hashlib.sha256(BlockData).digest()).decode() != Checksum:
+            raise ApiError("ValidationException: checksum mismatch")
+        with self.lock:
+            s["blocks"][BlockIndex] = BlockData
+        return {}
+
+    def complete_snapshot(self, SnapshotId, ChangedBlocksCount, Checksum=None,
+                          ChecksumAlgorithm=None, ChecksumAggregationMethod=None):
+        s = self.snaps[SnapshotId]
+        if ChangedBlocksCount != len(s["blocks"]):
+            raise ApiError("ValidationException: changed block count %d != %d" % (ChangedBlocksCount, len(s["blocks"])))
+        if s["blocks"]:
+            agg = hashlib.sha256(b"".join(hashlib.sha256(s["blocks"][i]).digest()
+                                          for i in sorted(s["blocks"]))).digest()
+            if ChecksumAggregationMethod != "LINEAR" or base64.b64encode(agg).decode() != Checksum:
+                raise ApiError("ValidationException: aggregate checksum mismatch")
+        s["state"] = "completed" if not s.get("force_error") else "error"
+        return {"Status": "completed"}
+
+    def disk(self, sid, nbytes):
+        s = self.snaps[sid]
+        out = bytearray(nbytes)
+        for i, b in s["blocks"].items():
+            end = min((i + 1) * BLOCK, nbytes)
+            out[i * BLOCK:end] = b[:end - i * BLOCK]
+        return bytes(out)
+
+
+class FakeEc2:
+    def __init__(self, ebs):
+        self.ebs = ebs
+
+    def describe_snapshots(self, SnapshotIds):
+        s = self.ebs.snaps[SnapshotIds[0]]
+        return {"Snapshots": [{"SnapshotId": SnapshotIds[0], "State": s["state"], "StateMessage": "x"}]}
+
+
+class FakeS3:
+    def __init__(self, objects):
+        self.objects = objects
+        self.ranges = 0
+
+    def head_object(self, Bucket, Key):
+        return {"ContentLength": len(self.objects[(Bucket, Key)])}
+
+    def get_object(self, Bucket, Key, Range):
+        a, b = Range[len("bytes="):].split("-")
+        self.ranges += 1
+        return {"Body": io.BytesIO(self.objects[(Bucket, Key)][int(a):int(b) + 1])}
+
+
+def image(nbytes, seed=7):
+    """A sparse-ish disk: data in a few places, zeros elsewhere, an odd tail."""
+    buf = bytearray(nbytes)
+    for off in (0, 3 * BLOCK + 123, 40 * BLOCK, nbytes - 1000):
+        if 0 <= off < nbytes:
+            chunk = hashlib.sha256(b"%d-%d" % (seed, off)).digest() * 40
+            buf[off:off + len(chunk)] = chunk[:max(0, nbytes - off)]
+    return bytes(buf)
+
+
+def run(tool, source, nbytes, ebs, s3=None, extra=None, id_file=None):
+    tmp = tempfile.mkdtemp(prefix="rts-selftest-")
+    idf = id_file or os.path.join(tmp, "id")
+    ebs.id_file = idf
+    argv = ["--source", source, "--expect-bytes", str(nbytes), "--id-file", idf,
+            "--description", "DeBeOS parity native 1 (haiku-oven)",
+            "--tag", "parity-reference=true", "--tag", "debeos-pipeline=haiku-oven",
+            "--tag", "Name=haiku-native-parity-native", "--poll-secs", "0", "--workers", "4"]
+    argv += extra or []
+    rc = tool.main(argv, clients=(ebs, FakeEc2(ebs), s3 or FakeS3({})))
+    sid = open(idf).read().strip() if os.path.exists(idf) else ""
+    shutil.rmtree(tmp, ignore_errors=True)
+    return rc, sid
+
+
+def cases(path):
+    tool = load(path)
+    nbytes = 64 * BLOCK + 4096          # 64 full blocks and a partial one
+    data = image(nbytes)
+    nonzero = sum(1 for i in range(0, nbytes, BLOCK) if any(data[i:i + BLOCK]))
+
+    tmp = tempfile.mkdtemp(prefix="rts-src-")
+    src = os.path.join(tmp, "haiku-ec2.raw")
+    open(src, "wb").write(data)
+
+    ebs = FakeEbs()
+    rc, sid = run(tool, src, nbytes, ebs)
+    check(rc == 0 and sid.startswith("snap-"), "file source: completes (rc %d)" % rc)
+    if sid in ebs.snaps:
+        s = ebs.snaps[sid]
+        check(ebs.disk(sid, nbytes) == data, "file source: the snapshot is the file, byte for byte")
+        check(len(s["blocks"]) == nonzero, "zero blocks are skipped (%d of %d blocks sent, %d hold data)" % (len(s["blocks"]), (nbytes + BLOCK - 1) // BLOCK, nonzero))
+        check({"Key": "parity-reference", "Value": "true"} in s["tags"]
+              and {"Key": "debeos-pipeline", "Value": "haiku-oven"} in s["tags"],
+              "the tags are in the StartSnapshot call itself")
+        check(s["size"] == 1, "the volume size is the source rounded up to a GiB")
+    check(ebs.id_seen_before_first_put is True, "the id file is written before the first block")
+
+    ebs = FakeEbs()
+    s3 = FakeS3({("wb", "import/haiku-ec2-native-1-x.raw"): data})
+    rc, sid = run(tool, "s3://wb/import/haiku-ec2-native-1-x.raw", nbytes, ebs, s3)
+    check(rc == 0 and sid in ebs.snaps and ebs.disk(sid, nbytes) == data and s3.ranges > 1,
+          "s3 source: ranged reads, the snapshot is the object byte for byte")
+
+    ebs = FakeEbs(fail_at=40)
+    rc, sid = run(tool, src, nbytes, ebs)
+    check(rc == 1 and sid.startswith("snap-"), "a failed block write exits 1 and still leaves the id for cleanup")
+
+    ebs = FakeEbs()
+    rc, _ = run(tool, src, nbytes + 1, ebs)
+    check(rc == 1 and not ebs.snaps, "a source of the wrong size fails before any snapshot is started")
+
+    ebs = FakeEbs()
+    rc, _ = run(tool, src, nbytes, ebs, extra=["--deadline-epoch", str(time.time() - 1)])
+    check(rc == 1 and not ebs.snaps, "a passed deadline fails before any snapshot is started")
+
+    class ErrEbs(FakeEbs):
+        def start_snapshot(self, **kw):
+            r = super().start_snapshot(**kw)
+            self.snaps[r["SnapshotId"]]["force_error"] = True
+            return r
+    ebs = ErrEbs()
+    rc, sid = run(tool, src, nbytes, ebs)
+    check(rc == 1 and sid.startswith("snap-"), "a snapshot that goes to `error` fails the upload")
+
+    rc = tool.main(["--source", src], clients=(FakeEbs(), None, None))
+    check(rc == 2, "usage error exits 2")
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def mutate():
+    src = open(TOOL).read()
+    muts = {
+        "wrong block checksum": ("Checksum=b64(d), ChecksumAlgorithm",
+                                 "Checksum=b64(hashlib.sha256(b'').digest()), ChecksumAlgorithm"),
+        "id file written late": ("    with open(args.id_file, \"w\") as f:\n        f.write(sid + \"\\n\")\n",
+                                 ""),
+    }
+    caught_all = True
+    for name, (old, new) in muts.items():
+        assert src.count(old) == 1, name
+        tmp = tempfile.mkdtemp()
+        m = os.path.join(tmp, "haiku-raw-to-snapshot")
+        body = src.replace(old, new)
+        if name == "id file written late":
+            body = body.replace('    print("SNAPSHOT-DONE',
+                                '    open(args.id_file, "w").write(sid + "\\n")\n    print("SNAPSHOT-DONE')
+        open(m, "w").write(body)
+        before = len(FAILURES)
+        cases(m)
+        caught = len(FAILURES) > before
+        del FAILURES[before:]
+        shutil.rmtree(tmp, ignore_errors=True)
+        print("== mutation (%s) %s" % (name, "DETECTED" if caught else "NOT detected"))
+        caught_all = caught_all and caught
+    print("== mutations %s" % ("DETECTED" if caught_all else "NOT all detected"))
+    return 0 if caught_all else 1
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mutate", action="store_true")
+    if ap.parse_args().mutate:
+        return mutate()
+    print("== haiku-raw-to-snapshot")
+    cases(TOOL)
+    print("\n%s" % ("PASS" if not FAILURES else "FAIL: %d assertion(s)" % len(FAILURES)))
+    return 1 if FAILURES else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

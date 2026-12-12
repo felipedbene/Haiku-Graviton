@@ -1098,8 +1098,10 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
       projectName: `${cfg.amiNamePrefix}-native-parity`,
       // Uploads the 20 GiB reference raw: Register's bandwidth-sized environment.
       environment: parityEnv,
-      // upload (~3 min) + imports (3600 s) + SSM (900 s) + parity (1800 s) +
-      // teardown ~= 1 h 55 min.
+      // Above the driver's ceiling: both snapshots share ONE deadline
+      // (HG_SNAPSHOT_BUDGET 3600 s) + SSM (900 s) + parity (1800 s) + teardown
+      // (300 s) ~= 1 h 50 min, plus DOWNLOAD_SOURCE of the 20 GiB RawImage
+      // artifact. jest re-adds the driver's own defaults against this.
       timeout: cdk.Duration.hours(3),
       environmentVariables: driverVars,
       buildSpec: codebuild.BuildSpec.fromSourceFilename('graviton/pipeline/buildspecs/native-parity.yml'),
@@ -1139,11 +1141,21 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
           },
         },
       }));
+      // The image: only an own-account AMI tagged builder-canonical=true (the
+      // one promoted builder that /haiku-graviton/builder-ami-id names) -- not
+      // any public or shared AMI.
+      project.addToRolePolicy(new iam.PolicyStatement({
+        sid: `${sid}LaunchBuilderImage`,
+        actions: ['ec2:RunInstances'],
+        resources: [`arn:aws:ec2:${region}::image/*`],
+        conditions: {
+          StringEquals: { 'ec2:Owner': account, 'ec2:ResourceTag/builder-canonical': 'true' },
+        },
+      }));
       project.addToRolePolicy(new iam.PolicyStatement({
         sid: `${sid}LaunchResources`,
         actions: ['ec2:RunInstances'],
         resources: [
-          `arn:aws:ec2:${region}::image/*`,
           `arn:aws:ec2:${region}::snapshot/*`,
           `arn:aws:ec2:${region}:${account}:subnet/*`,
           `arn:aws:ec2:${region}:${account}:security-group/*`,
@@ -1206,45 +1218,59 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
     // Bake: confirm the raw landed (head-object needs s3:GetObject).
     workBucket.grantRead(bake, `${importPrefix}/haiku-ec2-native-*`);
 
-    // Parity: upload the reference raw, import both, tag and later delete the
-    // two snapshots, delete the reference raw.
-    workBucket.grantPut(parity, `${importPrefix}/haiku-ec2-parity-ref-*`);
-    workBucket.grantDelete(parity, `${importPrefix}/haiku-ec2-parity-ref-*`);
+    // Parity: read the native raw, write both raws into NEW snapshots with the
+    // EBS direct APIs, delete only those snapshots. No ImportSnapshot (VM
+    // Import leaves the snapshot untagged, so deleting it would need a
+    // free-standing CreateTags on snapshot/* -- which can claim, then delete,
+    // ANY snapshot), no vmimport PassRole, no free-standing snapshot CreateTags.
+    workBucket.grantRead(parity, `${importPrefix}/haiku-ec2-native-*`);
+    const parityTags = {
+      'aws:RequestTag/parity-reference': 'true',
+      'aws:RequestTag/debeos-pipeline': pipelineTag,
+    };
+    const parityTagKeys = ['Name', 'Project', 'ephemeral', 'parity-reference', 'debeos-pipeline', 'run-id'];
     parity.addToRolePolicy(new iam.PolicyStatement({
-      sid: 'ParityImportSnapshots',
-      actions: ['ec2:ImportSnapshot', 'ec2:CancelImportTask'],
-      resources: ['*'],
-      conditions: regionCondition,
-    }));
-    parity.addToRolePolicy(new iam.PolicyStatement({
-      sid: 'ParityTagImportTask',
-      actions: ['ec2:CreateTags'],
-      resources: ['*'],
-      conditions: { StringEquals: { 'aws:RequestedRegion': region, 'ec2:CreateAction': 'ImportSnapshot' } },
-    }));
-    // Tag a snapshot only with the parity-reference marker (the delete below and
-    // the stale sweep select on it), and only snapshots.
-    parity.addToRolePolicy(new iam.PolicyStatement({
-      sid: 'ParityTagSnapshots',
-      actions: ['ec2:CreateTags'],
+      sid: 'ParityStartSnapshot',
+      actions: ['ebs:StartSnapshot'],
       resources: [`arn:aws:ec2:${region}::snapshot/*`],
       conditions: {
-        StringEquals: { 'aws:RequestTag/parity-reference': 'true', 'aws:RequestTag/debeos-pipeline': pipelineTag },
+        StringEquals: parityTags,
+        'ForAllValues:StringEquals': { 'aws:TagKeys': parityTagKeys },
+        // A fresh disk, never an increment on (and so a read of) another snapshot.
+        Null: { 'ebs:ParentSnapshot': 'true' },
       },
     }));
+    // StartSnapshot's tags are authorized as ec2:CreateTags on the LITERAL
+    // resource `snapshot/*` (no ec2:CreateAction is set). `${*}` is IAM's
+    // literal asterisk, so this matches that one ARN and no real snapshot:
+    // `create-tags --resources snap-...` is denied. Verified in us-east-2 on
+    // 2026-12-12 with a scratch role holding exactly these statements.
+    parity.addToRolePolicy(new iam.PolicyStatement({
+      sid: 'ParityTagInStartSnapshot',
+      actions: ['ec2:CreateTags'],
+      resources: [`arn:aws:ec2:${region}::snapshot/\${*}`],
+      conditions: {
+        StringEquals: parityTags,
+        'ForAllValues:StringEquals': { 'aws:TagKeys': parityTagKeys },
+      },
+    }));
+    const ownSnapshot = {
+      'aws:ResourceTag/parity-reference': 'true',
+      'aws:ResourceTag/debeos-pipeline': pipelineTag,
+    };
+    parity.addToRolePolicy(new iam.PolicyStatement({
+      sid: 'ParityWriteOwnSnapshots',
+      actions: ['ebs:PutSnapshotBlock', 'ebs:CompleteSnapshot'],
+      resources: [`arn:aws:ec2:${region}::snapshot/*`],
+      conditions: { StringEquals: ownSnapshot },
+    }));
+    // Those two tags can only be on a snapshot this role started: nothing
+    // grants CreateTags on an existing snapshot.
     parity.addToRolePolicy(new iam.PolicyStatement({
       sid: 'ParityDeleteOwnSnapshots',
       actions: ['ec2:DeleteSnapshot'],
       resources: [`arn:aws:ec2:${region}::snapshot/*`],
-      conditions: {
-        StringEquals: { 'ec2:ResourceTag/parity-reference': 'true', 'ec2:ResourceTag/debeos-pipeline': pipelineTag },
-      },
-    }));
-    parity.addToRolePolicy(new iam.PolicyStatement({
-      sid: 'ParityPassVmimportRole',
-      actions: ['iam:PassRole'],
-      resources: [`arn:aws:iam::${account}:role/vmimport`],
-      conditions: { StringEquals: { 'iam:PassedToService': 'vmie.amazonaws.com' } },
+      conditions: { StringEquals: ownSnapshot },
     }));
 
     new cdk.CfnOutput(this, 'NativeBakeSecurityGroupId', {
