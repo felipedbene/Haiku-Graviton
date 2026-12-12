@@ -244,6 +244,27 @@ def cases(path):
 
     rc = tool.main(["--source", src], clients=(FakeEbs(), None, None))
     check(rc == 2, "usage error exits 2")
+
+    # --print-gpt-guid: the disk GUID from LBA 1, from a file and from S3.
+    guid = bytes(range(16))
+    gpt = bytearray(data)
+    gpt[512:520] = b"EFI PART"
+    gpt[512 + 56:512 + 72] = guid
+    open(src, "wb").write(bytes(gpt))
+    buf = io.StringIO()
+    old_stdout, sys.stdout = sys.stdout, buf
+    try:
+        rc_f = tool.main(["--print-gpt-guid", "--source", src], clients=(None, None, None))
+        rc_s = tool.main(["--print-gpt-guid", "--source", "s3://wb/k.raw"],
+                         clients=(None, None, FakeS3({("wb", "k.raw"): bytes(gpt)})))
+    finally:
+        sys.stdout = old_stdout
+    out = buf.getvalue().split()
+    check(rc_f == 0 and rc_s == 0 and out == [guid.hex(), guid.hex()],
+          "--print-gpt-guid reads the disk GUID from LBA 1 (file and S3): %s" % out)
+    open(src, "wb").write(data)
+    rc = tool.main(["--print-gpt-guid", "--source", src], clients=(None, None, None))
+    check(rc == 1, "--print-gpt-guid fails on a source with no GPT header")
     shutil.rmtree(tmp, ignore_errors=True)
 
 
