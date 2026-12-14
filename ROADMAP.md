@@ -11,21 +11,10 @@ this file is the vision, not the tracker.
 
 ## Ecosystem
 
-DeBeOS is one repo among several that ship the whole story on AWS. The sister
-repositories carry code that pairs with this one — link them from here so nothing
-is discoverable only by knowing where to look.
-
-| Piece | Repository | What it is |
-| ----- | ---------- | ---------- |
-| **DeBeOS core** | this repo (`felipedbene/Haiku-Graviton`) | The ARM-first OS: kernel, drivers (ENA, GICv3), userland, the bake pipeline (CodePipeline → registered AMI), and the DeBeOS package repository index tooling. |
-| **haiku-mgmt-agent** | [`felipedbene/haiku-mgmt-agent`](https://github.com/felipedbene/haiku-mgmt-agent) | Native Haiku SSM agent — registers a Haiku arm64 instance as an SSM node (`PlatformName=Haiku`); powers `aws ssm send-command` / Session Manager, plus subcommands (`s3 cp`, `patch scan/install`, `self-update`). The reason we can drive Haiku fleets like any Linux node. |
-| **Remote desktop (DeBeOS-RDP)** | [`felipedbene/DeBeOS-RDP`](https://github.com/felipedbene/DeBeOS-RDP) | Companion remote-desktop client (paired with #95 in-tree app_server changes and #118 virtual-framebuffer route). |
-| **Package repository** | index tooling in this repo, packages vended at [`packages.debene.dev/arm64`](http://packages.debene.dev/arm64) | Hosted DeBeOS repo (HTTP + HTTPS) — **thousands of arm64 hpkgs live** and growing nightly. `haiku-repo-add` / `haiku-repo-publish-ephemeral` build and publish the index; an **AI-assisted currency pipeline** (in development) keeps the set fresh against HaikuPorts. |
-| **Bake pipeline** | `graviton/pipeline/` in this repo (AWS CodePipeline) | Cross-build → register AMI → perf-gate → manual approve → promote. Banks Linux host tools + build libs + licenses for the no-metal publisher. |
-
-Native-Haiku observability agents (CloudWatch #119, awscli #120) are the two
-biggest open ecosystem gaps; once they land the ephemeral Ubuntu peer disappears
-from the publish path and Haiku instances become first-class cloud citizens.
+The sister repositories (remote-desktop client, the amazon-ssm-agent fork, legacy and archived
+repos) and the planned AWS CLI and CloudWatch work are listed, with their current status, in
+[the README's Ecosystem section](README.md#ecosystem). The first native CloudWatch (#119) and AWS
+CLI (#120) issues are closed. Their follow-ups are #1186, #1187 and #1190.
 
 ## Stage 0 — Bring-up ✅ *(done)*
 Native boot on AWS Graviton, the ENA network driver, remote desktop (in-tree browser
