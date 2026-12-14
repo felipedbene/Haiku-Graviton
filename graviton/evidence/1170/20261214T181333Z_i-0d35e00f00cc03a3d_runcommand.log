@@ -1,0 +1,8 @@
+{
+    "Status": "Success",
+    "RC": 0,
+    "Start": "2026-12-14T18:23:02.548Z",
+    "End": "2026-12-14T18:23:02.548Z",
+    "Out": "Haiku ip-10-129-10-165.us-east-2.comp R1~beta6+development hrev59996 Dec 11 2026 16:52:21 arm64 other Haiku\nok-1170\n",
+    "Err": ""
+}

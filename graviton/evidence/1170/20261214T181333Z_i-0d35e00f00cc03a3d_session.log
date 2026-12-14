@@ -1,0 +1,66 @@
+== 2026-12-14T18:23:13Z start-session AWS-StartNonInteractiveCommand
+
+Starting session with SessionId: benfelip-Isengard-ujx87ifsyu3r65kbelo92o52bq
+Cannot perform start session: EOF
+rc=0
+== 2026-12-14T18:23:22Z start-session AWS-StartNonInteractiveCommand (pty via script)
+
+Starting session with SessionId: benfelip-Isengard-ojgxcj9a6x7bxjie7f2sqq4azy
+uname: invalid option -- ';'
+Try 'uname --help' for more information.
+
+
+Exiting session with sessionId: benfelip-Isengard-ojgxcj9a6x7bxjie7f2sqq4azy.
+
+rc=0
+== 2026-12-14T18:23:34Z start-session AWS-StartNonInteractiveCommand uname -a
+
+Starting session with SessionId: benfelip-Isengard-jduq6q2z5c5pdsa9ebsga2gg2i
+Haiku ip-10-129-10-165.us-east-2.comp R1~beta6+development hrev59996 Dec 11 2026 16:52:21 arm64 other Haiku
+
+
+Exiting session with sessionId: benfelip-Isengard-jduq6q2z5c5pdsa9ebsga2gg2i.
+
+rc=0
+== 2026-12-14T18:23:36Z start-session default shell (SSM-SessionManagerRunShell), scripted input
+
+Starting session with SessionId: benfelip-Isengard-joz5ngzvqlcz7v9teppz8igqly
+[?2004hsh-5.3# echo sm-shell-1170-ok $(id -un)
+[?2004lsm-shell-1170-ok baron
+[?2004hsh-5.3# exit
+[?2004lexit
+
+
+Exiting session with sessionId: benfelip-Isengard-joz5ngzvqlcz7v9teppz8igqly.
+
+rc=0
+[
+    {
+        "Id": "benfelip-Isengard-joz5ngzvqlcz7v9teppz8igqly",
+        "Status": "Terminated",
+        "Start": "2026-12-14T18:23:36.781000+00:00",
+        "End": "2026-12-14T18:23:48.310000+00:00",
+        "Doc": null
+    },
+    {
+        "Id": "benfelip-Isengard-jduq6q2z5c5pdsa9ebsga2gg2i",
+        "Status": "Terminated",
+        "Start": "2026-12-14T18:23:35.168000+00:00",
+        "End": "2026-12-14T18:23:36.085000+00:00",
+        "Doc": "AWS-StartNonInteractiveCommand"
+    },
+    {
+        "Id": "benfelip-Isengard-ojgxcj9a6x7bxjie7f2sqq4azy",
+        "Status": "Terminated",
+        "Start": "2026-12-14T18:23:23.004000+00:00",
+        "End": "2026-12-14T18:23:23.939000+00:00",
+        "Doc": "AWS-StartNonInteractiveCommand"
+    },
+    {
+        "Id": "benfelip-Isengard-ujx87ifsyu3r65kbelo92o52bq",
+        "Status": "Terminated",
+        "Start": "2026-12-14T18:23:13.700000+00:00",
+        "End": "2026-12-14T18:23:18.827000+00:00",
+        "Doc": "AWS-StartNonInteractiveCommand"
+    }
+]

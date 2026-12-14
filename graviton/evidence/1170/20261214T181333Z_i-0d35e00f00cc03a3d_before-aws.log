@@ -1,0 +1,89 @@
+== 2026-12-14T18:13:33Z before (-7)
+{
+    "Ping": "Online",
+    "Agent": "3.3.0.0",
+    "Platform": "Linux",
+    "Name": "Haiku",
+    "LastPing": "2026-12-14T18:12:02.898000+00:00"
+}
+{
+    "Name": "EpoxyChronicleInstallationDocument",
+    "Status": "Failed",
+    "Detailed": "Failed",
+    "LastExec": "2026-12-14T18:03:22.558000+00:00",
+    "LastSuccess": "2026-12-12T05:01:40.286000+00:00"
+}
+{
+    "Name": "AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE",
+    "Status": "Success",
+    "Detailed": null,
+    "LastExec": "2026-12-14T17:25:53.116000+00:00",
+    "LastSuccess": "2026-12-14T17:25:53.116000+00:00"
+}
+[
+    {
+        "Id": "bdd14515-575f-463a-b45a-aa74ce828157",
+        "Title": "",
+        "Status": "COMPLIANT",
+        "Severity": "UNSPECIFIED",
+        "Exec": "2026-12-14T17:29:25+00:00",
+        "Details": {
+            "DocumentName": "AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE",
+            "DocumentVersion": "1"
+        }
+    },
+    {
+        "Id": "16d79f59-3367-4c02-b920-45405a8608d7",
+        "Title": "",
+        "Status": "NON_COMPLIANT",
+        "Severity": "UNSPECIFIED",
+        "Exec": "2026-12-14T17:29:25+00:00",
+        "Details": {
+            "DocumentName": "EpoxyChronicleInstallationDocument",
+            "DocumentVersion": "2"
+        }
+    }
+]
+[
+    {
+        "Type": "Association",
+        "Status": "NON_COMPLIANT",
+        "C": 1,
+        "NC": 1
+    }
+]
+
+
+{
+    "Id": "57c97601-0d25-463a-bb38-407c4b306a7f",
+    "Status": "Failed",
+    "Detailed": "Failed",
+    "Created": "2026-12-14T08:50:32.634000+00:00",
+    "Counts": "{Failed=16, Success=1}"
+}
+AWS:Application entries=58 CaptureTime=2026-12-14T17:25:32Z
+[
+    {
+        "Status": "Failed",
+        "Detailed": "Failed",
+        "Output": "378ef9d3-9d4b-48bf-8f2b-1900a37f2fcf",
+        "Last": "2026-12-14T08:50:33.270000+00:00"
+    }
+]
+{
+    "Status": "Failed",
+    "Plugins": [
+        {
+            "Name": "InstallChronicleOnLinux",
+            "Status": "Failed",
+            "RC": 127,
+            "Out": "\n----------ERROR-------\ntouch: cannot touch '/root/.chronicle/install_chronicled.py': Invalid Argument\n/var/lib/amazon/ssm/i-0d35e00f00cc03a3d/document/orchestration/378ef9d3-9d4b-48bf-8f2b-1900a37f2fcf/InstallChronicleOnLinux/_script.sh: line 2: /root/.chronicle/install_chronicled.py: Invalid Argument\n/var/lib/amazon/ssm/i-0d35e00f00cc03a3d/document/orchestration/378ef9d3-9d4b-48bf-8f2b-1900a37f2fcf/InstallChronicleOnLinux/_script.sh: line 3: python3: command not found\nfailed to run commands: exit status 127"
+        },
+        {
+            "Name": "InstallChronicleOnWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Out": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: InstallChronicleOnWindows"
+        }
+    ]
+}

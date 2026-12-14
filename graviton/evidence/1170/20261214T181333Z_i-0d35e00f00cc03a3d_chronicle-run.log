@@ -1,0 +1,49 @@
+== 2026-12-14T18:22:20Z Chronicle execution b957e626 targets
+[
+    {
+        "Resource": "i-0dcaf171f9f3d80ca",
+        "Status": "Failed",
+        "Detailed": "Failed",
+        "Cmd": "f27c0773-de8c-443c-b4da-844206e2fe7e",
+        "Last": "2026-12-14T18:17:01.478000+00:00"
+    },
+    {
+        "Resource": "i-07d6d4c2ebbf18626",
+        "Status": "Failed",
+        "Detailed": "Failed",
+        "Cmd": "f27c0773-de8c-443c-b4da-844206e2fe7e",
+        "Last": "2026-12-14T18:17:01.489000+00:00"
+    },
+    {
+        "Resource": "i-0594277a16829c02c",
+        "Status": "Failed",
+        "Detailed": "Failed",
+        "Cmd": "f27c0773-de8c-443c-b4da-844206e2fe7e",
+        "Last": "2026-12-14T18:17:01.083000+00:00"
+    },
+    {
+        "Resource": "i-0d35e00f00cc03a3d",
+        "Status": "Success",
+        "Detailed": "Success",
+        "Cmd": "f27c0773-de8c-443c-b4da-844206e2fe7e",
+        "Last": "2026-12-14T18:17:00.978000+00:00"
+    }
+]
+== command f27c0773-de8c-443c-b4da-844206e2fe7e on i-0d35e00f00cc03a3d
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "InstallChronicleOnLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Out": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Linux]'. Step name: InstallChronicleOnLinux"
+        },
+        {
+            "Name": "InstallChronicleOnWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Out": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: InstallChronicleOnWindows"
+        }
+    ]
+}

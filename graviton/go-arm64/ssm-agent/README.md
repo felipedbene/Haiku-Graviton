@@ -1,7 +1,7 @@
 # amazon-ssm-agent — haiku/arm64 port (M3 + M4 + M5 + M6 + M7)
 
 > **Step preconditions (issue #1170): in `amazon_ssm_agent-3.3.3270.0-8`,
-> not yet hardware-verified.** SSM documents gate steps with
+> hardware-verified 2026-12-14 on pvre-monitor (`graviton/evidence/1170/`).** SSM documents gate steps with
 > `"precondition": {"StringEquals": ["platformType", "Linux"]}`. The agent
 > compares that value with `platform.PlatformType`, which is `linux` on Haiku
 > (`agent/platform/platform_unix.go`), so Linux steps ran on DeBeOS and failed

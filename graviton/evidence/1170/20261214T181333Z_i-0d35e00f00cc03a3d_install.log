@@ -1,0 +1,21 @@
+88f73a5d5e42784e0090dacb0ce21f28e72b9434234293f41af0e17ed3909257  amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg
+892604e25a15873936fdef2ade2c92f72d31a1f3371a8cb6ee70ddf7384fd5c1  rollback/amazon_ssm_agent-3.3.3270.0-7-arm64.hpkg
+60 pkgs-before.txt
+== 2026-12-14T18:15:35Z install
+The following changes will be made:
+  in system:
+    upgrade package amazon_ssm_agent-3.3.3270.0-7 to 3.3.3270.0-8 from local file
+Continue? [yes/no] (yes) : yes
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-14_17:22:56"
+[system] Cleaning up ...
+[system] Done.
+== 2026-12-14T18:15:49Z after restart
+Repository  Name              Version       Arch 
+-------------------------------------------------
+<system>    amazon_ssm_agent  3.3.3270.0-8  arm64
+-rw-r--r-- 1 baron root 36861620 Dec 14 18:15 /boot/system/packages/amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg
+/boot/system/bin/amazon-ssm-agent                  23836        8    0    0 
+/boot/system/bin/ssm-agent-worker                  23845       11    0    0 
+882b522fe69bfe0be5132a40f5ff1d75759ab588e78b88095f8e555577ee8ed2  /boot/system/bin/ssm-agent-worker
+8c10752961fb76933c86600d5dd7191f51e26fe18a0b1560ac2cc47236b0fb90  /boot/system/bin/ssm-document-worker

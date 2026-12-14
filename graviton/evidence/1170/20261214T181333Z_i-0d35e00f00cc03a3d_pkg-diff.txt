@@ -1,0 +1,4 @@
+3c3
+< <system>    amazon_ssm_agent       3.3.3270.0-7                   arm64
+---
+> <system>    amazon_ssm_agent       3.3.3270.0-8                   arm64
