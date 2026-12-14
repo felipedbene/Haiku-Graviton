@@ -1,0 +1,2099 @@
+Warning: Permanently added 'serial-console.ec2-instance-connect.us-east-2.aws' (RSA) to the list of known hosts.
+smbios: found v2 at 0x000000001bcc0000
+smbios: found v3 at 0x000000001bca0000
+smp: 64 cpus:
+  cpu 0: mpidr 0x0, gicc interface 0
+  cpu 1: mpidr 0x10000, gicc interface 1
+  cpu 2: mpidr 0x20000, gicc interface 2
+  cpu 3: mpidr 0x30000, gicc interface 3
+  cpu 4: mpidr 0x40000, gicc interface 4
+  cpu 5: mpidr 0x50000, gicc interface 5
+  cpu 6: mpidr 0x60000, gicc interface 6
+  cpu 7: mpidr 0x70000, gicc interface 7
+  cpu 8: mpidr 0x80000, gicc interface 8
+  cpu 9: mpidr 0x90000, gicc interface 9
+  cpu 10: mpidr 0xa0000, gicc interface 10
+  cpu 11: mpidr 0xb0000, gicc interface 11
+  cpu 12: mpidr 0xc0000, gicc interface 12
+  cpu 13: mpidr 0xd0000, gicc interface 13
+  cpu 14: mpidr 0xe0000, gicc interface 14
+  cpu 15: mpidr 0xf0000, gicc interface 15
+  cpu 16: mpidr 0x100000, gicc interface 16
+  cpu 17: mpidr 0x110000, gicc interface 17
+  cpu 18: mpidr 0x120000, gicc interface 18
+  cpu 19: mpidr 0x130000, gicc interface 19
+  cpu 20: mpidr 0x140000, gicc interface 20
+  cpu 21: mpidr 0x150000, gicc interface 21
+  cpu 22: mpidr 0x160000, gicc interface 22
+  cpu 23: mpidr 0x170000, gicc interface 23
+  cpu 24: mpidr 0x180000, gicc interface 24
+  cpu 25: mpidr 0x190000, gicc interface 25
+  cpu 26: mpidr 0x1a0000, gicc interface 26
+  cpu 27: mpidr 0x1b0000, gicc interface 27
+  cpu 28: mpidr 0x1c0000, gicc interface 28
+  cpu 29: mpidr 0x1d0000, gicc interface 29
+  cpu 30: mpidr 0x1e0000, gicc interface 30
+  cpu 31: mpidr 0x1f0000, gicc interface 31
+  cpu 32: mpidr 0x100000000, gicc interface 32
+  cpu 33: mpidr 0x100010000, gicc interface 33
+  cpu 34: mpidr 0x100020000, gicc interface 34
+  cpu 35: mpidr 0x100030000, gicc interface 35
+  cpu 36: mpidr 0x100040000, gicc interface 36
+  cpu 37: mpidr 0x100050000, gicc interface 37
+  cpu 38: mpidr 0x100060000, gicc interface 38
+  cpu 39: mpidr 0x100070000, gicc interface 39
+  cpu 40: mpidr 0x100080000, gicc interface 40
+  cpu 41: mpidr 0x100090000, gicc interface 41
+  cpu 42: mpidr 0x1000a0000, gicc interface 42
+  cpu 43: mpidr 0x1000b0000, gicc interface 43
+  cpu 44: mpidr 0x1000c0000, gicc interface 44
+  cpu 45: mpidr 0x1000d0000, gicc interface 45
+  cpu 46: mpidr 0x1000e0000, gicc interface 46
+  cpu 47: mpidr 0x1000f0000, gicc interface 47
+  cpu 48: mpidr 0x100100000, gicc interface 48
+  cpu 49: mpidr 0x100110000, gicc interface 49
+  cpu 50: mpidr 0x100120000, gicc interface 50
+  cpu 51: mpidr 0x100130000, gicc interface 51
+  cpu 52: mpidr 0x100140000, gicc interface 52
+  cpu 53: mpidr 0x100150000, gicc interface 53
+  cpu 54: mpidr 0x100160000, gicc interface 54
+  cpu 55: mpidr 0x100170000, gicc interface 55
+  cpu 56: mpidr 0x100180000, gicc interface 56
+  cpu 57: mpidr 0x100190000, gicc interface 57
+  cpu 58: mpidr 0x1001a0000, gicc interface 58
+  cpu 59: mpidr 0x1001b0000, gicc interface 59
+  cpu 60: mpidr 0x1001c0000, gicc interface 60
+  cpu 61: mpidr 0x1001d0000, gicc interface 61
+  cpu 62: mpidr 0x1001e0000, gicc interface 62
+  cpu 63: mpidr 0x1001f0000, gicc interface 63
+Chosen UART:
+  kind: 8250
+  regs: 0xe2f00000, 0x1000
+  irq: 408
+  clock: 0
+Chosen interrupt controller:
+  kind: gicv3
+  regs: 0xb800000000, 0x10000
+        0xb800140000, 0x0
+Generic timer from fdt:
+  frequency: 0 Hz (not stated; kernel uses CNTFRQ_EL0)
+  phys: INTID 30
+  virt: INTID 27
+  hyp-phys: INTID 26
+kernel:
+  text: 0xffff000000000000, 0x1cd000
+  data: 0xffff0000001dd000, 0xee000
+  entry: 0xffff000000092f68
+rtc: firmware time is 2026-12-14 18:46:19 (1797273979)
+Kernel stack at 0xffff0000027f3000
+System provided memory map:
+  phys: 0x00500000-0x01300000, virt: 0x00000000-0x00e00000, size = 0x00e00000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x01300000-0x1514c000, virt: 0x00000000-0x13e4c000, size = 0x13e4c000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x1514c000-0x15d89000, virt: 0x00000000-0x00c3d000, size = 0x00c3d000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x15d89000-0x15e10000, virt: 0x00000000-0x00087000, size = 0x00087000, type: EfiLoaderCode (0x1), attr: 0xe
+  phys: 0x15e10000-0x15e20000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiACPIReclaimMemory (0x9), attr: 0xe
+  phys: 0x15e20000-0x15e21000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x15e21000-0x15e27000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x15e27000-0x15e2c000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiReservedMemoryType (0x0), attr: 0xe
+  phys: 0x15e2c000-0x19def000, virt: 0x00000000-0x03fc3000, size = 0x03fc3000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x19def000-0x19df1000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x19df1000-0x19e78000, virt: 0x00000000-0x00087000, size = 0x00087000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x19e78000-0x1ac60000, virt: 0x00000000-0x00de8000, size = 0x00de8000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x1ac60000-0x1b058000, virt: 0x00000000-0x003f8000, size = 0x003f8000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x1b058000-0x1b430000, virt: 0x00000000-0x003d8000, size = 0x003d8000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x1b430000-0x1b810000, virt: 0x00000000-0x003e0000, size = 0x003e0000, type: EfiRuntimeServicesCode (0x5), attr: 0x800000000000000e
+  phys: 0x1b810000-0x1bc90000, virt: 0x00000000-0x00480000, size = 0x00480000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x1bc90000-0x1bff0000, virt: 0x00000000-0x00360000, size = 0x00360000, type: EfiRuntimeServicesData (0x6), attr: 0x800000000000000e
+  phys: 0x1bff0000-0x1bfff000, virt: 0x00000000-0x0000f000, size = 0x0000f000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x1bfff000-0x1c000000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x1c000000-0x1f3ee000, virt: 0x00000000-0x033ee000, size = 0x033ee000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x1f3ee000-0x1f421000, virt: 0x00000000-0x00033000, size = 0x00033000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x1f421000-0x20000000, virt: 0x00000000-0x00bdf000, size = 0x00bdf000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x20000000-0x80000000, virt: 0x00000000-0x60000000, size = 0x60000000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x100000000-0x2000000000, virt: 0x00000000-0x1f00000000, size = 0x1f00000000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x8100000000-0x8180000000, virt: 0x00000000-0x80000000, size = 0x80000000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x00000000-0x00500000, virt: 0x00000000-0x00500000, size = 0x00500000, type: EfiReservedMemoryType (0x0), attr: 0xe
+Efi loader symbols offset: 0x15d89000:
+Current Exception Level EL2
+TTBR0: 1ffef000 TTBRx: 1ffef000 SCTLR: 30c5183d TCR: 80853510
+MMU Enabled, Granularity 4KB, bits 48
+Kernel entry accessibility W: 0 R: 0
+kernel_args: version 1, 5233 bytes
+Calling ExitBootServices. So long, EFI!
+Welcome to kernel debugger output!
+DeBeOS -- ARM-first, descended from Haiku/BeOS
+Haiku revision: debeos-r70872-gd66f216980-dirty, debug level: 2
+kernel build roottable-guard-1, compiled Dec 14 2026 17:15:07
+PSCI conduit: smc
+arm64_pmu: overflow interrupt gsiv from madt = 23 (architected PPI 7)
+arm64_pmu: PMUv3 present (PMUVer 5), 32 bit event counters, enabled by boot setting
+arm64: cpu 0 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64_pmu: 5 of 6 event counters programmed on all CPUs (1 reserved for sampling)
+arm64_pmu:   [0] 0x0008 inst-retired
+arm64_pmu:   [1] 0x0023 stall_frontend
+arm64_pmu:   [2] 0x0024 stall_backend
+arm64_pmu:   [3] 0x0003 data-l1
+arm64_pmu:   [4] 0x0017 l2
+arm64_pmu:   [5] 0x0011 cpu-cycles -- sampling, period 10000000 cycles
+vm_page: ignoring 2048 MiB of memory from 0x8100000000 on: the 397312 MiB hole below it would cost 7760 MiB of vm_page
+early: pulling page 100002000
+early: pulling page 100203000
+early: pulling page 100404000
+early: pulling page 100605000
+kernel malloc: using slab_heap
+early: pulling page 10080d000
+early: pulling page 100a0e000
+early: pulling page 100c0f000
+early: pulling page 100e10000
+early: pulling page 101011000
+early: pulling page 101212000
+early: pulling page 101413000
+early: pulling page 101614000
+early: pulling page 101815000
+early: pulling page 101a16000
+early: pulling page 101c17000
+early: pulling page 101e18000
+early: pulling page 102019000
+early: pulling page 10221a000
+early: pulling page 10241b000
+early: pulling page 10261c000
+early: pulling page 10281d000
+early: pulling page 102a1e000
+early: pulling page 102c1f000
+early: pulling page 102e20000
+early: pulling page 103021000
+early: pulling page 103222000
+early: pulling page 103423000
+early: pulling page 103624000
+early: pulling page 103825000
+early: pulling page 103a26000
+early: pulling page 103c27000
+early: pulling page 103e28000
+early: pulling page 104029000
+early: pulling page 10422a000
+early: pulling page 10442b000
+early: pulling page 10462c000
+early: pulling page 10482d000
+early: pulling page 104a2e000
+early: pulling page 104c2f000
+early: pulling page 104e30000
+early: pulling page 105031000
+early: pulling page 105232000
+early: pulling page 105433000
+early: pulling page 105634000
+early: pulling page 105835000
+early: pulling page 105a36000
+early: pulling page 105c37000
+early: pulling page 105e38000
+early: pulling page 106039000
+early: pulling page 10623a000
+early: pulling page 10643b000
+early: pulling page 10663c000
+early: pulling page 10683d000
+early: pulling page 106a3e000
+early: pulling page 106c3f000
+early: pulling page 106e40000
+early: pulling page 107041000
+early: pulling page 107242000
+early: pulling page 107443000
+early: pulling page 107644000
+early: pulling page 107845000
+early: pulling page 107a46000
+early: pulling page 107c47000
+early: pulling page 107e48000
+early: pulling page 108049000
+early: pulling page 10824a000
+early: pulling page 10844b000
+early: pulling page 10864c000
+early: pulling page 10884d000
+early: pulling page 108a4e000
+early: pulling page 108c4f000
+early: pulling page 108e50000
+early: pulling page 109051000
+early: pulling page 109252000
+early: pulling page 109453000
+early: pulling page 109654000
+early: pulling page 109855000
+early: pulling page 109a56000
+early: pulling page 109c57000
+early: pulling page 109e58000
+early: pulling page 10a059000
+early: pulling page 10a25a000
+early: pulling page 10a45b000
+early: pulling page 10a65c000
+early: pulling page 10a85d000
+early: pulling page 10aa5e000
+early: pulling page 10ac5f000
+early: pulling page 10ae60000
+early: pulling page 10b061000
+early: pulling page 10b262000
+early: pulling page 10b463000
+early: pulling page 10b664000
+early: pulling page 10b865000
+early: pulling page 10ba66000
+early: pulling page 10bc67000
+early: pulling page 10be68000
+early: pulling page 10c069000
+early: pulling page 10c26a000
+early: pulling page 10c46b000
+early: pulling page 10c66c000
+early: pulling page 10c86d000
+early: pulling page 10ca6e000
+early: pulling page 10cc6f000
+early: pulling page 10ce70000
+early: pulling page 10d071000
+early: pulling page 10d272000
+early: pulling page 10d473000
+early: pulling page 10d674000
+early: pulling page 10d875000
+early: pulling page 10da76000
+early: pulling page 10dc77000
+early: pulling page 10de78000
+early: pulling page 10e079000
+early: pulling page 10e27a000
+early: pulling page 10e47b000
+early: pulling page 10e67c000
+early: pulling page 10e87d000
+early: pulling page 10ea7e000
+early: pulling page 10ec7f000
+early: pulling page 10ee80000
+early: pulling page 10f081000
+early: pulling page 10f282000
+early: pulling page 10f483000
+early: pulling page 10f684000
+early: pulling page 10f885000
+early: pulling page 10fa86000
+early: pulling page 10fc87000
+early: pulling page 10fe88000
+early: pulling page 110089000
+early: pulling page 11028a000
+early: pulling page 11048b000
+early: pulling page 11068c000
+early: pulling page 11088d000
+early: pulling page 110a8e000
+early: pulling page 110c8f000
+early: pulling page 110e90000
+early: pulling page 111091000
+early: pulling page 111292000
+early: pulling page 111493000
+early: pulling page 111694000
+early: pulling page 111895000
+early: pulling page 111a96000
+early: pulling page 111c97000
+early: pulling page 111e98000
+early: pulling page 112099000
+early: pulling page 11229a000
+early: pulling page 11249b000
+early: pulling page 11269c000
+early: pulling page 11289d000
+early: pulling page 112a9e000
+early: pulling page 112c9f000
+early: pulling page 112ea0000
+early: pulling page 1130a1000
+early: pulling page 1132a2000
+early: pulling page 1134a3000
+early: pulling page 1136a4000
+early: pulling page 1138a5000
+early: pulling page 113aa6000
+early: pulling page 113ca7000
+early: pulling page 113ea8000
+early: pulling page 1140a9000
+early: pulling page 1142aa000
+early: pulling page 1144ab000
+early: pulling page 1146ac000
+early: pulling page 1148ad000
+early: pulling page 114aae000
+early: pulling page 114caf000
+early: pulling page 114eb0000
+early: pulling page 1150b1000
+early: pulling page 1152b2000
+early: pulling page 1154b3000
+early: pulling page 1156b4000
+early: pulling page 1158b5000
+early: pulling page 115ab6000
+early: pulling page 115cb7000
+early: pulling page 115eb8000
+early: pulling page 1160b9000
+early: pulling page 1162ba000
+early: pulling page 1164bb000
+early: pulling page 1166bc000
+early: pulling page 1168bd000
+early: pulling page 116abe000
+early: pulling page 116cbf000
+early: pulling page 116ec0000
+early: pulling page 1170c1000
+early: pulling page 1172c2000
+early: pulling page 1174c3000
+early: pulling page 1176c4000
+early: pulling page 1178c5000
+early: pulling page 117ac6000
+early: pulling page 117cc7000
+early: pulling page 117ec8000
+early: pulling page 1180c9000
+early: pulling page 1182ca000
+early: pulling page 1184cb000
+early: pulling page 1186cc000
+early: pulling page 1188cd000
+early: pulling page 118ace000
+early: pulling page 118ccf000
+early: pulling page 118ed0000
+early: pulling page 1190d1000
+early: pulling page 1192d2000
+early: pulling page 1194d3000
+early: pulling page 1196d4000
+early: pulling page 1198d5000
+early: pulling page 119ad6000
+early: pulling page 119cd7000
+early: pulling page 119ed8000
+early: pulling page 11a0d9000
+early: pulling page 11a2da000
+early: pulling page 11a4db000
+early: pulling page 11a6dc000
+early: pulling page 11a8dd000
+early: pulling page 11aade000
+early: pulling page 11acdf000
+early: pulling page 11aee0000
+early: pulling page 11b0e1000
+early: pulling page 11b2e2000
+early: pulling page 11b4e3000
+early: pulling page 11b6e4000
+early: pulling page 11b8e5000
+early: pulling page 11bae6000
+early: pulling page 11bce7000
+early: pulling page 11bee8000
+early: pulling page 11c0e9000
+early: pulling page 11c2ea000
+early: pulling page 11c4eb000
+early: pulling page 11c6ec000
+early: pulling page 11c8ed000
+early: pulling page 11caee000
+early: pulling page 11ccef000
+early: pulling page 11cef0000
+early: pulling page 11d0f1000
+early: pulling page 11d2f2000
+early: pulling page 11d4f3000
+early: pulling page 11d6f4000
+early: pulling page 11d8f5000
+early: pulling page 11daf6000
+early: pulling page 11dcf7000
+early: pulling page 11def8000
+early: pulling page 11e0f9000
+early: pulling page 11e2fa000
+early: pulling page 11e4fb000
+early: pulling page 11e6fc000
+early: pulling page 11e8fd000
+early: pulling page 11eafe000
+early: pulling page 11ecff000
+early: pulling page 11ef00000
+early: pulling page 11f101000
+early: pulling page 11f302000
+early: pulling page 11f503000
+early: pulling page 11f704000
+early: pulling page 11f905000
+early: pulling page 11fb06000
+early: pulling page 11fd07000
+early: pulling page 11ff08000
+early: pulling page 120109000
+early: pulling page 12030a000
+early: pulling page 12050b000
+early: pulling page 12070c000
+early: pulling page 12090d000
+early: pulling page 120b0e000
+early: pulling page 120d0f000
+early: pulling page 120f10000
+early: pulling page 121111000
+early: pulling page 121312000
+early: pulling page 121513000
+early: pulling page 121714000
+early: pulling page 121915000
+early: pulling page 121b16000
+early: pulling page 121d17000
+early: pulling page 121f18000
+early: pulling page 122119000
+early: pulling page 12231a000
+early: pulling page 12251b000
+early: pulling page 12271c000
+early: pulling page 12291d000
+early: pulling page 122b1e000
+early: pulling page 122d1f000
+early: pulling page 122f20000
+early: pulling page 123121000
+early: pulling page 123322000
+early: pulling page 123523000
+early: pulling page 123724000
+early: pulling page 123925000
+early: pulling page 123b26000
+early: pulling page 123d27000
+early: pulling page 123f28000
+early: pulling page 124129000
+early: pulling page 12432a000
+early: pulling page 12452b000
+early: pulling page 12472c000
+early: pulling page 12492d000
+early: pulling page 124b2e000
+early: pulling page 124d2f000
+early: pulling page 124f30000
+early: pulling page 125131000
+early: pulling page 125332000
+early: pulling page 125533000
+early: pulling page 125734000
+early: pulling page 125935000
+early: pulling page 125b36000
+early: pulling page 125d37000
+early: pulling page 125f38000
+early: pulling page 126139000
+early: pulling page 12633a000
+early: pulling page 12653b000
+early: pulling page 12673c000
+early: pulling page 12693d000
+early: pulling page 126b3e000
+early: pulling page 126d3f000
+early: pulling page 126f40000
+early: pulling page 127141000
+early: pulling page 127342000
+early: pulling page 127543000
+early: pulling page 127744000
+early: pulling page 127945000
+early: pulling page 127b46000
+early: pulling page 127d47000
+early: pulling page 127f48000
+early: pulling page 128149000
+early: pulling page 12834a000
+early: pulling page 12854b000
+early: pulling page 12874c000
+early: pulling page 12894d000
+early: pulling page 128b4e000
+early: pulling page 128d4f000
+early: pulling page 128f50000
+early: pulling page 129151000
+early: pulling page 129352000
+early: pulling page 129553000
+early: pulling page 129754000
+early: pulling page 129955000
+early: pulling page 129b56000
+early: pulling page 129d57000
+early: pulling page 129f58000
+early: pulling page 12a159000
+early: pulling page 12a35a000
+early: pulling page 12a55b000
+early: pulling page 12a75c000
+early: pulling page 12a95d000
+early: pulling page 12ab5e000
+early: pulling page 12ad5f000
+early: pulling page 12af60000
+early: pulling page 12b161000
+early: pulling page 12b362000
+early: pulling page 12b563000
+early: pulling page 12b764000
+early: pulling page 12b965000
+early: pulling page 12bb66000
+early: pulling page 12bd67000
+early: pulling page 12bf68000
+early: pulling page 12c169000
+early: pulling page 12c36a000
+early: pulling page 12c56b000
+early: pulling page 12c76c000
+early: pulling page 12c96d000
+early: pulling page 12cb6e000
+early: pulling page 12cd6f000
+early: pulling page 12cf70000
+early: pulling page 12d171000
+early: pulling page 12d372000
+early: pulling page 12d573000
+early: pulling page 12d774000
+early: pulling page 12d975000
+early: pulling page 12db76000
+early: pulling page 12dd77000
+early: pulling page 12df78000
+early: pulling page 12e179000
+early: pulling page 12e37a000
+early: pulling page 12e57b000
+early: pulling page 12e77c000
+early: pulling page 12e97d000
+early: pulling page 12eb7e000
+early: pulling page 12ed7f000
+early: pulling page 12ef80000
+early: pulling page 12f181000
+early: pulling page 12f382000
+early: pulling page 12f583000
+early: pulling page 12f784000
+early: pulling page 12f985000
+early: pulling page 12fb86000
+early: pulling page 12fd87000
+early: pulling page 12ff88000
+early: pulling page 130189000
+early: pulling page 13038a000
+early: pulling page 13058b000
+early: pulling page 13078c000
+early: pulling page 13098d000
+early: pulling page 130b8e000
+early: pulling page 130d8f000
+early: pulling page 130f90000
+early: pulling page 131191000
+early: pulling page 131392000
+early: pulling page 131593000
+early: pulling page 131794000
+early: pulling page 131995000
+early: pulling page 131b96000
+early: pulling page 131d97000
+early: pulling page 131f98000
+early: pulling page 132199000
+early: pulling page 13239a000
+early: pulling page 13259b000
+early: pulling page 13279c000
+early: pulling page 13299d000
+early: pulling page 132b9e000
+early: pulling page 132d9f000
+early: pulling page 132fa0000
+early: pulling page 1331a1000
+early: pulling page 1333a2000
+early: pulling page 1335a3000
+early: pulling page 1337a4000
+early: pulling page 1339a5000
+early: pulling page 133ba6000
+early: pulling page 133da7000
+early: pulling page 133fa8000
+early: pulling page 1341a9000
+early: pulling page 1343aa000
+early: pulling page 1345ab000
+early: pulling page 1347ac000
+early: pulling page 1349ad000
+early: pulling page 134bae000
+early: pulling page 134daf000
+early: pulling page 134fb0000
+early: pulling page 1351b1000
+early: pulling page 1353b2000
+early: pulling page 1355b3000
+early: pulling page 1357b4000
+early: pulling page 1359b5000
+early: pulling page 135bb6000
+early: pulling page 135db7000
+early: pulling page 135fb8000
+early: pulling page 1361b9000
+early: pulling page 1363ba000
+early: pulling page 1365bb000
+early: pulling page 1367bc000
+early: pulling page 1369bd000
+early: pulling page 136bbe000
+early: pulling page 136dbf000
+early: pulling page 136fc0000
+early: pulling page 1371c1000
+early: pulling page 1373c2000
+early: pulling page 1375c3000
+early: pulling page 1377c4000
+early: pulling page 1379c5000
+early: pulling page 137bc6000
+early: pulling page 137dc7000
+early: pulling page 137fc8000
+early: pulling page 1381c9000
+early: pulling page 1383ca000
+early: pulling page 1385cb000
+early: pulling page 1387cc000
+early: pulling page 1389cd000
+early: pulling page 138bce000
+early: pulling page 138dcf000
+early: pulling page 138fd0000
+early: pulling page 1391d1000
+early: pulling page 1393d2000
+early: pulling page 1395d3000
+early: pulling page 1397d4000
+early: pulling page 1399d5000
+early: pulling page 139bd6000
+early: pulling page 139dd7000
+early: pulling page 139fd8000
+early: pulling page 13a1d9000
+early: pulling page 13a3da000
+early: pulling page 13a5db000
+early: pulling page 13a7dc000
+early: pulling page 13a9dd000
+early: pulling page 13abde000
+early: pulling page 13addf000
+early: pulling page 13afe0000
+early: pulling page 13b1e1000
+early: pulling page 13b3e2000
+early: pulling page 13b5e3000
+early: pulling page 13b7e4000
+early: pulling page 13b9e5000
+early: pulling page 13bbe6000
+early: pulling page 13bde7000
+early: pulling page 13bfe8000
+early: pulling page 13c1e9000
+early: pulling page 13c3ea000
+early: pulling page 13c5eb000
+early: pulling page 13c7ec000
+early: pulling page 13c9ed000
+early: pulling page 13cbee000
+early: pulling page 13cdef000
+early: pulling page 13cff0000
+early: pulling page 13d1f1000
+early: pulling page 13d3f2000
+early: pulling page 13d5f3000
+early: pulling page 13d7f4000
+early: pulling page 13d9f5000
+early: pulling page 13dbf6000
+early: pulling page 13ddf7000
+early: pulling page 13dff8000
+early: pulling page 13e1f9000
+early: pulling page 13e1fa000
+early: pulling page 13e3fb000
+early: pulling page 13e5fc000
+early: pulling page 13e7fd000
+early: pulling page 13e9fe000
+early: pulling page 13ebff000
+early: pulling page 13ee00000
+early: pulling page 13f001000
+early: pulling page 13f202000
+early: pulling page 13f403000
+early: pulling page 13f604000
+early: pulling page 13f805000
+early: pulling page 13fa06000
+early: pulling page 13fc07000
+early: pulling page 13fe08000
+early: pulling page 140009000
+early: pulling page 14020a000
+early: pulling page 14040b000
+early: pulling page 14060c000
+early: pulling page 14080d000
+early: pulling page 140a0e000
+early: pulling page 140c0f000
+early: pulling page 140e10000
+early: pulling page 141011000
+early: pulling page 141212000
+early: pulling page 141413000
+early: pulling page 141614000
+early: pulling page 141815000
+early: pulling page 141a16000
+early: pulling page 141c17000
+early: pulling page 141e18000
+early: pulling page 142019000
+early: pulling page 14221a000
+early: pulling page 14241b000
+early: pulling page 14261c000
+early: pulling page 14281d000
+early: pulling page 142a1e000
+early: pulling page 142c1f000
+early: pulling page 142e20000
+early: pulling page 143021000
+early: pulling page 143222000
+early: pulling page 143423000
+early: pulling page 143624000
+early: pulling page 143825000
+early: pulling page 143a26000
+early: pulling page 143c27000
+early: pulling page 143e28000
+early: pulling page 144029000
+early: pulling page 14422a000
+early: pulling page 14442b000
+early: pulling page 14462c000
+early: pulling page 14482d000
+early: pulling page 144a2e000
+early: pulling page 144c2f000
+early: pulling page 144e30000
+early: pulling page 145031000
+early: pulling page 145232000
+early: pulling page 145433000
+early: pulling page 145634000
+early: pulling page 145835000
+early: pulling page 145a36000
+early: pulling page 145c37000
+early: pulling page 145e38000
+early: pulling page 146039000
+early: pulling page 14623a000
+early: pulling page 14643b000
+early: pulling page 14663c000
+early: pulling page 14683d000
+early: pulling page 146a3e000
+early: pulling page 146c3f000
+early: pulling page 146e40000
+early: pulling page 147041000
+early: pulling page 147242000
+early: pulling page 147443000
+early: pulling page 147644000
+early: pulling page 147845000
+early: pulling page 147a46000
+early: pulling page 147c47000
+early: pulling page 147e48000
+early: pulling page 148049000
+early: pulling page 14824a000
+early: pulling page 14844b000
+early: pulling page 14864c000
+early: pulling page 14884d000
+early: pulling page 148a4e000
+early: pulling page 148c4f000
+early: pulling page 148e50000
+early: pulling page 149051000
+early: pulling page 149252000
+early: pulling page 149453000
+early: pulling page 149654000
+early: pulling page 149855000
+early: pulling page 149a56000
+early: pulling page 149c57000
+early: pulling page 149e58000
+early: pulling page 14a059000
+early: pulling page 14a25a000
+early: pulling page 14a45b000
+early: pulling page 14a65c000
+early: pulling page 14a85d000
+early: pulling page 14aa5e000
+early: pulling page 14ac5f000
+early: pulling page 14ae60000
+early: pulling page 14b061000
+early: pulling page 14b262000
+early: pulling page 14b463000
+early: pulling page 14b664000
+early: pulling page 14b865000
+early: pulling page 14ba66000
+early: pulling page 14bc67000
+early: pulling page 14be68000
+early: pulling page 14c069000
+early: pulling page 14c26a000
+early: pulling page 14c46b000
+early: pulling page 14c66c000
+early: pulling page 14c86d000
+early: pulling page 14ca6e000
+early: pulling page 14cc6f000
+early: pulling page 14ce70000
+early: pulling page 14d071000
+early: pulling page 14d272000
+early: pulling page 14d473000
+early: pulling page 14d674000
+early: pulling page 14d875000
+early: pulling page 14da76000
+early: pulling page 14dc77000
+early: pulling page 14de78000
+early: pulling page 14e079000
+early: pulling page 14e27a000
+early: pulling page 14e47b000
+early: pulling page 14e67c000
+early: pulling page 14e87d000
+early: pulling page 14ea7e000
+early: pulling page 14ec7f000
+early: pulling page 14ee80000
+early: pulling page 14f081000
+early: pulling page 14f282000
+early: pulling page 14f483000
+early: pulling page 14f684000
+early: pulling page 14f885000
+early: pulling page 14fa86000
+early: pulling page 14fc87000
+early: pulling page 14fe88000
+early: pulling page 150089000
+early: pulling page 15028a000
+early: pulling page 15048b000
+early: pulling page 15068c000
+early: pulling page 15088d000
+early: pulling page 150a8e000
+early: pulling page 150c8f000
+early: pulling page 150e90000
+early: pulling page 151091000
+early: pulling page 151292000
+early: pulling page 151493000
+early: pulling page 151694000
+early: pulling page 151895000
+early: pulling page 151a96000
+early: pulling page 151c97000
+early: pulling page 151e98000
+early: pulling page 152099000
+early: pulling page 15229a000
+early: pulling page 15249b000
+early: pulling page 15269c000
+early: pulling page 15289d000
+early: pulling page 152a9e000
+early: pulling page 152c9f000
+early: pulling page 152ea0000
+early: pulling page 1530a1000
+early: pulling page 1532a2000
+early: pulling page 1534a3000
+early: pulling page 1536a4000
+early: pulling page 1538a5000
+early: pulling page 153aa6000
+early: pulling page 153ca7000
+early: pulling page 153ea8000
+early: pulling page 1540a9000
+early: pulling page 1542aa000
+early: pulling page 1544ab000
+early: pulling page 1546ac000
+early: pulling page 1548ad000
+early: pulling page 154aae000
+early: pulling page 154caf000
+early: pulling page 154eb0000
+early: pulling page 1550b1000
+early: pulling page 1552b2000
+early: pulling page 1554b3000
+early: pulling page 1556b4000
+early: pulling page 1558b5000
+early: pulling page 155ab6000
+early: pulling page 155cb7000
+early: pulling page 155eb8000
+early: pulling page 1560b9000
+early: pulling page 1562ba000
+early: pulling page 1564bb000
+early: pulling page 1566bc000
+early: pulling page 1568bd000
+early: pulling page 156abe000
+early: pulling page 156cbf000
+early: pulling page 156ec0000
+early: pulling page 1570c1000
+early: pulling page 1572c2000
+early: pulling page 1574c3000
+early: pulling page 1576c4000
+early: pulling page 1578c5000
+early: pulling page 157ac6000
+early: pulling page 157cc7000
+early: pulling page 157ec8000
+early: pulling page 1580c9000
+early: pulling page 1582ca000
+early: pulling page 1584cb000
+early: pulling page 1586cc000
+early: pulling page 1588cd000
+early: pulling page 158ace000
+early: pulling page 158ccf000
+early: pulling page 158ed0000
+early: pulling page 1590d1000
+early: pulling page 1592d2000
+early: pulling page 1594d3000
+early: pulling page 1596d4000
+early: pulling page 1598d5000
+early: pulling page 159ad6000
+early: pulling page 159cd7000
+early: pulling page 159ed8000
+early: pulling page 15a0d9000
+early: pulling page 15a2da000
+early: pulling page 15a4db000
+early: pulling page 15a6dc000
+early: pulling page 15a8dd000
+early: pulling page 15aade000
+early: pulling page 15acdf000
+early: pulling page 15aee0000
+early: pulling page 15b0e1000
+early: pulling page 15b2e2000
+early: pulling page 15b4e3000
+early: pulling page 15b6e4000
+early: pulling page 15b8e5000
+early: pulling page 15bae6000
+early: pulling page 15bce7000
+early: pulling page 15bee8000
+early: pulling page 15c0e9000
+early: pulling page 15c2ea000
+early: pulling page 15c4eb000
+early: pulling page 15c6ec000
+early: pulling page 15c8ed000
+early: pulling page 15caee000
+early: pulling page 15ccef000
+early: pulling page 15cef0000
+early: pulling page 15d0f1000
+early: pulling page 15d2f2000
+early: pulling page 15d4f3000
+early: pulling page 15d6f4000
+early: pulling page 15d8f5000
+early: pulling page 15daf6000
+early: pulling page 15dcf7000
+early: pulling page 15def8000
+early: pulling page 15e0f9000
+early: pulling page 15e2fa000
+early: pulling page 15e4fb000
+early: pulling page 15e6fc000
+early: pulling page 15e8fd000
+early: pulling page 15eafe000
+early: pulling page 15ecff000
+early: pulling page 15ef00000
+early: pulling page 15f101000
+early: pulling page 15f302000
+early: pulling page 15f503000
+early: pulling page 15f704000
+early: pulling page 15f905000
+early: pulling page 15fb06000
+early: pulling page 15fd07000
+early: pulling page 15ff08000
+early: pulling page 160109000
+early: pulling page 16030a000
+early: pulling page 16050b000
+early: pulling page 16070c000
+early: pulling page 16090d000
+early: pulling page 160b0e000
+early: pulling page 160d0f000
+early: pulling page 160f10000
+early: pulling page 161111000
+early: pulling page 161312000
+early: pulling page 161513000
+early: pulling page 161714000
+early: pulling page 161915000
+early: pulling page 161b16000
+early: pulling page 161d17000
+early: pulling page 161f18000
+early: pulling page 162119000
+early: pulling page 16231a000
+early: pulling page 16251b000
+early: pulling page 16271c000
+early: pulling page 16291d000
+early: pulling page 162b1e000
+early: pulling page 162d1f000
+early: pulling page 162f20000
+early: pulling page 163121000
+early: pulling page 163322000
+early: pulling page 163523000
+early: pulling page 163724000
+early: pulling page 163925000
+early: pulling page 163b26000
+early: pulling page 163d27000
+early: pulling page 163f28000
+early: pulling page 164129000
+early: pulling page 16432a000
+early: pulling page 16452b000
+early: pulling page 16472c000
+early: pulling page 16492d000
+early: pulling page 164b2e000
+early: pulling page 164d2f000
+early: pulling page 164f30000
+early: pulling page 165131000
+early: pulling page 165332000
+early: pulling page 165533000
+early: pulling page 165734000
+early: pulling page 165935000
+early: pulling page 165b36000
+early: pulling page 165d37000
+early: pulling page 165f38000
+early: pulling page 166139000
+early: pulling page 16633a000
+early: pulling page 16653b000
+early: pulling page 16673c000
+early: pulling page 16693d000
+early: pulling page 166b3e000
+early: pulling page 166d3f000
+early: pulling page 166f40000
+early: pulling page 167141000
+early: pulling page 167342000
+early: pulling page 167543000
+early: pulling page 167744000
+early: pulling page 167945000
+early: pulling page 167b46000
+early: pulling page 167d47000
+early: pulling page 167f48000
+early: pulling page 168149000
+early: pulling page 16834a000
+early: pulling page 16854b000
+early: pulling page 16874c000
+early: pulling page 16894d000
+early: pulling page 168b4e000
+early: pulling page 168d4f000
+early: pulling page 168f50000
+early: pulling page 169151000
+early: pulling page 169352000
+early: pulling page 169553000
+early: pulling page 169754000
+early: pulling page 169955000
+early: pulling page 169b56000
+early: pulling page 169d57000
+early: pulling page 169f58000
+early: pulling page 16a159000
+early: pulling page 16a35a000
+early: pulling page 16a55b000
+early: pulling page 16a75c000
+early: pulling page 16a95d000
+early: pulling page 16ab5e000
+early: pulling page 16ad5f000
+early: pulling page 16af60000
+early: pulling page 16b161000
+early: pulling page 16b362000
+early: pulling page 16b563000
+early: pulling page 16b764000
+early: pulling page 16b965000
+early: pulling page 16bb66000
+early: pulling page 16bd67000
+early: pulling page 16bf68000
+early: pulling page 16c169000
+early: pulling page 16c36a000
+early: pulling page 16c56b000
+early: pulling page 16c76c000
+early: pulling page 16c96d000
+early: pulling page 16cb6e000
+early: pulling page 16cd6f000
+early: pulling page 16cf70000
+early: pulling page 16d171000
+early: pulling page 16d372000
+early: pulling page 16d573000
+early: pulling page 16d774000
+early: pulling page 16d975000
+early: pulling page 16db76000
+early: pulling page 16dd77000
+early: pulling page 16df78000
+early: pulling page 16e179000
+early: pulling page 16e37a000
+early: pulling page 16e57b000
+early: pulling page 16e77c000
+early: pulling page 16e97d000
+early: pulling page 16eb7e000
+early: pulling page 16ed7f000
+early: pulling page 16ef80000
+early: pulling page 16f181000
+early: pulling page 16f382000
+early: pulling page 16f583000
+early: pulling page 16f784000
+early: pulling page 16f985000
+early: pulling page 16fb86000
+early: pulling page 16fd87000
+early: pulling page 16ff88000
+early: pulling page 170189000
+early: pulling page 17038a000
+early: pulling page 17058b000
+early: pulling page 17078c000
+early: pulling page 17098d000
+early: pulling page 170b8e000
+early: pulling page 170d8f000
+early: pulling page 170f90000
+early: pulling page 171191000
+early: pulling page 171392000
+early: pulling page 171593000
+early: pulling page 171794000
+early: pulling page 171995000
+early: pulling page 171b96000
+early: pulling page 171d97000
+early: pulling page 171f98000
+early: pulling page 172199000
+early: pulling page 17239a000
+early: pulling page 17259b000
+early: pulling page 17279c000
+early: pulling page 17299d000
+early: pulling page 172b9e000
+early: pulling page 172d9f000
+early: pulling page 172fa0000
+early: pulling page 1731a1000
+early: pulling page 1733a2000
+early: pulling page 1735a3000
+early: pulling page 1737a4000
+early: pulling page 1739a5000
+early: pulling page 173ba6000
+early: pulling page 173da7000
+early: pulling page 173fa8000
+early: pulling page 1741a9000
+early: pulling page 1743aa000
+early: pulling page 1745ab000
+early: pulling page 1747ac000
+early: pulling page 1749ad000
+early: pulling page 174bae000
+early: pulling page 174daf000
+early: pulling page 174fb0000
+early: pulling page 1751b1000
+early: pulling page 1753b2000
+early: pulling page 1755b3000
+early: pulling page 1757b4000
+early: pulling page 1759b5000
+early: pulling page 175bb6000
+early: pulling page 175db7000
+early: pulling page 175fb8000
+early: pulling page 1761b9000
+early: pulling page 1763ba000
+early: pulling page 1765bb000
+early: pulling page 1767bc000
+early: pulling page 1769bd000
+early: pulling page 176bbe000
+early: pulling page 176dbf000
+early: pulling page 176fc0000
+early: pulling page 1771c1000
+early: pulling page 1773c2000
+early: pulling page 1775c3000
+early: pulling page 1777c4000
+early: pulling page 1779c5000
+early: pulling page 177bc6000
+early: pulling page 177dc7000
+early: pulling page 177fc8000
+early: pulling page 1781c9000
+early: pulling page 1783ca000
+early: pulling page 1785cb000
+early: pulling page 1787cc000
+early: pulling page 1789cd000
+early: pulling page 178bce000
+early: pulling page 178dcf000
+early: pulling page 178fd0000
+early: pulling page 1791d1000
+early: pulling page 1793d2000
+early: pulling page 1795d3000
+early: pulling page 1797d4000
+early: pulling page 1799d5000
+early: pulling page 179bd6000
+early: pulling page 179dd7000
+early: pulling page 179fd8000
+early: pulling page 17a1d9000
+early: pulling page 17a3da000
+early: pulling page 17a5db000
+early: pulling page 17a7dc000
+early: pulling page 17a9dd000
+early: pulling page 17abde000
+early: pulling page 17addf000
+early: pulling page 17afe0000
+early: pulling page 17b1e1000
+early: pulling page 17b3e2000
+early: pulling page 17b5e3000
+early: pulling page 17b7e4000
+early: pulling page 17b9e5000
+early: pulling page 17bbe6000
+early: pulling page 17bde7000
+early: pulling page 17bfe8000
+early: pulling page 17c1e9000
+early: pulling page 17c3ea000
+early: pulling page 17c5eb000
+early: pulling page 17c7ec000
+early: pulling page 17c9ed000
+early: pulling page 17cbee000
+early: pulling page 17cdef000
+early: pulling page 17cff0000
+early: pulling page 17d1f1000
+early: pulling page 17d3f2000
+early: pulling page 17d5f3000
+early: pulling page 17d7f4000
+early: pulling page 17d9f5000
+early: pulling page 17dbf6000
+early: pulling page 17ddf7000
+early: pulling page 17dff8000
+early: pulling page 17e1f9000
+early: pulling page 17e3fa000
+early: pulling page 17e3fb000
+early: pulling page 17e5fc000
+early: pulling page 17e7fd000
+early: pulling page 17e9fe000
+early: pulling page 17ebff000
+early: pulling page 17ee00000
+early: pulling page 17f001000
+early: pulling page 17f202000
+early: pulling page 17f403000
+early: pulling page 17f604000
+early: pulling page 17f805000
+early: pulling page 17fa06000
+early: pulling page 17fc07000
+early: pulling page 17fe08000
+early: pulling page 180009000
+early: pulling page 18020a000
+early: pulling page 18040b000
+early: pulling page 18060c000
+early: pulling page 18080d000
+early: pulling page 180a0e000
+early: pulling page 180c0f000
+early: pulling page 180e10000
+early: pulling page 181011000
+early: pulling page 181212000
+early: pulling page 181413000
+early: pulling page 181614000
+early: pulling page 181815000
+early: pulling page 181a16000
+early: pulling page 181c17000
+early: pulling page 181e18000
+early: pulling page 182019000
+early: pulling page 18221a000
+early: pulling page 18241b000
+early: pulling page 18261c000
+early: pulling page 18281d000
+early: pulling page 182a1e000
+early: pulling page 182c1f000
+early: pulling page 182e20000
+early: pulling page 183021000
+early: pulling page 183222000
+early: pulling page 183423000
+early: pulling page 183624000
+early: pulling page 183825000
+early: pulling page 183a26000
+early: pulling page 183c27000
+early: pulling page 183e28000
+early: pulling page 184029000
+early: pulling page 18422a000
+early: pulling page 18442b000
+early: pulling page 18462c000
+early: pulling page 18482d000
+early: pulling page 184a2e000
+early: pulling page 184c2f000
+early: pulling page 184e30000
+early: pulling page 185031000
+early: pulling page 185232000
+early: pulling page 185433000
+early: pulling page 185634000
+early: pulling page 185835000
+early: pulling page 185a36000
+early: pulling page 185c37000
+early: pulling page 185e38000
+early: pulling page 186039000
+early: pulling page 18623a000
+early: pulling page 18643b000
+early: pulling page 18663c000
+early: pulling page 18683d000
+early: pulling page 186a3e000
+early: pulling page 186c3f000
+early: pulling page 186e40000
+early: pulling page 187041000
+early: pulling page 187242000
+early: pulling page 187443000
+early: pulling page 187644000
+early: pulling page 187845000
+early: pulling page 187a46000
+early: pulling page 187c47000
+early: pulling page 187e48000
+early: pulling page 188049000
+early: pulling page 18824a000
+early: pulling page 18844b000
+early: pulling page 18864c000
+early: pulling page 18884d000
+early: pulling page 188a4e000
+early: pulling page 188c4f000
+early: pulling page 188e50000
+early: pulling page 189051000
+early: pulling page 189252000
+early: pulling page 189453000
+early: pulling page 189654000
+early: pulling page 189855000
+early: pulling page 189a56000
+early: pulling page 189c57000
+early: pulling page 189e58000
+early: pulling page 18a059000
+early: pulling page 18a25a000
+early: pulling page 18a45b000
+early: pulling page 18a65c000
+early: pulling page 18a85d000
+early: pulling page 18aa5e000
+early: pulling page 18ac5f000
+early: pulling page 18ae60000
+early: pulling page 18b061000
+early: pulling page 18b262000
+early: pulling page 18b463000
+early: pulling page 18b664000
+early: pulling page 18b865000
+early: pulling page 18ba66000
+early: pulling page 18bc67000
+early: pulling page 18be68000
+early: pulling page 18c069000
+early: pulling page 18c26a000
+early: pulling page 18c46b000
+early: pulling page 18c66c000
+early: pulling page 18c86d000
+early: pulling page 18ca6e000
+early: pulling page 18cc6f000
+early: pulling page 18ce70000
+early: pulling page 18d071000
+early: pulling page 18d272000
+early: pulling page 18d473000
+early: pulling page 18d674000
+early: pulling page 18d875000
+early: pulling page 18da76000
+early: pulling page 18dc77000
+early: pulling page 18de78000
+early: pulling page 18e079000
+early: pulling page 18e27a000
+early: pulling page 18e47b000
+early: pulling page 18e67c000
+early: pulling page 18e87d000
+early: pulling page 18ea7e000
+early: pulling page 18ec7f000
+early: pulling page 18ee80000
+early: pulling page 18f081000
+early: pulling page 18f282000
+early: pulling page 18f483000
+early: pulling page 18f684000
+early: pulling page 18f885000
+early: pulling page 18fa86000
+early: pulling page 18fc87000
+early: pulling page 18fe88000
+early: pulling page 190089000
+early: pulling page 19028a000
+early: pulling page 19048b000
+early: pulling page 19068c000
+early: pulling page 19088d000
+early: pulling page 190a8e000
+early: pulling page 190c8f000
+early: pulling page 190e90000
+early: pulling page 191091000
+early: pulling page 191292000
+early: pulling page 191493000
+early: pulling page 191694000
+early: pulling page 191895000
+early: pulling page 191a96000
+early: pulling page 191c97000
+early: pulling page 191e98000
+early: pulling page 192099000
+early: pulling page 19229a000
+early: pulling page 19249b000
+early: pulling page 19269c000
+early: pulling page 19289d000
+early: pulling page 192a9e000
+early: pulling page 192c9f000
+early: pulling page 192ea0000
+early: pulling page 1930a1000
+early: pulling page 1932a2000
+early: pulling page 1934a3000
+early: pulling page 1936a4000
+early: pulling page 1938a5000
+early: pulling page 193aa6000
+early: pulling page 193ca7000
+early: pulling page 193ea8000
+early: pulling page 1940a9000
+early: pulling page 1942aa000
+early: pulling page 1944ab000
+early: pulling page 1946ac000
+early: pulling page 1948ad000
+early: pulling page 194aae000
+early: pulling page 194caf000
+early: pulling page 194eb0000
+early: pulling page 1950b1000
+early: pulling page 1952b2000
+early: pulling page 1954b3000
+early: pulling page 1956b4000
+early: pulling page 1958b5000
+early: pulling page 195ab6000
+early: pulling page 195cb7000
+early: pulling page 195eb8000
+early: pulling page 1960b9000
+early: pulling page 1962ba000
+early: pulling page 1964bb000
+early: pulling page 1966bc000
+early: pulling page 1968bd000
+early: pulling page 196abe000
+early: pulling page 196cbf000
+early: pulling page 196ec0000
+early: pulling page 1970c1000
+early: pulling page 1972c2000
+early: pulling page 1974c3000
+early: pulling page 1976c4000
+early: pulling page 1978c5000
+early: pulling page 197ac6000
+early: pulling page 197cc7000
+early: pulling page 197ec8000
+early: pulling page 1980c9000
+early: pulling page 1982ca000
+early: pulling page 1984cb000
+early: pulling page 1986cc000
+early: pulling page 1988cd000
+early: pulling page 198ace000
+early: pulling page 198ccf000
+early: pulling page 198ed0000
+early: pulling page 1990d1000
+early: pulling page 1992d2000
+early: pulling page 1994d3000
+early: pulling page 1996d4000
+early: pulling page 1998d5000
+early: pulling page 199ad6000
+early: pulling page 199cd7000
+early: pulling page 199ed8000
+early: pulling page 19a0d9000
+early: pulling page 19a2da000
+early: pulling page 19a4db000
+early: pulling page 19a6dc000
+early: pulling page 19a8dd000
+early: pulling page 19aade000
+early: pulling page 19acdf000
+early: pulling page 19aee0000
+early: pulling page 19b0e1000
+early: pulling page 19b2e2000
+early: pulling page 19b4e3000
+early: pulling page 19b6e4000
+early: pulling page 19b8e5000
+early: pulling page 19bae6000
+early: pulling page 19bce7000
+early: pulling page 19bee8000
+early: pulling page 19c0e9000
+early: pulling page 19c2ea000
+early: pulling page 19c4eb000
+early: pulling page 19c6ec000
+early: pulling page 19c8ed000
+early: pulling page 19caee000
+early: pulling page 19ccef000
+early: pulling page 19cef0000
+early: pulling page 19d0f1000
+early: pulling page 19d2f2000
+early: pulling page 19d4f3000
+early: pulling page 19d6f4000
+early: pulling page 19d8f5000
+early: pulling page 19daf6000
+early: pulling page 19dcf7000
+early: pulling page 19def8000
+early: pulling page 19e0f9000
+early: pulling page 19e2fa000
+early: pulling page 19e4fb000
+early: pulling page 19e6fc000
+early: pulling page 19e8fd000
+early: pulling page 19eafe000
+early: pulling page 19ecff000
+early: pulling page 19ef00000
+early: pulling page 19f101000
+early: pulling page 19f302000
+early: pulling page 19f503000
+early: pulling page 19f704000
+early: pulling page 19f905000
+early: pulling page 19fb06000
+early: pulling page 19fd07000
+early: pulling page 19ff08000
+early: pulling page 1a0109000
+early: pulling page 1a030a000
+early: pulling page 1a050b000
+early: pulling page 1a070c000
+early: pulling page 1a090d000
+early: pulling page 1a0b0e000
+mark_page_range_in_use(0x0, 0x500): start page is before free list
+arch_vm_translation_map_init_post_area
+uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+reserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+gicv3: gicd 0xb800000000 (size 0x10000), arch rev 4, typer 0x197f051e, fallback stride 0x40000
+gicv3: redistributor region 0: 0xb800140000 size 0x800000, stride 0x40000, 32 PEs, arch rev 4
+gicv3: redistributor region 1: 0xbc00140000 size 0x800000, stride 0x40000, 32 PEs, arch rev 4
+gicv3: 992 interrupt lines, 128 extended spis, gicd_ctlr 0x12
+gicv3: 64 redistributor(s) across 2 region(s) for 64 cpu(s); 64 report vlpis, 0 report last
+arm64: cpu 51 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 50 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 48 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 49 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 47 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 35 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 36 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 55 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 56 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 33 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 34 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 53 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 54 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 4 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 32 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 40 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 41 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 2 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 3 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 24 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 52 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 38 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 39 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 9 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 37 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 60 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 61 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 1 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 45 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 46 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 7 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 8 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 43 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 44 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 22 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 23 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 58 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 59 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 5 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 6 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 14 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 42 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 63 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 12 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 13 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 19 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 10 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 11 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 20 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 21 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 29 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 57 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 62 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 17 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 18 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 15 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 16 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 27 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 28 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 31 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 25 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 26 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 30 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64 CPU: MIDR_EL1 0x411fd401 -- ARM Neoverse-V1 r1p1
+arm64 CPU: core clock 2600059095 Hz (2600 MHz), measured against the generic timer
+arch_timer: generic timer at 1050000000 Hz (CNTFRQ_EL0), max interval 2045222 us, EL2 physical timer on INTID 26 (firmware)
+io-interrupt: vector 26 assigned to CPU 0
+allocate_commpage_entry(2, 8) -> 0x0000000000000200
+arch_rtc_init: firmware time 1797273979 s at 2246246007 us uptime
+arch_vm_translation_map_init_post_sem
+scheduler_init: found 64 logical cpus and 0 cache levels
+scheduler switches: single core: false, cpu load tracking: true, core load tracking: true, cpu freq scaling: false
+scheduler: switching to low latency mode
+gicv3-its: typer 0xbf700022f33: itt entry size 4, 16 event id bits, 18 device id bits, pta 0, up to 256 collections
+gicv3-its: lpis enabled on 64 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 4096 KiB of pending tables, collection target 0x0
+allocate_io_interrupt_vectors: allocated 256 vectors starting from 1020
+gicv3-its: ready, 256 vectors from 1020, 64 collection(s), translater 0xbc00110040
+allocate_commpage_entry(3, 4) -> 0x0000000000000208
+slab memory manager: created area 0xffff0000ce001000 (289)
+allocate_commpage_entry(4, 72) -> 0x0000000000000210
+allocate_commpage_entry(5, 16) -> 0x0000000000000258
+slab memory manager: created area 0xffff0000ce801000 (290)
+PCI: pci_module_init
+ACPI: RSDP 0x0000000015E10018 000024 (v02 AMAZON)
+ACPI: XSDT 0x0000000015E1FE98 00008C (v01 AMAZON GRVTN003 00000000 AMZN 01000013)
+ACPI: FACP 0x0000000015E1FB98 000114 (v06 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: DSDT 0x0000000015E1E998 0009D2 (v02 AMAZON GRVTN003 00000000 ARMH 00010000)
+ACPI: HEST 0x0000000015E1FA98 0000A8 (v01 AMAZON GRVTN002 00000000 AMZN 20200422)
+ACPI: GTDT 0x0000000015E1FD18 000060 (v02 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: APIC 0x0000000015E17518 001458 (v05 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: SRAT 0x0000000015E1F418 000584 (v03 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: SLIT 0x0000000015E1FE18 00002D (v01 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: MCFG 0x0000000015E1D898 00003C (v01 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: PPTT 0x0000000015E19098 000CBE (v02 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: SDEI 0x0000000015E1E918 000024 (v01 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: IORT 0x0000000015E1E798 0000EC (v00 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: SSDT 0x0000000015E1CE18 0005DC (v02 AMAZON GRVTN003 00000000 ARMH 00010000)
+ACPI: SSDT 0x0000000015E1E718 00004A (v02 AMAZON GRVTN003 00000000 ARMH 00010000)
+ACPI: SPCR 0x0000000015E1FF98 000050 (v02 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: Forced DSDT copy: length 0x009D2 copied locally, original unmapped
+ACPI: 3 ACPI AML tables successfully acquired and loaded
+publish device: node 0xffff000000960460, path acpi/namespace, module bus_managers/acpi/namespace/device_v1
+publish device: node 0xffff000000960460, path acpi/call, module bus_managers/acpi/call/device_v1
++ECAMPCIController::InitDriver()
+initialize PCI controller from ACPI
+PCI: range from ACPI [0(1),ff(1)] with length 100
+PCI: range from ACPI [e0000000(1),ffffffff(1)] with length 20000000
+PCI: range from ACPI [1e000000000(1),1ffffffffff(1)] with length 2000000000
+PCI: ecam region: addr e010000000, segment: 1, buses: 0-ff
+PCI: ECAM at e010000000 (bus 0 base e010000000), segment 1, buses 0-ff from _CRS, 256 decoded, 256 MiB; 0 of 1 MCFG entries are other windows
+-ECAMPCIController::InitDriver()
+PCI: FixupDevices: checking bus 1 behind 1d0f:0200
+PCI: FixupDevices: checking bus 2 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 3 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 4 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 5 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 6 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 7 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 8 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 9 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 10 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 11 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 12 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 13 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 14 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 15 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 16 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 17 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 18 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 19 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 20 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 21 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 22 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 23 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 24 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 25 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 26 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 27 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 28 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 29 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 30 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 31 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 32 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 33 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 34 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 35 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 36 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 37 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 38 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 39 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 40 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 41 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 42 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 43 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 44 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 45 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 46 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 47 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 48 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 49 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 50 behind 1d0f:cec2
+PCI: dom 0, bus 0, dev  0, func 0, changed PCI bridge control from 0x0002 to 0x0002
+PCI: dom 0, bus 1, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: Assigned BAR 0 of 24:00.0 address 0xe0e00000
+PCI: Assigned BAR 1 of 24:00.0 address 0xe0e02000
+PCI: Assigned BAR 2 of 24:00.0 address 0x1e001c00000
+finalize PCI controller from ACPI
+calculated irq routing entry: address 0xffff; pin 0; source 0xffff000000c73b10 0; pci 3:0 pin 1 func mask 1; bios irq: 0; gsi 0; config 0x00
+IRQ routing table with 2 entries
+address 0xffff; pin 1; source 0xffff000000c73c60 0; pci 0:0 pin 2 func mask 1; bios irq: 255; gsi 81; config 0x0a
+address 0xffff; pin 0; source 0xffff000000c73b10 0; pci 3:0 pin 1 func mask 1; bios irq: 0; gsi 80; config 0x0a
+PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.04.00 rev 01
+PCI: 0:01:00.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:03:00.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+PCI: 0:02:00.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:04:00.0 vendor 1d0f device 0061 class 01.08.02 rev 00
+PCI: 0:02:00.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:24:00.0 vendor 1d0f device ec20 class 02.00.00 rev 00
+PCI: 0:02:04.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 53 device(s)
+driver bus_managers/fdt/root/driver_v1 init failed: No such device
+get_boot_partitions(): boot volume message:
+KMessage: buffer: 0xffff000002505910 (size/capacity: 360/360), flags: 0xa
+  field: "partition offset"  (LLNG): 37748736 (0x2400000)
+  field: "packaged"          (BOOL): true
+  field: "boot method"       (LONG): 0 (0x0)
+  field: "disk identifier"   (RAWT): data at 0xffff0000025059c0, 79 bytes
+  field: "_boot_efi smbiosv2root" (LLNG): 466354176 (0x1bcc0000)
+  field: "_boot_efi smbiosv3root" (LLNG): 466223104 (0x1bca0000)
+get_boot_partitions(): boot method type: 0
+devfs: scanned "": mode 1 -> 1, latched 1, probe No error, legacy No error
+publish device: node 0xffff000000966360, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+devfs: scanned "disk": mode 1 -> 1, latched 1, probe No error, legacy No error
+devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol0c7056279bbff3456)"
+nvme_disk: 	maximum transfer size: 262144
+nvme_disk: 	qpair count: 2
+nvme_disk: 	io batch size: 8
+nvme_disk: namespace 0
+nvme_disk: 	block size: 512, stripe size: 0
+msix configured for 1 vectors
+msi-x enabled: 0x801f
+nvme_disk: using MSI-X
+io-interrupt: vector 1020 assigned to CPU 1
+DMAResource@0xffff0000008c0328: low/high 0/ffffffffffffffff, max segment count 126, align 4096, boundary 0, max transfer 262144, max segment size 18446744073709551615
+intel: Found GPT signature, ignoring.
+EFI header: EFI PART
+EFI revision: 10000
+header size: 92
+header CRC: 6f35434b
+absolute block: 1
+alternate block: 41943039
+first usable block: 34
+last usable block: 41943006
+disk GUID: b3e3b171-9937-4613-8ad1-0a727199c6d4
+entries block: 2
+entry size:  128
+entry count: 128
+entries CRC: 5e82c949
+EFI header: EFI PART
+EFI revision: 10000
+header size: 92
+header CRC: 81b49fc5
+absolute block: 41943039
+alternate block: 1
+first usable block: 34
+last usable block: 41943006
+disk GUID: b3e3b171-9937-4613-8ad1-0a727199c6d4
+entries block: 41943007
+entry size:  128
+entry count: 128
+entries CRC: 5e82c949
+[  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+      unique id: f5ba86f0-5194-4abf-a37f-3a49d243b3d8
+      start block: 8192
+      end block: 73727
+      size: 31.999 MB
+      attributes: 0
+      name: EFI system partition
+[  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+      unique id: 6e8d841c-25b2-4b1e-8f33-9b4175016566
+      start block: 73728
+      end block: 41943006
+      size: 20443.983 MB
+      attributes: 0
+      name: Haiku BFS
+identify(0, 0xffff000000df6330)
+efi_gpt_scan_partition(cookie = 0xffff0000008b0380)
+identify(0, 0xffff000000df6258)
+identify(0, 0xffff000000c5dd68)
+device 0: /dev/disk/nvme/0/raw
+  media status:      No error
+  device flags:      2
+  offset:            0
+  size:              21474836480 (20480 MB)
+  content size:      21474836480
+  block size:        512
+  physical block size: 512
+  child count:       2
+  index:             -1
+  status:            0
+  flags:             5
+  volume:            -1
+  disk system:       partitioning_systems/efi_gpt/v1
+  name:              <NULL>
+  content name:      <NULL>
+  type:              <NULL>
+  content type:      GUID Partition Map
+  params:            <NULL>
+  content params:    <NULL>
+  partition 1: /dev/disk/nvme/0/0
+    offset:            4194304
+    size:              33554432 (32 MB)
+    content size:      33554432
+    block size:        512
+    physical block size: 512
+    child count:       0
+    index:             0
+    status:            0
+    flags:             2
+    volume:            -1
+    disk system:       file_systems/fat/v1
+    name:              EFI system partition
+    content name:      haiku boot
+    type:              EFI system data
+    content type:      FAT32 File System
+    params:            <NULL>
+    content params:    <NULL>
+  partition 2: /dev/disk/nvme/0/1
+    offset:            37748736
+    size:              21437070848 (20443.983 MB)
+    content size:      21437069312
+    block size:        2048
+    physical block size: 512
+    child count:       0
+    index:             1
+    status:            0
+    flags:             2
+    volume:            -1
+    disk system:       file_systems/bfs/v1
+    name:              Haiku BFS
+    content name:      Haiku
+    type:              Be File System
+    content type:      Be File System
+    params:            <NULL>
+    content params:    <NULL>
+Identified boot partition by partition offset.
+bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+Mounted boot partition: /dev/disk/nvme/0/1
+unknown: [2254234432:    79] Adding packages from "/boot/system/packages"
+slab memory manager: created area 0xffff0000d0001000 (462)
+unknown: [2256232877:    79] StringPool usage:
+unknown: [2256245153:    79]   total unique strings:        6532,    71956 bytes, overhead: 104512 bytes + 131072 bytes
+unknown: [2256295214:    79]   total strings with dups:    53871,   661458 bytes
+unknown: [2256330577:    79]   unshared strings:             850
+unknown: [2256358384:    79]   bytes saved:               353918
+unknown: [2256388603:    79] Adding packages from "/boot/home/config/packages"
+unknown: [2256418691:    79] Failed to open packages activation file: No such file or directory
+unknown: [2256458114:    79] Loading packages from activation file failed. Loading all packages in packages directory.
+unknown: [2256510414:    79] StringPool usage:
+unknown: [2256528952:    79]   total unique strings:        6532,    71956 bytes, overhead: 104512 bytes + 131072 bytes
+unknown: [2256579073:    79]   total strings with dups:    53882,   661523 bytes
+unknown: [2256614528:    79]   unshared strings:             844
+unknown: [2256641999:    79]   bytes saved:               353983
+module_init_post_boot_device() failed to normalize path of module image 0xffff000000813ea0, "fat"
+module: Search for file_cache/launch_speedup/v1 failed.
+publish device: node 0xffff0000009688e0, path disk/virtual/ram/control, module drivers/disk/virtual/ram_disk/control/device_v1
+usb_modeswitch: init_hardware()
+usb_modeswitch: init_driver()
+usb_modeswitch: trying module bus_managers/usb/v3.1
+usb_modeswitch: publish_devices()
+usb_modeswitch: uninit_driver()
+loaded driver /boot/system/add-ons/kernel/drivers/dev/usb_modeswitch
+loaded driver /boot/system/add-ons/kernel/drivers/dev/pty
+loaded driver /boot/system/add-ons/kernel/drivers/dev/null
+loaded driver /boot/system/add-ons/kernel/drivers/dev/dprintf
+con_init: trying module console/frame_buffer/v1
+con_init: trying module console/vga_text/v1
+module: Search for bus_managers/isa/v1 failed.
+text module_init: no isa bus found..
+devfs: scanned "": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/virtual": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/virtual/ram": mode 2 -> 2, latched 2, probe No error, legacy No error
+identify(5, 0xffff0000ced97b10)
+slab memory manager: created area 0xffff0000d0801000 (794)
+io-interrupt: vector 23 assigned to CPU 0
+arm64_pmu: sampling overflow interrupt on INTID 23 (madt gicc performance gsiv), counter [5] cpu-cycles, period 10000000 cycles
+no valid cpufreq module found
+no valid cpuidle module found
+kernel debugger extension "debugger/run_on_exit/v1": loaded
+kernel debugger extension "debugger/usb_keyboard/v1": loaded
+kernel debugger extension "debugger/invalidate_on_exit/v1": loaded
+kernel debugger extension "debugger/hangman/v1": loaded
+publish device: node 0xffff00000096ece0, path random, module bus_managers/random/device_v1
+publish device: node 0xffff00000096ece0, path urandom, module bus_managers/random/device_v1
+driver bus_managers/fdt/root/driver_v1 init failed: No such device
+pl061: pin 0 -> _E00 (edge triggered, active high)
+io-interrupt: vector 43 assigned to CPU 3
+pl061: \_SB_.GPO0: 1 event pin(s) armed on irq 43
+publish device: node 0xffff00000096f000, path power/button/power, module drivers/power/acpi_button/device_v1
+slab memory manager: created area 0xffff0000d1001000 (6705)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+slab memory manager: created area 0xffff0000d1801000 (6915)
+bt: bluetooth_std_ops: Connection Thread error
+register_domain(10, bluetooth)
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092e180, 10, bluetooth)
+unregister_domain(0xffff00000092e380, 9, unix)
+unregister_domain(0xffff00000092e580, 1, internet)
+unregister_domain(0xffff00000092e400, 5, internet6)
+register_domain(5, internet6)
+slab memory manager: created area 0xffff0000d2001000 (7153)
+unregister_domain(0xffff00000092e880, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092eb80, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+REG: Failed to open shadow passwd DB file "/etc/shadow": No such file or directory
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(10, bluetooth)
+interrupts: rebalanced vector 1020 from CPU 1 to CPU 23
+package_daemon: [2261030981:   106] register_domain(9, unix)
+root at "/boot" (device: 3, node: 524288) registered
+register_domain(5, internet6)
+package_daemon: [2261116039:   106] register_domain(1, internet)
+volume at "/boot/system" registered
+unregister_domain(0xffff0000d1830380, 10, bluetooth)
+package_daemon: [2261172042:   106] slab memory manager: created area 0xffff0000d2801000 (7535)
+unregister_domain(0xffff0000d1830a00, 9, unix)
+volume at "/boot/home/config" registered
+unregister_domain(0xffff0000d1831000, 1, internet)
+unregister_domain(0xffff0000d1830f00, 5, internet6)
+Test: and [file_exists [/system/bin/FirstBootPrompt], or [not [file_exists [/boot/home/config/settings/Locale settings]], readonly ]] -> 1
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1831580, 5, internet6)
+package_daemon: [2261392722:   130] The latest volume state is also the currently active one
+package_daemon: [2261448756:   130] register_domain(1, internet)
+Volume::InitialVerify((nil), (nil))
+register_domain(4, link)
+unregister_domain(0xffff0000d1831900, 4, link)
+unregister_domain(0xffff0000d1831700, 1, internet)
+package_daemon: [2261538258:   130] net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+interrupts: rebalanced vector 1020 from CPU 23 to CPU 7
+Volume::InitialVerify(): volume at "/boot/system" has problems:
+network/stack: rxdiag-1 receive drop attribution active
+package_daemon: [2261656137:   130] register_domain(10, bluetooth)
+  1: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zlib-1.3.2-1
+register_domain(9, unix)
+package_daemon: [2261738635:   130] register_domain(5, internet6)
+    solution 1:
+register_domain(1, internet)
+package_daemon: [2261785043:   130] unregister_domain(0xffff0000d1832200, 10, bluetooth)
+      - allow deinstallation of zlib-1.3.2-1
+unregister_domain(0xffff0000d1832480, 9, unix)
+package_daemon: [2261853650:   130] unregister_domain(0xffff0000d1832600, 1, internet)
+  2: nothing provides haiku>=r1~beta6_hrev59996-1 needed by jasper-2.0.33-2
+unregister_domain(0xffff0000d1832500, 5, internet6)
+package_daemon: [2261942947:   130] register_domain(5, internet6)
+    solution 1:
+unregister_domain(0xffff0000d1832c80, 5, internet6)
+package_daemon: [2262000206:   130]       - allow deinstallation of jasper-2.0.33-2
+register_domain(1, internet)
+package_daemon: [2262057815:   130] register_domain(5, internet6)
+  3: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libjpeg_turbo-3.1.4.1-1
+slab memory manager: created area 0xffff0000d3001000 (8309)
+register_domain(9, unix)
+package_daemon: [2262133604:   130] devfs: scanned "power": mode 2 -> 2, latched 2, probe No error, legacy No error
+    solution 1:
+ena: found an ENA device
+package_daemon: [2262225896:   130] publish device: node 0xffff0000d2029070, path net/ena/0, module drivers/network/ena/device_v1
+      - allow deinstallation of libjpeg_turbo-3.1.4.1-1
+package_daemon: [2262315134:   130]   4: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zstd-1.5.7-1
+loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_rndis
+package_daemon: [2262360586:   130] devfs: scanned "power/button": mode 2 -> 2, latched 2, probe No error, legacy No error
+[33musb_davicom:[0m37.42.393:init_driver::ver.0.9.5
+    solution 1:
+loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_davicom
+package_daemon: [2262471360:   130] etherpci: init_driver       - allow deinstallation of zstd-1.5.7-1
+init_driver: etherpci not found
+package_daemon: [2262543848:   130] devfs: scanned "net": mode 2 -> 2, latched 2, probe No error, legacy No error
+  5: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libpng16-1.6.53-1
+devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+package_daemon: [2262638147:   130]     solution 1:
+ena: driver build rxbuf-1920, compiled Dec 14 2026 18:16:23 (debeos-r70872-gd66f216980-dirty)
+package_daemon: [2262695830:   130]       - allow deinstallation of libpng16-1.6.53-1
+ena: ena_com_validate_version(): ENA device version: 0.10
+slab memory manager: created area 0xffff0000d3801000 (8878)
+package_daemon: [2262770759:   130] ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+  6: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+ena: device drives 48 physical address bits
+package_daemon: [2262914280:   130] ena: queue counts (ext v1): tx_sq 16 tx_cq 16 rx_sq 16 rx_cq 16, per-packet tx 17 rx 12, max_tx_header 96
+    solution 1:
+ena: supported_features 0x14205df6, capabilities 0x1f
+package_daemon: [2263000542:   130] ena: device reports AENQ supported_groups 0xff
+      - allow deinstallation of haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+ena: configuring AENQ groups 0x9f
+package_daemon: [2263092309:   130] ena: MAC 0a:ff:da:09:ce:73, device MTU limit 9216
+  7: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+package_daemon: [2263174438:   130] ena: LLQ negotiation: max_llq_num 16, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 4, entry_size_supported 0x5, accel_mode supported 0x3
+    solution 1:
+ena: LLQ configured: 256 byte entries, 16 descriptors per entry, max 2 per burst, transmit header limit 224
+package_daemon: [2263288153:   130] ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+      - allow deinstallation of ncurses6-6.6-1
+ena: transmit checksum offload: advertising 0x1
+package_daemon: [2263427248:   130] ena: wide LLQ caps the transmit depth at 512 (was 1024)
+  8: nothing provides haiku>=r1~beta6_hrev59996-1 needed by openssl3-3.5.9-3
+ena: ring sizes: 512 tx, 1024 rx (device limits: 512 tx, 8192 rx, queue-ext feature yes)
+package_daemon: [2263519951:   130] ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+    solution 1:
+msix configured for 2 vectors
+package_daemon: [2263645889:   130] msi-x enabled: 0x8083
+      - allow deinstallation of openssl3-3.5.9-3
+ena: using MSI-X, management irq 1021, io irq 1022
+package_daemon: [2263703994:   130] io-interrupt: vector 1021 assigned to CPU 4
+io-interrupt: vector 1022 assigned to CPU 5
+  9: nothing provides haiku>=r1~beta6_hrev59996-1 needed by icu74-74.1-6
+ena: interrupt moderation feature not advertised
+package_daemon: [2263808878:   130] ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+    solution 1:
+ena: first management interrupt delivered
+ena: link is up
+package_daemon: [2263880454:   130] ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 224
+      - allow deinstallation of icu74-74.1-6
+ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+package_daemon: [2263985247:   130] ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+  10: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+package_daemon: [2264094679:   130] ena: attached [build Dec 14 2026 18:16:23]; interrupts so far: 12 management, 0 io
+    solution 1:
+/dev/net/ena/0: transmit checksum offload 0x1
+package_daemon: [2264181021:   130] register_domain(4, link)
+      - allow deinstallation of tiff-4.7.0-1
+ena: first io interrupt delivered
+package_daemon: [2264246192:   130]   11: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+package_daemon: [2264305608:   130]     solution 1:
+package_daemon: [2264328778:   130]       - allow deinstallation of haiku_datatranslators-r1~beta6_hrev59996-1
+package_daemon: [2264374225:   130]   12: package openssl3_man-3.5.9-3 requires openssl3==3.5.9, but none of the providers can be installed
+slab memory manager: created area 0xffff0000d4001000 (9850)
+package_daemon: [2264434442:   130]     solution 1:
+package_daemon: [2264482009:   130]       - allow deinstallation of openssl3_man-3.5.9-3
+package_daemon: [2264519057:   130]   13: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+package_daemon: [2264566650:   130]     solution 1:
+package_daemon: [2264588553:   130]       - allow deinstallation of less-668_bootstrap-1
+package_daemon: [2264625616:   130]   14: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+package_daemon: [2264673197:   130]     solution 1:
+package_daemon: [2264695506:   130]       - allow deinstallation of bash-5.3_bootstrap-1
+package_daemon: [2264732559:   130]   15: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+package_daemon: [2264788560:   130]     solution 1:
+package_daemon: [2264811736:   130]       - allow deinstallation of freetype-2.6.3_bootstrap-1
+package_daemon: [2264850423:   130]   16: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+package_daemon: [2264907196:   130]     solution 1:
+package_daemon: [2264930793:   130]       - allow deinstallation of coreutils-9.9_bootstrap-1
+package_daemon: [2264969801:   130]   17: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+package_daemon: [2265025534:   130]     solution 1:
+package_daemon: [2265049106:   130]       - allow deinstallation of openssh_debeos-10.4p1-1
+package_daemon: [2265087959:   130]   18: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+package_daemon: [2265143555:   130]     solution 1:
+package_daemon: [2265166729:   130]       - allow deinstallation of amazon_ssm_agent-3.3.3270.0-4
+package_daemon: [2265207149:   130]   19: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+package_daemon: [2265263563:   130]     solution 1:
+package_daemon: [2265286686:   130]       - allow deinstallation of grep-3.11_bootstrap-1
+package_daemon: [2265324168:   130]   20: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+package_daemon: [2265380125:   130]     solution 1:
+package_daemon: [2265403684:   130]       - allow deinstallation of debeos_aws-0.2.1-1
+package_daemon: [2265439106:   130]   21: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+package_daemon: [2265495890:   130]     solution 1:
+package_daemon: [2265519031:   130]       - allow deinstallation of gcc_syslibs-13.3.0_2026_03_29_bootstrap-1
+package_daemon: [2265564544:   130]   22: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+package_daemon: [2265620990:   130]     solution 1:
+package_daemon: [2265644119:   130]       - allow deinstallation of gawk-3.1.8_bootstrap-2
+package_daemon: [2265681541:   130]   23: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+package_daemon: [2265737948:   130]     solution 1:
+package_daemon: [2265761509:   130]       - allow deinstallation of debeos_cloudwatch-0.1.0-1
+package_daemon: [2265800242:   130]   24: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70872_gd66f216980_dirty-1
+package_daemon: [2265856648:   130]     solution 1:
+package_daemon: [2265879802:   130]       - allow deinstallation of findutils-4.9.0_bootstrap-1
+package_daemon: [2265920454:   130] Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+slab memory manager: created area 0xffff0000d4801000 (10738)
+package_daemon: [2265988817:   130] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+package_daemon: [2266085196:   130] The latest volume state is also the currently active one
+package_daemon: [2266124047:   130] Volume::InitialVerify(0x79d19f0200, (nil))
+package_daemon: [2266156840:   130] Volume::InitialVerify(): volume at "/boot/home/config" is consistent
+framebuffer: init_hardware()
+devfs: scanned "graphics": mode 2 -> 2, latched 2, probe No error, legacy No error
+RemoteHWInterface: session cookie for port 10900 published in /boot/system/settings/remote_desktop/session_cookie.10900
+loaded driver /boot/system/add-ons/kernel/drivers/dev/input/wacom
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+loaded driver /boot/system/add-ons/kernel/drivers/dev/input/usb_hid
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+ps2_hid: init_hardware
+ps2_hid: init_driver
+module: Search for bus_managers/ps2/v1 failed.
+devfs: scanned "input": mode 2 -> 2, latched 2, probe No error, legacy No error
+AddOnManager::_RegisterAddOn(): InitCheck() in "/boot/system/add-ons/input_server/devices/virtio" returned No such file or directory
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+slab memory manager: created area 0xffff0000d5001000 (12423)
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+slab memory manager: created area 0xffff0000d5801000 (14218)
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+slab memory manager: created area 0xffff0000d6001000 (28156)
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+slab memory manager: created area 0xffff0000d6801000 (101362)
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+slab memory manager: created area 0xffff0000d7801000 (1075223)
+app_server: Failed to initialize virtual screen configuration: No such file or directory

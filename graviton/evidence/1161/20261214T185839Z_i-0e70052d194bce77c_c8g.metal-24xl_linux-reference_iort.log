@@ -1,0 +1,173 @@
+6.18.65-133.195.amzn2023.aarch64
+96
+== IORT
+[000h 0000   4]                    Signature : "IORT"    [IO Remapping Table]
+[004h 0004   4]                 Table Length : 00000128
+[008h 0008   1]                     Revision : 00
+[009h 0009   1]                     Checksum : FA
+[00Ah 0010   6]                       Oem ID : "AMAZON"
+[010h 0016   8]                 Oem Table ID : "GRVTN004"
+[018h 0024   4]                 Oem Revision : 00000000
+[01Ch 0028   4]              Asl Compiler ID : "AMZN"
+[020h 0032   4]        Asl Compiler Revision : 20200601
+[024h 0036   4]                   Node Count : 00000004
+[028h 0040   4]                  Node Offset : 00000030
+[02Ch 0044   4]                     Reserved : 00000000
+[030h 0048   1]                         Type : 00
+[031h 0049   2]                       Length : 0018
+[033h 0051   1]                     Revision : 00
+[034h 0052   4]                     Reserved : 00000000
+[038h 0056   4]                Mapping Count : 00000000
+[03Ch 0060   4]               Mapping Offset : 00000000
+[040h 0064   4]                     ItsCount : 00000001
+[044h 0068   4]                  Identifiers : 00000001
+[048h 0072   1]                         Type : 04
+[049h 0073   2]                       Length : 006C
+[04Bh 0075   1]                     Revision : 02
+[04Ch 0076   4]                     Reserved : 00000000
+[050h 0080   4]                Mapping Count : 00000002
+[054h 0084   4]               Mapping Offset : 00000044
+[058h 0088   8]                 Base Address : 000000BC00400000
+[060h 0096   4]        Flags (decoded below) : 00000009
+                             COHACC Override : 1
+                               HTTU Override : 0
+                      Proximity Domain Valid : 1
+[064h 0100   4]                     Reserved : 00000000
+[068h 0104   8]                VATOS Address : 0000000000000000
+[070h 0112   4]                        Model : 00000000
+[074h 0116   4]                   Event GSIV : 000000C3
+[078h 0120   4]                     PRI GSIV : 000000CC
+[07Ch 0124   4]                    GERR GSIV : 000000C6
+[080h 0128   4]                    Sync GSIV : 000000C4
+[084h 0132   4]             Proximity Domain : 00000000
+[088h 0136   4]      Device ID Mapping Index : 00000000
+[08Ch 0140   4]                   Input base : 00010000
+[090h 0144   4]                     ID Count : 0000FFFF
+[094h 0148   4]                  Output Base : 00010000
+[098h 0152   4]             Output Reference : 00000030
+[09Ch 0156   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+[0A0h 0160   4]                   Input base : 00030000
+[0A4h 0164   4]                     ID Count : 0000FFFF
+[0A8h 0168   4]                  Output Base : 00030000
+[0ACh 0172   4]             Output Reference : 00000030
+[0B0h 0176   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+[0B4h 0180   1]                         Type : 02
+[0B5h 0181   2]                       Length : 004C
+[0B7h 0183   1]                     Revision : 01
+[0B8h 0184   4]                     Reserved : 00000000
+[0BCh 0188   4]                Mapping Count : 00000001
+[0C0h 0192   4]               Mapping Offset : 00000024
+[0C4h 0196   8]            Memory Properties : [IORT Memory Access Properties]
+[0C4h 0196   4]              Cache Coherency : 00000001
+[0C8h 0200   1]        Hints (decoded below) : 00
+                                   Transient : 0
+                              Write Allocate : 0
+                               Read Allocate : 0
+                                    Override : 0
+[0C9h 0201   2]                     Reserved : 0000
+[0CBh 0203   1] Memory Flags (decoded below) : 03
+                                   Coherency : 1
+                            Device Attribute : 1
+[0CCh 0204   4]                ATS Attribute : 00000000
+[0D0h 0208   4]           PCI Segment Number : 00000003
+[0D4h 0212   1]            Memory Size Limit : 30
+[0D5h 0213   3]                     Reserved : 000000
+[0D8h 0216   4]                   Input base : 00000000
+[0DCh 0220   4]                     ID Count : 0000FFFF
+[0E0h 0224   4]                  Output Base : 00030000
+[0E4h 0228   4]             Output Reference : 00000048
+[0E8h 0232   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+[100h 0256   1]                         Type : 05
+[101h 0257   2]                       Length : 0028
+[103h 0259   1]                     Revision : 01
+[104h 0260   4]                     Reserved : 00000000
+[108h 0264   4]                Mapping Count : 00000000
+[10Ch 0268   4]               Mapping Offset : 00000000
+[110h 0272   8]          Page 0 Base Address : 000000BC00402000
+[118h 0280   4]      Overflow Interrupt GSIV : 000000CB
+[11Ch 0284   4]               Node Reference : 00000048
+[120h 0288   8]          Page 1 Base Address : 000000BC00422000
+Raw Table Data: Length 296 (0x128)
+    0000: 49 4F 52 54 28 01 00 00 00 FA 41 4D 41 5A 4F 4E  // IORT(.....AMAZON
+    0010: 47 52 56 54 4E 30 30 34 00 00 00 00 41 4D 5A 4E  // GRVTN004....AMZN
+    0020: 01 06 20 20 04 00 00 00 30 00 00 00 00 00 00 00  // ..  ....0.......
+    0030: 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0040: 01 00 00 00 01 00 00 00 04 6C 00 02 00 00 00 00  // .........l......
+    0050: 02 00 00 00 44 00 00 00 00 00 40 00 BC 00 00 00  // ....D.....@.....
+    0060: 09 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0070: 00 00 00 00 C3 00 00 00 CC 00 00 00 C6 00 00 00  // ................
+    0080: C4 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00  // ................
+    0090: FF FF 00 00 00 00 01 00 30 00 00 00 00 00 00 00  // ........0.......
+    00A0: 00 00 03 00 FF FF 00 00 00 00 03 00 30 00 00 00  // ............0...
+    00B0: 00 00 00 00 02 4C 00 01 00 00 00 00 01 00 00 00  // .....L..........
+    00C0: 24 00 00 00 01 00 00 00 00 00 00 03 00 00 00 00  // $...............
+    00D0: 03 00 00 00 30 00 00 00 00 00 00 00 FF FF 00 00  // ....0...........
+    00E0: 00 00 03 00 48 00 00 00 00 00 00 00 40 00 00 00  // ....H.......@...
+    00F0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0100: 05 28 00 01 00 00 00 00 00 00 00 00 00 00 00 00  // .(..............
+    0110: 00 20 40 00 BC 00 00 00 CB 00 00 00 48 00 00 00  // . @.........H...
+    0120: 00 20 42 00 BC 00 00 00                          // . B.....
+== lspci
+0003:00:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200] (rev 01)
+0003:01:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:00.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:00.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:00.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:00.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:00.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:00.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:00.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:01.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:01.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:01.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:01.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:01.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:01.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:01.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:01.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:02.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:02.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:02.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:02.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:02.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:02.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:02.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:02.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:03.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:03.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:03.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+0003:02:03.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:dec2]
+== dmesg its
+[    0.000000] ACPI: IORT 0x0000010014E1E798 000128 (v00 AMAZON GRVTN004 00000000 AMZN 20200601)
+[    0.000000] SRAT: PXM 0 -> ITS 1 -> Node 0
+[    0.000000] ITS [mem 0xb8fc080000-0xb8fc09ffff]
+[    0.000000] ITS@0x000000b8fc080000: Single VMOVP capable
+[    0.000000] ITS@0x000000b8fc080000: Using GICv4.1 mode 00000000 00000001
+[    0.000000] ITS@0x000000b8fc080000: allocated 8192 Devices @10001140000 (indirect, esz 8, psz 64K, shr 1)
+[    0.000000] ITS@0x000000b8fc080000: allocated 32768 Interrupt Collections @10001150000 (flat, esz 2, psz 64K, shr 1)
+[    0.000000] ITS@0x000000b8fc080000: allocated 8192 Virtual CPUs @10001160000 (flat, esz 8, psz 64K, shr 1)
+[    0.000000] ITS: Using DirectLPI for VPE invalidation
+[    0.000000] ITS: Enabling GICv4 support
+[    0.000000] sched_clock: 61 bits at 1000MHz, resolution 1ns, wraps every 4398046511103ns
+[    0.071767] ACPI: IORT: SMMU-v3[bc00400000] Mapped to Proximity domain 0
+[    0.074640] acpi PNP0A08:00: _OSC: OS supports [ExtendedConfig ASPM ClockPM Segments MSI EDR HPX-Type3]
+[    0.225289] kvm [1]: IPA Size Limit: 48 bits
+[    0.240572] workingset: timestamp_bits=40 max_order=26 bucket_order=0
+[    0.247915] arm-smmu-v3 arm-smmu-v3.0.auto: 2-level strtab only covers 25/32 bits of SID
+[    0.466728] systemd[1]: Reached target paths.target - Path Units.
+[    0.466738] systemd[1]: Reached target slices.target - Slice Units.
+[    0.466754] systemd[1]: Reached target timers.target - Timer Units.
+[    0.467048] systemd[1]: Reached target sockets.target - Socket Units.
+[    2.318031] systemd[1]: Reached target paths.target - Path Units.
+[    2.318046] systemd[1]: Reached target slices.target - Slice Units.
+[    2.334337] systemd[1]: Starting systemd-network-generator.service - Generate network units from Kernel command line...
+[    2.338654] systemd[1]: Finished systemd-network-generator.service - Generate network units from Kernel command line.
+== msi-x irqs
+ 23:        I-MSIX-0003:04:00.0   0 Edge      nvme0q0
+ 25:      11I-MSIX-0003:04:00.0   1 Edge      nvme0q1
+ 26:        I-MSIX-0003:04:00.0   2 Edge      nvme0q2
+ 84:        I-MSIX-0003:2c:00.0   0 Edge      ena-mgmnt@pci:0003:2c:00.0
