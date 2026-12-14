@@ -3,7 +3,7 @@
 # (amazon_ssm_agent, golang or debeos_aws), or the digest of that manifest.
 # Issue #846.
 #
-#   hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_aws
+#   hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch
 #
 # WHY. These two hpkgs are built by hand, outside any pipeline, and the bakes
 # consume whatever prebuilt file sits in a pool. Nothing tied the file to the
@@ -21,6 +21,9 @@
 #     because the agent is a static Go binary: a runtime fix (patch 0005,
 #     issue 843) reaches the agent only by rebuilding it.
 #   golang: the fork ref, every patches/0*.patch, and profile.d/go.sh.
+#   debeos_cloudwatch: the repo, tag and commit pinned in debeos-cloudwatch/SOURCE
+#     (the daemon's source, mbedTLS pin and Makefile all come from that commit)
+#     and the launch job. gcc is not an input: it is whatever the box has.
 #   debeos_aws: the module source (main.go, go.mod, go.sum -- go.sum pins every
 #     dependency by hash) and the Go toolchain, for the same static-binary
 #     reason as the agent (issue 867).
@@ -44,7 +47,7 @@ while [ $# -gt 0 ]; do
 	*) break ;;
 	esac
 done
-[ $# -eq 1 ] || { echo "usage: hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_aws" >&2; exit 2; }
+[ $# -eq 1 ] || { echo "usage: hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch" >&2; exit 2; }
 PKG="$1"
 [ -n "$TOP" ] || TOP="$(cd "$(dirname "$0")/../.." && pwd)"
 GO="$TOP/graviton/go-arm64"
@@ -120,8 +123,26 @@ manifest() {
 		file_line debeos-aws/go.mod
 		file_line debeos-aws/go.sum
 		;;
+	debeos_cloudwatch)
+		info="debeos-cloudwatch/package/debeos_cloudwatch.PackageInfo"
+		need "$info"
+		need debeos-cloudwatch/SOURCE
+		ver="$(sed -n 's/^version[[:space:]]*//p' "$GO/$info" | head -1)"
+		[ -n "$ver" ] || { echo "hpkg-source-manifest: no version in $info" >&2; exit 1; }
+		src_repo="$(sed -n 's/^repo[[:space:]]\{1,\}//p' "$GO/debeos-cloudwatch/SOURCE" | head -1)"
+		src_tag="$(sed -n 's/^tag[[:space:]]\{1,\}//p' "$GO/debeos-cloudwatch/SOURCE" | head -1)"
+		src_commit="$(sed -n 's/^commit[[:space:]]\{1,\}//p' "$GO/debeos-cloudwatch/SOURCE" | head -1)"
+		[ -n "$src_repo" ] && [ -n "$src_tag" ] && [ -n "$src_commit" ] || {
+			echo "hpkg-source-manifest: debeos-cloudwatch/SOURCE needs repo, tag and commit lines" >&2; exit 1; }
+		# The package version is <tag>-<revision>: a revision bump is a repackage.
+		[ "${ver%-*}" = "$src_tag" ] || {
+			echo "hpkg-source-manifest: $info says $ver but SOURCE pins tag $src_tag" >&2; exit 1; }
+		echo "source $src_repo $src_tag $src_commit"
+		file_line debeos-cloudwatch/SOURCE
+		file_line debeos-cloudwatch/package/launch-debeos_cloudwatch
+		;;
 	*)
-		echo "hpkg-source-manifest: unknown package '$PKG' (amazon_ssm_agent|golang|debeos_aws)" >&2
+		echo "hpkg-source-manifest: unknown package '$PKG' (amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch)" >&2
 		exit 2
 		;;
 	esac
