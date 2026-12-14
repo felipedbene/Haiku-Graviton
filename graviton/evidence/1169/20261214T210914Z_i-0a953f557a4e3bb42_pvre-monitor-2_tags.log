@@ -1,0 +1,9 @@
+## tags
+Name	pvre-monitor-2
+Patch Group	AccountGuardian-PatchGroup-DO-NOT-DELETE
+Project	haiku-graviton
+auto-delete	no
+auto-stop	no
+purpose	pvre-reporting-monitor
+## instance
+ami-0883fe98dbcfd649d	c8g.large	subnet-0df64575553052055	sg-005169c338d6cb51b	arn:aws:iam::668984504585:instance-profile/ssm-instance-profile	2026-12-14T21:08:47+00:00	running
