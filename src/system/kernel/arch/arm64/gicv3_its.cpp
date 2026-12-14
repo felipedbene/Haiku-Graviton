@@ -105,6 +105,10 @@ GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 	fCollectionCount = 0;
 	fCommandIndex = 0;
 	fTranslationID = translationID;
+	fRegs = 0;
+	fRegsArea = -1;
+	fCommandQueueArea = -1;
+	fTableAreaCount = 0;
 
 	if (size == 0)
 		size = 0x20000;
@@ -114,8 +118,10 @@ GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 		B_KERNEL_READ_AREA | B_KERNEL_WRITE_AREA, regs, false);
 	if (area < 0) {
 		ERROR("unable to map the ITS registers\n");
+		fRegs = 0;
 		return area;
 	}
+	fRegsArea = area;
 
 	fTranslaterPhysical = regs + GITS_TRANSLATER;
 
@@ -154,11 +160,21 @@ GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 		fTranslationID, regs, typer, fIttEntrySize, fEventIDBits, fDeviceIDBits,
 		fPhysicalTargetAddress ? 1 : 0, fMaxCollections);
 
-	// The ITS must be quiescent before its tables can be reprogrammed.
+	// The ITS must be quiescent before its tables can be reprogrammed:
+	// writing GITS_BASER<n> or GITS_CBASER while GITS_CTLR.Quiescent is 0 is
+	// UNPREDICTABLE. With one ITS this used to be a best-effort wait; now every
+	// ITS the MADT lists is touched, including ones firmware may have left
+	// busy, so an ITS that will not go quiet is left alone (and only the
+	// devices wired to it lose MSIs) rather than reprogrammed under its feet.
 	gic_write32(fRegs + GITS_CTLR, 0);
-	for (int i = 0; i < 100000; i++) {
-		if ((gic_read32(fRegs + GITS_CTLR) & GITS_CTLR_QUIESCENT) != 0)
-			break;
+	const bigtime_t quiesceStart = system_time();
+	while ((gic_read32(fRegs + GITS_CTLR) & GITS_CTLR_QUIESCENT) == 0) {
+		if (system_time() - quiesceStart > 1000000) {
+			ERROR("ITS id %" B_PRIu32 " did not become quiescent within 1 s; "
+				"not reprogramming it\n", fTranslationID);
+			return B_BUSY;
+		}
+		arch_cpu_pause();
 	}
 
 	status_t status = _InitTables();
@@ -171,6 +187,46 @@ GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 
 	gic_write32(fRegs + GITS_CTLR, GITS_CTLR_ENABLED);
 	return B_OK;
+}
+
+
+// Undoes Init() and whatever MapCollections() managed, for an ITS that is
+// being given up on: the ITS is disabled and its BASERs and CBASER invalidated
+// before the memory they point at is freed, so it can never DMA from a freed
+// table. Devices are never mapped on a unit before it is published, so there
+// are no ITTs or level-2 pages to free.
+void
+GICv3ITSUnit::Teardown()
+{
+	if (fRegs != 0) {
+		gic_write32(fRegs + GITS_CTLR, 0);
+		const bigtime_t start = system_time();
+		while ((gic_read32(fRegs + GITS_CTLR) & GITS_CTLR_QUIESCENT) == 0
+			&& system_time() - start < 1000000) {
+			arch_cpu_pause();
+		}
+		for (int i = 0; i < GITS_BASER_COUNT; i++) {
+			const addr_t reg = fRegs + GITS_BASER + i * 8;
+			const uint32 type = GITS_BASER_TYPE(gic_read64(reg));
+			if (type == GITS_BASER_TYPE_DEVICE
+				|| type == GITS_BASER_TYPE_COLLECTION) {
+				gic_write64(reg, gic_read64(reg) & ~GITS_BASER_VALID);
+			}
+		}
+		gic_write64(fRegs + GITS_CBASER, 0);
+	}
+
+	if (fCommandQueueArea >= 0)
+		delete_area(fCommandQueueArea);
+	for (uint32 i = 0; i < fTableAreaCount; i++)
+		delete_area(fTableAreas[i]);
+	if (fRegsArea >= 0)
+		delete_area(fRegsArea);
+
+	fCommandQueueArea = -1;
+	fTableAreaCount = 0;
+	fRegsArea = -1;
+	fRegs = 0;
 }
 
 
@@ -231,6 +287,7 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 	memset(fTargets, 0, sizeof(fTargets));
 	memset(&fBootTarget, 0, sizeof(fBootTarget));
 	fUnitCount = 0;
+	fConfiguredCount = min_c(itsCount, (uint32)GIC_ITS_MAX_UNITS);
 
 	// Bring up every ITS. One that fails costs only the devices wired to it,
 	// so carry on with the rest; the boot fails MSI altogether only if none
@@ -248,6 +305,7 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 			ERROR("ITS id %" B_PRIu32 " at %#" B_PRIx64 " failed: %s; devices "
 				"wired to it get no MSIs\n", its[i].translation_id,
 				its[i].base, strerror(status));
+			unit->Teardown();
 			delete unit;
 			continue;
 		}
@@ -273,18 +331,45 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 		return status;
 	}
 
+	// An ITS whose collections cannot all be mapped is dropped on its own:
+	// before msi_set_interface() nothing has been routed through it, so the
+	// others are unaffected, and only the devices wired to it lose MSIs.
+	uint32 kept = 0;
 	for (uint32 i = 0; i < fUnitCount; i++) {
 		GICv3ITSUnit* unit = fUnits[i];
 		status = unit->MapCollections(fTargets, GIC_ITS_MAX_COLLECTIONS,
 			fBootTarget);
-		if (status != B_OK)
-			return status;
+		if (status != B_OK) {
+			ERROR("ITS id %" B_PRIu32 ": mapping its collections failed: %s; "
+				"devices wired to it get no MSIs\n", unit->fTranslationID,
+				strerror(status));
+			unit->Teardown();
+			delete unit;
+			continue;
+		}
+		fUnits[kept++] = unit;
+	}
+	fUnitCount = kept;
+	if (fUnitCount == 0) {
+		free_io_interrupt_vectors(GIC_ITS_MAX_VECTORS, fVectorBase);
+		return status;
+	}
 
+	for (uint32 i = 0; i < fUnitCount; i++) {
+		GICv3ITSUnit* unit = fUnits[i];
 		dprintf("gicv3-its: ready, %d vectors from %" B_PRId32 ", %" B_PRIu32
 			" collection(s), translater %#" B_PRIxPHYSADDR " (ITS id %" B_PRIu32
 			", %" B_PRIu32 " of %" B_PRIu32 ")\n", GIC_ITS_MAX_VECTORS,
 			fVectorBase, unit->fCollectionCount, unit->fTranslaterPhysical,
 			unit->fTranslationID, i + 1, fUnitCount);
+	}
+
+	// Say plainly when the firmware described more ITSes than came up: a device
+	// the IORT wires to a missing one cannot get MSIs, whatever we pick.
+	if (fUnitCount < fConfiguredCount) {
+		ERROR("only %" B_PRIu32 " of the %" B_PRIu32 " ITSes the MADT lists "
+			"came up; devices the IORT wires to the others get no MSIs\n",
+			fUnitCount, fConfiguredCount);
 	}
 
 	msi_set_interface(static_cast<MSIInterface*>(this));
@@ -450,6 +535,11 @@ GICv3ITSUnit::_InitTables()
 			granule = accepted;
 		}
 
+		// From here on the table belongs to the unit, so Teardown() frees it
+		// on any later failure.
+		if (area >= 0 && fTableAreaCount < GITS_BASER_COUNT)
+			fTableAreas[fTableAreaCount++] = area;
+
 		if (area < 0 || its_baser_granule(gic_read64(reg)) != granule) {
 			ERROR("could not agree a page size for table type %" B_PRIu32
 				"\n", type);
@@ -507,6 +597,7 @@ GICv3ITSUnit::_InitCommandQueue()
 		ERROR("unable to allocate the command queue\n");
 		return status;
 	}
+	fCommandQueueArea = area;
 
 	const uint64 cbaser = GITS_CBASER_VALID | GITS_CBASER_INNER_CACHE
 		| GITS_CBASER_SHAREABILITY
@@ -1014,12 +1105,25 @@ GICv3ITS::_UnitFor(uint32 controllerID, uint32 requesterID)
 		ids[i] = fUnits[i]->fTranslationID;
 
 	int32 index = its_select_unit(ids, fUnitCount, controllerID);
-	if (index < 0) {
-		ERROR("DeviceID %#" B_PRIx32 ": the IORT routes it to ITS id %" B_PRIu32
-			", which is not running; using ITS id %" B_PRIu32 ", so its MSIs "
-			"will probably be lost\n", requesterID, controllerID,
-			fUnits[0]->fTranslationID);
+	if (index < 0)
 		index = 0;
+
+	// Any answer other than the ITS the IORT names is a guess, and an MSI on
+	// the wrong ITS is silently dropped (#1181), so never make it quietly. With
+	// a single ITS in the MADT a differing ID is a firmware quirk and that ITS
+	// is the only possible target; otherwise the named one did not come up.
+	const uint32 chosen = fUnits[index]->fTranslationID;
+	if (controllerID != MSI_ANY_CONTROLLER && controllerID != chosen) {
+		if (fConfiguredCount <= 1) {
+			dprintf("gicv3-its: DeviceID %#" B_PRIx32 ": the IORT names ITS id %"
+				B_PRIu32 " but the only ITS is id %" B_PRIu32 "; using it\n",
+				requesterID, controllerID, chosen);
+		} else {
+			ERROR("DeviceID %#" B_PRIx32 ": the IORT routes it to ITS id %"
+				B_PRIu32 ", which is not running; using ITS id %" B_PRIu32
+				", so its MSIs will probably be lost\n", requesterID,
+				controllerID, chosen);
+		}
 	}
 
 	return index;

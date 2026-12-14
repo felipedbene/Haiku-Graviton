@@ -84,6 +84,9 @@ public:
 									uint32 targetCount,
 									const its_redistributor_target& boot);
 
+			// Releases everything Init() set up, for an ITS being given up on.
+			void				Teardown();
+
 			uint32				TranslationID() const
 									{ return fTranslationID; }
 			phys_addr_t			TranslaterPhysical() const
@@ -123,6 +126,13 @@ private:
 			addr_t				fRegs;
 			phys_addr_t			fTranslaterPhysical;
 			uint32				fTranslationID;
+
+			// What Teardown() frees: the register mapping, the BASER tables and
+			// the command queue.
+			area_id				fRegsArea;
+			area_id				fTableAreas[GITS_BASER_COUNT];
+			uint32				fTableAreaCount;
+			area_id				fCommandQueueArea;
 
 			uint32				fIttEntrySize;
 			uint32				fEventIDBits;
@@ -230,6 +240,9 @@ private:
 
 			GICv3ITSUnit*		fUnits[GIC_ITS_MAX_UNITS];
 			uint32				fUnitCount;
+			// How many ITSes the firmware described (capped), so a device wired
+			// to one that did not come up is reported, not silently re-routed.
+			uint32				fConfiguredCount;
 
 			// Each CPU's redistributor, indexed by cpu id (== collection id).
 			its_redistributor_target fTargets[GIC_ITS_MAX_COLLECTIONS];
