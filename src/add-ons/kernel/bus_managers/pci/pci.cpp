@@ -2199,22 +2199,43 @@ PCI::GetMSICount(PCIDev *device)
 }
 
 
-// PCI requester ID, as message-signalled interrupt translation hardware sees
-// it on the bus: the 16-bit BDF (bus/device/function). The arm64 GICv3 ITS
-// derives its DeviceID from this to key its device table. The DeviceID the ITS
-// actually decodes is bounded by GITS_TYPER.Devbits -- 16 on Graviton -- so it
-// cannot be wider than the BDF; folding the PCI segment (Haiku's domain) in
-// above the BDF produced a value the ITS could neither decode nor index, which
-// left multi-segment devices (e.g. the ENA on a second segment on c9g) with no
-// working MSIs. If a platform's fabric ever really did encode the segment in
-// the DeviceID it would advertise a wider Devbits and describe the exact
-// RID->DeviceID mapping in its IORT; that would need an IORT-driven lookup
-// here, not a fixed shift. x86 ignores the requester id entirely.
+// The ID a message-signalled interrupt from this device carries into the
+// translation hardware -- on arm64 the GICv3 ITS, which keys its device table
+// on it. That ID is what the fabric presents, not something software picks:
+// the root complex (and any SMMU behind it) maps the PCI requester ID (the
+// 16-bit BDF) to a DeviceID, and the firmware describes the mapping in the ACPI
+// IORT. Where the IORT says so, the DeviceID is not the BDF: c8g.metal-24xl
+// maps segment 3 to 0x30000 + BDF (#1172). Where it says nothing -- no IORT,
+// device-tree systems, x86 (which ignores the ID) -- the bare BDF is the
+// answer, and the IORT confirms that it is on every Nitro size and on
+// c7g.metal (segment 1 behind an SMMUv3 with output base 0).
+//
+// Never derive it from the segment with a fixed shift: on c9g.large the
+// segment is not part of the DeviceID and an ITS with 16 DeviceID bits cannot
+// even decode a wider one (#260). Only the firmware's map is authoritative.
 static inline uint32
-pci_requester_id(PCIDev *device)
+pci_bdf(PCIDev *device)
 {
 	return ((uint32)device->bus << 8) | ((uint32)device->device << 3)
 		| (uint32)device->function;
+}
+
+
+static uint32
+pci_requester_id(PCIDev *device)
+{
+	domain_data* data = gPCI->_GetDomainData(device->domain);
+	if (data != NULL && data->controller != NULL
+		&& data->controller->get_msi_device_id != NULL) {
+		uint32 deviceID;
+		if (data->controller->get_msi_device_id(data->controller_cookie,
+				device->bus, device->device, device->function, &deviceID)
+				== B_OK) {
+			return deviceID;
+		}
+	}
+
+	return pci_bdf(device);
 }
 
 

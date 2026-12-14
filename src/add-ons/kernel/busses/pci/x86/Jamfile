@@ -9,9 +9,10 @@ KernelAddon <pci>x86 :
 	X86PCIController.cpp
 	ECAMPCIController.cpp
 	ECAMPCIControllerACPI.cpp
+	IORT.cpp
 
 	kernel_interface.cpp
 ;
 
-SEARCH on [ FGristFiles ECAMPCIController.cpp ECAMPCIControllerACPI.cpp ]
+SEARCH on [ FGristFiles ECAMPCIController.cpp ECAMPCIControllerACPI.cpp IORT.cpp ]
     = [ FDirName $(HAIKU_TOP) src add-ons kernel busses pci ecam ] ;
