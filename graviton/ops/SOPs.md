@@ -940,6 +940,16 @@ named per entry.
   else. If an owner does want it silenced, the remedy is targeting — narrow it off
   `InstanceIds:*` to a tag the Haiku nodes do not carry — **not** a change on the Haiku
   side and **not** disabling DHMC.
+- **Since `amazon_ssm_agent-3.3.3270.0-8` (#1170): green does not mean patched.** The
+  official agent now checks step preconditions as `platformType` `haiku`, so every
+  `platformType`-gated step (Linux, Windows or MacOS) is **skipped** on a Haiku node, and
+  a run whose steps are all skipped reports **Success**. `EpoxyChronicleInstallationDocument`
+  therefore turns Success/COMPLIANT instead of failing daily. `AWS-RunPatchBaseline`
+  (`PatchWindows`/`PatchLinux`/`PatchMacOS`) also shows **Success with no patching done**.
+  Never read a green patch baseline, or patch compliance, on a Haiku node as evidence that
+  it is patched. Until a Haiku patch path exists, check what is installed with
+  `pkgman` and the `AWS:Application` inventory (`../go-arm64/ssm-agent/README.md`,
+  "Step preconditions").
 - **Check.** Before blaming SSM for a wave that will not start, run these read-only
   checks in this order; all are `describe`/`list` and safe:
 
