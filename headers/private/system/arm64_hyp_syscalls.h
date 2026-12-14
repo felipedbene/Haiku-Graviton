@@ -47,6 +47,8 @@ typedef struct arm64_hyp_user_cpu_state {
 	uint64	icc_sre_el2;		// 0 below EL2
 	uint64	icc_sre_el1;
 	uint64	cntkctl_el1;		// the guest's (CNTKCTL_EL12) at EL2
+	uint32	tlbi_erratum;		// 1: the erratum 4118414 workaround is active
+	uint32	reserved;
 } arm64_hyp_user_cpu_state;
 
 typedef struct arm64_hyp_user_state {

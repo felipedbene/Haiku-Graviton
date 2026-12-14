@@ -19,6 +19,7 @@
 #include <AutoDeleter.h>
 #include <KernelExport.h>
 
+#include <arch/arm64/arch_errata.h>
 #include <arch/cpu.h>
 #include <arm64_hyp_syscalls.h>
 #include <generic_syscall.h>
@@ -112,6 +113,7 @@ read_cpu_state(void* _state, int cpu)
 	state->tpidr_el1 = READ_SPECIALREG(TPIDR_EL1);
 	state->current_thread = (addr_t)thread_get_current_thread();
 	state->host_vectors = (addr_t)_exception_vectors;
+	state->tlbi_erratum = gArm64RepeatTLBISync ? 1 : 0;
 	bool gicSysregs = ID_AA64PFR0_GIC(READ_SPECIALREG(ID_AA64PFR0_EL1))
 		!= ID_AA64PFR0_GIC_CPUIF_NONE;
 	if (gicSysregs)

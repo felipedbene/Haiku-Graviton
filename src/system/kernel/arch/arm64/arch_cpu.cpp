@@ -8,6 +8,7 @@
 
 #include <sys/auxv.h>
 
+#include <arch/arm64/arch_errata.h>
 #include <arch/arm64/arch_hyp.h>
 #include <arch/arm64/arch_pmu.h>
 #include <arch/arm64/arch_tpidr.h>
@@ -140,6 +141,8 @@ arch_cpu_preboot_init_percpu(kernel_args *args, int curr_cpu)
 {
 	// Must come before thread_preboot_init_percpu() sets the thread pointer.
 	arm64_tpidr_patch_kernel(curr_cpu);
+	// Before this CPU issues any broadcast TLB maintenance.
+	arm64_errata_init_percpu(curr_cpu);
 
 	WRITE_SPECIALREG(VBAR_EL1, _exception_vectors);
 	return B_OK;
@@ -189,6 +192,7 @@ arch_cpu_init(kernel_args *args)
 			: sPsciConduit == PSCI_CONDUIT_HVC ? "hvc" : "none");
 
 	arm64_tpidr_report();
+	arm64_errata_report();
 
 	for (uint32 i = 0; i < args->num_cpus; i++) {
 		cpu_ent* cpu = &gCPU[i];

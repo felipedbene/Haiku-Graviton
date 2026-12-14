@@ -40,6 +40,24 @@ verdict(const char* what, bool ok)
 }
 
 
+// The Graviton cores, all affected by erratum 4118414 (arch_errata.cpp has
+// Linux's full list). Any other part is reported, not judged, unless it is
+// not an Arm design at all, where the workaround must stay off.
+static int
+tlbi_erratum_expected(uint64 midr)
+{
+	if (((midr >> 24) & 0xff) != 0x41)
+		return 0;
+	switch ((midr >> 4) & 0xfff) {
+		case 0xd0c:		// Neoverse-N1, Graviton2
+		case 0xd40:		// Neoverse-V1, Graviton3
+		case 0xd4f:		// Neoverse-V2, Graviton4
+			return 1;
+	}
+	return -1;
+}
+
+
 static int
 check_state()
 {
@@ -54,7 +72,7 @@ check_state()
 
 	bool el2 = state->cpus[0].current_el == 2;
 	bool threadOk = true, el1Free = true, vbarOk = true, timerOk = true,
-		gicOk = true;
+		gicOk = true, erratumOk = true, erratumJudged = true;
 	// EL0VCTEN | EL1PCTEN | EL1PCEN, and EL0PCTEN/EL0VTEN/EL0PTEN clear.
 	const uint64 kCnthctlMask = 0xf03, kCnthctlWant = 0xc02;
 	for (uint32 i = 0; i < state->cpu_count; i++) {
@@ -73,15 +91,20 @@ check_state()
 			vbarOk = false;
 		printf("        cnthctl_el2 %#" B_PRIx64 " cntvoff_el2 %#" B_PRIx64
 			" icc_sre_el2 %#" B_PRIx64 " icc_sre_el1 %#" B_PRIx64
-			" guest cntkctl %#" B_PRIx64 "\n",
+			" guest cntkctl %#" B_PRIx64 " tlbi_erratum %" B_PRIu32 "\n",
 			c.cnthctl_el2, c.cntvoff_el2, c.icc_sre_el2, c.icc_sre_el1,
-			c.cntkctl_el1);
+			c.cntkctl_el1, c.tlbi_erratum);
 		if (el2 && ((c.cnthctl_el2 & kCnthctlMask) != kCnthctlWant
 				|| c.cntvoff_el2 != 0)) {
 			timerOk = false;
 		}
 		if (el2 && (c.icc_sre_el2 & 0x9) != 0x9)
 			gicOk = false;
+		int expected = tlbi_erratum_expected(c.midr);
+		if (expected < 0)
+			erratumJudged = false;
+		else if ((int)c.tlbi_erratum != expected)
+			erratumOk = false;
 	}
 
 	printf("%" B_PRIu32 " CPUs at EL%" B_PRIu32 "\n", state->cpu_count,
@@ -95,6 +118,16 @@ check_state()
 		verdict("CNTHCTL_EL2 = EL0VCTEN|EL1PCTEN|EL1PCEN, CNTVOFF_EL2 = 0",
 			timerOk);
 		verdict("ICC_SRE_EL2.SRE and .Enable set", gicOk);
+	}
+	if (erratumJudged) {
+		verdict(state->cpus[0].tlbi_erratum
+			? "erratum 4118414 workaround active (affected core)"
+			: "erratum 4118414 workaround inert (unaffected core)", erratumOk);
+	} else {
+		printf("INFO: erratum 4118414 workaround %s on MIDR %#" B_PRIx64
+			" (not a Graviton core; see arch_errata.cpp)\n",
+			state->cpus[0].tlbi_erratum ? "active" : "inert",
+			state->cpus[0].midr);
 	}
 
 	free(state);

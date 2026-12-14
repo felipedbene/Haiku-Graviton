@@ -13,6 +13,7 @@ KernelMergeObject kernel_arch_arm64.o :
 	arch_commpage.cpp
 	arch_thread.cpp
 	arch_tpidr.cpp
+	arch_errata.cpp
 	arch_hyp.cpp
 	arch_hyp_vectors.S
 	arch_cpu.cpp
