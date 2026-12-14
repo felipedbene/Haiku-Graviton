@@ -107,7 +107,7 @@ toolchain (#1134). It is installed by `graviton/scripts/haiku-provision-image-ba
 during every `haiku-bake-builder` bake. The set: `nasm`, `perl`, `zlib_devel`,
 `zstd_devel`, the native `bison`/`flex`, `tar`, `gzip`, `rsync`, `zstd_bin` (the
 `zstd` CLI, which the `zstd` package does not ship), `gptfdisk` (`sgdisk`),
-`debeos_aws` and `jam` built from `felipedbene/buildtools` `master`. On a box from an
+the `aws_cli` hpkg (the official aws-cli v2, #1190) and `jam` built from `felipedbene/buildtools` `master`. On a box from an
 older builder AMI, a `bison` that exits 16 is the x86-64 bootstrap build (#999).
 `pkgman update` does not replace it; install the hpkg file from green instead.
 

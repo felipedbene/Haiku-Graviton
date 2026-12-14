@@ -12,7 +12,7 @@ distribution deliverable of issue #378, on top of the M0–M6 toolchain arc
 `go version` → `go version go1.26.1 haiku/arm64` on the box; a native
 `go build` of a hello program spawns the native `compile`/`asm`/`link` tools
 (the M6 `fork`+`exec` path, patch 0004) and produces a runnable AArch64 ELF; a
-multi-package module and the real `debeos-aws` (aws-sdk-go-v2) both build and
+multi-package module and a real aws-sdk-go-v2 client both build and
 run natively. Full transcript: [`../logs/M8-native-distribution-proof.txt`](../logs/M8-native-distribution-proof.txt).
 
 ## Layout (package root → `/boot/system`)
@@ -75,8 +75,8 @@ you transfer a tarball.
 ## cgo
 
 `CGO_ENABLED=0` (the distribution default). Native cgo — an arm64 gcc bridge to
-`libroot` — is a follow-up; it is unneeded for pure-Go builds (the SSM agent,
-`debeos-aws`, and these tests all build cgo-off).
+`libroot` — is a follow-up; it is unneeded for pure-Go builds (the SSM agent
+and these tests all build cgo-off).
 
 ## Baking (wiring plan — NOT done here)
 
