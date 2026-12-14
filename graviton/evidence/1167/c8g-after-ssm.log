@@ -1,0 +1,9 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+Mon Dec 14 17:46:16 GMT 2026
+Haiku ip-10-129-11-2.us-east-2.comput R1~beta6+development hrev59996 Dec 14 2026 17:02:44 arm64 other Haiku
+cd201c3a5361b3cf1c10b78e780cc7d32439184bfcd4d227b3837df29f654712  /boot/system/kernel_arm64
+KERN: Current Exception Level EL1
+KERN: Current Exception Level EL1
+KERN: arm64: cpu 0: empty TTBR0 table 0x400000000 (TTBR0 0x400000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 1: empty TTBR0 table 0x400000000 (TTBR0 0x400000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+/tmp/run-1478650-64be47.sh: line 1: uptime: command not found

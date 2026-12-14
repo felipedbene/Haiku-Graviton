@@ -1,0 +1,22 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+ssm-run: command 5370f5ac-5a5c-4827-abfb-902893f493de on i-0e2acf1551a8f41bd (s3://haiku-graviton-<ACCOUNT_ID>-us-east-2/ssm-out/run-1476455-911215)
+ssm-run: output from the agent copy
+[system] Done.
+/boot/system/bin/curl
+kernel_arm64.fix: OK
+package: /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+0adb837b01a8b4f09f132b202271e1c66473c965bc3d68bd716f6c7fb6643546  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+9c510d21164714b46959c2c93f4591e4f2c7b4c6881faa8ca39b9ea2a07106ea  x/kernel_arm64
+cd201c3a5361b3cf1c10b78e780cc7d32439184bfcd4d227b3837df29f654712  x/kernel_arm64
+----- Package Info ----------------
+header size:                     80
+heap size:                 20525300
+TOC size:                    324055
+package attributes size:       1100
+total size:                20525380
+-----------------------------------
+-rw-r--r-- 1 baron root 20525380 Dec 14 17:42 ../haiku-new.hpkg
+-rw-r--r-- 1 baron root 20652100 Dec 11 16:55 /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+df0012865671e6844e6d8b496b75d77810e2e517831b686a266498d3edb074ec  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+REPACK-OK
+ssm-run: Success
