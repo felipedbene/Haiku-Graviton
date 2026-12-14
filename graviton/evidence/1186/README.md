@@ -62,7 +62,35 @@ NetworkOutBytes, ThreadCount.
 
 `debeos-cloudwatch --help` lists no `--logs`, matching the doc now.
 
-## Not done here
+## Pools swapped (SOPs 13.13)
 
-The builder is not a canonical box. Staging the hpkg in S3, swapping it into both
-bake pools and the canonical-box run follow SOPs 13.13 after merge.
+Staged at `s3://haiku-graviton-668984504585-us-east-2/staging/debeos-cloudwatch/`.
+Both bake pools then held exactly one file, `debeos_cloudwatch-0.1.0-2-arm64.hpkg`
+(sha256 `b7795a20…9cad7`). No bake was running (`haiku-graviton-bake` and
+`haiku-oven-bake` last executions Succeeded). `check-pool` against the merged tree:
+
+    pool-bake: ok: debeos_cloudwatch-0.1.0-2-arm64.hpkg was built from this tree's source (sha256:7531ee72…b486)
+    pool-oven: ok: debeos_cloudwatch-0.1.0-2-arm64.hpkg was built from this tree's source (sha256:7531ee72…b486)
+
+#1196 merged after that, as `6393d13`.
+
+## Canonical box (Done-when)
+
+`i-089e528f136afa2e9`, c8g.large, canonical `ami-0883fe98dbcfd649d`, launched with
+`haiku-launch`. It booted with the baked `0.1.0-1`. `0.1.0-2` was fetched from
+staging (via `debeos_aws` from the DeBeOS repo), installed and restarted:
+
+    BEFORE: debeos_cloudwatch-0.1.0-1-arm64.hpkg
+    b7795a204c27df5869cd72876a1bd05eb5ca7e28279b96c1bc6b890b29d9cad7  debeos_cloudwatch-0.1.0-2-arm64.hpkg
+    AFTER: debeos_cloudwatch-0.1.0-2-arm64.hpkg
+    930a266ea32b0b391260e17a7a03684307dbb416339941c6d4ad4fef3b7c8452  /boot/system/bin/debeos-cloudwatch
+    source https://github.com/felipedbene/debeos-cloudwatch 0.1.0 7fe0d1817cf04b5d85bcabac8f898849f7df9d26
+    2026-12-14T22:33:02Z [INFO] debeos-cloudwatch 0.1.0 starting (namespace DeBeOS/Host, interval 60s)
+
+CPUUtilization, InstanceId=i-089e528f136afa2e9:
+
+    22:34  0.31
+    22:35  0.22
+
+`list-metrics`: 9 metrics. SSM stayed `Online`. Both test instances were terminated
+afterwards. The next canonical bake picks `0.1.0-2` up from the pools.
