@@ -60,6 +60,16 @@
 #          running is still deleted at the account's DELETE_AGE (7 days) with a
 #          warning email on day 4. Pass `--reapable` for a box short-lived
 #          enough that a nightly stop is harmless.
+#          `Patch Group=AccountGuardian-PatchGroup-DO-NOT-DELETE` (issue 1169).
+#          The account's PVRE inventory association
+#          (AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE) targets
+#          `tag:Patch Group` with exactly that value, not `InstanceIds:*`, so a
+#          box without it never runs the gatherer and never reports its
+#          `AWS:Application` inventory to PVRE, however good the baked agent
+#          is. Every fleet/sandbox box launched here should report, so it is
+#          the default. A builder launched through this script (SOP 13.6)
+#          does not need to report and should pass `--no-patch-group`; the
+#          dedicated builder/bake/publisher launchers never set it.
 #   * Spot: `--spot` (or HG_LAUNCH_SPOT=1) requests a one-time spot instance that
 #          TERMINATES on interruption, and tags it market=spot. Validation here is
 #          ad-hoc and throwaway by preference -- no long-lived validation box -- so
@@ -92,6 +102,8 @@
 #   haiku-launch --wait                     # block until sshd answers via EICE
 #   haiku-launch --reapable                 # let SpringClean stop it at shift
 #                                           # end (omit auto-stop=no)
+#   haiku-launch --no-patch-group           # builder: keep it out of the PVRE
+#                                           # association (omit Patch Group)
 #   haiku-launch --user-data boot.sh        # EC2 user data, passed as raw bytes
 #                                           # (fileb://), so a gzipped script
 #                                           # survives; cloud_init_lite runs a
@@ -130,6 +142,8 @@ REAPABLE="${HG_LAUNCH_REAPABLE:-0}"
 USER_DATA_ARG=""
 MARKET_TAG=""   # must be set: `set -u` is on and the tag string expands it unconditionally
 NOSTOP_TAG=""   # likewise
+NO_PATCH_GROUP="${HG_LAUNCH_NO_PATCH_GROUP:-0}"
+PATCH_GROUP_TAG=""   # likewise
 
 while [ $# -gt 0 ]; do
 	case "$1" in
@@ -144,13 +158,14 @@ while [ $# -gt 0 ]; do
 		--public)  PUBLIC=1; shift ;;
 		--wait)    WAIT=1; shift ;;
 		--reapable) REAPABLE=1; shift ;;
+		--no-patch-group) NO_PATCH_GROUP=1; shift ;;
 		--user-data)
 			# fileb://, not file://: the CLI then base64-encodes the bytes
 			# as they are, where file:// would read them as text and mangle
 			# a gzipped payload.
 			[ -r "$2" ] || { echo "haiku-launch: --user-data: cannot read $2" >&2; exit 2; }
 			USER_DATA_ARG="--user-data=fileb://$2"; shift 2 ;;
-		-h|--help) sed -n '2,92p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		-h|--help) sed -n '2,113p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*) echo "haiku-launch: unknown arg $1" >&2; exit 2 ;;
 	esac
 done
@@ -288,6 +303,15 @@ else
 	NOSTOP_TAG=",{Key=auto-stop,Value=no}"
 fi
 
+# Put the box in the PVRE association's target set (issue 1169). The key has a
+# space in it; the shorthand parser takes it as-is inside the quoted
+# --tag-specifications string. `--no-patch-group` opts a builder out.
+if [ "$NO_PATCH_GROUP" -eq 1 ]; then
+	echo "haiku-launch: --no-patch-group: no Patch Group tag; PVRE will not inventory this box" >&2
+else
+	PATCH_GROUP_TAG=",{Key=Patch Group,Value=AccountGuardian-PatchGroup-DO-NOT-DELETE}"
+fi
+
 INSTANCE="$(aws ec2 run-instances --region "$REGION" \
 	--image-id "$AMI" \
 	--instance-type "$TYPE" \
@@ -299,7 +323,7 @@ INSTANCE="$(aws ec2 run-instances --region "$REGION" \
 	${BDM_ARG:+"$BDM_ARG"} \
 	${SPOT_ARG:+"$SPOT_ARG"} \
 	${USER_DATA_ARG:+"$USER_DATA_ARG"} \
-	--tag-specifications "ResourceType=instance,Tags=[{Key=Project,Value=haiku-graviton},{Key=Name,Value=$NAME},{Key=ephemeral,Value=true}${NOSTOP_TAG}${MARKET_TAG}]" \
+	--tag-specifications "ResourceType=instance,Tags=[{Key=Project,Value=haiku-graviton},{Key=Name,Value=$NAME},{Key=ephemeral,Value=true}${NOSTOP_TAG}${PATCH_GROUP_TAG}${MARKET_TAG}]" \
 	--query 'Instances[0].InstanceId' --output text)"
 case "$INSTANCE" in
 	i-*) ;;

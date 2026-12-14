@@ -784,7 +784,9 @@ named per entry.
   is installed.
 - **Rule.** `haiku-launch --disk <GiB>` is now the supported way to give a builder
   room, including one driven over SSM: the volume is at its full size on **boot one**,
-  before anything network-gated starts. Do not reboot to "converge" it — there is
+  before anything network-gated starts. Pass `--no-patch-group` for a builder: `haiku-launch`
+  tags every box `Patch Group=AccountGuardian-PatchGroup-DO-NOT-DELETE` by default so
+  fleet and sandbox boxes report to PVRE (#1169), and a builder does not need to. Do not reboot to "converge" it — there is
   nothing left to converge. Cap native build parallelism at **~`-j16`**, or wrap large
   `ninja`/`jam` builds in a resume loop. Every builder-side tool MUST exec its
   interpreter by **absolute path** (`#!/boot/system/bin/python3`, not `env`).

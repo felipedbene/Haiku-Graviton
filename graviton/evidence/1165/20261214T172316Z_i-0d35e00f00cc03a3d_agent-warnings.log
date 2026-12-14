@@ -7,6 +7,9 @@
 2026-12-14 17:23:06.1817 WARN [ssm-agent-worker] [HealthCheck] Could not find file /sys/hypervisor/uuid. Will skip caching the data
 2026-12-14 17:23:20.4629 WARN [ssm-agent-worker] [MessageService] [MGSInteractor] acknowledgement f170c430-2fd2-4629-905e-407bd4c18a2d received but could not find any reply threads running
 ## package set diff (before -> after)
+# diff of the two pkgman-installed-*.txt files in this directory (#1169 item 3)
+< <system>    amazon_ssm_agent       3.3.3270.0-4                   arm64
+> <system>    amazon_ssm_agent       3.3.3270.0-7                   arm64
 
 ## same WARN lines before the install (count in the -4 log)
 Error adding the directory ./etc/amazon/ssm.: before-install=2
