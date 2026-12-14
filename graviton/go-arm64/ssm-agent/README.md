@@ -1,7 +1,40 @@
 # amazon-ssm-agent — haiku/arm64 port (M3 + M4 + M5 + M6 + M7)
 
+> **Step preconditions (issue #1170): in `amazon_ssm_agent-3.3.3270.0-8`,
+> not yet hardware-verified.** SSM documents gate steps with
+> `"precondition": {"StringEquals": ["platformType", "Linux"]}`. The agent
+> compares that value with `platform.PlatformType`, which is `linux` on Haiku
+> (`agent/platform/platform_unix.go`), so Linux steps ran on DeBeOS and failed
+> (`EpoxyChronicleInstallationDocument`'s `InstallChronicleOnLinux`:
+> `python3: command not found`, NON_COMPLIANT).
+>
+> - **Change:** `evaluatePreconditions`
+>   (`agent/framework/runpluginutil/runpluginutil.go`) now calls
+>   `preconditionPlatformType` (`precondition_platform.go`), which returns
+>   `haiku` when `runtime.GOOS` is `haiku` and `platform.PlatformType`
+>   everywhere else. Steps gated on `Linux`, `Windows` or `MacOS` are skipped
+>   on Haiku. A document whose steps are all skipped reports Success.
+> - **Unchanged:** `platform.PlatformType` stays `linux`. Its only other
+>   caller is Session Manager's `OpenControlChannel`
+>   (`agent/session/controlchannel/controlchannel.go`), which still sends
+>   `linux`. The PlatformType reported to SSM (`agent/ssm/service.go`) stays
+>   `Linux`, because SSM's enum has no Haiku value. Steps without a
+>   precondition still run, so the PVRE inventory document
+>   (`aws:runShellScript` + `aws:softwareInventory`) is unaffected.
+> - **Trade-off:** `AWS-RunPatchBaseline` (steps `PatchWindows`, `PatchLinux`,
+>   `PatchMacOS`, each `platformType`-gated) shows Success with every step
+>   skipped on Haiku instead of failing. That is green with no patching done.
+>   A future Haiku patch path has to replace this, not rely on it.
+> - **Tests** (`precondition_platform_test.go`,
+>   `controlchannel_platformtype_test.go`): `Linux`/`Windows`/`MacOS`-gated
+>   steps skip on Haiku, in either argument order; an ungated step runs;
+>   Linux behaviour is unchanged; `OpenControlChannel` sends `linux`. They run
+>   on the Linux cross-host and, as test binaries, on a DeBeOS box, where they
+>   also check that the real `preconditionPlatformType` is `haiku` while
+>   `platform.PlatformType` is `linux`.
+
 > **Application inventory (issue #1165): in `amazon_ssm_agent-3.3.3270.0-7`,
-> not yet hardware-verified.** The upstream `AWS:Application` gatherer
+> hardware-verified 2026-12-14 on pvre-monitor (`graviton/evidence/1165/`).** The upstream `AWS:Application` gatherer
 > (`agent/plugins/inventory/gatherers/application/dataProvider_unix.go`)
 > queries dpkg, rpm or snap. None exists on Haiku, so it reported zero
 > packages, and PVRE, which reads only `AWS:Application`, saw the host as
