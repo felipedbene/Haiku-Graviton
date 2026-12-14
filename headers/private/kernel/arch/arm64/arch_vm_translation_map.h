@@ -10,5 +10,6 @@
 static constexpr uint64_t kTtbrBasePhysAddrMask = (((1UL << 47) - 1) << 1);
 
 void arch_vm_install_empty_table_ttbr0(void);
+void arm64_install_empty_table_ttbr0_percpu(int cpu);
 
 #endif /* _KERNEL_ARCH_ARM64_ARCH_VM_TRANSLATION_MAP_H_ */

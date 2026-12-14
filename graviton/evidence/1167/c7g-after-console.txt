@@ -1,0 +1,1297 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>; EC2 get-console-output --latest
+ling page 15e34b000
+early: pulling page 15e54c000
+early: pulling page 15e74d000
+early: pulling page 15e94e000
+early: pulling page 15eb4f000
+early: pulling page 15ed50000
+early: pulling page 15ef51000
+early: pulling page 15f152000
+early: pulling page 15f353000
+early: pulling page 15f554000
+early: pulling page 15f755000
+early: pulling page 15f956000
+early: pulling page 15fb57000
+early: pulling page 15fd58000
+early: pulling page 15ff59000
+early: pulling page 16015a000
+early: pulling page 16035b000
+early: pulling page 16055c000
+early: pulling page 16075d000
+early: pulling page 16095e000
+early: pulling page 160b5f000
+early: pulling page 160d60000
+early: pulling page 160f61000
+early: pulling page 161162000
+early: pulling page 161363000
+early: pulling page 161564000
+early: pulling page 161765000
+early: pulling page 161966000
+early: pulling page 161b67000
+early: pulling page 161d68000
+early: pulling page 161f69000
+early: pulling page 16216a000
+early: pulling page 16236b000
+early: pulling page 16256c000
+early: pulling page 16276d000
+early: pulling page 16296e000
+early: pulling page 162b6f000
+early: pulling page 162d70000
+early: pulling page 162f71000
+early: pulling page 163172000
+early: pulling page 163373000
+early: pulling page 163574000
+early: pulling page 163775000
+early: pulling page 163976000
+early: pulling page 163b77000
+early: pulling page 163d78000
+early: pulling page 163f79000
+early: pulling page 16417a000
+early: pulling page 16437b000
+early: pulling page 16457c000
+early: pulling page 16477d000
+early: pulling page 16497e000
+early: pulling page 164b7f000
+early: pulling page 164d80000
+early: pulling page 164f81000
+early: pulling page 165182000
+early: pulling page 165383000
+early: pulling page 165584000
+early: pulling page 165785000
+early: pulling page 165986000
+early: pulling page 165b87000
+early: pulling page 165d88000
+early: pulling page 165f89000
+early: pulling page 16618a000
+early: pulling page 16638b000
+early: pulling page 16658c000
+early: pulling page 16678d000
+early: pulling page 16698e000
+early: pulling page 166b8f000
+early: pulling page 166d90000
+early: pulling page 166f91000
+early: pulling page 167192000
+early: pulling page 167393000
+early: pulling page 167594000
+early: pulling page 167795000
+early: pulling page 167996000
+early: pulling page 167b97000
+early: pulling page 167d98000
+early: pulling page 167f99000
+early: pulling page 16819a000
+early: pulling page 16839b000
+early: pulling page 16859c000
+early: pulling page 16879d000
+early: pulling page 16899e000
+early: pulling page 168b9f000
+early: pulling page 168da0000
+early: pulling page 168fa1000
+early: pulling page 1691a2000
+early: pulling page 1693a3000
+early: pulling page 1695a4000
+early: pulling page 1697a5000
+early: pulling page 1699a6000
+early: pulling page 169ba7000
+early: pulling page 169da8000
+early: pulling page 169fa9000
+early: pulling page 16a1aa000
+early: pulling page 16a3ab000
+early: pulling page 16a5ac000
+early: pulling page 16a7ad000
+early: pulling page 16a9ae000
+early: pulling page 16abaf000
+early: pulling page 16adb0000
+early: pulling page 16afb1000
+early: pulling page 16b1b2000
+early: pulling page 16b3b3000
+early: pulling page 16b5b4000
+early: pulling page 16b7b5000
+early: pulling page 16b9b6000
+early: pulling page 16bbb7000
+early: pulling page 16bdb8000
+early: pulling page 16bfb9000
+early: pulling page 16c1ba000
+early: pulling page 16c3bb000
+early: pulling page 16c5bc000
+early: pulling page 16c7bd000
+early: pulling page 16c9be000
+early: pulling page 16cbbf000
+early: pulling page 16cdc0000
+early: pulling page 16cfc1000
+early: pulling page 16d1c2000
+early: pulling page 16d3c3000
+early: pulling page 16d5c4000
+early: pulling page 16d7c5000
+early: pulling page 16d9c6000
+early: pulling page 16dbc7000
+early: pulling page 16ddc8000
+early: pulling page 16dfc9000
+early: pulling page 16e1ca000
+early: pulling page 16e3cb000
+early: pulling page 16e5cc000
+early: pulling page 16e7cd000
+early: pulling page 16e9ce000
+early: pulling page 16ebcf000
+early: pulling page 16edd0000
+early: pulling page 16efd1000
+early: pulling page 16f1d2000
+early: pulling page 16f3d3000
+early: pulling page 16f5d4000
+early: pulling page 16f7d5000
+early: pulling page 16f9d6000
+early: pulling page 16fbd7000
+early: pulling page 16fdd8000
+early: pulling page 16ffd9000
+early: pulling page 1701da000
+early: pulling page 1703db000
+early: pulling page 1705dc000
+early: pulling page 1707dd000
+early: pulling page 1709de000
+early: pulling page 170bdf000
+early: pulling page 170de0000
+early: pulling page 170fe1000
+early: pulling page 1711e2000
+early: pulling page 1713e3000
+early: pulling page 1715e4000
+early: pulling page 1717e5000
+early: pulling page 1719e6000
+early: pulling page 171be7000
+early: pulling page 171de8000
+early: pulling page 171fe9000
+early: pulling page 1721ea000
+early: pulling page 1723eb000
+early: pulling page 1725ec000
+early: pulling page 1727ed000
+early: pulling page 1729ee000
+early: pulling page 172bef000
+early: pulling page 172df0000
+early: pulling page 172ff1000
+early: pulling page 1731f2000
+early: pulling page 1733f3000
+early: pulling page 1735f4000
+early: pulling page 1737f5000
+early: pulling page 1739f6000
+early: pulling page 173bf7000
+early: pulling page 173df8000
+early: pulling page 173ff9000
+early: pulling page 1741fa000
+early: pulling page 1743fb000
+early: pulling page 1745fc000
+early: pulling page 1747fd000
+early: pulling page 1749fe000
+early: pulling page 174bff000
+early: pulling page 174e00000
+early: pulling page 175001000
+early: pulling page 175202000
+early: pulling page 175403000
+early: pulling page 175604000
+early: pulling page 175805000
+early: pulling page 175a06000
+early: pulling page 175c07000
+early: pulling page 175e08000
+early: pulling page 176009000
+early: pulling page 17620a000
+early: pulling page 17640b000
+early: pulling page 17660c000
+early: pulling page 17680d000
+early: pulling page 176a0e000
+early: pulling page 176c0f000
+early: pulling page 176e10000
+early: pulling page 177011000
+early: pulling page 177212000
+early: pulling page 177413000
+early: pulling page 177614000
+early: pulling page 177815000
+early: pulling page 177a16000
+early: pulling page 177c17000
+early: pulling page 177e18000
+early: pulling page 178019000
+early: pulling page 17821a000
+early: pulling page 17841b000
+early: pulling page 17861c000
+early: pulling page 17881d000
+early: pulling page 178a1e000
+early: pulling page 178c1f000
+early: pulling page 178e20000
+early: pulling page 179021000
+early: pulling page 179222000
+early: pulling page 179423000
+early: pulling page 179624000
+early: pulling page 179825000
+early: pulling page 179a26000
+early: pulling page 179c27000
+early: pulling page 179e28000
+early: pulling page 17a029000
+early: pulling page 17a22a000
+early: pulling page 17a42b000
+early: pulling page 17a62c000
+early: pulling page 17a82d000
+early: pulling page 17aa2e000
+early: pulling page 17ac2f000
+early: pulling page 17ae30000
+early: pulling page 17b031000
+early: pulling page 17b232000
+early: pulling page 17b433000
+early: pulling page 17b634000
+early: pulling page 17b835000
+early: pulling page 17ba36000
+early: pulling page 17bc37000
+early: pulling page 17be38000
+early: pulling page 17c039000
+early: pulling page 17c23a000
+early: pulling page 17c43b000
+early: pulling page 17c63c000
+early: pulling page 17c83d000
+early: pulling page 17ca3e000
+early: pulling page 17cc3f000
+early: pulling page 17ce40000
+early: pulling page 17d041000
+early: pulling page 17d242000
+early: pulling page 17d443000
+early: pulling page 17d644000
+early: pulling page 17d845000
+early: pulling page 17da46000
+early: pulling page 17dc47000
+early: pulling page 17de48000
+early: pulling page 17e049000
+early: pulling page 17e24a000
+early: pulling page 17e44b000
+early: pulling page 17e44c000
+early: pulling page 17e64d000
+early: pulling page 17e84e000
+early: pulling page 17ea4f000
+early: pulling page 17ec50000
+early: pulling page 17ee51000
+early: pulling page 17f052000
+early: pulling page 17f253000
+early: pulling page 17f454000
+early: pulling page 17f655000
+early: pulling page 17f856000
+early: pulling page 17fa57000
+early: pulling page 17fc58000
+early: pulling page 17fe59000
+early: pulling page 18005a000
+early: pulling page 18025b000
+early: pulling page 18045c000
+early: pulling page 18065d000
+early: pulling page 18085e000
+early: pulling page 180a5f000
+early: pulling page 180c60000
+early: pulling page 180e61000
+early: pulling page 181062000
+early: pulling page 181263000
+early: pulling page 181464000
+early: pulling page 181665000
+early: pulling page 181866000
+early: pulling page 181a67000
+early: pulling page 181c68000
+early: pulling page 181e69000
+early: pulling page 18206a000
+early: pulling page 18226b000
+early: pulling page 18246c000
+early: pulling page 18266d000
+early: pulling page 18286e000
+early: pulling page 182a6f000
+early: pulling page 182c70000
+early: pulling page 182e71000
+early: pulling page 183072000
+early: pulling page 183273000
+early: pulling page 183474000
+early: pulling page 183675000
+early: pulling page 183876000
+early: pulling page 183a77000
+early: pulling page 183c78000
+early: pulling page 183e79000
+early: pulling page 18407a000
+early: pulling page 18427b000
+early: pulling page 18447c000
+early: pulling page 18467d000
+early: pulling page 18487e000
+early: pulling page 184a7f000
+early: pulling page 184c80000
+early: pulling page 184e81000
+early: pulling page 185082000
+early: pulling page 185283000
+early: pulling page 185484000
+early: pulling page 185685000
+early: pulling page 185886000
+early: pulling page 185a87000
+early: pulling page 185c88000
+early: pulling page 185e89000
+early: pulling page 18608a000
+early: pulling page 18628b000
+early: pulling page 18648c000
+early: pulling page 18668d000
+early: pulling page 18688e000
+early: pulling page 186a8f000
+early: pulling page 186c90000
+early: pulling page 186e91000
+early: pulling page 187092000
+early: pulling page 187293000
+early: pulling page 187494000
+early: pulling page 187695000
+early: pulling page 187896000
+early: pulling page 187a97000
+early: pulling page 187c98000
+early: pulling page 187e99000
+early: pulling page 18809a000
+early: pulling page 18829b000
+early: pulling page 18849c000
+early: pulling page 18869d000
+early: pulling page 18889e000
+early: pulling page 188a9f000
+early: pulling page 188ca0000
+early: pulling page 188ea1000
+early: pulling page 1890a2000
+early: pulling page 1892a3000
+early: pulling page 1894a4000
+early: pulling page 1896a5000
+early: pulling page 1898a6000
+early: pulling page 189aa7000
+early: pulling page 189ca8000
+early: pulling page 189ea9000
+early: pulling page 18a0aa000
+early: pulling page 18a2ab000
+early: pulling page 18a4ac000
+early: pulling page 18a6ad000
+early: pulling page 18a8ae000
+early: pulling page 18aaaf000
+early: pulling page 18acb0000
+early: pulling page 18aeb1000
+early: pulling page 18b0b2000
+early: pulling page 18b2b3000
+early: pulling page 18b4b4000
+early: pulling page 18b6b5000
+early: pulling page 18b8b6000
+early: pulling page 18bab7000
+early: pulling page 18bcb8000
+early: pulling page 18beb9000
+early: pulling page 18c0ba000
+early: pulling page 18c2bb000
+early: pulling page 18c4bc000
+early: pulling page 18c6bd000
+early: pulling page 18c8be000
+early: pulling page 18cabf000
+early: pulling page 18ccc0000
+early: pulling page 18cec1000
+early: pulling page 18d0c2000
+early: pulling page 18d2c3000
+early: pulling page 18d4c4000
+early: pulling page 18d6c5000
+early: pulling page 18d8c6000
+early: pulling page 18dac7000
+early: pulling page 18dcc8000
+early: pulling page 18dec9000
+early: pulling page 18e0ca000
+early: pulling page 18e2cb000
+early: pulling page 18e4cc000
+early: pulling page 18e6cd000
+early: pulling page 18e8ce000
+early: pulling page 18eacf000
+early: pulling page 18ecd0000
+early: pulling page 18eed1000
+early: pulling page 18f0d2000
+early: pulling page 18f2d3000
+early: pulling page 18f4d4000
+early: pulling page 18f6d5000
+early: pulling page 18f8d6000
+early: pulling page 18fad7000
+early: pulling page 18fcd8000
+early: pulling page 18fed9000
+early: pulling page 1900da000
+early: pulling page 1902db000
+early: pulling page 1904dc000
+early: pulling page 1906dd000
+early: pulling page 1908de000
+early: pulling page 190adf000
+early: pulling page 190ce0000
+early: pulling page 190ee1000
+early: pulling page 1910e2000
+early: pulling page 1912e3000
+early: pulling page 1914e4000
+early: pulling page 1916e5000
+early: pulling page 1918e6000
+early: pulling page 191ae7000
+early: pulling page 191ce8000
+early: pulling page 191ee9000
+early: pulling page 1920ea000
+early: pulling page 1922eb000
+early: pulling page 1924ec000
+early: pulling page 1926ed000
+early: pulling page 1928ee000
+early: pulling page 192aef000
+early: pulling page 192cf0000
+early: pulling page 192ef1000
+early: pulling page 1930f2000
+early: pulling page 1932f3000
+early: pulling page 1934f4000
+early: pulling page 1936f5000
+early: pulling page 1938f6000
+early: pulling page 193af7000
+early: pulling page 193cf8000
+early: pulling page 193ef9000
+early: pulling page 1940fa000
+early: pulling page 1942fb000
+early: pulling page 1944fc000
+early: pulling page 1946fd000
+early: pulling page 1948fe000
+early: pulling page 194aff000
+early: pulling page 194d00000
+early: pulling page 194f01000
+early: pulling page 195102000
+early: pulling page 195303000
+early: pulling page 195504000
+early: pulling page 195705000
+early: pulling page 195906000
+early: pulling page 195b07000
+early: pulling page 195d08000
+early: pulling page 195f09000
+early: pulling page 19610a000
+early: pulling page 19630b000
+early: pulling page 19650c000
+early: pulling page 19670d000
+early: pulling page 19690e000
+early: pulling page 196b0f000
+early: pulling page 196d10000
+early: pulling page 196f11000
+early: pulling page 197112000
+early: pulling page 197313000
+early: pulling page 197514000
+early: pulling page 197715000
+early: pulling page 197916000
+early: pulling page 197b17000
+early: pulling page 197d18000
+early: pulling page 197f19000
+early: pulling page 19811a000
+early: pulling page 19831b000
+early: pulling page 19851c000
+early: pulling page 19871d000
+early: pulling page 19891e000
+early: pulling page 198b1f000
+early: pulling page 198d20000
+early: pulling page 198f21000
+early: pulling page 199122000
+early: pulling page 199323000
+early: pulling page 199524000
+early: pulling page 199725000
+early: pulling page 199926000
+early: pulling page 199b27000
+early: pulling page 199d28000
+early: pulling page 199f29000
+early: pulling page 19a12a000
+early: pulling page 19a32b000
+early: pulling page 19a52c000
+early: pulling page 19a72d000
+early: pulling page 19a92e000
+early: pulling page 19ab2f000
+early: pulling page 19ad30000
+early: pulling page 19af31000
+early: pulling page 19b132000
+early: pulling page 19b333000
+early: pulling page 19b534000
+early: pulling page 19b735000
+early: pulling page 19b936000
+early: pulling page 19bb37000
+early: pulling page 19bd38000
+early: pulling page 19bf39000
+early: pulling page 19c13a000
+early: pulling page 19c33b000
+early: pulling page 19c53c000
+early: pulling page 19c73d000
+early: pulling page 19c93e000
+early: pulling page 19cb3f000
+early: pulling page 19cd40000
+early: pulling page 19cf41000
+early: pulling page 19d142000
+early: pulling page 19d343000
+early: pulling page 19d544000
+early: pulling page 19d745000
+early: pulling page 19d946000
+early: pulling page 19db47000
+early: pulling page 19dd48000
+early: pulling page 19df49000
+early: pulling page 19e14a000
+early: pulling page 19e34b000
+early: pulling page 19e54c000
+early: pulling page 19e74d000
+early: pulling page 19e94e000
+early: pulling page 19eb4f000
+early: pulling page 19ed50000
+early: pulling page 19ef51000
+early: pulling page 19f152000
+early: pulling page 19f353000
+early: pulling page 19f554000
+early: pulling page 19f755000
+early: pulling page 19f956000
+early: pulling page 19fb57000
+early: pulling page 19fd58000
+early: pulling page 19ff59000
+early: pulling page 1a015a000
+early: pulling page 1a035b000
+early: pulling page 1a055c000
+early: pulling page 1a075d000
+early: pulling page 1a095e000
+early: pulling page 1a0b5f000
+mark_page_range_in_use(0x0, 0x500): start page is before free list
+arm64: cpu 0: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arch_vm_translation_map_init_post_area
+uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+reserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+gicv3: gicd 0xb800000000 (size 0x10000), arch rev 4, typer 0x197f051e, fallback stride 0x40000
+gicv3: redistributor region 0: 0xb800140000 size 0x800000, stride 0x40000, 32 PEs, arch rev 4
+gicv3: redistributor region 1: 0xbc00140000 size 0x800000, stride 0x40000, 32 PEs, arch rev 4
+gicv3: 992 interrupt lines, 128 extended spis, gicd_ctlr 0x12
+gicv3: 64 redistributor(s) across 2 region(s) for 64 cpu(s); 64 report vlpis, 0 report last
+arm64: cpu 59: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 1: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 2: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 3: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 2 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 1 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 20: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 21: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 20 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 21 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 3 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 22: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 23: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 22 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 23 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 4: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 32: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 4 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 32 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 5: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 6: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 5 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 6 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 25: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 26: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 25 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 26 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 7: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 8: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 10: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 8 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 10 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 11: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 9: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 11 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 9 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 37: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 12: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 37 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 12 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 13: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 38: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 39: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 38 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 13 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 39 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 15: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 16: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 15 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 16 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 14: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 42: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 14 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 42 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 17: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 18: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 17 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 18 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 40: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 41: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 40 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 41 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 43: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 44: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 43 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 44 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 19: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 47: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 19 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 48: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 47 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 48 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 49: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 7 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 49 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 24: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 52: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 24 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 52 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 33: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 34: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 33 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 34 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 35: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 36: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 35 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 36 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 27: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 28: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 27 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 28 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 50: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 51: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 50 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 51 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 53: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 54: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 53 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 54 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 30: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 29: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 30 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 29 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 57: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 31: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 57 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 31 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 45: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 46: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 45 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 46 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 55: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 56: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 55 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 56 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 58: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 59 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 58 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 62: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 60: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 62 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 60 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 61: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 63: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 61 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64: cpu 63 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+arm64 CPU: MIDR_EL1 0x411fd401 -- ARM Neoverse-V1 r1p1
+arm64 CPU: core clock 2600059095 Hz (2600 MHz), measured against the generic timer
+arch_timer: generic timer at 1050000000 Hz (CNTFRQ_EL0), max interval 2045222 us, EL2 physical timer on INTID 26 (firmware)
+io-interrupt: vector 26 assigned to CPU 0
+allocate_commpage_entry(2, 8) -> 0x0000000000000200
+arch_rtc_init: firmware time 1797271066 s at 155706455 us uptime
+arch_vm_translation_map_init_post_sem
+scheduler_init: found 64 logical cpus and 0 cache levels
+scheduler switches: single core: false, cpu load tracking: true, core load tracking: true, cpu freq scaling: false
+scheduler: switching to low latency mode
+gicv3-its: typer 0xbf700022f33: itt entry size 4, 16 event id bits, 18 device id bits, pta 0, up to 256 collections
+gicv3-its: lpis enabled on 64 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 4096 KiB of pending tables, collection target 0x0
+allocate_io_interrupt_vectors: allocated 256 vectors starting from 1020
+gicv3-its: ready, 256 vectors from 1020, 64 collection(s), translater 0xbc00110040
+allocate_commpage_entry(3, 4) -> 0x0000000000000208
+slab memory manager: created area 0xffff0000ce001000 (281)
+allocate_commpage_entry(4, 72) -> 0x0000000000000210
+allocate_commpage_entry(5, 16) -> 0x0000000000000258
+slab memory manager: created area 0xffff0000ce801000 (282)
+PCI: pci_module_init
+ACPI: RSDP 0x0000000015E10018 000024 (v02 AMAZON)
+ACPI: XSDT 0x0000000015E1FE98 00008C (v01 AMAZON GRVTN003 00000000 AMZN 01000013)
+ACPI: FACP 0x0000000015E1FB98 000114 (v06 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: DSDT 0x0000000015E1E998 0009D2 (v02 AMAZON GRVTN003 00000000 ARMH 00010000)
+ACPI: HEST 0x0000000015E1FA98 0000A8 (v01 AMAZON GRVTN002 00000000 AMZN 20200422)
+ACPI: GTDT 0x0000000015E1FD18 000060 (v02 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: APIC 0x0000000015E17518 001458 (v05 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: SRAT 0x0000000015E1F418 000584 (v03 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: SLIT 0x0000000015E1FE18 00002D (v01 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: MCFG 0x0000000015E1D898 00003C (v01 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: PPTT 0x0000000015E19098 000CBE (v02 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: SDEI 0x0000000015E1E918 000024 (v01 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: IORT 0x0000000015E1E798 0000EC (v00 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: SSDT 0x0000000015E1CE18 0005DC (v02 AMAZON GRVTN003 00000000 ARMH 00010000)
+ACPI: SSDT 0x0000000015E1E718 00004A (v02 AMAZON GRVTN003 00000000 ARMH 00010000)
+ACPI: SPCR 0x0000000015E1FF98 000050 (v02 AMAZON GRVTN003 00000000 AMZN 20200601)
+ACPI: Forced DSDT copy: length 0x009D2 copied locally, original unmapped
+ACPI: 3 ACPI AML tables successfully acquired and loaded
+publish device: node 0xffff000000960460, path acpi/namespace, module bus_managers/acpi/namespace/device_v1
+publish device: node 0xffff000000960460, path acpi/call, module bus_managers/acpi/call/device_v1
++ECAMPCIController::InitDriver()
+initialize PCI controller from ACPI
+PCI: range from ACPI [0(1),ff(1)] with length 100
+PCI: range from ACPI [e0000000(1),ffffffff(1)] with length 20000000
+PCI: range from ACPI [1e000000000(1),1ffffffffff(1)] with length 2000000000
+PCI: ecam region: addr e010000000, segment: 1, buses: 0-ff
+PCI: ECAM at e010000000 (bus 0 base e010000000), segment 1, buses 0-ff from _CRS, 256 decoded, 256 MiB; 0 of 1 MCFG entries are other windows
+-ECAMPCIController::InitDriver()
+PCI: FixupDevices: checking bus 1 behind 1d0f:0200
+PCI: FixupDevices: checking bus 2 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 3 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 4 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 5 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 6 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 7 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 8 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 9 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 10 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 11 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 12 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 13 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 14 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 15 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 16 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 17 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 18 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 19 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 20 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 21 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 22 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 23 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 24 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 25 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 26 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 27 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 28 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 29 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 30 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 31 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 32 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 33 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 34 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 35 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 36 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 37 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 38 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 39 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 40 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 41 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 42 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 43 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 44 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 45 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 46 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 47 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 48 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 49 behind 1d0f:cec2
+PCI: FixupDevices: checking bus 50 behind 1d0f:cec2
+PCI: dom 0, bus 0, dev  0, func 0, changed PCI bridge control from 0x0002 to 0x0002
+PCI: dom 0, bus 1, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 7, changed PCI bridge control from 0x0000 to 0x0003
+finalize PCI controller from ACPI
+calculated irq routing entry: address 0xffff; pin 0; source 0xffff000000db4a50 0; pci 3:0 pin 1 func mask 1; bios irq: 0; gsi 0; config 0x00
+IRQ routing table with 2 entries
+address 0xffff; pin 1; source 0xffff000000db4ba0 0; pci 0:0 pin 2 func mask 1; bios irq: 255; gsi 81; config 0x0a
+address 0xffff; pin 0; source 0xffff000000db4a50 0; pci 3:0 pin 1 func mask 1; bios irq: 0; gsi 80; config 0x0a
+PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.04.00 rev 01
+PCI: 0:01:00.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:03:00.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+PCI: 0:02:00.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:04:00.0 vendor 1d0f device 0061 class 01.08.02 rev 00
+PCI: 0:02:00.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:00.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:01.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:02.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:03.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:24:00.0 vendor 1d0f device ec20 class 02.00.00 rev 00
+PCI: 0:02:04.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:04.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 0:02:05.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+PCI: 53 device(s)
+driver bus_managers/fdt/root/driver_v1 init failed: No such device
+get_boot_partitions(): boot volume message:
+KMessage: buffer: 0xffff0000024e6fb0 (size/capacity: 360/360), flags: 0xa
+  field: "partition offset"  (LLNG): 37748736 (0x2400000)
+  field: "packaged"          (BOOL): true
+  field: "boot method"       (LONG): 0 (0x0)
+  field: "disk identifier"   (RAWT): data at 0xffff0000024e7060, 79 bytes
+  field: "_boot_efi smbiosv2root" (LLNG): 466354176 (0x1bcc0000)
+  field: "_boot_efi smbiosv3root" (LLNG): 466223104 (0x1bca0000)
+get_boot_partitions(): boot method type: 0
+devfs: scanned "": mode 1 -> 1, latched 1, probe No error, legacy No error
+publish device: node 0xffff000000966360, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+devfs: scanned "disk": mode 1 -> 1, latched 1, probe No error, legacy No error
+devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol0902d82728ef0117b)"
+nvme_disk: 	maximum transfer size: 262144
+nvme_disk: 	qpair count: 2
+nvme_disk: 	io batch size: 8
+nvme_disk: namespace 0
+nvme_disk: 	block size: 512, stripe size: 0
+msix configured for 1 vectors
+msi-x enabled: 0x801f
+nvme_disk: using MSI-X
+io-interrupt: vector 1020 assigned to CPU 1
+DMAResource@0xffff0000008c0328: low/high 0/ffffffffffffffff, max segment count 126, align 4096, boundary 0, max transfer 262144, max segment size 18446744073709551615
+intel: Found GPT signature, ignoring.
+EFI header: EFI PART
+EFI revision: 10000
+header size: 92
+header CRC: 6f35434b
+absolute block: 1
+alternate block: 41943039
+first usable block: 34
+last usable block: 41943006
+disk GUID: b3e3b171-9937-4613-8ad1-0a727199c6d4
+entries block: 2
+entry size:  128
+entry count: 128
+entries CRC: 5e82c949
+EFI header: EFI PART
+EFI revision: 10000
+header size: 92
+header CRC: 81b49fc5
+absolute block: 41943039
+alternate block: 1
+first usable block: 34
+last usable block: 41943006
+disk GUID: b3e3b171-9937-4613-8ad1-0a727199c6d4
+entries block: 41943007
+entry size:  128
+entry count: 128
+entries CRC: 5e82c949
+[  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+      unique id: f5ba86f0-5194-4abf-a37f-3a49d243b3d8
+      start block: 8192
+      end block: 73727
+      size: 31.999 MB
+      attributes: 0
+      name: EFI system partition
+[  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+      unique id: 6e8d841c-25b2-4b1e-8f33-9b4175016566
+      start block: 73728
+      end block: 41943006
+      size: 20443.983 MB
+      attributes: 0
+      name: Haiku BFS
+identify(0, 0xffff000000de31c8)
+efi_gpt_scan_partition(cookie = 0xffff0000008b0380)
+identify(0, 0xffff000000de3210)
+identify(0, 0xffff000000cfb648)
+device 0: /dev/disk/nvme/0/raw
+  media status:      No error
+  device flags:      2
+  offset:            0
+  size:              21474836480 (20480 MB)
+  content size:      21474836480
+  block size:        512
+  physical block size: 512
+  child count:       2
+  index:             -1
+  status:            0
+  flags:             5
+  volume:            -1
+  disk system:       partitioning_systems/efi_gpt/v1
+  name:              <NULL>
+  content name:      <NULL>
+  type:              <NULL>
+  content type:      GUID Partition Map
+  params:            <NULL>
+  content params:    <NULL>
+  partition 1: /dev/disk/nvme/0/0
+    offset:            4194304
+    size:              33554432 (32 MB)
+    content size:      33554432
+    block size:        512
+    physical block size: 512
+    child count:       0
+    index:             0
+    status:            0
+    flags:             2
+    volume:            -1
+    disk system:       file_systems/fat/v1
+    name:              EFI system partition
+    content name:      haiku boot
+    type:              EFI system data
+    content type:      FAT32 File System
+    params:            <NULL>
+    content params:    <NULL>
+  partition 2: /dev/disk/nvme/0/1
+    offset:            37748736
+    size:              21437070848 (20443.983 MB)
+    content size:      21437069312
+    block size:        2048
+    physical block size: 512
+    child count:       0
+    index:             1
+    status:            0
+    flags:             2
+    volume:            -1
+    disk system:       file_systems/bfs/v1
+    name:              Haiku BFS
+    content name:      Haiku
+    type:              Be File System
+    content type:      Be File System
+    params:            <NULL>
+    content params:    <NULL>
+Identified boot partition by partition offset.
+bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+Mounted boot partition: /dev/disk/nvme/0/1
+unknown: [156027734:    79] Adding packages from "/boot/system/packages"
+slab memory manager: created area 0xffff0000d0001000 (430)
+unknown: [156666224:    79] StringPool usage:
+unknown: [156666446:    79]   total unique strings:        6268,    66855 bytes, overhead: 100288 bytes + 65536 bytes
+unknown: [156667291:    79]   total strings with dups:    39676,   452590 bytes
+unknown: [156667887:    79]   unshared strings:             806
+unknown: [156668350:    79]   bytes saved:               219911
+unknown: [156671742:    79] Adding packages from "/boot/home/config/packages"
+unknown: [156672722:    79] Failed to open packages activation file: No such file or directory
+unknown: [156673278:    79] Loading packages from activation file failed. Loading all packages in packages directory.
+unknown: [156675825:    79] StringPool usage:
+unknown: [156676039:    79]   total unique strings:        6268,    66855 bytes, overhead: 100288 bytes + 65536 bytes
+unknown: [156676886:    79]   total strings with dups:    39687,   452655 bytes
+unknown: [156677479:    79]   unshared strings:             800
+unknown: [156677954:    79]   bytes saved:               219976
+module_init_post_boot_device() failed to normalize path of module image 0xffff000000813de0, "fat"
+module: Search for file_cache/launch_speedup/v1 failed.
+publish device: node 0xffff000000968c00, path disk/virtual/ram/control, module drivers/disk/virtual/ram_disk/control/device_v1
+usb_modeswitch: init_hardware()
+usb_modeswitch: init_driver()
+usb_modeswitch: trying module bus_managers/usb/v3.1
+usb_modeswitch: publish_devices()
+usb_modeswitch: uninit_driver()
+loaded driver /boot/system/add-ons/kernel/drivers/dev/usb_modeswitch
+loaded driver /boot/system/add-ons/kernel/drivers/dev/pty
+loaded driver /boot/system/add-ons/kernel/drivers/dev/null
+loaded driver /boot/system/add-ons/kernel/drivers/dev/dprintf
+con_init: trying module console/frame_buffer/v1
+con_init: trying module console/vga_text/v1
+module: Search for bus_managers/isa/v1 failed.
+text module_init: no isa bus found..
+devfs: scanned "": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/virtual": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/virtual/ram": mode 2 -> 2, latched 2, probe No error, legacy No error
+identify(5, 0xffff000000cfb690)
+io-interrupt: vector 23 assigned to CPU 0
+arm64_pmu: sampling overflow interrupt on INTID 23 (madt gicc performance gsiv), counter [5] cpu-cycles, period 10000000 cycles
+no valid cpufreq module found
+no valid cpuidle module found
+kernel debugger extension "debugger/usb_keyboard/v1": loaded
+kernel debugger extension "debugger/run_on_exit/v1": loaded
+kernel debugger extension "debugger/invalidate_on_exit/v1": loaded
+kernel debugger extension "debugger/hangman/v1": loaded
+publish device: node 0xffff00000096eb00, path random, module bus_managers/random/device_v1
+publish device: node 0xffff00000096eb00, path urandom, module bus_managers/random/device_v1
+driver bus_managers/fdt/root/driver_v1 init failed: No such device
+pl061: pin 0 -> _E00 (edge triggered, active high)
+io-interrupt: vector 43 assigned to CPU 3
+pl061: \_SB_.GPO0: 1 event pin(s) armed on irq 43
+publish device: node 0xffff00000096ee20, path power/button/power, module drivers/power/acpi_button/device_v1
+slab memory manager: created area 0xffff0000d0801000 (6631)
+slab memory manager: created area 0xffff0000d1001000 (6698)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+slab memory manager: created area 0xffff0000d1801000 (6840)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092ec80, 9, unix)
+unregister_domain(0xffff00000092f080, 1, internet)
+unregister_domain(0xffff00000092f000, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000092f280, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092f300, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092f680, 9, unix)
+unregister_domain(0xffff00000092f780, 1, internet)
+unregister_domain(0xffff00000092f700, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000092f880, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092f900, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092fa00, 9, unix)
+unregister_domain(0xffff00000092fb00, 1, internet)
+unregister_domain(0xffff00000092fa80, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000092fc00, 5, internet6)
+register_domain(1, internet)
+slab memory manager: created area 0xffff0000d2001000 (7067)
+unregister_domain(0xffff00000092fc80, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092fd80, 9, unix)
+unregister_domain(0xffff00000092fe80, 1, internet)
+unregister_domain(0xffff00000092fe00, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1030000, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1030080, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1030280, 9, unix)
+unregister_domain(0xffff0000d1030380, 1, internet)
+unregister_domain(0xffff0000d1030300, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1030480, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1030500, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1030600, 9, unix)
+unregister_domain(0xffff0000d1030700, 1, internet)
+unregister_domain(0xffff0000d1030680, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1030600, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1030580, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1030480, 9, unix)
+unregister_domain(0xffff0000d1030300, 1, internet)
+unregister_domain(0xffff0000d1030400, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1030280, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1030200, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+REG: Failed to open shadow passwd DB file "/etc/shadow": No such file or directory
+register_domain(1, internet)
+unregister_domain(0xffff0000d1031380, 9, unix)
+unregister_domain(0xffff0000d1031c00, 1, internet)
+unregister_domain(0xffff0000d1031600, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1031f00, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1032000, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+slab memory manager: created area 0xffff0000d2801000 (7636)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1032580, 9, unix)
+package_daemon: [157698019:   103] unregister_domain(0xffff0000d1032900, 1, internet)
+root at "/boot" (device: 3, node: 524288) registered
+unregister_domain(0xffff0000d1032700, 5, internet6)
+package_daemon: [157699483:   103] volume at "/boot/system" registered
+package_daemon: [157700183:   103] volume at "/boot/home/config" registered
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1032b80, 5, internet6)
+register_domain(4, link)
+unregister_domain(0xffff0000d1032c80, 4, link)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1032e80, 9, unix)
+unregister_domain(0xffff0000d1033000, 1, internet)
+unregister_domain(0xffff0000d1032f00, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1033180, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1033280, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1033380, 9, unix)
+unregister_domain(0xffff0000d1033480, 1, internet)
+unregister_domain(0xffff0000d1033400, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1033580, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1033680, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1033900, 9, unix)
+unregister_domain(0xffff0000d1033a00, 1, internet)
+unregister_domain(0xffff0000d1033980, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1033d00, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1033e80, 5, internet6)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff0000d1034100, 9, unix)
+unregister_domain(0xffff0000d1034200, 1, internet)
+unregister_domain(0xffff0000d1034180, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff0000d1034100, 5, internet6)
+register_domain(1, internet)
+Launching x-vnd.haiku-media_server failed: No such file or directory
+Test: and [file_exists [/system/bin/FirstBootPrompt], or [not [file_exists [/boot/home/config/settings/Locale settings]], readonly ]] -> 0
+devfs: scanned "power": mode 2 -> 2, latched 2, probe No error, legacy No error
+register_domain(5, internet6)
+register_domain(9, unix)
+devfs: scanned "power/button": mode 2 -> 2, latched 2, probe No error, legacy No error
+ena: found an ENA device
+publish device: node 0xffff0000d1ec6eb0, path net/ena/0, module drivers/network/ena/device_v1
+slab memory manager: created area 0xffff0000d3001000 (8393)
+loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_rndis
+[33musb_davicom:[0m02.37.737:init_driver::ver.0.9.5
+loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_davicom
+etherpci: init_driver init_driver: etherpci not found
+devfs: scanned "net": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+ena: driver build rxbuf-1920, compiled Dec 11 2026 16:52:26 ()
+ena: ena_com_validate_version(): ENA device version: 0.10
+ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+ena: device drives 48 physical address bits
+ena: queue counts (ext v1): tx_sq 16 tx_cq 16 rx_sq 16 rx_cq 16, per-packet tx 17 rx 12, max_tx_header 96
+ena: supported_features 0x14205df6, capabilities 0x1f
+ena: device reports AENQ supported_groups 0xff
+ena: configuring AENQ groups 0x9f
+ena: MAC 02:ff:f9:84:c5:45, device MTU limit 9216
+ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+ena: LLQ negotiation: max_llq_num 16, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 4, entry_size_supported 0x5, accel_mode supported 0x3
+ena: LLQ configured: 256 byte entries, 16 descriptors per entry, max 2 per burst, transmit header limit 224
+ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+ena: transmit checksum offload: advertising 0x1
+ena: wide LLQ caps the transmit depth at 512 (was 1024)
+ena: ring sizes: 512 tx, 1024 rx (device limits: 512 tx, 8192 rx, queue-ext feature yes)
+ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+msix configured for 2 vectors
+msi-x enabled: 0x8083
+ena: using MSI-X, management irq 1021, io irq 1022
+io-interrupt: vector 1021 assigned to CPU 4
+io-interrupt: vector 1022 assigned to CPU 5
+ena: interrupt moderation feature not advertised
+ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+ena: first management interrupt delivered
+ena: link is up
+ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 224
+ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+ena: attached [build Dec 11 2026 16:52:26]; interrupts so far: 13 management, 0 io
+/dev/net/ena/0: transmit checksum offload 0x1
+register_domain(4, link)
+ena: first io interrupt delivered
+slab memory manager: created area 0xffff0000d3801000 (9002)
+package_daemon: [157791319:   135] The latest volume state is also the currently active one
+package_daemon: [157791906:   135] Volume::InitialVerify((nil), (nil))
+package_daemon: [157806501:   135] Volume::InitialVerify(): volume at "/boot/system" is consistent
+package_daemon: [157807283:   135] Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+package_daemon: [157808347:   135] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+package_daemon: [157809540:   135] The latest volume state is also the currently active one
+package_daemon: [157810217:   135] Volume::InitialVerify(0x5582852200, (nil))
+package_daemon: [157811181:   135] Volume::InitialVerify(): volume at "/boot/home/config" is consistent
+slab memory manager: created area 0xffff0000d4001000 (9680)
+framebuffer: init_hardware()
+devfs: scanned "graphics": mode 2 -> 2, latched 2, probe No error, legacy No error
+RemoteHWInterface: session cookie for port 10900 published in /boot/system/settings/remote_desktop/session_cookie.10900
+loaded driver /boot/system/add-ons/kernel/drivers/dev/input/wacom
+loaded driver /boot/system/add-ons/kernel/drivers/dev/input/usb_hid
+ps2_hid: init_hardware
+ps2_hid: init_driver
+module: Search for bus_managers/ps2/v1 failed.
+devfs: scanned "input": mode 2 -> 2, latched 2, probe No error, legacy No error
+slab memory manager: created area 0xffff0000d4801000 (11077)
+AddOnManager::_RegisterAddOn(): InitCheck() in "/boot/system/add-ons/input_server/devices/virtio" returned No such file or directory
+runtime_loader: Cannot open file libscreensaver.so (needed by /boot/system/add-ons/input_server/filters/screen_saver): No such file or directory
+load addon /boot/system/add-ons/input_server/filters/screen_saver failed
+slab memory manager: created area 0xffff0000d5001000 (11574)

@@ -1,0 +1,251 @@
+# redacted: none needed; QEMU TCG serial log, see README.md
+UEFI firmware (version edk2-20260508-3.amzn2023 built at 00:00:00 on Nov 29 2026)
+PeiDelayedDispatchOnEndOfPei Count of dispatch cycles is 0
+ArmTrngLib could not be correctly initialized.
+Error: Image at 000BF70F000 start failed: 00000001
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU NVMe Ctrl deadbeef 1" from PciRoot(0x0)/Pci(0x1,0x0)/NVMe(0x1,00-00-00-00-00-00-00-00)
+ProtectUefiImage failed to create image properties record
+BdsDxe: starting Boot0002 "UEFI QEMU NVMe Ctrl deadbeef 1" from PciRoot(0x0)/Pci(0x1,0x0)/NVMe(0x1,00-00-00-00-00-00-00-00)
+[2J[001;001H[2J[001;001H[2J[001;001H[=3h[2J[001;001Hacpi_init: found ACPI RSDP signature at 0x00000000bf26b018
+acpi: found rsdp at 0x00000000bf26b018 oem id: BOCHS , rev 2
+acpi: rsdp points to rsdt at 0x0
+acpi: found valid XSDT at 0x00000000bf26bf18
+acpi: searching 8 entries for table 'SPCR'
+acpi: Looking for 'SPCR'. Skipping 'FACP'
+acpi: Looking for 'SPCR'. Skipping 'APIC'
+acpi: Looking for 'SPCR'. Skipping 'PPTT'
+acpi: Looking for 'SPCR'. Skipping 'GTDT'
+acpi: Looking for 'SPCR'. Skipping 'MCFG'
+acpi: Found 'SPCR' @ 0x00000000bf26bf64
+acpi: spcr pci check: revision 2, length 80, pci ffff:ffff at 0:00:00.0
+acpi: spcr pci check: spcr names no pci device
+acpi: spcr pci check did not confirm a BAR; keeping spcr console 0x9000000
+discovered uart from acpi: base=9000000, irq=33, clock=0, reg_shift=2
+acpi: searching 8 entries for table 'APIC'
+acpi: Looking for 'APIC'. Skipping 'FACP'
+acpi: Found 'APIC' @ 0x00000000bf26bf44
+discovered gic from acpi: version=3, gicd=8000000, gicr=80a0000 (size f60000), its=8080000, 4 pes
+acpi: pmu overflow gsiv (madt gicc performance interrupt) = 23
+acpi: searching 8 entries for table 'GTDT'
+acpi: Looking for 'GTDT'. Skipping 'FACP'
+acpi: Looking for 'GTDT'. Skipping 'APIC'
+acpi: Looking for 'GTDT'. Skipping 'PPTT'
+acpi: Found 'GTDT' @ 0x00000000bf26bf54
+generic timer from acpi gtdt (revision 3, 104 bytes):
+  frequency: not stated by this table; kernel uses CNTFRQ_EL0
+  counter block: 0xffffffffffffffff (not provided)
+  sec-phys timer interrupt: 29
+  phys timer interrupt: 30
+  virt timer interrupt: 27
+  hyp-phys timer interrupt: 26
+  hyp-virt timer interrupt: 28
+acpi: searching 8 entries for table 'FACP'
+acpi: Found 'FACP' @ 0x00000000bf26bf3c
+discovered psci from acpi: conduit=smc
+efi/fdt: Probing for device trees from UEFI...
+GOP protocol not found
+Welcome to the DeBeOS boot loader! (based on Haiku)
+Haiku revision: hrev59996
+efi/network: EFI reports network unavaiable
+add_partitions_for(0x00000000bed0d558, mountFS = no)
+add_partitions_for(fd = 0, mountFS = no)
+0x00000000bed0d5b0 Partition::Partition
+0x00000000bed0d5b0 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+check for partitioning_system: Intel Partition Map
+  priority: 810
+check for partitioning_system: Intel Extended Partition
+0x00000000bed0d7a8 Partition::Partition
+0x00000000bed0d5b0 Partition::AddChild 0x00000000bed0d7a8
+0x00000000bed0d7a8 Partition::SetParent 0x00000000bed0d5b0
+new child partition!
+0x00000000bed0d8a8 Partition::Partition
+0x00000000bed0d5b0 Partition::AddChild 0x00000000bed0d8a8
+0x00000000bed0d8a8 Partition::SetParent 0x00000000bed0d5b0
+new child partition!
+0x00000000bed0d5b0 Partition::Scan(): scan child 0x00000000bed0d7a8 (start = 4194304, size = 314572800, parent = 0x00000000bed0d5b0)!
+0x00000000bed0d7a8 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+check for partitioning_system: Intel Partition Map
+check for partitioning_system: Intel Extended Partition
+0x00000000bed0d5b0 Partition::Scan(): scan child 0x00000000bed0d8a8 (start = 318767104, size = 2949120, parent = 0x00000000bed0d5b0)!
+0x00000000bed0d8a8 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+check for partitioning_system: Intel Partition Map
+check for partitioning_system: Intel Extended Partition
+0x00000000bed0d5b0 Partition::~Partition
+0x00000000bed0d7a8 Partition::SetParent 0x0000000000000000
+0x00000000bed0d8a8 Partition::SetParent 0x0000000000000000
+0x00000000bed0d7a8 Partition::_Mount check for file_system: BFS Filesystem
+PackageVolumeInfo::SetTo()
+PackageVolumeInfo::_InitState(): failed to parse activated-packages: No such file or directory
+load kernel kernel_arm64...
+smbios: found v3 at 0x00000000bfec0000
+Chosen UART:
+  kind: pl011
+  regs: 0x9000000, 0x1000
+  irq: 33
+  clock: 0
+Chosen interrupt controller:
+  kind: gicv3
+  regs: 0x8000000, 0x10000
+        0x80a0000, 0xf60000
+Generic timer from fdt:
+  frequency: 0 Hz (not stated; kernel uses CNTFRQ_EL0)
+  sec-phys: INTID 29
+  phys: INTID 30
+  virt: INTID 27
+  hyp-phys: INTID 26
+  hyp-virt: INTID 28
+kernel:
+  text: 0xffff000000000000, 0x1cd000
+  data: 0xffff0000001dd000, 0xb2000
+  entry: 0xffff000000092f60
+rtc: firmware time is 2026-12-14 17:31:20 (1797269480)
+Kernel stack at 0xffff0000025ce000
+System provided memory map:
+  phys: 0x40000000-0x44000000, virt: 0x00000000-0x04000000, size = 0x04000000, type: EfiConventionalMemory (0x7), attr: 0x8
+  phys: 0x44000000-0x44020000, virt: 0x00000000-0x00020000, size = 0x00020000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0x44020000-0x47889000, virt: 0x00000000-0x03869000, size = 0x03869000, type: EfiConventionalMemory (0x7), attr: 0x8
+  phys: 0x47889000-0x478aa000, virt: 0x00000000-0x00021000, size = 0x00021000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0x478aa000-0x478f3000, virt: 0x00000000-0x00049000, size = 0x00049000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0x478f3000-0x47ee0000, virt: 0x00000000-0x005ed000, size = 0x005ed000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0x47ee0000-0x47ef0000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiConventionalMemory (0x7), attr: 0x8
+  phys: 0x47ef0000-0x47ef8000, virt: 0x00000000-0x00008000, size = 0x00008000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0x47ef8000-0x48000000, virt: 0x00000000-0x00108000, size = 0x00108000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0x48000000-0xbe527000, virt: 0x00000000-0x76527000, size = 0x76527000, type: EfiConventionalMemory (0x7), attr: 0x8
+  phys: 0xbe527000-0xbe52c000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbe52c000-0xbe52d000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbe52d000-0xbe7e2000, virt: 0x00000000-0x002b5000, size = 0x002b5000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbe7e2000-0xbe7e3000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbe7e3000-0xbe9fc000, virt: 0x00000000-0x00219000, size = 0x00219000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbe9fc000-0xbe9fd000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbe9fd000-0xbea7d000, virt: 0x00000000-0x00080000, size = 0x00080000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbea7d000-0xbea7e000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbea7e000-0xbee8d000, virt: 0x00000000-0x0040f000, size = 0x0040f000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbee8d000-0xbee8e000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbee8e000-0xbef09000, virt: 0x00000000-0x0007b000, size = 0x0007b000, type: EfiLoaderCode (0x1), attr: 0x8
+  phys: 0xbef09000-0xbef0a000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbef0a000-0xbef8a000, virt: 0x00000000-0x00080000, size = 0x00080000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbef8a000-0xbf151000, virt: 0x00000000-0x001c7000, size = 0x001c7000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf151000-0xbf18f000, virt: 0x00000000-0x0003e000, size = 0x0003e000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf18f000-0xbf1a2000, virt: 0x00000000-0x00013000, size = 0x00013000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf1a2000-0xbf1f3000, virt: 0x00000000-0x00051000, size = 0x00051000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf1f3000-0xbf1f7000, virt: 0x00000000-0x00004000, size = 0x00004000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf1f7000-0xbf1f9000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiACPIReclaimMemory (0x9), attr: 0x8
+  phys: 0xbf1f9000-0xbf24a000, virt: 0x00000000-0x00051000, size = 0x00051000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf24a000-0xbf24f000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf24f000-0xbf261000, virt: 0x00000000-0x00012000, size = 0x00012000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf261000-0xbf26b000, virt: 0x00000000-0x0000a000, size = 0x0000a000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf26b000-0xbf26c000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiACPIReclaimMemory (0x9), attr: 0x8
+  phys: 0xbf26c000-0xbf2c0000, virt: 0x00000000-0x00054000, size = 0x00054000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf2c0000-0xbf380000, virt: 0x00000000-0x000c0000, size = 0x000c0000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+  phys: 0xbf380000-0xbf382000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf382000-0xbf3d0000, virt: 0x00000000-0x0004e000, size = 0x0004e000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf3d0000-0xbf3d3000, virt: 0x00000000-0x00003000, size = 0x00003000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf3d3000-0xbf3d9000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf3d9000-0xbf3e0000, virt: 0x00000000-0x00007000, size = 0x00007000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf3e0000-0xbf490000, virt: 0x00000000-0x000b0000, size = 0x000b0000, type: EfiRuntimeServicesData (0x6), attr: 0x8000000000000008
+  phys: 0xbf490000-0xbf4e0000, virt: 0x00000000-0x00050000, size = 0x00050000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+  phys: 0xbf4e0000-0xbf4e5000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf4e5000-0xbf504000, virt: 0x00000000-0x0001f000, size = 0x0001f000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf504000-0xbf508000, virt: 0x00000000-0x00004000, size = 0x00004000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf508000-0xbf512000, virt: 0x00000000-0x0000a000, size = 0x0000a000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf512000-0xbf51d000, virt: 0x00000000-0x0000b000, size = 0x0000b000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf51d000-0xbf523000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf523000-0xbf56b000, virt: 0x00000000-0x00048000, size = 0x00048000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf56b000-0xbf590000, virt: 0x00000000-0x00025000, size = 0x00025000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf590000-0xbf630000, virt: 0x00000000-0x000a0000, size = 0x000a0000, type: EfiRuntimeServicesData (0x6), attr: 0x8000000000000008
+  phys: 0xbf630000-0xbf6d0000, virt: 0x00000000-0x000a0000, size = 0x000a0000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+  phys: 0xbf6d0000-0xbf6d6000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf6d6000-0xbf6f5000, virt: 0x00000000-0x0001f000, size = 0x0001f000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf6f5000-0xbf6fd000, virt: 0x00000000-0x00008000, size = 0x00008000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf6fd000-0xbf73f000, virt: 0x00000000-0x00042000, size = 0x00042000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf73f000-0xbf741000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf741000-0xbf74b000, virt: 0x00000000-0x0000a000, size = 0x0000a000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf74b000-0xbf74e000, virt: 0x00000000-0x00003000, size = 0x00003000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf74e000-0xbf753000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf753000-0xbf754000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf754000-0xbf75b000, virt: 0x00000000-0x00007000, size = 0x00007000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf75b000-0xbf76b000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf76b000-0xbf771000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf771000-0xbf772000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf772000-0xbf779000, virt: 0x00000000-0x00007000, size = 0x00007000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf779000-0xbf77a000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf77a000-0xbf780000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf780000-0xbf786000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf786000-0xbf7b4000, virt: 0x00000000-0x0002e000, size = 0x0002e000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf7b4000-0xbfe20000, virt: 0x00000000-0x0066c000, size = 0x0066c000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbfe20000-0xbfec0000, virt: 0x00000000-0x000a0000, size = 0x000a0000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+  phys: 0xbfec0000-0xbfff0000, virt: 0x00000000-0x00130000, size = 0x00130000, type: EfiRuntimeServicesData (0x6), attr: 0x8000000000000008
+  phys: 0xbfff0000-0xbffff000, virt: 0x00000000-0x0000f000, size = 0x0000f000, type: EfiConventionalMemory (0x7), attr: 0x8
+  phys: 0xbffff000-0xc0000000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0x04000000-0x08000000, virt: 0x00000000-0x04000000, size = 0x04000000, type: EfiMemoryMappedIO (0xb), attr: 0x8000000000000001
+  phys: 0x09010000-0x09011000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiMemoryMappedIO (0xb), attr: 0x8000000000000001
+Efi loader symbols offset: 0xbee8e000:
+Current Exception Level EL2
+TTBR0: 47fff000 TTBRx: 47fff000 SCTLR: 100d TCR: 580803510
+MMU Enabled, Granularity 4KB, bits 48
+Kernel entry accessibility W: 0 R: 0
+kernel_args: version 1, 4209 bytes
+Calling ExitBootServices. So long, EFI!
+Welcome to kernel debugger output!
+DeBeOS -- ARM-first, descended from Haiku/BeOS
+Haiku revision: hrev59996, debug level: 2
+kernel build roottable-guard-1, compiled Dec 14 2026 17:02:44
+PSCI conduit: smc
+arm64_pmu: overflow interrupt gsiv from madt = 23 (architected PPI 7)
+arm64_pmu: PMUv3 present (PMUVer 4), 32 bit event counters, enabled by boot setting
+arm64: SVE not implemented; NEON-only FP save path
+arm64_pmu: 5 of 6 event counters programmed on all CPUs (1 reserved for sampling)
+arm64_pmu:   [0] 0x0008 inst-retired -- NOT IMPLEMENTED, will read zero
+arm64_pmu:   [1] 0x0023 stall_frontend
+arm64_pmu:   [2] 0x0024 stall_backend
+arm64_pmu:   [3] 0x0003 data-l1 -- NOT IMPLEMENTED, will read zero
+arm64_pmu:   [4] 0x0017 l2 -- NOT IMPLEMENTED, will read zero
+arm64_pmu:   [5] 0x0011 cpu-cycles -- sampling, period 10000000 cycles
+early: pulling page bef8c000
+early: pulling page bf18d000
+early: pulling page be3ee000
+early: pulling page be1ed000
+kernel malloc: using slab_heap
+early: pulling page bdfc0000
+early: pulling page bddbf000
+early: pulling page bdbbe000
+early: pulling page bd9bd000
+early: pulling page bd7bc000
+early: pulling page bd5bb000
+early: pulling page bd3ba000
+early: pulling page bd1b9000
+early: pulling page bcfb8000
+early: pulling page bcdb7000
+early: pulling page bcbb6000
+early: pulling page bc9b5000
+early: pulling page bc7b4000
+early: pulling page bc5b3000
+early: pulling page bc3b2000
+early: pulling page bc1b1000
+early: pulling page bbfb0000
+early: pulling page bbdaf000
+early: pulling page bbbae000
+early: pulling page bb9ad000
+mark_page_range_in_use(0x0, 0x40000): start page is before free list
+arm64: cpu 0: empty TTBR0 table 0xbef8a000 (TTBR0 0xbef8a000): UNEXPECTED walk result, last PAR_EL1 0x80b
+PANIC: arm64: cpu 0: empty TTBR0 table does not fault cleanly (#1167)
+Welcome to Kernel Debugging Land...
+revision: hrev59996
+Thread 0 "" running on CPU 0
+stack trace for thread 0x0 ""
+    kernel stack: 0x0000000000000000 to 0x0000000000000000
+frame            caller     <image>:function + offset
+ 0 ffff0000025d2c00 (+ 336) ffff0000000ddc44   
+ 1 ffff0000025d2c50 (+  80) ffff0000000df460   
+ 2 ffff0000025d2cc0 (+ 112) ffff0000000df7f8   
+ 3 ffff0000025d2d80 (+ 192) ffff0000000dfc78   
+ 4 ffff0000025d2ea0 (+ 288) ffff000000187308   
+ 5 ffff0000025d2ed0 (+  48) ffff0000001722d8   
+ 6 ffff0000025d2f10 (+  64) ffff00000017248c   
+ 7 ffff0000025d2f50 (+  64) ffff000000164cf0   
+ 8 ffff0000025d2fc0 (+ 112) ffff0000000930a0   
+ 9 0000000000000000 (+   0) 00000000bee91dd8   
+kdebug> exit 124

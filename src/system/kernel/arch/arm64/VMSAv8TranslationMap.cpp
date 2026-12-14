@@ -30,8 +30,17 @@ uint64_t VMSAv8TranslationMap::fMair;
 static constexpr size_t kAsidBits = 8;
 static constexpr size_t kNumAsids = (1 << kAsidBits);
 static spinlock sAsidLock = B_SPINLOCK_INITIALIZER;
-// A bitmap to track which ASIDs are in use.
-static uint64 sAsidBitMap[kNumAsids / 64] = {};
+// A bitmap to track which ASIDs are in use. ASID 0 is reserved for the empty
+// table that arch_vm_install_empty_table_ttbr0() installs for kernel-team
+// threads, and is never handed to a user map: otherwise TLB entries built
+// under the empty table could be used by the first user team, and the
+// reclaim loop in SwitchUserMap() could flush the empty table's ASID out from
+// under a kernel thread (#1167). Linux reserves ASID 0 for its reserved TTBR0
+// the same way: new_context() in arch/arm64/mm/context.c "always count[s]
+// from ASID #2 (index 1), as we use ASID #0 when setting a reserved TTBR0
+// for the init_mm".
+static constexpr size_t kReservedAsid = 0;
+static uint64 sAsidBitMap[kNumAsids / 64] = { uint64_t{1} << kReservedAsid };
 // A mapping from ASID to translation map.
 static VMSAv8TranslationMap* sAsidMapping[kNumAsids] = {};
 
@@ -39,6 +48,9 @@ static VMSAv8TranslationMap* sAsidMapping[kNumAsids] = {};
 static void
 free_asid(size_t asid)
 {
+	if (asid == kReservedAsid)
+		panic("Attempt to free the reserved ASID!");
+
 	for (size_t i = 0; i < B_COUNT_OF(sAsidBitMap); ++i) {
 		if (asid < 64) {
 			sAsidBitMap[i] &= ~(uint64_t{1} << asid);
@@ -220,7 +232,7 @@ VMSAv8TranslationMap::SwitchUserMap(VMSAv8TranslationMap *from, VMSAv8Translatio
 		return;
 	}
 
-	for (size_t i = 0; i < kNumAsids; ++i) {
+	for (size_t i = kReservedAsid + 1; i < kNumAsids; ++i) {
 		if (sAsidMapping[i]->fRefcount == 0) {
 			sAsidMapping[i]->fASID = -1;
 			to->fASID = i;
