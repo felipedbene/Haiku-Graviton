@@ -43,16 +43,16 @@ Run Command work** with the real agent on DeBeOS/arm64.
 
 ## The package
 
-Current: `amazon_ssm_agent-3.3.3270.0-5-arm64.hpkg`, **zlib-compressed**
-(36,851,529 bytes; `package create -z zlib`, sha256
-`b1db19fd99c46f543033cfa4e2e3a5337b98a5599832c149bf23da762537aaab`, stamped
-`DeBeOS-Source-Digest: sha256:e55598f065e713a52a551d7e9053d80d41c3de319f4ac4469a3d84edd46d9e15`).
+Current: `amazon_ssm_agent-3.3.3270.0-6-arm64.hpkg`, **zlib-compressed**
+(36,857,574 bytes; `package create -z zlib`, sha256
+`08a4bf076bfd168e1b8a4e76c21c8e2bcdd90460832de08646b8ba91e1dae94c`, stamped
+`DeBeOS-Source-Digest: sha256:63bd3e291307b2d4eaf09cd25d89687f07522d958d4abf30c4c461b891f4c6e3`).
 Staged at `s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/`,
-with its `SOURCE-MANIFEST`. `-5` adds `"Haiku"` to the application gatherer's
-file-input platforms (#1165). The official agent then uploads
-`/var/lib/haiku/inventory/application.json`, written by haiku-mgmt-agent, as
-`AWS:Application` (see "Application inventory" in `../README.md`). `-4` was a
-rebuild of `-3` from trunk's source (#894).
+with its `SOURCE-MANIFEST`. `-6` adds a native hpkg provider to the
+`AWS:Application` gatherer (#1165), so the agent reports the installed
+packages that PVRE reads (see "Application inventory" in `../README.md`). `-5`
+was never merged or pooled. `-4` was a rebuild of `-3` from trunk's source
+(#894).
 
 `-3` (36,848,167 bytes, sha256
 `25eaabcb443f7a6b152220d5a79b9e56b0d1c11d6836db9eb5573ff69a6026cf`, stamped

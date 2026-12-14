@@ -1,38 +1,41 @@
 # amazon-ssm-agent — haiku/arm64 port (M3 + M4 + M5 + M6 + M7)
 
-> **Application inventory (issue #1165): in `amazon_ssm_agent-3.3.3270.0-5`,
+> **Application inventory (issue #1165): in `amazon_ssm_agent-3.3.3270.0-6`,
 > not yet hardware-verified.** The upstream `AWS:Application` gatherer
 > (`agent/plugins/inventory/gatherers/application/dataProvider_unix.go`)
 > queries dpkg, rpm or snap. None exists on Haiku, so it reported zero
 > packages, and PVRE, which reads only `AWS:Application`, saw the host as
-> not reporting. Upstream also accepts a file instead of a package manager,
-> for any platform listed in `inventoryApplicationFileSupportedPlatforms`
-> (`:69`, only `Bottlerocket` upstream). The port adds `"Haiku"`, the name
-> `platform_haiku_details.go` reports. The gatherer reads
-> `"/var/lib/" + lower(PlatformName) + "/inventory/application.json"`, which is
-> **`/var/lib/haiku/inventory/application.json`**.
+> not reporting. The port adds a native hpkg provider,
+> `dataProvider_hpkg.go`, which runs when `platform.PlatformName` is `Haiku`
+> (the name `platform_haiku_details.go` reports):
 >
-> - **The file:** `{"Content":[{"Name":..,"Publisher":..,"Version":..,
->   "Release":..,"Epoch":..,"InstalledTime":..,"ApplicationType":..,
->   "Architecture":..,"URL":..,"Summary":..,"PackageId":..}, ...]}`
->   (`model.ApplicationData`).
-> - **Who writes it:** haiku-mgmt-agent's self-scan, atomically (tmp + rename).
-> - **Where it lands:** `/var` is the kernel's rootfs symlink to
->   `/boot/system/var` (`src/system/kernel/fs/vfs_boot.cpp:56`, created at boot
->   at `:484-488`). That is plain writable BFS, so the agent opens
->   `/boot/system/var/lib/haiku/inventory/application.json`.
-> - **Who creates the directory:** the writer. The canonical image has
->   `/var/lib` (the agent's own `/var/lib/amazon/ssm` lives there) but no
->   `/var/lib/haiku`. This package cannot ship it: `var` is a packagefs
->   shine-through directory
->   (`src/add-ons/kernel/file_systems/packagefs/volume/Volume.cpp:57`), so package
->   content under it is never visible. The writer's `mkdir -p` needs no image
->   change.
-> - **When the file is missing:** the gatherer falls through to the
->   package-manager probe, as before, and reports nothing.
+> - **Which packages:** for `/boot/system/packages` and
+>   `/boot/home/config/packages`, the names in `administrative/activated-packages`.
+>   If that file is missing, every `*.hpkg` in the directory. This is
+>   packagefs's own rule (`src/add-ons/kernel/file_systems/packagefs/volume/Volume.cpp:768-801`).
+> - **Per package:** one `package list -i <hpkg>` (meta info only,
+>   `src/bin/package/command_list.cpp`; format in
+>   `src/bin/package/PackageInfoPrinter.h`), run as
+>   `/boot/system/bin/package` with `/boot/system/bin` first on PATH and a
+>   30 s timeout. A whole scan is capped at 5 min. On the canonical image it
+>   takes about 1 s for 58 packages.
+> - **Mapping to `model.ApplicationData`:**
+>   - `Name` comes from `name`.
+>   - `Version`/`Release` come from `version`, split on its last `-`
+>     (`r1~beta6_hrev59996-1` gives `r1~beta6_hrev59996` and `1`).
+>   - `Publisher` is `vendor`, or `packager` when there is no vendor.
+>   - `Architecture`, `Summary` and `URL` (the first one) are copied.
+>   - `Epoch` is `"0"` and `ApplicationType` is `"Unspecified"`.
+>   - `PackageId` is the hpkg file name.
+>   - `InstalledTime` is the hpkg's mtime, RFC 3339 UTC.
+> - **Fails soft:** a package whose exec or parse fails is logged and
+>   skipped. A missing directory contributes nothing.
 >
-> The path is pinned by `dataProvider_appfile_test.go`, which also checks that
-> the contract sample above decodes. It runs on the Linux cross-host:
+> `pkgman search --installed-only -D` was not used: it prints only repository,
+> name, version and arch (`src/bin/pkgman/command_search.cpp`, the `details`
+> table). The tests (`dataProvider_hpkg_test.go`) run on the Linux cross-host
+> against `package list -i`, `activated-packages` and `pkgman` output captured
+> from a DeBeOS box (`testdata/haiku/`):
 > `go test ./agent/plugins/inventory/gatherers/application/`.
 
 > **IPC completion latency (issue #847): hardware-verified 2026-10-19 in
