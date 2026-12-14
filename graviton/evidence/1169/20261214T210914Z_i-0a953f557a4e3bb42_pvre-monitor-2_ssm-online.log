@@ -1,0 +1,9 @@
+## describe-instance-information 2026-12-14T21:09:16Z
+{
+    "Ping": "Online",
+    "Agent": "3.3.0.0",
+    "Platform": "Haiku",
+    "PlatformVersion": "R1~beta6+development",
+    "ResourceType": "EC2Instance",
+    "LastPing": "2026-12-14T21:09:03.664000+00:00"
+}
