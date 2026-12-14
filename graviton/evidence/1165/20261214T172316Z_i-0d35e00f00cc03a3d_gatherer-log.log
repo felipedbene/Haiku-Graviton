@@ -1,0 +1,8 @@
+# last two runs on -4, then both runs on -7 (grep of /var/log/amazon/ssm/amazon-ssm-agent.log)
+2026-12-14 16:20:56.8618 INFO [ssm-document-worker] [bdd14515-575f-463a-b45a-aa74ce828157.2026-12-14T16-20-56.708Z] [DataBackend] [pluginName=aws:softwareInventory] [aws:softwareInventory] execution time for gatherer - AWS:Application: 57µs
+2026-12-14 17:21:09.1295 INFO [ssm-document-worker] [bdd14515-575f-463a-b45a-aa74ce828157.2026-12-14T17-21-08.128Z] [DataBackend] [pluginName=aws:softwareInventory] [aws:softwareInventory] execution time for gatherer - AWS:Application: 40µs
+2026-12-14 17:23:22.1825 INFO [ssm-document-worker] [bdd14515-575f-463a-b45a-aa74ce828157.2026-12-14T17-23-20.849Z] [DataBackend] [pluginName=aws:softwareInventory] [aws:softwareInventory] Gathered 58 Haiku packages for AWS:Application
+2026-12-14 17:23:22.1825 INFO [ssm-document-worker] [bdd14515-575f-463a-b45a-aa74ce828157.2026-12-14T17-23-20.849Z] [DataBackend] [pluginName=aws:softwareInventory] [aws:softwareInventory] execution time for gatherer - AWS:Application: 1.185321s
+2026-12-14 17:25:33.8852 INFO [ssm-document-worker] [bdd14515-575f-463a-b45a-aa74ce828157.2026-12-14T17-25-32.588Z] [DataBackend] [pluginName=aws:softwareInventory] [aws:softwareInventory] Gathered 58 Haiku packages for AWS:Application
+2026-12-14 17:25:33.8853 INFO [ssm-document-worker] [bdd14515-575f-463a-b45a-aa74ce828157.2026-12-14T17-25-32.588Z] [DataBackend] [pluginName=aws:softwareInventory] [aws:softwareInventory] execution time for gatherer - AWS:Application: 1.164902s
+# errors.log=85 (85 before the install)

@@ -1,0 +1,15 @@
+{
+    "Count": 1,
+    "CaptureTime": "2026-12-14T17:23:22Z",
+    "E": [
+        {
+            "ApplicationType": "Unspecified",
+            "Architecture": "arm64",
+            "InstalledTime": "2026-12-14T17:22:41Z",
+            "Name": "amazon_ssm_agent",
+            "Publisher": "DeBeOS",
+            "URL": "https://github.com/aws/amazon-ssm-agent",
+            "Version": "3.3.3270.0"
+        }
+    ]
+}
