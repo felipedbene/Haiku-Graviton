@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+#
+# haiku-readme-volatile-check-selftest [--mutate]
+#
+# Offline test of haiku-readme-volatile-check and its two callers:
+#   - the repo's README.md is clean (exit 0)
+#   - every volatile kind is caught (exit 1, kind named): AMI ids and names,
+#     ISO dates and timestamps, compact timestamps, shas of 7..40 hex chars in
+#     either case (bare, after -g as in a uname string, inside an evidence file
+#     name), hrev/debeos-r revisions, hpkg version-revisions and revision `-N`
+#   - durable text is not flagged: issue/PR numbers, an all-digit comment id,
+#     a-f words, two-part versions and a 3.10-3 range, a `-1` flag, "Aug 2026",
+#     and an API-version date on a line with the <!-- volatile-ok --> marker
+#   - haiku-drift-check --md-only reports a volatile README as DRIFT and says
+#     when it cut the list at 10 hits
+#   - haiku-drift-hook-md-edit reports it for all four combinations of hook
+#     path and edited path through a symlinked alias of the repo (/home vs
+#     /local/home)
+#
+#   --mutate   run the suite against a copy with the date pattern removed and
+#              assert it goes RED.
+#
+# Override (used by --mutate): HG_SELFTEST_TOOL.
+# Exit status: 0 pass; 1 an assertion failed.
+set -uo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+TOOL="${HG_SELFTEST_TOOL:-$HERE/haiku-readme-volatile-check}"
+
+if [ "${1:-}" = "--mutate" ]; then
+	m="$(mktemp -d)"; trap 'rm -rf "$m"' EXIT
+	grep -v '^	("date", ' "$HERE/haiku-readme-volatile-check" > "$m/haiku-readme-volatile-check"
+	chmod +x "$m/haiku-readme-volatile-check"
+	cmp -s "$m/haiku-readme-volatile-check" "$HERE/haiku-readme-volatile-check" && { echo "MUTATE: mutation did not apply"; exit 1; }
+	if HG_SELFTEST_TOOL="$m/haiku-readme-volatile-check" "$0" >"$m/log" 2>&1; then
+		echo "MUTATE: NOT caught (suite stayed green)"; exit 1
+	fi
+	echo "mutate: PASS (removed date pattern caught)"; exit 0
+fi
+
+fail=0
+pass=0
+t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
+
+ok()  { pass=$((pass + 1)); echo "ok   $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL $*"; }
+
+# 1. The real README is clean.
+if out=$("$TOOL" "$HERE/../../README.md"); then ok "README.md clean"; else bad "README.md flagged:"; printf '%s\n' "$out"; fi
+
+# 2. Every volatile kind is caught.
+expect_hit() { # kind text
+	printf '%s\n' "$2" > "$t/f.md"
+	local out; out=$("$TOOL" "$t/f.md"); local rc=$?
+	if [ $rc -eq 1 ] && printf '%s' "$out" | grep -q ": $1: "; then ok "hit $1: $2"; else bad "missed $1 (rc=$rc): $2 -> $out"; fi
+}
+expect_hit ami      'The canonical AMI is `ami-0883fe98dbcfd649d`.'
+expect_hit ami-name 'Its name is haiku-oven-1797280645.'
+expect_hit ami-name 'A trunk bake, haiku-graviton-1797000000.'
+expect_hit date     'On 2026-12-14 that is the golden image.'
+expect_hit date     'perf-gate-at 2026-12-14T20:50:05Z'
+expect_hit stamp    'Evidence 20261214T203720Z_i-01e68ac50cea64a7a_c7g.metal_acceptance.log'
+expect_hit sha      'Built from trunk `9b60e470ce`.'
+expect_hit sha      'commit 3cd613708a5f05b43c6894b0d71edfcd18f4e171'
+expect_hit sha      'Short sha 9b60e47 by default.'
+expect_hit sha      'Uppercase 9B60E470CE.'
+expect_hit sha      'uname says debeos-r70868-g9b60e470ce.'
+expect_hit sha      'File c7g.metal_haiku-4a8b01955d_acceptance.log'
+expect_hit rev      'Canonical image debeos-r70868-g9b60e470ce, haiku hrev59996.'
+expect_hit rev      'haiku hrev59996'
+expect_hit hpkg     'The image ships amazon_ssm_agent 3.3.3270.0-8.'
+expect_hit hpkg     'Install amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg by hand.'
+expect_hit hpkg     'Revision `-9` reports the right version.'
+
+# 3. Durable text is not flagged.
+expect_clean() {
+	printf '%s\n' "$1" > "$t/f.md"
+	local out; out=$("$TOOL" "$t/f.md"); local rc=$?
+	if [ $rc -eq 0 ]; then ok "clean: $1"; else bad "false positive (rc=$rc): $1 -> $out"; fi
+}
+expect_clean 'See #1175 and [PR #1182](https://github.com/felipedbene/Haiku-Graviton/pull/1182).'
+expect_clean 'Acceptance: https://github.com/felipedbene/Haiku-Graviton/pull/1175#issuecomment-7713149601'
+expect_clean 'A defaced facade, decade-old.'
+expect_clean 'Python 3.14 and go 1.26.1 are in the repo.'
+expect_clean 'Versions 3.10-3 are a range.'
+expect_clean 'Run `git log -1` to see the tip.'
+expect_clean 'The first native boot (Aug 2026).'
+expect_clean 'graviton/evidence/<issue>/ holds the logs; ena: MTU 9001; c7g, c8g.metal-24xl.'
+expect_clean 'Uses the EC2 API version 2016-11-15. <!-- volatile-ok --> API version, fixed by AWS'
+
+# 4. haiku-drift-check reports a volatile README, and says when it truncates.
+if [ -z "${HG_SELFTEST_TOOL:-}" ]; then
+	mkdir -p "$t/dc" && ( cd "$t/dc" && git init -q . )
+	printf 'Canonical is ami-0883fe98dbcfd649d.\n' > "$t/dc/README.md"
+	out=$(cd "$t/dc" && "$HERE/haiku-drift-check" --md-only --files README.md 2>&1)
+	if printf '%s' "$out" | grep -q '^DRIFT: volatile facts'; then ok "drift-check reports README volatile facts"; else bad "drift-check silent: $out"; fi
+	for i in $(seq 1 12); do printf 'line %s ami-0883fe98dbcfd649d\n' "$i"; done > "$t/dc/README.md"
+	out=$(cd "$t/dc" && "$HERE/haiku-drift-check" --md-only --files README.md 2>&1)
+	if printf '%s' "$out" | grep -q 'first 10 of 12 hits'; then ok "drift-check says it truncated (10 of 12)"; else bad "no truncation note: $out"; fi
+
+	# 5. The Markdown-edit hook, through every symlink combination.
+	real="$t/real"; alias="$t/alias"
+	mkdir -p "$real/graviton/scripts" && ln -s "$real" "$alias"
+	cp "$HERE/haiku-drift-hook-md-edit" "$HERE/haiku-drift-check" "$HERE/haiku-readme-volatile-check" "$real/graviton/scripts/"
+	( cd "$real" && git init -q . )
+	printf 'Canonical is ami-0883fe98dbcfd649d, on 2026-12-14.\n' > "$real/README.md"
+	for hook_side in real alias; do
+		for file_side in real alias; do
+			hroot=$real; [ $hook_side = alias ] && hroot=$alias
+			froot=$real; [ $file_side = alias ] && froot=$alias
+			out=$(cd /tmp && printf '{"tool_input":{"file_path":"%s/README.md"}}' "$froot" \
+				| "$hroot/graviton/scripts/haiku-drift-hook-md-edit")
+			if printf '%s' "$out" | grep -q 'volatile facts'; then
+				ok "hook=$hook_side file=$file_side reports volatile facts"
+			else
+				bad "hook=$hook_side file=$file_side silent: $out"
+			fi
+		done
+	done
+fi
+
+echo "pass=$pass fail=$fail"
+[ $fail -eq 0 ]

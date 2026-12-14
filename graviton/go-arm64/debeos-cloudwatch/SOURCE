@@ -1,0 +1,8 @@
+# Source of the debeos_cloudwatch binary (#1186). The daemon lives in its own
+# repo. build.sh fetches `repo` at `tag` and refuses to build unless the tag is
+# `commit`. To ship a change: PR in the repo, merge, tag it, then update tag +
+# commit here and bump the revision in package/debeos_cloudwatch.PackageInfo.
+# See README.md.
+repo https://github.com/felipedbene/debeos-cloudwatch
+tag 0.1.0
+commit 7fe0d1817cf04b5d85bcabac8f898849f7df9d26

@@ -11,15 +11,15 @@ this file is the vision, not the tracker.
 
 ## Ecosystem
 
-The sister repositories (remote-desktop client, the amazon-ssm-agent fork, legacy and archived
-repos) and the planned AWS CLI and CloudWatch work are listed, with their current status, in
-[the README's Ecosystem section](README.md#ecosystem). The first native CloudWatch (#119) and AWS
-CLI (#120) issues are closed. Their follow-ups are #1186, #1187 and #1190.
+The sister repositories (remote-desktop client, the amazon-ssm-agent fork, legacy repos) and the
+AWS CLI and CloudWatch plans are listed in [the README's Ecosystem section](README.md#ecosystem).
+The earlier native CloudWatch (#119) and AWS CLI (#120) issues were followed by #1186, #1187 and #1190.
 
 ## Stage 0 — Bring-up ✅ *(done)*
 Native boot on AWS Graviton, the ENA network driver, remote desktop (in-tree browser
 plus a remote client), clean ACPI shutdown, and serial-console boot logs. See
-[the Status section of the README](README.md#status).
+[what DeBeOS does on EC2](README.md#what-debeos-does-on-ec2) and
+[the hardware support record](graviton/docs/hardware-support.md).
 
 ## Stage 1 — Self-sufficiency *(in progress)*
 Build real software **on DeBeOS**, not just cross-compiled for it.
