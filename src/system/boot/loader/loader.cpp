@@ -106,6 +106,63 @@ is_bootable(Directory *volume)
 }
 
 
+// A kernel refuses kernel_args of a size it was not built for, and it does so
+// before it has a console: on EC2 that is a hang with nothing on the serial
+// port. The kernel states the size it accepts in the absolute symbol
+// kernel_args_size_abs (kernel/main.cpp); compare it with ours while the boot
+// loader can still say so.
+static void
+check_kernel_args_size(preloaded_image* image)
+{
+	if (image->elf_class != ELFCLASS64 && image->elf_class != ELFCLASS32)
+		return;
+
+	const char* strings = image->debug_string_table;
+	uint64 value = 0;
+	bool found = false;
+	for (uint32 i = 0; i < image->num_debug_symbols && !found; i++) {
+		uint32 nameOffset;
+		uint16 section;
+		uint64 symbolValue;
+		if (image->elf_class == ELFCLASS64) {
+			Elf64_Sym* symbol = &((preloaded_elf64_image*)image)->debug_symbols[i];
+			nameOffset = symbol->st_name;
+			section = symbol->st_shndx;
+			symbolValue = symbol->st_value;
+		} else {
+			Elf32_Sym* symbol = &((preloaded_elf32_image*)image)->debug_symbols[i];
+			nameOffset = symbol->st_name;
+			section = symbol->st_shndx;
+			symbolValue = symbol->st_value;
+		}
+		if (section != SHN_ABS || nameOffset >= image->debug_string_table_size)
+			continue;
+		if (strcmp(strings + nameOffset, "kernel_args_size_abs") == 0) {
+			value = symbolValue;
+			found = true;
+		}
+	}
+
+	if (!found) {
+		dprintf("kernel does not state the kernel_args size it accepts; if "
+			"nothing follows the hand-off, the boot loader (%" B_PRIuSIZE
+			" bytes) and kernel are from different trees\n",
+			sizeof(kernel_args));
+		return;
+	}
+
+	// The loader may pass the shorter v1 layout (main.cpp), which the kernel
+	// takes when it is its own v1 -- so the two match exactly when the full
+	// sizes do.
+	if (value != sizeof(kernel_args)) {
+		panic("boot loader and kernel do not match: the kernel accepts a "
+			"%" B_PRIu64 "-byte kernel_args, this boot loader passes %"
+			B_PRIuSIZE ". Install the boot loader and the kernel from the same "
+			"build.", value, sizeof(kernel_args));
+	}
+}
+
+
 status_t
 load_kernel(stage2_args* args, BootVolume& volume)
 {
@@ -136,6 +193,8 @@ load_kernel(stage2_args* args, BootVolume& volume)
 	}
 
 	gKernelArgs.kernel_image->name = kernel_args_strdup(name);
+
+	check_kernel_args_size(gKernelArgs.kernel_image);
 
 	return B_OK;
 }
