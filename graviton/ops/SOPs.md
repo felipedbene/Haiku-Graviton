@@ -367,6 +367,12 @@ skepticism everywhere:
   ("X is merged", "no such IAM exists", "the repo is gone", "the state-machine
   publish clobbers") without verifying it against ground truth (git, IAM, S3, the
   live config). Confident-but-wrong reports have already been caught this way.
+- **New hardware evidence updates the hardware record.** A PR that commits hardware
+  acceptance evidence under `graviton/evidence/<issue>/` also updates that instance type's
+  row in [`graviton/docs/hardware-support.md`](../docs/hardware-support.md) (result, tested
+  build, evidence link, last verified). The top-level `README.md` keeps no per-type state;
+  `graviton/scripts/haiku-readme-volatile-check` fails on AMI ids, shas, ISO dates and hpkg
+  revisions in it.
 
 ## 8. Operator environment
 

@@ -31,6 +31,7 @@
 
 set -uo pipefail
 
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$repo_root" || exit 0
 
@@ -93,6 +94,26 @@ scan_md() {
 		fi
 	done <<<"$flist"
 
+	# README.md keeps durable facts only (#1189 follow-up): AMI ids, shas, ISO
+	# dates and hpkg revisions in it go stale. haiku-readme-volatile-check is the
+	# gate; here it is reported like the other Markdown drift.
+	local vol="" rf top
+	top=$(realpath -- "$repo_root/README.md" 2>/dev/null || true)
+	while IFS= read -r rf; do
+		[ -n "$rf" ] && [ -f "$rf" ] || continue
+		# Compare resolved paths: the hook passes an absolute path that may go
+		# through a symlink (/home vs /local/home), the full scan a relative one.
+		if [ -n "$top" ] && [ "$(realpath -- "$rf" 2>/dev/null)" = "$top" ] \
+			&& [ -x "$script_dir/haiku-readme-volatile-check" ]; then
+			vol=$("$script_dir/haiku-readme-volatile-check" "$rf" 2>&1 | head -10)
+			break
+		fi
+	done <<<"$flist"
+
+	if [ -n "$vol" ]; then
+		say "DRIFT: volatile facts in the top-level README.md (look them up live or move them to a maintained record):"
+		printf '%s\n' "$vol" | sed 's/^/    /'
+	fi
 	if [ -n "$out" ]; then
 		say "DRIFT: tracking markers in Markdown without an issue reference ($nfiles file(s)):"
 		printf '%s' "$out"

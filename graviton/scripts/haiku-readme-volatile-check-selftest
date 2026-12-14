@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+#
+# haiku-readme-volatile-check-selftest [--mutate]
+#
+# Offline test of haiku-readme-volatile-check:
+#   - the repo's README.md is clean (exit 0)
+#   - each volatile kind is caught on its own line: an AMI id, a 10- and a
+#     40-hex sha, an ISO date, an hpkg version-revision, an hpkg file name and a
+#     bare `-N` revision (exit 1, kind named)
+#   - durable text is not flagged: issue/PR numbers, an all-digit comment id,
+#     a plain a-f word, a version without a revision, a non-ISO date
+#   - haiku-drift-check --md-only reports a volatile README as DRIFT
+#
+#   --mutate   run the suite against a copy with the date pattern disabled and
+#              assert it goes RED.
+#
+# Override (used by --mutate): HG_SELFTEST_TOOL.
+# Exit status: 0 pass; 1 an assertion failed.
+set -uo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+TOOL="${HG_SELFTEST_TOOL:-$HERE/haiku-readme-volatile-check}"
+
+if [ "${1:-}" = "--mutate" ]; then
+	m="$(mktemp -d)"; trap 'rm -rf "$m"' EXIT
+	python3 - "$HERE/haiku-readme-volatile-check" "$m/haiku-readme-volatile-check" <<'PY'
+import sys
+src = open(sys.argv[1]).read()
+old = 'r"\\b(?:19|20)\\d\\d-[01]\\d-[0-3]\\d\\b"'
+assert old in src, "date pattern not found"
+open(sys.argv[2], "w").write(src.replace(old, 'r"(?!x)x"'))
+PY
+	chmod +x "$m/haiku-readme-volatile-check"
+	cmp -s "$m/haiku-readme-volatile-check" "$HERE/haiku-readme-volatile-check" && { echo "MUTATE: sed did not apply"; exit 1; }
+	if HG_SELFTEST_TOOL="$m/haiku-readme-volatile-check" "$0" >"$m/log" 2>&1; then
+		echo "MUTATE: NOT caught (suite stayed green)"; exit 1
+	fi
+	echo "mutate: PASS (disabled date pattern caught)"; exit 0
+fi
+
+fail=0
+pass=0
+t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
+
+ok()  { pass=$((pass + 1)); echo "ok   $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL $*"; }
+
+# 1. The real README is clean.
+if out=$("$TOOL" "$HERE/../../README.md"); then ok "README.md clean"; else bad "README.md flagged:"; printf '%s\n' "$out"; fi
+
+# 2. Each volatile kind is caught.
+expect_hit() { # kind text
+	printf '%s\n' "$2" > "$t/f.md"
+	local out; out=$("$TOOL" "$t/f.md"); local rc=$?
+	if [ $rc -eq 1 ] && printf '%s' "$out" | grep -q ": $1: "; then ok "hit $1: $2"; else bad "missed $1 (rc=$rc): $2 -> $out"; fi
+}
+expect_hit ami  'The canonical AMI is `ami-0883fe98dbcfd649d`.'
+expect_hit sha  'Built from trunk `9b60e470ce`.'
+expect_hit sha  'commit 3cd613708a5f05b43c6894b0d71edfcd18f4e171'
+expect_hit date 'On 2026-12-14 that is the golden image.'
+expect_hit hpkg 'The image ships amazon_ssm_agent 3.3.3270.0-8.'
+expect_hit hpkg 'Install amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg by hand.'
+expect_hit hpkg 'Revision `-9` reports the right version.'
+
+# 3. Durable text is not flagged.
+expect_clean() {
+	printf '%s\n' "$1" > "$t/f.md"
+	local out; out=$("$TOOL" "$t/f.md"); local rc=$?
+	if [ $rc -eq 0 ]; then ok "clean: $1"; else bad "false positive (rc=$rc): $1 -> $out"; fi
+}
+expect_clean 'See #1175 and [PR #1182](https://github.com/felipedbene/Haiku-Graviton/pull/1182).'
+expect_clean 'Acceptance: https://github.com/felipedbene/Haiku-Graviton/pull/1175#issuecomment-7713149601'
+expect_clean 'A defaced facade, decade-old.'
+expect_clean 'Python 3.14 and go 1.26.1 are in the repo.'
+expect_clean 'The first native boot (Aug 2026).'
+expect_clean 'graviton/evidence/<issue>/ holds the logs; ena: MTU 9001.'
+
+# 4. haiku-drift-check surfaces it as DRIFT for a README.
+if [ -z "${HG_SELFTEST_TOOL:-}" ]; then
+	mkdir -p "$t/repo"
+	printf 'Canonical is ami-0883fe98dbcfd649d.\n' > "$t/repo/README.md"
+	out=$(cd "$t/repo" && git init -q . 2>/dev/null && "$HERE/haiku-drift-check" --md-only --files README.md 2>&1)
+	if printf '%s' "$out" | grep -q '^DRIFT: volatile facts'; then ok "drift-check reports README volatile facts"; else bad "drift-check silent: $out"; fi
+fi
+
+echo "pass=$pass fail=$fail"
+[ $fail -eq 0 ]
