@@ -654,6 +654,8 @@ struct ena_haiku_device {
 	/* Physical address width the device advertises. Anything we hand it for
 	   DMA must fit, so allocations are bounded by this. */
 	uint32				dmaWidth;
+	bool				dmaWidthKnown;
+		// set once the device has reported dmaWidth
 
 	uint32				managementIrq;
 	uint32				ioIrq;

@@ -118,6 +118,20 @@ non_boot_cpu_init(void* args, int currentCPU)
 }
 
 
+// Publish the kernel_args size this kernel accepts as an absolute symbol, so
+// the boot loader can compare it with its own before handing over (see
+// check_kernel_args_size() in boot/loader/loader.cpp). Without that, a loader
+// and kernel from different trees fail the check below, and on a machine
+// whose only console is a serial port this kernel has not set up yet, that is
+// a silent hang.
+static void __attribute__((used))
+publish_kernel_args_size()
+{
+	asm volatile(".globl kernel_args_size_abs\n"
+		".set kernel_args_size_abs, %c0" :: "i" (sizeof(kernel_args)));
+}
+
+
 extern "C" int
 _start(kernel_args *bootKernelArgs, int currentCPU)
 {

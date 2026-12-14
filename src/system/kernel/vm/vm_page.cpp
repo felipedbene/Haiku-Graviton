@@ -2430,9 +2430,62 @@ reserve_pages(uint32 missing, int priority, bool dontWait)
 }
 
 
+/*!	The vm_page array covers the whole span from the first to the last
+	physical memory range, holes included. A small range far above the rest
+	can cost more in vm_page entries for the hole than it provides: c7g.metal
+	has 126 GiB below 0x20_0000_0000 and 2 GiB at 0x81_0000_0000, and the
+	388 GiB hole would take 7.6 GiB of vm_page to gain those 2 GiB. Drop such
+	a tail (it is reported as ignored memory) unless something already lives
+	in it.
+*/
+static void
+drop_expensive_tail_ranges(kernel_args* args)
+{
+	for (uint32 i = 1; i < args->num_physical_memory_ranges; i++) {
+		const addr_range& previous = args->physical_memory_range[i - 1];
+		const phys_addr_t holeStart = previous.start + previous.size;
+		const phys_addr_t tailStart = args->physical_memory_range[i].start;
+		if (tailStart <= holeStart)
+			continue;
+
+		phys_size_t tailSize = 0;
+		for (uint32 j = i; j < args->num_physical_memory_ranges; j++)
+			tailSize += args->physical_memory_range[j].size;
+
+		const phys_size_t holeCost
+			= (tailStart - holeStart) / B_PAGE_SIZE * sizeof(vm_page);
+		if (holeCost <= tailSize)
+			continue;
+
+		bool inUse = false;
+		for (uint32 j = 0; j < args->num_physical_allocated_ranges; j++) {
+			const addr_range& allocated = args->physical_allocated_range[j];
+			if (allocated.size != 0
+				&& allocated.start + allocated.size > tailStart) {
+				inUse = true;
+				break;
+			}
+		}
+		if (inUse)
+			continue;
+
+		dprintf("vm_page: ignoring %" B_PRIu64 " MiB of memory from %#"
+			B_PRIxPHYSADDR " on: the %" B_PRIu64 " MiB hole below it would "
+			"cost %" B_PRIu64 " MiB of vm_page\n", (uint64)(tailSize >> 20),
+			tailStart, (uint64)((tailStart - holeStart) >> 20),
+			(uint64)(holeCost >> 20));
+		args->ignored_physical_memory += tailSize;
+		args->num_physical_memory_ranges = i;
+		return;
+	}
+}
+
+
 void
 vm_page_init_num_pages(kernel_args *args)
 {
+	drop_expensive_tail_ranges(args);
+
 	// calculate the size of memory by looking at the physical_memory_range array
 	sPhysicalPageOffset = args->physical_memory_range[0].start / B_PAGE_SIZE;
 	page_num_t physicalPagesEnd = sPhysicalPageOffset

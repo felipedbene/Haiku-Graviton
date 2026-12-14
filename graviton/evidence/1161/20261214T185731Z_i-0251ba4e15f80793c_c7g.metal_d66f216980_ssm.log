@@ -1,0 +1,21 @@
+== uname
+Haiku ip-10-129-15-225.us-east-2.comp R1~beta6+development debeos-r70872-gd66f216980-dirty arm64 other Haiku
+== sysinfo
+Kernel name: kernel_arm64 built on: Dec 14 2026 17:15:08 version 0xa01
+64 ARM Neoverse-V1, revision 411fd401 running at 2600MHz
+
+CPUs: 1
+132263124992 bytes free      (used/max 3015413760 / 135278538752)
+== this boot
+KERN: Haiku revision: debeos-r70872-gd66f216980-dirty
+KERN: smp: 64 cpus:
+KERN: kernel_args: version 1, 5233 bytes
+KERN: Haiku revision: debeos-r70872-gd66f216980-dirty, debug level: 2
+KERN: vm_page: ignoring 2048 MiB of memory from 0x8100000000 on: the 397312 MiB hole below it would cost 7760 MiB of vm_page
+KERN: Haiku revision: debeos-r70872-greserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+KERN: nvme_disk: using MSI-X
+KERN: ena: device drives 48 physical address bits
+KERN: package_daemon: [2264094679:   130] KERN: ena: attached [build Dec 14 2026 18:16:23]; interrupts so far: 12 management, 0 io
+== allocation failures this boot
+== pkgman
+Validating checksum for DeBeOS ...

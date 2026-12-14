@@ -691,6 +691,7 @@ ena_device_init(ena_haiku_device* device,
 		/* Everything allocated from here on is bounded by this; see the
 		   conservative default set in ena_init_device(). */
 		device->dmaWidth = (uint32)dmaWidth;
+		device->dmaWidthKnown = true;
 		TRACE_ALWAYS("device drives %" B_PRIu32 " physical address bits\n",
 			device->dmaWidth);
 	}
@@ -2791,8 +2792,12 @@ ena_init_device(void* _info, void** _cookie)
 	   allocations by this field, and the admin-queue setup below allocates
 	   before we can ask. Guessing high here would risk handing the device an
 	   address it cannot reach, which corrupts unrelated memory rather than
-	   failing. */
+	   failing. A machine with no RAM below 4 GiB (c8g.metal-24xl: all of it
+	   is above 1 TiB) cannot satisfy that; ena_dma_alloc() then retries with
+	   ENA_MAX_PHYS_ADDR_SIZE_BITS, the width Linux's ena_probe() assumes for
+	   this same window. */
 	device->dmaWidth = 32;
+	device->dmaWidthKnown = false;
 
 	/* Enable memory space and bus mastering. */
 	uint16 command = device->pci->read_pci_config(device->pciDevice,

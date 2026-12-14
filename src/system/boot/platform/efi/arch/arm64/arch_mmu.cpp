@@ -27,9 +27,9 @@ static constexpr bool kTraceMemoryMap = false;
 static constexpr bool kTracePageDirectory = false;
 
 
-// Ignore memory above 512GB
+// Only RAM the kernel's physical map window reaches can be handed to it.
 #define PHYSICAL_MEMORY_LOW		0x00000000
-#define PHYSICAL_MEMORY_HIGH	0x8000000000ull
+#define PHYSICAL_MEMORY_HIGH	((uint64)KERNEL_PMAP_SIZE)
 
 ARMv8TranslationRegime::TranslationDescriptor translation4Kb48bits = {
 	{L0_SHIFT, L0_ADDR_MASK, false, true, false },

@@ -8,14 +8,17 @@
 #include <kernel/kernel.h>
 
 #include "efi_platform.h"
+#include "mmu.h"
 
 
 extern "C" ssize_t
 platform_allocate_heap_region(size_t _size, void** _base)
 {
 	size_t pages = HOWMANY(_size, B_PAGE_SIZE);
+	// The heap is loader data, and what the kernel arguments point into ends
+	// up handed to the kernel, so it has to be reachable from the kernel too.
 	efi_physical_addr base;
-	if (kBootServices->AllocatePages(AllocateAnyPages, EfiLoaderData, pages, &base) != EFI_SUCCESS)
+	if (mmu_allocate_reachable_pages(pages, &base) != EFI_SUCCESS)
 		return B_NO_MEMORY;
 
 	*_base = (void*)base;

@@ -818,7 +818,9 @@ arch_handle_acpi()
 						reportedTooManyCpus = true;
 					}
 				} else {
-					cpu->id = acpi_gicc->cpu_interface_num;
+					// cpu->id stays the registration index: the interface
+					// number need not be dense, unique or even non-zero.
+					cpu->interfaceNumber = acpi_gicc->cpu_interface_num;
 					cpu->mpidr = acpi_gicc->mpidr;
 
 					// Firmware may describe the redistributors per-CPU here

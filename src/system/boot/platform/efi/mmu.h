@@ -36,6 +36,9 @@ extern void mmu_init();
 
 extern phys_addr_t mmu_allocate_page();
 
+extern efi_status mmu_allocate_reachable_pages(size_t pages,
+	efi_physical_addr* _address);
+
 bool mmu_next_region(void** cookie, addr_t* vaddr, phys_addr_t* paddr, size_t* size);
 
 extern addr_t mmu_map_physical_memory(addr_t physicalAddress, size_t size,

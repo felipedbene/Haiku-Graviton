@@ -28,8 +28,13 @@ void arch_smp_register_cpu(platform_cpu_info** cpu);
 #elif defined(__aarch64__)
 struct platform_cpu_info {
 	uint32 id;
+		// The CPU's index: its position in the table, which is also its kernel
+		// CPU number and the index of its boot stack. The boot CPU is 0.
 	uint64 mpidr;
 	uint64 releaseAddr;
+	uint32 interfaceNumber;
+		// MADT GICC CPU Interface Number, for diagnostics only: ACPI allows it
+		// to be 0 for every CPU on a GICv3+ system, so it is not an index.
 };
 
 void arch_smp_register_cpu(platform_cpu_info** cpu);

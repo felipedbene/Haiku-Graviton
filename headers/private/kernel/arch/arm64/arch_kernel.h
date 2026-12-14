@@ -27,8 +27,14 @@
 #define USER_STACK_REGION		0x70000000
 #define USER_STACK_REGION_SIZE	((USER_TOP - USER_STACK_REGION) + 1)
 
-// Kernel physical memory map area.
-#define KERNEL_PMAP_BASE	0xffffff0000000000
-#define KERNEL_PMAP_SIZE	0x8000000000
+// Kernel physical memory map area: every physical address below
+// KERNEL_PMAP_SIZE is reachable at KERNEL_PMAP_BASE + address. The window has
+// to cover the highest RAM address, not the amount of RAM: AWS Graviton4 metal
+// (c8g.metal-24xl) has 192 GiB, but its DRAM starts at 1 TiB, so the former
+// 512 GiB window reached none of it and the EFI loader refused to boot (#1161).
+// 64 TiB (a 46-bit physical address) leaves the top 64 TiB of the kernel half
+// alone, and costs only page tables for the RAM actually present.
+#define KERNEL_PMAP_BASE	0xffff800000000000
+#define KERNEL_PMAP_SIZE	0x400000000000
 
 #endif /* _KERNEL_ARCH_ARM64_ARCH_KERNEL_H_ */

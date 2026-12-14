@@ -416,7 +416,13 @@ vm_allocate_early(kernel_args* args, size_t virtualSize, size_t physicalSize,
 	}
 
 	// map the pages
-	for (uint32 i = 0; i < HOWMANY(physicalSize, B_PAGE_SIZE); i++) {
+	// The index and the offset must be 64 bit wide: a uint32 index times
+	// B_PAGE_SIZE wraps at 4 GiB, and the vm_page array alone exceeds that
+	// once the physical address span passes ~205 GiB (c7g.metal: 518 GiB,
+	// 10.9 GiB of vm_page). The tail would then be mapped over the head and
+	// the first store past 4 GiB faults.
+	const size_t pageCount = HOWMANY(physicalSize, B_PAGE_SIZE);
+	for (size_t i = 0; i < pageCount; i++) {
 		page_num_t physicalAddress = vm_allocate_early_physical_page(args);
 		if (physicalAddress == 0)
 			panic("error allocating early page!\n");
@@ -424,7 +430,7 @@ vm_allocate_early(kernel_args* args, size_t virtualSize, size_t physicalSize,
 		//dprintf("vm_allocate_early: paddr 0x%lx\n", physicalAddress);
 
 		status_t status = arch_vm_translation_map_early_map(args,
-			virtualBase + i * B_PAGE_SIZE,
+			virtualBase + (addr_t)i * B_PAGE_SIZE,
 			physicalAddress * B_PAGE_SIZE, attributes);
 		if (status != B_OK)
 			panic("error mapping early page!");

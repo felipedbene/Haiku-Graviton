@@ -1,0 +1,25 @@
+== uname
+Haiku ip-10-129-10-119.us-east-2.comp R1~beta6+development debeos-r70872-gd66f216980-dirty arm64 other Haiku
+== sysinfo
+Kernel name: kernel_arm64 built on: Dec 14 2026 17:15:08 version 0xa01
+2 ARM Neoverse-V2, revision 410fd4f1 running at 2798MHz
+
+3617918976 bytes free      (used/max  571207680 / 4189126656)
+                           (cached    214392832)
+     64941 semaphores free (used/max        595 /      65536)
+      4020 ports free      (used/max         76 /       4096)
+      3981 threads free    (used/max        115 /       4096)
+      2019 teams free      (used/max         29 /       2048)
+== this boot (from the last loader banner)
+KERN: Haiku revision: debeos-r70870-gdd56c3f756
+KERN: smp: 2 cpus:
+KERN:   cpu 0: mpidr 0x0, gicc interface 0
+KERN:   cpu 1: mpidr 0x1, gicc interface 1
+KERN: kernel_args: version 1, 5233 bytes
+KERN: Haiku revision: debeos-r70872-gd66f216980-dirty, debug level: 2
+KERN: Haiku revision: debeos-r70872-greserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+KERN: ena: device drives 48 physical address bits
+== allocation failures this boot
+== pkgman
+Validating checksum for DeBeOS ...
+s       debeos_aws  Native AWS S3/CloudFront client for DeBeOS on Graviton
