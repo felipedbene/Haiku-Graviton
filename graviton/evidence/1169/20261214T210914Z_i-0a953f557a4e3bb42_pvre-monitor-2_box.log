@@ -1,0 +1,24 @@
+## ls /boot/system/packages | grep -i ssm
+-rw-r--r-- 1 baron root 36861620 Dec 14 20:18 amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg
+## sha256 of the baked agent hpkg
+88f73a5d5e42784e0090dacb0ce21f28e72b9434234293f41af0e17ed3909257  /boot/system/packages/amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg
+## pkgman
+Repository  Name              Version       Arch 
+-------------------------------------------------
+<system>    amazon_ssm_agent  3.3.3270.0-8  arm64
+## sha256 of the agent binaries (packagefs)
+a154ad6cc37d9ca7a0ce48fa2168a646aa4aa4801b8d7a2b54c02091ccba08b3  /boot/system/bin/amazon-ssm-agent
+882b522fe69bfe0be5132a40f5ff1d75759ab588e78b88095f8e555577ee8ed2  /boot/system/bin/ssm-agent-worker
+8c10752961fb76933c86600d5dd7191f51e26fe18a0b1560ac2cc47236b0fb90  /boot/system/bin/ssm-document-worker
+be4a2e0e89fc40e98234df076053fd8f91136a9a49299830c10255b6f392ae23  /boot/system/bin/ssm-session-worker
+ed98c70fc5cdd551ce7dcbfe69e9df0fbd94f340cb476cf33d5e1554f83d6666  /boot/system/bin/ssm-session-logger
+a454ec8e9153313ab722f039903d8d37291cf2acd0ad6d52142934e342c9936c  /boot/system/bin/ssm-cli
+b3c140b21a979a79e38aafc542a8314ce7dc52e2e2b2224fd6be13f57a76e096  /boot/system/bin/updater
+a2dc3e52fc17a3c201e841eeebc294d4d54e6d6265b83d07190397832d8c91cd  /boot/system/bin/ssm-setup-cli
+## source-manifest
+d7e988f0ec13fafeb46079fafb1f0a3ca371b6879425ca97337ef92168ad41c8  /boot/system/data/amazon_ssm_agent/source-manifest
+## launch_roster
+x-vnd.debeos-amazon-ssm-agent  service  running  yes    
+        enabled = bool(true)
+        running = bool(true)
+        launched = bool(true)

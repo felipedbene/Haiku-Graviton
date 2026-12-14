@@ -78,3 +78,26 @@ precondition as true, so `PatchLinux` runs. Its script (document version 1,
 Both exits come before the payload download, the patch operation and any reboot logic. A reboot is driven only by exit code 194 (`patch-baseline-operations-reboot-194`), so `RebootIfNeeded` never fires. The run is reported Failed.
 
 So on DeBeOS the window is a no-op either way. A long build still opts out (`--no-patch-group`, SOP §13.6). It does not need to report, and it should not take a nightly SSM command mid-build.
+
+## 5. Phase 2: second PVRE monitor `pvre-monitor-2` (left running)
+
+`i-0a953f557a4e3bb42` is a c8g.large launched 2026-12-14T21:08:47Z from canonical `ami-0883fe98dbcfd649d`.
+That AMI was promoted by Felipe and `haiku-canonical check` agrees with the SSM parameter. The box uses the same subnet,
+security group, key and instance profile as pvre-monitor (`subnet-0df64575553052055`, `sg-005169c338d6cb51b`,
+`haiku-graviton`, `ssm-instance-profile`) and requires IMDSv2.
+
+Tags: `Name=pvre-monitor-2`, `Project=haiku-graviton`, `Patch Group=AccountGuardian-PatchGroup-DO-NOT-DELETE`,
+`auto-stop=no`, `auto-delete=no`, `purpose=pvre-reporting-monitor`. There is no `ephemeral` tag; this box is meant to last.
+
+**T0 = 2026-12-14T21:09:26Z**, the first `start-associations-once`. Prefix `20261214T210914Z_i-0a953f557a4e3bb42_pvre-monitor-2_`.
+
+| check | result | file |
+|---|---|---|
+| SSM | Online, AgentVersion 3.3.0.0, Haiku, EC2Instance | `_ssm-online.log` |
+| agent package | `amazon_ssm_agent-3.3.3270.0-8` (`pkgman`). The baked hpkg sha256 is `88f73a5d…09257`, the same as the pool file. The source-manifest sha256 is `d7e988f0…41c8`, trunk's digest. The launch job is running | `_box.log` |
+| agent binaries | All 8 binaries in `/boot/system/bin` (packagefs) **MATCH** the copies extracted on the box from both the pool hpkg (`88f73a5d…`) and the green hpkg (`767fd1ba…`). The two hpkgs differ only in `packager`. They were streamed over haiku-ssh because the lean image has no S3 client; the scratch dir was removed afterwards | `_binary-compare.log` |
+| PVRE association `bdd14515` | **Success** 21:09:53Z, 2/2 plugins; **COMPLIANT** | `_associations.log`, `_compliance.log` |
+| `EpoxyChronicleInstallationDocument` `16d79f59` | **Success** 21:09:29Z; **COMPLIANT** | same |
+| `AWS:Application` | **27** (paginated), CaptureTime 21:09:27Z, includes `amazon_ssm_agent 3.3.3270.0 release 8` | `_AWS-Application.json` |
+
+Check Mirador at T0 +24 h and +48 h. The nightly AccountGuardian patch window also targets this box; see section 4 for what it does.
