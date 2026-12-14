@@ -2,122 +2,139 @@
 
 # DeBeOS
 
-**DeBeOS is an independent operating system project, descended from
-[Haiku](https://www.haiku-os.org/) and BeOS.** It is **ARM-first**: AWS Graviton on
-EC2 is the current flagship target, with Raspberry Pi 5, Raspberry Pi 3 and RISC-V on
-the [roadmap](ROADMAP.md).
+DeBeOS is an independent operating system descended from [Haiku](https://www.haiku-os.org/)
+and BeOS. It is ARM-first: AWS Graviton (arm64 EC2) is the current target, and Raspberry Pi
+and RISC-V are on the [roadmap](ROADMAP.md).
 
-Haiku and BeOS are DeBeOS's **historical lineage**, and the debt is real — this tree
-began as a Haiku checkout and the great majority of the code is Haiku's, under its
-own licence. But DeBeOS is no longer a fork tracking an upstream. It is its own
-project with its own priorities, and it does not sync from Haiku. Work here is
-DeBeOS's own implementation, not a patch queued for somebody else.
+Most of the code is still Haiku's, under Haiku's licence. DeBeOS does not track or merge from
+upstream Haiku. A read-only `haiku-upstream` remote is kept for lineage only. Work here is
+DeBeOS's own implementation, not a patch queue for Haiku (see [AGENTS.md](AGENTS.md)).
 
-> **Built and maintained with heavy [Claude Code](https://claude.com/claude-code)
-> assistance**, disclosed deliberately rather than quietly. Most of the changes in
-> this tree were written, measured and verified in collaboration with an AI agent.
-> Every performance claim below was taken on real hardware, and where a conclusion
-> later turned out to be wrong it is corrected in the docs rather than removed —
-> the `graviton/docs/` directory keeps the disproven hypotheses on the record next
-> to the ones that survived.
+The project is built with heavy [Claude Code](https://claude.com/claude-code) assistance. Claims
+about hardware behaviour are backed by logs under [`graviton/evidence/`](graviton/evidence/),
+one directory per issue.
 
----
+## Status
 
-## Why ARM-first
+Region: **us-east-2** only. The golden image is the one self-owned AMI tagged `canonical=true`.
+On 2026-12-14 that is `ami-0883fe98dbcfd649d` (`haiku-oven-1797280645`), built from trunk
+`9b60e470ce`. Its perf-gate tags read 4945.8 Mbit/s receive and 4962.4 Mbit/s transmit at MTU 9001.
 
-Haiku's arm64 support existed but had not been driven hard on real server hardware.
-Doing that surfaced a run of defects that were invisible under emulation and, in
-several cases, not architecture-specific at all — a page-writer that never flushed
-file data, a 64-bit overflow that stepped the clock backwards every 4 h 53 m, a
-socket buffer that capped a single TCP stream at 1.6 Gbit/s. Those are the kinds of
-bug you only find by booting on the metal and measuring.
+| EC2 type | State | Evidence |
+|---|---|---|
+| c7g.large, c8g.large, c9g.large (Nitro) | Boot, ENA on MSI-X, NVMe, SSM Online | [`evidence/1172/`](graviton/evidence/1172/), [PR #1175](https://github.com/felipedbene/Haiku-Graviton/pull/1175) |
+| c7g.metal (Graviton3, 64 CPUs) | Boot, NVMe and ENA on MSI-X, SSM Online | [`evidence/1161/`](graviton/evidence/1161/), [`evidence/1172/`](graviton/evidence/1172/) |
+| c8g.metal-24xl (Graviton4, 96 CPUs) | Boots on trunk since [#1164](https://github.com/felipedbene/Haiku-Graviton/pull/1164) (EFI loader, RAM above 512 GiB) and [#1175](https://github.com/felipedbene/Haiku-Graviton/pull/1175) (MSI DeviceID from the IORT). The current canonical AMI predates #1175, so on it MSI-X is not delivered and the box has no network | [`evidence/1161/`](graviton/evidence/1161/), [`evidence/1172/`](graviton/evidence/1172/), [acceptance](https://github.com/felipedbene/Haiku-Graviton/pull/1175#issuecomment-7713149601) |
+| c9g.metal-48xl (192 CPUs) | Not validated; more CPUs than `SMP_MAX_CPUS` (128) | [#1181](https://github.com/felipedbene/Haiku-Graviton/issues/1181) |
 
-ARM is also where the interesting hardware is: Graviton in the cloud, Raspberry Pi on
-the desk, RISC-V next.
+What works, and where it is shown:
 
-## What works today, measured
+- **Kernel:** SMP (PSCI), GICv3 with ITS and MSI-X, MSI DeviceIDs from the ACPI IORT (`src/system/kernel/arch/arm64/`, `src/add-ons/kernel/busses/pci/ecam/IORT.cpp`).
+- **Devices:** ENA network driver at MTU 9001 (`src/add-ons/kernel/drivers/network/ether/ena/`), NVMe EBS root, ACPI power button for a clean EC2 stop, and a root filesystem that grows to the EBS volume on first boot.
+- **Management:** the official [amazon-ssm-agent](graviton/go-arm64/ssm-agent/README.md) port: Run Command and Session Manager shell ([`evidence/1170/`](graviton/evidence/1170/)); PVRE and Chronicle associations COMPLIANT and `AWS:Application` inventory from installed hpkgs ([`evidence/1169/`](graviton/evidence/1169/)).
+- **Metrics:** `debeos-cloudwatch` is in the image and publishes namespace `DeBeOS/Host` every 60 s (CPU, memory, disk, network, threads); see [`graviton/docs/cloudwatch-metrics-bake.md`](graviton/docs/cloudwatch-metrics-bake.md).
+- **Packages:** `pkgman` against the green DeBeOS repo at `http://packages.debene.dev/arm64`, pre-registered in the image. Green held 3298 packages after the #1169 publish ([`evidence/1169/`](graviton/evidence/1169/)).
+- **Remote desktop:** `app_server`'s remote interface streams drawing commands to a client; see [`graviton/docs/remote-desktop-broker.md`](graviton/docs/remote-desktop-broker.md) and [DeBeOS-RDP](https://github.com/felipedbene/DeBeOS-RDP).
 
-Everything here was measured on real AWS Graviton hardware, not emulated.
+Known gaps:
 
-| | |
-|---|---|
-| Boots on EC2 Graviton | `c7g`, `t4g`, `c8g`, and `c7g.metal` — GICv3 redistributor discovery and per-bridge ECAM are fixed, so the bare-metal instance reaches userland |
-| AWS ENA networking | jumbo frames at MTU 9001, multi-descriptor RX/TX |
-| Throughput | **4.95 Gbit/s receive, ~4.4 Gbit/s transmit**, single queue |
-| Jumbo frames vs MTU 1500 | receive **+403%**, transmit **+184%**, at well under half the CPU per byte |
-| Clean shutdown | ACPI power button received over the PL061 GPIO; an EC2 stop completes in ~33 s instead of being force-killed |
-| Survives stop/start | verified, with the host key intact |
-| Root filesystem auto-grow | launch onto a larger EBS volume and the BFS root grows to fill the disk on first boot — a first-boot GPT partition grow, then an in-place BFS grow at mount; crash-safe (checkfs-clean across power-loss injection at every phase boundary), no rebake needed |
-| Serial console | full boot log via `get-console-output --latest` |
-| Web browser | WebPositive on HaikuWebKit renders real pages — JavaScript, CSS grid/flexbox/gradients/transforms |
-| Data translators | JPEG, PNG, TIFF, GIF, WebP and JPEG2000 decode |
-| Native Rust | `rustc` and `cargo` run on-device and build real crates fetched live from crates.io — ripgrep builds end-to-end natively |
-| Native package builds | hundreds of ports built natively — a full dev toolchain (git, cmake, ninja, python, ruby, perl, vim) alongside the Rust toolchain |
-| On-demand packages | a lean base image installs WebPositive, the Rust and dev toolchains, and hundreds more packages on demand from the DeBeOS package repository (S3 + CloudFront), so the image ships small and grows to fit the task |
-| Fleet management | an independent, unofficial SSM-compatible agent baked into the image auto-registers each instance as a managed node on first boot — remote command execution and interactive sessions, with a durable command-history record, and no reliance on an SSH keepalive |
+- The SSM agent reports AgentVersion `3.3.0.0` instead of `3.3.3270.0` ([#1177](https://github.com/felipedbene/Haiku-Graviton/issues/1177)).
+- `AWS-RunPatchBaseline` reports Success with every step skipped; there is no Haiku patch path yet (see the [agent README](graviton/go-arm64/ssm-agent/README.md)).
+- The canonical image does not ship `debeos-aws` (install it with `pkgman install debeos_aws`), and there is no `aws` CLI package.
+- c8g.metal-24xl needs a canonical AMI built after #1175; c9g.metal is open (#1181).
+- Everything else open is in the tracker: `gh issue list`.
 
-## Roadmap
+## Quick start
 
-DeBeOS is ARM-first and, after bring-up, oriented around **self-sufficiency** — building
-real software *on the machine* rather than only cross-compiling it. The full staged plan,
-with honest status and named open items, is in **[ROADMAP.md](ROADMAP.md)**. In short:
-Stage 0 (bring-up) is done; Stage 1 (self-sufficiency — native Rust and `cargo` against
-crates.io are proven, and the root filesystem now auto-grows on first boot and stays
-crash-safe under power loss; toolchain reliability under heavy native builds remains the
-active focus) is in progress; the package ecosystem, platform expansion (Raspberry Pi,
-RISC-V) and robustness stages follow.
+Run these from a checkout, with AWS credentials for the project account and `AWS_REGION=us-east-2`.
 
-## Repository layout
+```bash
+graviton/scripts/haiku-canonical check            # exactly one AMI is canonical=true
+graviton/scripts/haiku-launch                     # c7g.large from the canonical AMI, private subnet
+graviton/scripts/haiku-launch --type c8g.large --disk 60 --wait
+```
 
-DeBeOS's own work lives in two places; everything else is the inherited tree.
+`haiku-launch` resolves the AMI by the `canonical=true` tag, not by date and not by the
+`/haiku-graviton/canonical-ami-id` SSM parameter (that mirror has drifted before). It uses the
+`ssm-instance-profile` role and the DebeosOpsStack build VPC, tags the box `auto-stop=no`, and
+prints the instance id and an SSH recipe. `haiku-launch --help` lists the options.
 
-| Path | |
-|---|---|
-| `graviton/` | DeBeOS-specific: docs, build/bake pipeline (CDK), builder-host scripts, OpenSSH packaging, haikuports patches |
-| `src/system/kernel/arch/arm64/` | arm64 kernel work — GICv3 ITS, MMU, timers, PMU |
-| `src/add-ons/kernel/drivers/network/ether/ena/` | the AWS ENA network driver |
-| `src/add-ons/kernel/drivers/power/pl061_acpi_event/` | ACPI GPIO-signalled event driver (the platform power button) |
-| `src/bin/nettput`, `src/bin/netprof` | in-image throughput and per-thread CPU measurement tools |
-| `src/`, `headers/`, `build/`, `docs/` | inherited from Haiku |
+Connect:
 
-`graviton/docs/` is worth reading before changing anything in the networking or
-timekeeping paths — it records what was measured, what was concluded, and which
-conclusions were later overturned. Package management and distribution (the native
-package manager, and the S3 + CloudFront vending design) are written up under
-[`graviton/docs/packages/`](graviton/docs/packages/).
+```bash
+aws ssm start-session --target <instance-id>            # Session Manager shell
+graviton/scripts/ssm-run <instance-id> -f script.sh     # Run Command, full output via S3
+graviton/scripts/haiku-ssh -F /dev/null \
+  -o ProxyCommand="aws ec2-instance-connect open-tunnel --instance-id <iid> --instance-connect-endpoint-id <eice-id>" \
+  baron@<iid>                                          # SSH over the EC2 Instance Connect Endpoint
+```
+
+`haiku-ssh` fetches the `baron` key from Secrets Manager into tmpfs for the session.
+
+Install software on the box:
+
+```bash
+pkgman refresh
+pkgman install -y gcc make cmake ninja python3.14
+```
+
+[`graviton/docs/native-ec2-builds.md`](graviton/docs/native-ec2-builds.md) covers the toolchain and
+building HaikuPorts recipes natively.
 
 ## Building
 
-See [`ReadMe.Compiling.md`](ReadMe.Compiling.md) (inherited, still accurate) for the
-general Jam build, and [`AGENTS.md`](AGENTS.md) for how this tree is actually worked
-on day to day. Short version, cross-compiling for arm64:
+- **Cross build** on a Linux host with Jam: [`ReadMe.Compiling.md`](ReadMe.Compiling.md), and the
+  short version in [AGENTS.md](AGENTS.md#build-system--jam-not-make-not-brazil).
+- **AMI bakes** run in the CDK app in [`graviton/pipeline/`](graviton/pipeline/README.md)
+  (`bin/pipeline.ts`). `HaikuGravitonBakePipeline` is trunk: CodeBuild cross build, register,
+  hardware test, perf gate, manual approval. `HaikuGravitonOvenPipeline` is test-only; it also runs
+  the native bake path on a DeBeOS builder ([#1157](https://github.com/felipedbene/Haiku-Graviton/pull/1157))
+  and checks it against the cross build with `haiku-image-parity` ([#1140](https://github.com/felipedbene/Haiku-Graviton/pull/1140)).
+- **Promotion:** `graviton/scripts/haiku-canonical promote <ami-id>` moves the `canonical=true` tag
+  to one tested AMI and updates the SSM mirror. Oven AMIs are valid targets.
+- **Process:** [`graviton/docs/feature-cook-flow.md`](graviton/docs/feature-cook-flow.md) and the
+  operator runbook [`graviton/ops/SOPs.md`](graviton/ops/SOPs.md) (build waves, publishing to green,
+  builder AMIs).
 
-```bash
-mkdir generated.arm64 && cd generated.arm64
-../configure --cross-tools-source ../../buildtools --build-cross-tools arm64
-jam -q @minimum-mmc
-```
+## Repository layout
 
-Bootable EC2 images are produced by the CDK pipeline in
-[`graviton/pipeline/`](graviton/pipeline/), which cross-builds, imports the disk
-image, registers an AMI, **boots it on real hardware and measures it**, and only then
-offers it for promotion. A candidate that will not boot, will not negotiate MTU 9001,
-loses throughput, or does not survive a power cycle fails the gate.
+| Path | Contents |
+|---|---|
+| `src/`, `headers/`, `build/jam/`, `docs/` | The Haiku-derived tree: kernel, drivers, kits, servers, apps, Jam build |
+| `src/system/kernel/arch/arm64/` | arm64 kernel: GICv3 ITS, MMU, EL2 setup |
+| `src/add-ons/kernel/drivers/network/ether/ena/` | ENA driver; fault injector in `src/bin/ena_fault/` |
+| `graviton/scripts/` | Launch, SSM, SSH, canonical, publish and test tooling, with `*-selftest` checks |
+| `graviton/pipeline/` | CDK bake pipelines and the ops stack |
+| `graviton/ops/` | Operator SOPs and state sync |
+| `graviton/docs/` | Design notes and measurements; `graviton/docs/archive/` is history, not current state |
+| `graviton/evidence/<issue>/` | Hardware evidence, one directory per issue |
+| `graviton/go-arm64/` | Go for haiku/arm64, the SSM agent port (`ssm-agent/`) and `debeos-aws` |
+| `graviton/ports/`, `graviton/haikuports-patches/` | DeBeOS recipes and HaikuPorts patches |
+| `data/artwork/debeos/` | Logo and marks |
 
-The full idea → canonical-AMI loop — propose-only develop workflows, human review, and the
-gated bake/prove/promote runbook — is the design of record in
-[`graviton/docs/feature-cook-flow.md`](graviton/docs/feature-cook-flow.md).
+## Ecosystem
 
-## Relationship to Haiku
+| Repository | What it is | Status |
+|---|---|---|
+| [felipedbene/DeBeOS-RDP](https://github.com/felipedbene/DeBeOS-RDP) | Portable C++ remote-desktop client for `app_server`'s remote protocol | Current client |
+| [felipedbene/DeBeOS-RDP-swift](https://github.com/felipedbene/DeBeOS-RDP-swift) | Swift/AppKit macOS prototype client | Frozen, archived (read-only) |
+| [felipedbene/amazon-ssm-agent](https://github.com/felipedbene/amazon-ssm-agent) | Fork of the official SSM agent; Haiku port on branch `haiku/3.3.3270.0`, tag `3.3.3270.0-haiku.1` | The fork exists ([#1177](https://github.com/felipedbene/Haiku-Graviton/issues/1177)). Building the hpkg from it is draft [PR #1182](https://github.com/felipedbene/Haiku-Graviton/pull/1182), not merged on 2026-12-14; today's package is built from the patch in `graviton/go-arm64/ssm-agent/`. Upgrade to 3.3.6133.0: [#1178](https://github.com/felipedbene/Haiku-Graviton/issues/1178) |
+| AWS CLI | Today: `debeos-aws` ([`graviton/go-arm64/debeos-aws/`](graviton/go-arm64/debeos-aws/README.md)), a small native S3 and CloudFront client, hpkg `debeos_aws` | A spike showed the official aws-cli v1 1.46.3 runs on DeBeOS under python3.14, and v2 needs `awscrt` patches. A port is planned; no repo yet |
+| CloudWatch | Today: `debeos-cloudwatch`, an hpkg in the image; its source is on [haiku-mgmt-agent](https://github.com/felipedbene/haiku-mgmt-agent) branches | Planned: its own repo ([#1186](https://github.com/felipedbene/Haiku-Graviton/issues/1186)) and an amazon-cloudwatch-agent fork for StatsD and Logs ([#1187](https://github.com/felipedbene/Haiku-Graviton/issues/1187)). Neither repo exists yet |
+| [felipedbene/haiku-mgmt-agent](https://github.com/felipedbene/haiku-mgmt-agent) | The interim from-scratch SSM-compatible agent | Legacy; superseded by the official SSM agent port |
+| [felipedbene/haiku-on-ec2](https://github.com/felipedbene/haiku-on-ec2) | The first native boot of Haiku on Graviton (Aug 2026) | Archived |
 
-- **Licence and copyright are unchanged.** Haiku's code remains Haiku's, under the
-  MIT licence, with its authors' copyright intact.
-- **DeBeOS does not merge from Haiku.** A read-only `haiku-upstream` remote exists for
-  reference and lineage only.
-- **Fixes here are not submitted upstream by default.** Haiku's contribution policy
-  effectively rules out AI-assisted patches, and DeBeOS is not organised around
-  feeding them. If something is genuinely valuable to Haiku itself, that is a
-  separate, explicit, optional decision — never the default assumption.
+## Contributing
 
-Several bugs fixed here are generic Haiku bugs affecting every architecture. They are
-fixed *here*, and described plainly in `graviton/docs/`, for anyone who wants them.
+GitHub issues in this repo are the tracker. Search open and closed issues before filing
+(rules in [AGENTS.md](AGENTS.md#issue-tracking)). Changes land on topic branches as a draft PR
+against `graviton`, get an independent review, and are squash-merged. Behaviour or performance
+claims need real-Graviton evidence committed under `graviton/evidence/<issue>/`. Commit subjects
+follow `area: imperative subject` (`arm64: …`, `ena: …`, `tooling: …`). Never commit to
+`graviton` directly.
+
+## Licence
+
+Haiku's code is under the MIT licence with its authors' copyright, and some files carry other
+licences (see [`License.md`](License.md) and each file's header). Ported software keeps its own
+licence, for example Apache-2.0 for amazon-ssm-agent.

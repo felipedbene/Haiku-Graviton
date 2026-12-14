@@ -30,7 +30,7 @@ from the publish path and Haiku instances become first-class cloud citizens.
 ## Stage 0 — Bring-up ✅ *(done)*
 Native boot on AWS Graviton, the ENA network driver, remote desktop (in-tree browser
 plus a remote client), clean ACPI shutdown, and serial-console boot logs. See
-[the "What works today" table in the README](README.md#what-works-today-measured).
+[the Status section of the README](README.md#status).
 
 ## Stage 1 — Self-sufficiency *(in progress)*
 Build real software **on DeBeOS**, not just cross-compiled for it.
