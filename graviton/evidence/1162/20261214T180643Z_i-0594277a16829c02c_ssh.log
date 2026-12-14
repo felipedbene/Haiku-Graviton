@@ -1,0 +1,10 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: ssh
+# instance: i-0594277a16829c02c (c8g.large)   region: us-east-2   transport: SSH via EICE (graviton/scripts/haiku-ssh)
+# what: SSH as baron through EC2 Instance Connect Endpoint (graviton/scripts/haiku-ssh), branch kernel
+# log written: 20261214T180643Z
+# ---- output ----
+Warning: Permanently added 'i-0594277a16829c02c' (ED25519) to the list of known hosts.
+Haiku ip-10-129-6-78.us-east-2.comput R1~beta6+development hrev59996 Dec 14 2026 16:33:20 arm64 other Haiku
+41ce0df2fb547817d75a956f8dcf2f044d5dc4fb00ba3e71045e1978440c5a8c  /boot/system/kernel_arm64
+ssh-ok
