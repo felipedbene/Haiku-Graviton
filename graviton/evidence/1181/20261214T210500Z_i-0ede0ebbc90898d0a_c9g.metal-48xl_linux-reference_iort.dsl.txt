@@ -1,0 +1,383 @@
+/*
+ * Intel ACPI Component Architecture
+ * AML/ASL+ Disassembler version 20210604 (64-bit version)
+ * Copyright (c) 2000 - 2021 Intel Corporation
+ * 
+ * Disassembly of IORT.dat, Mon Dec 14 21:05:36 2026
+ *
+ * ACPI Data Table [IORT]
+ *
+ * Format: [HexOffset DecimalOffset ByteLength]  FieldName : FieldValue
+ */
+
+[000h 0000   4]                    Signature : "IORT"    [IO Remapping Table]
+[004h 0004   4]                 Table Length : 00000388
+[008h 0008   1]                     Revision : 06
+[009h 0009   1]                     Checksum : 1A
+[00Ah 0010   6]                       Oem ID : "AMAZON"
+[010h 0016   8]                 Oem Table ID : "GRVTN005"
+[018h 0024   4]                 Oem Revision : 00000000
+[01Ch 0028   4]              Asl Compiler ID : "AMZN"
+[020h 0032   4]        Asl Compiler Revision : 20200601
+
+[024h 0036   4]                   Node Count : 00000010
+[028h 0040   4]                  Node Offset : 00000030
+[02Ch 0044   4]                     Reserved : 00000000
+
+[030h 0048   1]                         Type : 00
+[031h 0049   2]                       Length : 0018
+[033h 0051   1]                     Revision : 00
+[034h 0052   4]                   Identifier : 00000000
+[038h 0056   4]                Mapping Count : 00000000
+[03Ch 0060   4]               Mapping Offset : 00000000
+
+[040h 0064   4]                     ItsCount : 00000001
+[044h 0068   4]                  Identifiers : 00000002
+
+[048h 0072   1]                         Type : 00
+[049h 0073   2]                       Length : 0018
+[04Bh 0075   1]                     Revision : 00
+[04Ch 0076   4]                   Identifier : 00000000
+[050h 0080   4]                Mapping Count : 00000000
+[054h 0084   4]               Mapping Offset : 00000000
+
+[058h 0088   4]                     ItsCount : 00000001
+[05Ch 0092   4]                  Identifiers : 00000003
+
+[060h 0096   1]                         Type : 00
+[061h 0097   2]                       Length : 0018
+[063h 0099   1]                     Revision : 00
+[064h 0100   4]                   Identifier : 00000000
+[068h 0104   4]                Mapping Count : 00000000
+[06Ch 0108   4]               Mapping Offset : 00000000
+
+[070h 0112   4]                     ItsCount : 00000001
+[074h 0116   4]                  Identifiers : 00000004
+
+[078h 0120   1]                         Type : 00
+[079h 0121   2]                       Length : 0018
+[07Bh 0123   1]                     Revision : 00
+[07Ch 0124   4]                   Identifier : 00000000
+[080h 0128   4]                Mapping Count : 00000000
+[084h 0132   4]               Mapping Offset : 00000000
+
+[088h 0136   4]                     ItsCount : 00000001
+[08Ch 0140   4]                  Identifiers : 00000005
+
+[090h 0144   1]                         Type : 00
+[091h 0145   2]                       Length : 0018
+[093h 0147   1]                     Revision : 00
+[094h 0148   4]                   Identifier : 00000000
+[098h 0152   4]                Mapping Count : 00000000
+[09Ch 0156   4]               Mapping Offset : 00000000
+
+[0A0h 0160   4]                     ItsCount : 00000001
+[0A4h 0164   4]                  Identifiers : 00000008
+
+[0A8h 0168   1]                         Type : 00
+[0A9h 0169   2]                       Length : 0018
+[0ABh 0171   1]                     Revision : 00
+[0ACh 0172   4]                   Identifier : 00000000
+[0B0h 0176   4]                Mapping Count : 00000000
+[0B4h 0180   4]               Mapping Offset : 00000000
+
+[0B8h 0184   4]                     ItsCount : 00000001
+[0BCh 0188   4]                  Identifiers : 0000000B
+
+[0C0h 0192   1]                         Type : 04
+[0C1h 0193   2]                       Length : 0058
+[0C3h 0195   1]                     Revision : 05
+[0C4h 0196   4]                   Identifier : 00000000
+[0C8h 0200   4]                Mapping Count : 00000001
+[0CCh 0204   4]               Mapping Offset : 00000044
+
+[0D0h 0208   8]                 Base Address : 0000000802800000
+[0D8h 0216   4]        Flags (decoded below) : 00000009
+                             COHACC Override : 1
+                               HTTU Override : 0
+                      Proximity Domain Valid : 1
+[0DCh 0220   4]                     Reserved : 00000000
+[0E0h 0224   8]                VATOS Address : 0000000000000000
+[0E8h 0232   4]                        Model : 00000000
+[0ECh 0236   4]                   Event GSIV : 00000039
+[0F0h 0240   4]                     PRI GSIV : 00000042
+[0F4h 0244   4]                    GERR GSIV : 0000003C
+[0F8h 0248   4]                    Sync GSIV : 0000003A
+[0FCh 0252   4]             Proximity Domain : 00000000
+[100h 0256   4]      Device ID Mapping Index : 00000000
+
+[104h 0260   4]                   Input base : 00020000
+[108h 0264   4]                     ID Count : 0000FFFF
+[10Ch 0268   4]                  Output Base : 00020000
+[110h 0272   4]             Output Reference : 00000030
+[114h 0276   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+
+[118h 0280   1]                         Type : 04
+[119h 0281   2]                       Length : 0080
+[11Bh 0283   1]                     Revision : 05
+[11Ch 0284   4]                   Identifier : 00000001
+[120h 0288   4]                Mapping Count : 00000003
+[124h 0292   4]               Mapping Offset : 00000044
+
+[128h 0296   8]                 Base Address : 0000000807800000
+[130h 0304   4]        Flags (decoded below) : 00000009
+                             COHACC Override : 1
+                               HTTU Override : 0
+                      Proximity Domain Valid : 1
+[134h 0308   4]                     Reserved : 00000000
+[138h 0312   8]                VATOS Address : 0000000000000000
+[140h 0320   4]                        Model : 00000000
+[144h 0324   4]                   Event GSIV : 00000219
+[148h 0328   4]                     PRI GSIV : 00000222
+[14Ch 0332   4]                    GERR GSIV : 0000021C
+[150h 0336   4]                    Sync GSIV : 0000021A
+[154h 0340   4]             Proximity Domain : 00000000
+[158h 0344   4]      Device ID Mapping Index : 00000000
+
+[15Ch 0348   4]                   Input base : 00000000
+[160h 0352   4]                     ID Count : 0000FFFF
+[164h 0356   4]                  Output Base : 00000000
+[168h 0360   4]             Output Reference : 00000060
+[16Ch 0364   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+
+[170h 0368   4]                   Input base : 00010000
+[174h 0372   4]                     ID Count : 0000FFFF
+[178h 0376   4]                  Output Base : 00010000
+[17Ch 0380   4]             Output Reference : 00000048
+[180h 0384   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+
+[184h 0388   4]                   Input base : 00020000
+[188h 0392   4]                     ID Count : 0000FFFF
+[18Ch 0396   4]                  Output Base : 00020000
+[190h 0400   4]             Output Reference : 00000078
+[194h 0404   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+
+[198h 0408   1]                         Type : 04
+[199h 0409   2]                       Length : 0058
+[19Bh 0411   1]                     Revision : 05
+[19Ch 0412   4]                   Identifier : 00000002
+[1A0h 0416   4]                Mapping Count : 00000001
+[1A4h 0420   4]               Mapping Offset : 00000044
+
+[1A8h 0424   8]                 Base Address : 00000008D2800000
+[1B0h 0432   4]        Flags (decoded below) : 00000009
+                             COHACC Override : 1
+                               HTTU Override : 0
+                      Proximity Domain Valid : 1
+[1B4h 0436   4]                     Reserved : 00000000
+[1B8h 0440   8]                VATOS Address : 0000000000000000
+[1C0h 0448   4]                        Model : 00000000
+[1C4h 0452   4]                   Event GSIV : 00001019
+[1C8h 0456   4]                     PRI GSIV : 00001022
+[1CCh 0460   4]                    GERR GSIV : 0000101C
+[1D0h 0464   4]                    Sync GSIV : 0000101A
+[1D4h 0468   4]             Proximity Domain : 00000001
+[1D8h 0472   4]      Device ID Mapping Index : 00000000
+
+[1DCh 0476   4]                   Input base : 00020000
+[1E0h 0480   4]                     ID Count : 0000FFFF
+[1E4h 0484   4]                  Output Base : 00020000
+[1E8h 0488   4]             Output Reference : 00000090
+[1ECh 0492   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+
+[1F0h 0496   1]                         Type : 04
+[1F1h 0497   2]                       Length : 0058
+[1F3h 0499   1]                     Revision : 05
+[1F4h 0500   4]                   Identifier : 00000003
+[1F8h 0504   4]                Mapping Count : 00000001
+[1FCh 0508   4]               Mapping Offset : 00000044
+
+[200h 0512   8]                 Base Address : 00000008D7800000
+[208h 0520   4]        Flags (decoded below) : 00000009
+                             COHACC Override : 1
+                               HTTU Override : 0
+                      Proximity Domain Valid : 1
+[20Ch 0524   4]                     Reserved : 00000000
+[210h 0528   8]                VATOS Address : 0000000000000000
+[218h 0536   4]                        Model : 00000000
+[21Ch 0540   4]                   Event GSIV : 000011F9
+[220h 0544   4]                     PRI GSIV : 00001202
+[224h 0548   4]                    GERR GSIV : 000011FC
+[228h 0552   4]                    Sync GSIV : 000011FA
+[22Ch 0556   4]             Proximity Domain : 00000001
+[230h 0560   4]      Device ID Mapping Index : 00000000
+
+[234h 0564   4]                   Input base : 00020000
+[238h 0568   4]                     ID Count : 0000FFFF
+[23Ch 0572   4]                  Output Base : 00020000
+[240h 0576   4]             Output Reference : 000000A8
+[244h 0580   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+
+[248h 0584   1]                         Type : 02
+[249h 0585   2]                       Length : 0050
+[24Bh 0587   1]                     Revision : 04
+[24Ch 0588   4]                   Identifier : 00000002
+[250h 0592   4]                Mapping Count : 00000001
+[254h 0596   4]               Mapping Offset : 00000028
+
+[258h 0600   8]            Memory Properties : [IORT Memory Access Properties]
+[258h 0600   4]              Cache Coherency : 00000001
+[25Ch 0604   1]        Hints (decoded below) : 00
+                                   Transient : 0
+                              Write Allocate : 0
+                               Read Allocate : 0
+                                    Override : 0
+[25Dh 0605   2]                     Reserved : 0000
+[25Fh 0607   1] Memory Flags (decoded below) : 03
+                                   Coherency : 1
+                            Device Attribute : 1
+[260h 0608   4]                ATS Attribute : 00000000
+[264h 0612   4]           PCI Segment Number : 00000002
+[268h 0616   1]            Memory Size Limit : 30
+[269h 0617   3]                     Reserved : 000000
+
+[270h 0624   4]                   Input base : 00000000
+[274h 0628   4]                     ID Count : 0000FFFF
+[278h 0632   4]                  Output Base : 00000000
+[27Ch 0636   4]             Output Reference : 00000118
+[280h 0640   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+
+[298h 0664   1]                         Type : 02
+[299h 0665   2]                       Length : 0050
+[29Bh 0667   1]                     Revision : 04
+[29Ch 0668   4]                   Identifier : 00000003
+[2A0h 0672   4]                Mapping Count : 00000001
+[2A4h 0676   4]               Mapping Offset : 00000028
+
+[2A8h 0680   8]            Memory Properties : [IORT Memory Access Properties]
+[2A8h 0680   4]              Cache Coherency : 00000001
+[2ACh 0684   1]        Hints (decoded below) : 00
+                                   Transient : 0
+                              Write Allocate : 0
+                               Read Allocate : 0
+                                    Override : 0
+[2ADh 0685   2]                     Reserved : 0000
+[2AFh 0687   1] Memory Flags (decoded below) : 03
+                                   Coherency : 1
+                            Device Attribute : 1
+[2B0h 0688   4]                ATS Attribute : 00000000
+[2B4h 0692   4]           PCI Segment Number : 00000003
+[2B8h 0696   1]            Memory Size Limit : 30
+[2B9h 0697   3]                     Reserved : 000000
+
+[2C0h 0704   4]                   Input base : 00000000
+[2C4h 0708   4]                     ID Count : 0000FFFF
+[2C8h 0712   4]                  Output Base : 00010000
+[2CCh 0716   4]             Output Reference : 00000118
+[2D0h 0720   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+
+[2E8h 0744   1]                         Type : 05
+[2E9h 0745   2]                       Length : 0028
+[2EBh 0747   1]                     Revision : 02
+[2ECh 0748   4]                   Identifier : 00000000
+[2F0h 0752   4]                Mapping Count : 00000000
+[2F4h 0756   4]               Mapping Offset : 00000000
+
+[2F8h 0760   8]          Page 0 Base Address : 0000000802802000
+[300h 0768   4]      Overflow Interrupt GSIV : 00000041
+[304h 0772   4]               Node Reference : 000000C0
+[308h 0776   8]          Page 1 Base Address : 0000000802822000
+
+[310h 0784   1]                         Type : 05
+[311h 0785   2]                       Length : 0028
+[313h 0787   1]                     Revision : 02
+[314h 0788   4]                   Identifier : 00000001
+[318h 0792   4]                Mapping Count : 00000000
+[31Ch 0796   4]               Mapping Offset : 00000000
+
+[320h 0800   8]          Page 0 Base Address : 0000000807802000
+[328h 0808   4]      Overflow Interrupt GSIV : 00000221
+[32Ch 0812   4]               Node Reference : 00000118
+[330h 0816   8]          Page 1 Base Address : 0000000807822000
+
+[338h 0824   1]                         Type : 05
+[339h 0825   2]                       Length : 0028
+[33Bh 0827   1]                     Revision : 02
+[33Ch 0828   4]                   Identifier : 00000002
+[340h 0832   4]                Mapping Count : 00000000
+[344h 0836   4]               Mapping Offset : 00000000
+
+[348h 0840   8]          Page 0 Base Address : 00000008D2802000
+[350h 0848   4]      Overflow Interrupt GSIV : 00001021
+[354h 0852   4]               Node Reference : 00000198
+[358h 0856   8]          Page 1 Base Address : 00000008D2822000
+
+[360h 0864   1]                         Type : 05
+[361h 0865   2]                       Length : 0028
+[363h 0867   1]                     Revision : 02
+[364h 0868   4]                   Identifier : 00000003
+[368h 0872   4]                Mapping Count : 00000000
+[36Ch 0876   4]               Mapping Offset : 00000000
+
+[370h 0880   8]          Page 0 Base Address : 00000008D7802000
+[378h 0888   4]      Overflow Interrupt GSIV : 00001201
+[37Ch 0892   4]               Node Reference : 000001F0
+[380h 0896   8]          Page 1 Base Address : 00000008D7822000
+
+Raw Table Data: Length 904 (0x388)
+
+    0000: 49 4F 52 54 88 03 00 00 06 1A 41 4D 41 5A 4F 4E  // IORT......AMAZON
+    0010: 47 52 56 54 4E 30 30 35 00 00 00 00 41 4D 5A 4E  // GRVTN005....AMZN
+    0020: 01 06 20 20 10 00 00 00 30 00 00 00 00 00 00 00  // ..  ....0.......
+    0030: 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0040: 01 00 00 00 02 00 00 00 00 18 00 00 00 00 00 00  // ................
+    0050: 00 00 00 00 00 00 00 00 01 00 00 00 03 00 00 00  // ................
+    0060: 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0070: 01 00 00 00 04 00 00 00 00 18 00 00 00 00 00 00  // ................
+    0080: 00 00 00 00 00 00 00 00 01 00 00 00 05 00 00 00  // ................
+    0090: 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    00A0: 01 00 00 00 08 00 00 00 00 18 00 00 00 00 00 00  // ................
+    00B0: 00 00 00 00 00 00 00 00 01 00 00 00 0B 00 00 00  // ................
+    00C0: 04 58 00 05 00 00 00 00 01 00 00 00 44 00 00 00  // .X..........D...
+    00D0: 00 00 80 02 08 00 00 00 09 00 00 00 00 00 00 00  // ................
+    00E0: 00 00 00 00 00 00 00 00 00 00 00 00 39 00 00 00  // ............9...
+    00F0: 42 00 00 00 3C 00 00 00 3A 00 00 00 00 00 00 00  // B...<...:.......
+    0100: 00 00 00 00 00 00 02 00 FF FF 00 00 00 00 02 00  // ................
+    0110: 30 00 00 00 00 00 00 00 04 80 00 05 01 00 00 00  // 0...............
+    0120: 03 00 00 00 44 00 00 00 00 00 80 07 08 00 00 00  // ....D...........
+    0130: 09 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0140: 00 00 00 00 19 02 00 00 22 02 00 00 1C 02 00 00  // ........".......
+    0150: 1A 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0160: FF FF 00 00 00 00 00 00 60 00 00 00 00 00 00 00  // ........`.......
+    0170: 00 00 01 00 FF FF 00 00 00 00 01 00 48 00 00 00  // ............H...
+    0180: 00 00 00 00 00 00 02 00 FF FF 00 00 00 00 02 00  // ................
+    0190: 78 00 00 00 00 00 00 00 04 58 00 05 02 00 00 00  // x........X......
+    01A0: 01 00 00 00 44 00 00 00 00 00 80 D2 08 00 00 00  // ....D...........
+    01B0: 09 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    01C0: 00 00 00 00 19 10 00 00 22 10 00 00 1C 10 00 00  // ........".......
+    01D0: 1A 10 00 00 01 00 00 00 00 00 00 00 00 00 02 00  // ................
+    01E0: FF FF 00 00 00 00 02 00 90 00 00 00 00 00 00 00  // ................
+    01F0: 04 58 00 05 03 00 00 00 01 00 00 00 44 00 00 00  // .X..........D...
+    0200: 00 00 80 D7 08 00 00 00 09 00 00 00 00 00 00 00  // ................
+    0210: 00 00 00 00 00 00 00 00 00 00 00 00 F9 11 00 00  // ................
+    0220: 02 12 00 00 FC 11 00 00 FA 11 00 00 01 00 00 00  // ................
+    0230: 00 00 00 00 00 00 02 00 FF FF 00 00 00 00 02 00  // ................
+    0240: A8 00 00 00 00 00 00 00 02 50 00 04 02 00 00 00  // .........P......
+    0250: 01 00 00 00 28 00 00 00 01 00 00 00 00 00 00 03  // ....(...........
+    0260: 00 00 00 00 02 00 00 00 30 00 00 00 00 00 00 00  // ........0.......
+    0270: 00 00 00 00 FF FF 00 00 00 00 00 00 18 01 00 00  // ................
+    0280: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0290: 00 00 00 00 00 00 00 00 02 50 00 04 03 00 00 00  // .........P......
+    02A0: 01 00 00 00 28 00 00 00 01 00 00 00 00 00 00 03  // ....(...........
+    02B0: 00 00 00 00 03 00 00 00 30 00 00 00 00 00 00 00  // ........0.......
+    02C0: 00 00 00 00 FF FF 00 00 00 00 01 00 18 01 00 00  // ................
+    02D0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    02E0: 00 00 00 00 00 00 00 00 05 28 00 02 00 00 00 00  // .........(......
+    02F0: 00 00 00 00 00 00 00 00 00 20 80 02 08 00 00 00  // ......... ......
+    0300: 41 00 00 00 C0 00 00 00 00 20 82 02 08 00 00 00  // A........ ......
+    0310: 05 28 00 02 01 00 00 00 00 00 00 00 00 00 00 00  // .(..............
+    0320: 00 20 80 07 08 00 00 00 21 02 00 00 18 01 00 00  // . ......!.......
+    0330: 00 20 82 07 08 00 00 00 05 28 00 02 02 00 00 00  // . .......(......
+    0340: 00 00 00 00 00 00 00 00 00 20 80 D2 08 00 00 00  // ......... ......
+    0350: 21 10 00 00 98 01 00 00 00 20 82 D2 08 00 00 00  // !........ ......
+    0360: 05 28 00 02 03 00 00 00 00 00 00 00 00 00 00 00  // .(..............
+    0370: 00 20 80 D7 08 00 00 00 01 12 00 00 F0 01 00 00  // . ..............
+    0380: 00 20 82 D7 08 00 00 00                          // . ......
