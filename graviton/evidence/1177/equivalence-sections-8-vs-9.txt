@@ -1,0 +1,38 @@
+== amazon-ssm-agent
+  .note.go.buildid: 80 bytes differ of 100
+  .note.gnu.build-id: 20 bytes differ of 36
+  .text: 17448 bytes differ of 5098596
+  .rodata: 284300 bytes differ of 2317337
+  .gopclntab: 5396 bytes differ of 5020233
+  .go.fipsinfo: 31 bytes differ of 120
+  .go.module: 2 bytes differ of 592
+  .data: 1291 bytes differ of 545842
+  total in sections: 308568 file total: 308568
+== ssm-agent-worker
+  .note.go.buildid: 59 bytes differ of 100
+  .note.gnu.build-id: 20 bytes differ of 36
+  .text: 25841 bytes differ of 8388116
+  .rodata: 456770 bytes differ of 4364505
+  .gopclntab: 20 bytes differ of 8115095
+  .go.fipsinfo: 32 bytes differ of 120
+  .data: 1412 bytes differ of 593586
+  total in sections: 484154 file total: 484154
+== ssm-document-worker
+  .note.go.buildid: 80 bytes differ of 100
+  .note.gnu.build-id: 20 bytes differ of 36
+  .text: 45740 bytes differ of 7692772
+  .rodata: 524314 bytes differ of 4076633
+  .gopclntab: 4978530 bytes differ of 7501822
+  .rela: 1183 bytes differ of 2352
+  .gnu.version_r: 32 bytes differ of 80
+  .gnu.version: 31 bytes differ of 204
+  .hash: 113 bytes differ of 448
+  .dynstr: 859 bytes differ of 920
+  .dynsym: 597 bytes differ of 2448
+  .typelink: 17090 bytes differ of 28924
+  .itablink: 2155 bytes differ of 8712
+  .go.fipsinfo: 34 bytes differ of 120
+  .dynamic: 7 bytes differ of 288
+  .go.module: 18 bytes differ of 592
+  .data: 2343 bytes differ of 588818
+  total in sections: 5573146 file total: 5573228

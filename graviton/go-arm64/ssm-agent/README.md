@@ -1,5 +1,58 @@
 # amazon-ssm-agent — haiku/arm64 port (M3 + M4 + M5 + M6 + M7)
 
+## Where the port lives (issue #1177)
+
+The port is **not** a patch in this repo any more. It is a branch in a public
+fork of upstream, one commit per concern, each linking its Haiku-Graviton
+issue/PR:
+
+| | |
+|---|---|
+| Fork | <https://github.com/felipedbene/amazon-ssm-agent> |
+| Branch | [`haiku/3.3.3270.0`](https://github.com/felipedbene/amazon-ssm-agent/tree/haiku/3.3.3270.0) (off upstream tag `3.3.3270.0`) |
+| Tag | [`3.3.3270.0-haiku.1`](https://github.com/felipedbene/amazon-ssm-agent/releases/tag/3.3.3270.0-haiku.1) |
+| Commit | `3cd613708a5f05b43c6894b0d71edfcd18f4e171` |
+| Branch docs | [`HAIKU.md`](https://github.com/felipedbene/amazon-ssm-agent/blob/haiku/3.3.3270.0/HAIKU.md) (commit list, build, tests, rebase) |
+
+[`SOURCE`](SOURCE) pins the repo, tag and commit. [`cross-build.sh`](cross-build.sh)
+clones the fork at that tag and refuses to build unless the tag resolves to the
+pinned commit, the tree is clean, and the fork tag is `<upstream>-haiku.N` for
+the PackageInfo's upstream version. `SOURCE` and `cross-build.sh` are manifest
+inputs (`hpkg-source-manifest`), so moving the pin needs a revision bump
+(`haiku-hpkg-provenance check-bump`) and a rebuilt hpkg (`check-pool`). The
+single `amazon-ssm-agent-haiku-arm64.patch` that the sections below talk about
+was deleted in #1177. The fork commit before the version commit (`ff3e556`) is
+byte-identical to upstream `3.3.3270.0` + that patch, and binaries built from
+it are byte-identical to the `-8` binaries.
+
+**Agent version.** Upstream's tag carries the placeholder `3.3.0.0` in
+`VERSION` and `agent/version/version.go`. Before #1177 every DeBeOS agent
+reported AgentVersion `3.3.0.0`. The fork's version commit sets both to the
+upstream version (output of upstream's `agent/version/versiongenerator`).
+`cross-build.sh` fails unless `VERSION`, `version.go` and the
+`amazon-ssm-agent` and `ssm-agent-worker` binaries all carry the PackageInfo's
+upstream version (`3.3.3270.0-9` -> `3.3.3270.0`). `package/build-hpkg.sh`
+runs `amazon-ssm-agent -version` on the Haiku box and fails on a mismatch.
+Offline test: `graviton/scripts/haiku-ssm-agent-version-selftest` (and
+`--mutate`).
+
+**Changing the port** (fork PR, then tag, then recipe bump):
+1. Open a PR against `haiku/<upstream>` in the fork. Its commit message says why
+   and links the Haiku-Graviton issue. Upstream files change only as far as the
+   port needs.
+2. After merge, tag the tip `<upstream>-haiku.<N+1>` (annotated) and push the tag.
+3. In Haiku-Graviton: set `tag` and `commit` in `SOURCE`, bump the revision in
+   `package/amazon_ssm_agent.PackageInfo`, rebuild (`cross-build.sh BINDIR`, then
+   `build-hpkg.sh` on a Haiku box), and stage the hpkg as usual.
+
+**Rebasing onto a new upstream release** (e.g. 3.3.6133.0, issue #1178): branch
+`haiku/<new>` off the upstream tag, cherry-pick the port commits (not the
+version commit), regenerate the version commit with
+`go run agent/version/versiongenerator/version-gen.go` after writing the new
+version into `VERSION` (keep only `VERSION` and `version.go`), add `HAIKU.md`,
+tag `<new>-haiku.1`, then do step 3 with the new upstream version in the
+PackageInfo (`<new>-1`). `HAIKU.md` in the fork has the full commands.
+
 > **Step preconditions (issue #1170): in `amazon_ssm_agent-3.3.3270.0-8`,
 > hardware-verified 2026-12-14 on pvre-monitor (`graviton/evidence/1170/`).** SSM documents gate steps with
 > `"precondition": {"StringEquals": ["platformType", "Linux"]}`. The agent
@@ -258,25 +311,29 @@ Run Command are the next milestones (M5/M6) and are not claimed here.
 export GOROOT=/path/to/korli-go        # after GOOS=haiku GOARCH=arm64 ./make.bash
 export PATH=$GOROOT/bin:$PATH
 
-# 2. Upstream agent at the pinned tag (ships its own vendor/ tree).
-git clone --depth 1 --branch v3.3.3270.0 https://github.com/aws/amazon-ssm-agent
-cd amazon-ssm-agent
-git apply /path/to/amazon-ssm-agent-haiku-arm64.patch
+# 2. Clone the fork at the pinned tag, check the pin and the agent version,
+#    cross-build the 8 release binaries, write BINDIR/SOURCE-MANIFEST.
+sh graviton/go-arm64/ssm-agent/cross-build.sh "$BINDIR"
+#    (or, with an existing checkout of the fork at the pinned commit:
+#     sh graviton/go-arm64/ssm-agent/cross-build.sh "$BINDIR" /path/to/fork)
 
-# 3. Cross-build the whole module, fully offline.
+# 3. Whole-module check, from the fork checkout, fully offline.
 GOOS=haiku GOARCH=arm64 CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=vendor \
     go build ./...
 ```
 
-Verified: a pristine `v3.3.3270.0` clone + `git apply` of the patch +
-`go build ./...` returns exit 0 and produces an AArch64 Haiku ELF.
+Verified (#1177): `cross-build.sh` from tag `3.3.3270.0-haiku.1` builds all 8
+binaries. Before #1177 the recipe was a pristine `v3.3.3270.0` clone + `git
+apply` of the patch; the fork's `ff3e556` is that tree, byte for byte.
 
-- **Tag:** `v3.3.3270.0` (latest release at the time of writing).
+- **Upstream tag:** `3.3.3270.0`.
 - **`go.mod` floor:** `go 1.24` — satisfied by the fork's 1.26.1.
 - **cgo:** off. No cgo bridge to `libroot` is needed; `crypto/tls` (pure-Go) and
   the pure-Go DNS resolver cover the network path (proven in M2).
 
 ## What the patch does — GOOS-arm ledger
+
+(Historical, M3. These changes are now the fork commits listed in `HAIKU.md`.)
 
 94 files. Three kinds of change; none required touching the Go toolchain for M3
 (the fork already carries the OS layer and the M2 errno fix).

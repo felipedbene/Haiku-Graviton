@@ -43,12 +43,23 @@ Run Command work** with the real agent on DeBeOS/arm64.
 
 ## The package
 
-Current: `amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg`, **zlib-compressed**
-(36,861,620 bytes; `package create -z zlib`, sha256
-`88f73a5d5e42784e0090dacb0ce21f28e72b9434234293f41af0e17ed3909257`, stamped
-`DeBeOS-Source-Digest: sha256:d7e988f0ec13fafeb46079fafb1f0a3ca371b6879425ca97337ef92168ad41c8`).
+Current: `amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg`, **zlib-compressed**
+(36,861,875 bytes; `package create -z zlib`, sha256
+`c9c00e4a38d4ef47037e1ae5b9a875ecab27eba20ed85a30192d044c4458ca10`, stamped
+`DeBeOS-Source-Digest: sha256:4785006eab19b534be9669ce52cbf17c19ddbe6ef977a5e2d9ebaa2019d8d215`).
 Staged at `s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/`,
-with its `SOURCE-MANIFEST`. `-8` checks step preconditions as `platformType`
+with its `SOURCE-MANIFEST`. `-9` is the first build from the fork
+(`felipedbene/amazon-ssm-agent` tag `3.3.3270.0-haiku.1`, see "Where the port
+lives" in `../README.md`) and the first that reports the real AgentVersion
+`3.3.3270.0` instead of upstream's placeholder `3.3.0.0` (#1177). Apart from
+the version string (and the Go build ID and layout shift that follow from it)
+its binaries are the `-8` binaries: built from the fork commit before the
+version commit, all 8 are byte-identical to `-8`.
+
+`-8` (36,861,620 bytes, sha256
+`88f73a5d5e42784e0090dacb0ce21f28e72b9434234293f41af0e17ed3909257`, stamped
+`DeBeOS-Source-Digest: sha256:d7e988f0ec13fafeb46079fafb1f0a3ca371b6879425ca97337ef92168ad41c8`)
+checks step preconditions as `platformType`
 `haiku`, so Linux/Windows/MacOS-gated document steps are skipped instead of
 failing (#1170; see "Step preconditions" in `../README.md`).
 
@@ -79,8 +90,8 @@ shipped.
 
 **A source change to the agent needs a revision bump and a rebuild.** Nothing
 rebuilds this package automatically. The bake pools hold a prebuilt hpkg that
-`cross-build.yml` syncs as-is, so a merged change to
-`../amazon-ssm-agent-haiku-arm64.patch` reaches no image until someone rebuilds
+`cross-build.yml` syncs as-is, so a merged change to the agent source (the fork
+pin in `../SOURCE`; before #1177, the agent patch) reaches no image until someone rebuilds
 the hpkg, bumps `version` in `amazon_ssm_agent.PackageInfo`, and replaces the
 file in the pools. The #553 fix sat in source for 25 days that way.
 `build-hpkg.sh` takes the version from `.PackageInfo`, so the file name and the
@@ -90,8 +101,8 @@ package inside it can no longer disagree.
 `DeBeOS-Source-Digest: sha256:<hex>` into the package description, and ships the
 manifest itself as `data/amazon_ssm_agent/source-manifest`. The digest is the
 sha256 of what `graviton/scripts/hpkg-source-manifest amazon_ssm_agent` prints:
-the upstream tag, this patch, the launch job and every Go toolchain
-`patches/0*.patch`. The bake (`cross-build.yml`) runs
+the upstream tag, the fork pin (`../SOURCE`: repo, tag, commit) and
+`../cross-build.sh`, the launch job and every Go toolchain `patches/0*.patch`. The bake (`cross-build.yml`) runs
 `haiku-hpkg-provenance check-pool`. That fails when the pool's agent digest is
 not trunk's, and when the pool holds anything other than exactly one
 `amazon_ssm_agent-*`. `haiku-hpkg-provenance-selftest` also fails a branch that
@@ -162,48 +173,38 @@ OUTDIR=/boot/home \
 # -> /boot/home/amazon_ssm_agent-<version from .PackageInfo>-arm64.hpkg  (zlib)
 ```
 
-The eight binaries are produced by the cross-build in `../README.md`
-("How to reproduce"): pristine `amazon-ssm-agent` v3.3.3270.0 + the
-`../amazon-ssm-agent-haiku-arm64.patch` + the korli/go fork with the
-M0/M2/M4/M6 patchset, `GOOS=haiku GOARCH=arm64 CGO_ENABLED=0 go build` of the
-eight `makefile` targets. The `-2` and `-3` binaries were built from the upstream
-`3.3.3270.0` GitHub tarball like this, with upstream's non-PIE flags (`-3` with
-all of `../../patches/0001..0005` applied to `go1.26.1-haiku1`):
+The eight binaries are produced on the Linux cross-host by `../cross-build.sh`
+(see "How to reproduce" in `../README.md`). With the korli/go fork carrying
+all of `../../patches/0001..0005` first on PATH:
 
 ```sh
-# On the Linux cross-host. Prerequisites, from ../README.md "How to reproduce":
-# the haiku/arm64 fork toolchain is first on PATH (step 1), and the current
-# directory is the patched v3.3.3270.0 source tree (step 2).
-# BINDIR is the directory the eight binaries land in. It plays the same role as
-# build-hpkg.sh's BINDIR, whose default on the Haiku box is
-# /boot/home/ssm-real/bin; copy the files there afterwards.
-BINDIR="$PWD/ssm-bin"
-mkdir -p "$BINDIR"
-export GOOS=haiku GOARCH=arm64 CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=vendor
-B() { out=$1; shift; go build -ldflags "-s -w" -trimpath -o "$BINDIR/$out" "$@"; }
-B amazon-ssm-agent    core/agent.go core/agent_unix.go core/agent_parser.go
-B ssm-agent-worker    agent/agent.go agent/agent_unix.go agent/agent_parser.go
-B updater             agent/update/updater/updater.go agent/update/updater/updater_unix.go
-B ssm-cli             agent/cli-main/cli-main.go
-B ssm-document-worker agent/framework/processor/executer/outofproc/worker/main.go
-B ssm-session-logger  agent/session/logging/main.go
-B ssm-session-worker  agent/framework/processor/executer/outofproc/sessionworker/main.go
-B ssm-setup-cli       agent/setupcli/setupcli.go
+# BINDIR plays the same role as build-hpkg.sh's BINDIR, whose default on the
+# Haiku box is /boot/home/ssm-real/bin; copy the files there afterwards.
+sh graviton/go-arm64/ssm-agent/cross-build.sh "$PWD/ssm-bin"
 ```
 
-Then record what the binaries were built from, next to them, and send that file
-over with them:
+It clones the fork pinned in `../SOURCE` at its tag, refuses to build unless the
+tag is the pinned commit and the fork's `VERSION` and `agent/version/version.go`
+carry the PackageInfo's upstream version, builds the eight `makefile` targets
+(`GOOS=haiku GOARCH=arm64 CGO_ENABLED=0`, `-ldflags "-s -w" -trimpath`,
+`-mod=vendor`), checks the version string in `amazon-ssm-agent` and
+`ssm-agent-worker`, and writes `SOURCE-MANIFEST` (what
+`graviton/scripts/hpkg-source-manifest amazon_ssm_agent` prints) next to the
+binaries. Send that file over with them. Up to `-8` the binaries were built from
+the upstream tarball + `git apply` of the agent patch with the same flags.
 
-```sh
-graviton/scripts/hpkg-source-manifest amazon_ssm_agent > "$OUT/SOURCE-MANIFEST"
-```
+`build-hpkg.sh` then checks the agent version again on the box:
+`amazon-ssm-agent -version` must print the PackageInfo's upstream version
+(`3.3.3270.0-9` -> `3.3.3270.0`) and `ssm-agent-worker` must carry it, or no
+hpkg is written (it prints `agent version: 3.3.3270.0`).
 
 `build-hpkg.sh` refuses to package binaries whose `SOURCE-MANIFEST` disagrees
 with the checkout it runs from. Without the file it stamps the checkout's
 manifest and prints a warning.
 
-The build is reproducible. A second pristine apply and build gave a
-byte-identical `ssm-session-worker` (sha256 `d26c4457…f08f56`).
+The build is reproducible. Two cross-builds from the fork tag gave byte-identical
+binaries, and the fork commit before the version commit rebuilds the `-8`
+binaries byte for byte (#1177).
 
 The lean image has no `tar`, `gzip` or `curl`. To get the binaries onto the
 Haiku box, stream each file over `haiku-ssh` (`haiku-ssh … 'cat > <path>' <

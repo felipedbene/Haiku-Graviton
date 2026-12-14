@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""haiku-ssm-agent-version-selftest [--mutate]
+
+Offline test for the #1177 guards on the amazon_ssm_agent build. It needs no
+AWS, no network, no Haiku host and no Go toolchain (git only). The port lives
+in a fork pinned by graviton/go-arm64/ssm-agent/SOURCE (repo, tag, commit), and
+the agent must report the upstream version that amazon_ssm_agent.PackageInfo
+declares. Upstream's tag carries the placeholder 3.3.0.0, and before #1177
+the port shipped it.
+
+The test copies the REAL scripts into a scratch tree. It drives
+cross-build.sh against a local git repo standing in for the fork, with a stub
+`go`, and build-hpkg.sh with a stub `package`:
+
+  cross-build.sh
+    * checkout at the pinned commit, VERSION and version.go = the upstream
+      version                                    -> builds, SOURCE-MANIFEST written
+    * version.go still the placeholder           -> FAIL, nothing built
+    * VERSION still the placeholder              -> FAIL
+    * checkout at another commit than the pin    -> FAIL
+    * the fork tag points elsewhere              -> FAIL
+    * fork tag for another upstream version      -> FAIL
+    * a built binary lacks the version string    -> FAIL
+  build-hpkg.sh
+    * amazon-ssm-agent -version reports the upstream version -> hpkg created
+    * it reports 3.3.0.0                         -> FAIL, no hpkg
+    * -version exits non-zero                    -> FAIL, no hpkg
+    * ssm-agent-worker lacks the version string  -> FAIL, no hpkg
+
+  --mutate   neuter the version comparisons in the scratch copies and assert
+             that the placeholder cases then PASS. That proves the failures
+             above come from the comparisons. Exits 0 when the mutation is
+             detected. The tracked files are never touched.
+
+Exit status: 0 pass; 1 an assertion failed.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+GO = os.path.join(ROOT, "graviton", "go-arm64")
+BINARIES = ("amazon-ssm-agent ssm-agent-worker ssm-document-worker ssm-session-worker "
+            "ssm-session-logger ssm-cli updater ssm-setup-cli").split()
+PLACEHOLDER = "3.3.0.0"
+
+FAILS = []
+
+
+def check(cond, what):
+    print(("ok   " if cond else "FAIL ") + what)
+    if not cond:
+        FAILS.append(what)
+
+
+def run(cmd, env=None, cwd=None):
+    p = subprocess.run(cmd, env=env, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return p.returncode, p.stdout.decode(errors="replace")
+
+
+def tag():
+    info = os.path.join(GO, "ssm-agent", "package", "amazon_ssm_agent.PackageInfo")
+    ver = re.search(r"^version\s+(\S+)", open(info).read(), re.M).group(1)
+    return ver.rsplit("-", 1)[0]
+
+
+def write(path, text, mode=0o644):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(text)
+    os.chmod(path, mode)
+
+
+def git(cwd, *args):
+    rc, out = run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
+                   "-c", "advice.detachedHead=false", "-c", "commit.gpgsign=false",
+                   "-c", "tag.gpgsign=false"] + list(args), cwd=cwd)
+    if rc != 0:
+        raise SystemExit("git %s failed: %s" % (" ".join(args), out))
+    return out.strip()
+
+
+def make_tree(work, mutate):
+    top = os.path.join(work, "tree")
+    go = os.path.join(top, "graviton", "go-arm64")
+    for rel in ("golang-1.26.1.recipe", "patches", "ssm-agent"):
+        src, dst = os.path.join(GO, rel), os.path.join(go, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst)
+    os.makedirs(os.path.join(top, "graviton", "scripts"))
+    shutil.copy2(os.path.join(HERE, "hpkg-source-manifest"),
+                 os.path.join(top, "graviton", "scripts", "hpkg-source-manifest"))
+    if mutate:
+        # cross-build.sh checks VERSION, version.go and the built binaries; all go.
+        for rel, cmp, new in (
+                ("ssm-agent/cross-build.sh", '[ "$GOT_FILE" = "$TAG" ] ||', "true ||"),
+                ("ssm-agent/cross-build.sh", '[ "$GOT_GO" = "$TAG" ] ||', "true ||"),
+                ("ssm-agent/cross-build.sh", 'grep -qaF "$TAG" "$BINDIR/$b" ||', "true ||"),
+                ("ssm-agent/package/build-hpkg.sh",
+                 'if [ "$AGENT_SAYS" != "$AGENT_TAG" ]; then', "if false; then")):
+            p = os.path.join(go, rel)
+            s = open(p).read()
+            if s.count(cmp) != 1:
+                raise SystemExit("--mutate: cannot find %r in %s; the script changed shape -- "
+                                 "fix this selftest." % (cmp, rel))
+            open(p, "w").write(s.replace(cmp, new))
+    return top
+
+
+# A stub `go build -o OUT …`: writes a fake binary carrying the version that
+# agent/version/version.go holds, or "none" when STUB_BUILD_NOVERSION names
+# OUT's basename.
+STUB_GO = r'''#!/bin/sh
+[ "$1" = build ] || { echo "stub go: $*" >&2; exit 2; }
+out=""
+while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done
+v="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' agent/version/version.go)"
+if [ "$(basename "$out")" = "${STUB_BUILD_NOVERSION:-}" ]; then v=none; fi
+printf 'fake haiku binary %s\n' "$v" > "$out"
+'''
+
+STUB_PACKAGE = '''#!/bin/sh
+# stub `package create -z zlib -C DIR -i INFO OUT`: the last argument is the output.
+[ "$1" = create ] || exit 0
+for a; do out="$a"; done
+echo stub-hpkg > "$out"
+'''
+
+FAKE_REPO = "https://example.invalid/amazon-ssm-agent"
+
+
+def fake_fork(work, name, version_file, version_go, fork_tag):
+    """A git repo standing in for the fork: one commit, tagged fork_tag."""
+    src = os.path.join(work, name)
+    write(os.path.join(src, "VERSION"), version_file)
+    write(os.path.join(src, "agent/version/version.go"),
+          'package version\n\nconst Version = "%s"\n' % version_go)
+    git(work, "init", "-q", src)
+    git(src, "add", "-A")
+    git(src, "commit", "-qm", "port")
+    git(src, "tag", fork_tag)
+    return src, git(src, "rev-parse", "HEAD")
+
+
+def pin(top, fork_tag, commit):
+    write(os.path.join(top, "graviton/go-arm64/ssm-agent/SOURCE"),
+          "# scratch pin\nrepo %s\ntag %s\ncommit %s\n" % (FAKE_REPO, fork_tag, commit))
+
+
+def cross_build(work, top, stubs, case, version_file=None, version_go=None, fork_tag=None,
+                pin_commit=None, move_tag=False, **env_extra):
+    t = tag()
+    fork_tag = fork_tag or (t + "-haiku.1")
+    src, commit = fake_fork(work, "src-" + case, version_file or t, version_go or t, fork_tag)
+    if move_tag:
+        # The tag now names a later commit; the checkout and the pin stay put.
+        write(os.path.join(src, "later"), "x\n")
+        git(src, "add", "-A")
+        git(src, "commit", "-qm", "later")
+        git(src, "tag", "-f", fork_tag)
+        git(src, "checkout", "-q", commit)
+    pin(top, fork_tag, pin_commit or commit)
+    bindir = os.path.join(work, "bin-" + case)
+    env = dict(os.environ, PATH=stubs + os.pathsep + os.environ["PATH"], **env_extra)
+    rc, log = run(["sh", os.path.join(top, "graviton/go-arm64/ssm-agent/cross-build.sh"),
+                   bindir, src], env)
+    return rc, log, bindir
+
+
+def agent_bindir(work, case, says, rc=0, worker=None):
+    b = os.path.join(work, "hbin-" + case)
+    for n in BINARIES:
+        write(os.path.join(b, n), "fake haiku binary %s\n" % n, 0o755)
+    write(os.path.join(b, "amazon-ssm-agent"),
+          "#!/bin/sh\necho 'SSM Agent version: %s'\nexit %d\n" % (says, rc), 0o755)
+    write(os.path.join(b, "ssm-agent-worker"),
+          "fake worker %s\n" % (worker if worker is not None else says), 0o755)
+    return b
+
+
+def build_hpkg(work, top, stubs, case, bindir):
+    out = os.path.join(work, "out-" + case)
+    os.makedirs(out)
+    env = dict(os.environ, PATH=stubs + os.pathsep + os.environ["PATH"], BINDIR=bindir,
+               OUTDIR=out, STAGING=os.path.join(work, "staging-" + case))
+    env.pop("VERSION", None)
+    rc, log = run(["sh", os.path.join(top, "graviton/go-arm64/ssm-agent/package/build-hpkg.sh")],
+                  env)
+    return rc, log, [f for f in os.listdir(out) if f.endswith(".hpkg")]
+
+
+def suite(work, mutate):
+    top = make_tree(work, mutate)
+    stubs = os.path.join(work, "stubs")
+    write(os.path.join(stubs, "go"), STUB_GO, 0o755)
+    write(os.path.join(stubs, "package"), STUB_PACKAGE, 0o755)
+    t = tag()
+    res = {}
+
+    rc, log, bindir = cross_build(work, top, stubs, "good")
+    if not mutate:
+        last = log.strip().splitlines()[-1] if log.strip() else "no output"
+        check(rc == 0, "cross-build: pinned commit, VERSION/version.go = %s -> builds (%s)"
+              % (t, last))
+        check(all(os.path.isfile(os.path.join(bindir, n)) for n in BINARIES),
+              "cross-build: all 8 binaries present")
+        man = os.path.join(bindir, "SOURCE-MANIFEST")
+        text = open(man).read() if os.path.isfile(man) else ""
+        check(("fork %s %s-haiku.1 " % (FAKE_REPO, t)) in text
+              and "file ssm-agent/SOURCE " in text and "file ssm-agent/cross-build.sh " in text,
+              "cross-build: SOURCE-MANIFEST records fork URL, tag, commit, SOURCE, cross-build.sh")
+
+    rc, log, bindir = cross_build(work, top, stubs, "placeholder-go", version_go=PLACEHOLDER)
+    res["cb-placeholder"] = rc
+    if not mutate:
+        check(rc != 0 and "version.go in %s-haiku.1 says '%s'" % (t, PLACEHOLDER) in log,
+              "cross-build: version.go at %s -> FAIL" % PLACEHOLDER)
+        check(not os.path.exists(os.path.join(bindir, "amazon-ssm-agent")),
+              "cross-build: ... and nothing is built")
+
+    rc, log, _ = cross_build(work, top, stubs, "placeholder-file", version_file=PLACEHOLDER)
+    if not mutate:
+        check(rc != 0 and "VERSION in %s-haiku.1 is '%s'" % (t, PLACEHOLDER) in log,
+              "cross-build: VERSION at %s -> FAIL" % PLACEHOLDER)
+
+    rc, log, _ = cross_build(work, top, stubs, "wrong-commit", pin_commit="0" * 40)
+    if not mutate:
+        check(rc != 0 and ("pins %s-haiku.1 = %s" % (t, "0" * 40)) in log,
+              "cross-build: checkout is not the pinned commit -> FAIL")
+
+    rc, log, _ = cross_build(work, top, stubs, "moved-tag", move_tag=True)
+    if not mutate:
+        check(rc != 0 and "not the pinned" in log, "cross-build: fork tag moved off the pin -> FAIL")
+
+    rc, log, _ = cross_build(work, top, stubs, "other-upstream", fork_tag="9.9.9.9-haiku.1")
+    if not mutate:
+        check(rc != 0 and ("is not for upstream %s" % t) in log,
+              "cross-build: fork tag for another upstream version -> FAIL")
+
+    rc, log, _ = cross_build(work, top, stubs, "noversion", STUB_BUILD_NOVERSION="ssm-agent-worker")
+    if not mutate:
+        check(rc != 0 and "ssm-agent-worker does not contain the version string" in log,
+              "cross-build: ssm-agent-worker without the version string -> FAIL")
+
+    rc, log, files = build_hpkg(work, top, stubs, "good", agent_bindir(work, "good", t))
+    if not mutate:
+        check(rc == 0 and len(files) == 1 and ("agent version: " + t) in log,
+              "build-hpkg: amazon-ssm-agent -version reports %s -> hpkg %s" % (t, files))
+
+    rc, log, files = build_hpkg(work, top, stubs, "placeholder",
+                                agent_bindir(work, "placeholder", PLACEHOLDER, worker=t))
+    res["bh-placeholder"] = (rc, files)
+    if not mutate:
+        check(rc != 0 and not files and "reports version '%s'" % PLACEHOLDER in log,
+              "build-hpkg: agent reports %s -> FAIL, no hpkg" % PLACEHOLDER)
+
+    rc, log, files = build_hpkg(work, top, stubs, "crash", agent_bindir(work, "crash", t, rc=3))
+    if not mutate:
+        check(rc != 0 and not files and "-version' failed" in log,
+              "build-hpkg: -version exits non-zero -> FAIL, no hpkg")
+
+    rc, log, files = build_hpkg(work, top, stubs, "worker",
+                                agent_bindir(work, "worker", t, worker=PLACEHOLDER))
+    if not mutate:
+        check(rc != 0 and not files and "ssm-agent-worker does not carry version" in log,
+              "build-hpkg: ssm-agent-worker without %s -> FAIL, no hpkg" % t)
+    return res
+
+
+def main():
+    mutate = len(sys.argv) > 1 and sys.argv[1] == "--mutate"
+    work = tempfile.mkdtemp(prefix="ssm-agent-version-selftest-",
+                            dir=os.environ.get("KIROCREW_SCRATCH") or None)
+    try:
+        res = suite(work, mutate)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if mutate:
+        cb = res["cb-placeholder"] == 0
+        rc, files = res["bh-placeholder"]
+        bh = rc == 0 and len(files) == 1
+        print("mutated cross-build with version.go at %s: %s" % (PLACEHOLDER, "PASSED" if cb else "failed"))
+        print("mutated build-hpkg with the agent at %s: %s" % (PLACEHOLDER, "PASSED" if bh else "failed"))
+        if cb and bh:
+            print("MUTATION DETECTED: without the comparisons the placeholder builds pass, "
+                  "so the real test's failures come from the comparisons.")
+            return 0
+        print("MUTATION NOT DETECTED")
+        return 1
+    print()
+    if FAILS:
+        print("FAILED: %d assertion(s)" % len(FAILS))
+        return 1
+    print("PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

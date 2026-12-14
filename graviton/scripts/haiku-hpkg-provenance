@@ -65,9 +65,11 @@ REBUILD = {
     "amazon_ssm_agent": """\
 To ship trunk's agent source (graviton/go-arm64/ssm-agent/package/README.md):
   1. bump the revision in graviton/go-arm64/ssm-agent/package/amazon_ssm_agent.PackageInfo
-  2. cross-build the 8 binaries from this tree (graviton/go-arm64/ssm-agent/README.md,
-     "How to reproduce", with the korli/go fork carrying EVERY patches/0*.patch), then
-       graviton/scripts/hpkg-source-manifest amazon_ssm_agent > $BINDIR/SOURCE-MANIFEST
+  2. cross-build the 8 binaries from this tree with the korli/go fork carrying EVERY
+     patches/0*.patch first on PATH (graviton/go-arm64/ssm-agent/README.md):
+       sh graviton/go-arm64/ssm-agent/cross-build.sh $BINDIR
+     (it clones the fork pinned in ssm-agent/SOURCE, checks the tag, commit and
+     agent version, and writes $BINDIR/SOURCE-MANIFEST)
   3. on a DeBeOS arm64 box, from a checkout of the same tree: sh build-hpkg.sh
      (it stamps the source digest into the package)
   4. REPLACE (not add) the file in s3://<work-bucket>/hpkg-pool/ of every bake pool""",

@@ -14,7 +14,8 @@ looked only at the package name, and the fix shipped in no image for 25 days
 that has never refused anything is not known to refuse anything. The
 discriminating cases:
   * stamped hpkg built from this tree           -> pass
-  * the agent patch changes after the build      -> FAIL  (the #555 shape)
+  * the agent source pin (ssm-agent/SOURCE; before #1177 the agent patch)
+    changes after the build                      -> FAIL  (the #555 shape)
   * a toolchain patch is added after the build   -> FAIL  (the #851 shape)
   * two agent hpkgs in the pool, or none         -> FAIL  (readdir-order Glob)
   * unstamped hpkg with no legacy record         -> FAIL
@@ -138,8 +139,8 @@ def stub_package(argv):
 def make_tree(work):
     top = os.path.join(work, "tree")
     go = os.path.join(top, "graviton", "go-arm64")
-    for rel in ("golang-1.26.1.recipe", "patches", "ssm-agent/amazon-ssm-agent-haiku-arm64.patch",
-                "ssm-agent/package", "package"):
+    for rel in ("golang-1.26.1.recipe", "patches", "ssm-agent/SOURCE",
+                "ssm-agent/cross-build.sh", "ssm-agent/package", "package"):
         src = os.path.join(GO, rel)
         dst = os.path.join(go, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -180,11 +181,24 @@ def build_agent(work, top, bindir, tag):
 def make_bindir(work, tag):
     b = os.path.join(work, "bin-" + tag)
     os.makedirs(b)
+    tag = agent_tag()
     for n in ("amazon-ssm-agent ssm-agent-worker ssm-document-worker ssm-session-worker "
               "ssm-session-logger ssm-cli updater ssm-setup-cli").split():
         with open(os.path.join(b, n), "w") as f:
-            f.write("binary " + n + "\n")
+            if n == "amazon-ssm-agent":
+                # build-hpkg.sh runs `amazon-ssm-agent -version` (#1177).
+                f.write("#!/bin/sh\necho 'SSM Agent version: %s'\n" % tag)
+            else:
+                f.write("binary %s %s\n" % (n, tag))
+        os.chmod(os.path.join(b, n), 0o755)
     return b
+
+
+def agent_tag():
+    """Upstream version of the agent .PackageInfo: `3.3.3270.0-9` -> `3.3.3270.0`."""
+    info = os.path.join(GO, "ssm-agent", "package", "amazon_ssm_agent.PackageInfo")
+    ver = re.search(r"^version\s+(\S+)", open(info).read(), re.M).group(1)
+    return ver.rsplit("-", 1)[0]
 
 
 def pool_with(work, tag, *files):
@@ -251,13 +265,13 @@ def arm_mutate(work):
     if rc != 0 or len(files) != 1:
         print(log)
         raise SystemExit("--mutate: the baseline build did not produce an hpkg")
-    append(os.path.join(top, "graviton/go-arm64/ssm-agent/amazon-ssm-agent-haiku-arm64.patch"),
-           "+drift\n")
+    append(os.path.join(top, "graviton/go-arm64/ssm-agent/SOURCE"),
+           "# drift\n")
     pool = pool_with(os.path.join(work, "m"), "drift", files[0])
     ok_pool, _ = outcome(mod.check_pool, pool, "amazon_ssm_agent", top)
     base = init_repo(top)
-    append(os.path.join(top, "graviton/go-arm64/ssm-agent/amazon-ssm-agent-haiku-arm64.patch"),
-           "+drift2\n")
+    append(os.path.join(top, "graviton/go-arm64/ssm-agent/SOURCE"),
+           "# drift2\n")
     ok_bump, _ = outcome(mod.check_bump, top, base)
     print("mutated check-pool on a drifted hpkg: %s" % ("PASSED" if ok_pool else "failed"))
     print("mutated check-bump on an unbumped change: %s" % ("PASSED" if ok_bump else "failed"))
@@ -288,7 +302,7 @@ def main():
 def arm_main(work):
     mod = load_tool()
     top = make_tree(work)
-    patch = os.path.join(top, "graviton/go-arm64/ssm-agent/amazon-ssm-agent-haiku-arm64.patch")
+    patch = os.path.join(top, "graviton/go-arm64/ssm-agent/SOURCE")
 
     print("== manifest generator")
     rc1, m1 = run(["sh", GEN, "--top", top, "amazon_ssm_agent"])
@@ -297,9 +311,10 @@ def arm_main(work):
     check(rc1 == 0 and m1 == m2, "manifest is deterministic")
     check(rc3 == 0 and d.strip() == "sha256:" + hashlib.sha256(m1.encode()).hexdigest()
           == "sha256:" + mod.digest_of(m1), "--digest, sha256 of the text and digest_of agree")
-    check("file ssm-agent/amazon-ssm-agent-haiku-arm64.patch " in m1
+    check("file ssm-agent/SOURCE " in m1 and "\nfork https://github.com/" in m1
+          and "file ssm-agent/cross-build.sh " in m1
           and "file patches/0001-" in m1 and "upstream github.com/aws/amazon-ssm-agent " in m1,
-          "agent manifest names the patch, the toolchain patches and the upstream tag")
+          "agent manifest names the fork pin, cross-build.sh, the toolchain patches and the upstream tag")
     check("build-hpkg.sh" not in m1, "build scripts are not manifest inputs")
     rc, mg = run(["sh", GEN, "--top", top, "golang"])
     check(rc == 0 and "file package/profile.d/go.sh " in mg and "file patches/0001-" in mg,
@@ -344,8 +359,8 @@ def arm_main(work):
     saved = open(patch).read()
     append(patch, "+drift\n")
     ok, text = outcome(mod.check_pool, pool_with(work, "drift", hpkg), "amazon_ssm_agent", top)
-    check(not ok and "REPLACE (not add)" in text and "amazon-ssm-agent-haiku-arm64.patch" in text,
-          "agent patch changed after the build (the #555 shape) -> FAIL with rebuild steps")
+    check(not ok and "REPLACE (not add)" in text and "ssm-agent/SOURCE" in text,
+          "agent source pin changed after the build (the #555 shape) -> FAIL with rebuild steps")
     open(patch, "w").write(saved)
     p6 = os.path.join(top, "graviton/go-arm64/patches/0099-later-runtime-fix.patch")
     open(p6, "w").write("later\n")
@@ -370,7 +385,7 @@ def arm_main(work):
     warned = []
     ok, _ = outcome(mod.check_pool, pool_with(work, "leg2", plain), "amazon_ssm_agent", top,
                     warn=warned.append)
-    check(ok and warned and "amazon-ssm-agent-haiku-arm64.patch" in warned[0]
+    check(ok and warned and "ssm-agent/SOURCE" in warned[0]
           and "LEGACY" in warned[0],
           "legacy record behind trunk -> pass with a WARNING that names the drifted input")
     open(patch, "w").write(saved)
@@ -404,14 +419,14 @@ def arm_main(work):
     append(patch, "+fix\n")
     ok, text = outcome(mod.check_bump, top, base)
     check(not ok and "Bump the revision" in text and "amazon_ssm_agent" in text,
-          "agent patch changed, version not bumped -> FAIL")
+          "agent source pin changed, version not bumped -> FAIL")
     info = os.path.join(top, "graviton/go-arm64/ssm-agent/package/amazon_ssm_agent.PackageInfo")
     itext = open(info).read()
     open(info, "w").write(re.sub(r"^(version\s+\S+)-(\d+)$",
                                  lambda m: "%s-%d" % (m.group(1), int(m.group(2)) + 1),
                                  itext, flags=re.M))
     ok, text = outcome(mod.check_bump, top, base)
-    check(ok and "version moved" in text, "agent patch changed and revision bumped -> pass")
+    check(ok and "version moved" in text, "agent source pin changed and revision bumped -> pass")
     open(os.path.join(top, "graviton/go-arm64/patches/0099-x.patch"), "w").write("x\n")
     ok, text = outcome(mod.check_bump, top, base)
     check(not ok and "golang source changed" in text,

@@ -1,0 +1,23 @@
+== app
+Infof: Gathered 27 Haiku packages for AWS:Application
+Infof: Gathered 2 Haiku packages for AWS:Application
+Errorf: Cannot gather AWS:Application on Haiku: no `package` tool at /tmp/TestCollectHaikuApplicationDataNoTool2492564795/001/package or on PATH: exec: "package": executable file not found in $PATH
+PASS
+rc=0
+== rpu
+Debugf: OrchestrationDir test/runShellScript 
+Debug: IOHandler closing all subscribed writers.
+Infof: Sending plugin runShellScript completion message
+PASS
+rc=0
+== cc
+Debugf: received message through control channel dd01e56b-ff48-483e-a508-b5f073f31b16
+Info: Agent GlobalEnhancedTelemetry is disabled, hence not adding telemetryExporter to control channel
+Debugf: Initialized controlchannel for instance: 9781c2480-edd4cdb9a93f6-3cb662a5d3
+PASS
+rc=0
+15
+--- PASS: TestPreconditionPlatformType (0.00s)
+--- PASS: TestPreconditionPlatformTypeOnThisHost (0.00s)
+--- PASS: TestEvaluatePreconditionsPlatformTypeOnHaiku (0.00s)
+--- PASS: TestEvaluatePreconditionsPlatformTypeOnLinux (0.00s)
