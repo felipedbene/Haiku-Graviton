@@ -7,8 +7,12 @@ arm64/arch_tpidr.h). A TPIDR_EL1 access that is NOT recorded would keep reading
 the guest's register on metal, so this checks, for each ELF image given:
   1. every record in the arm64_tpidr_sites section points at an MRS/MSR of
      TPIDR_EL1 (what the patcher accepts);
-  2. every MRS/MSR of TPIDR_EL1 in the image's code is recorded, except those
-     listed with --allow <function> (the patcher's own TPIDR_EL1 = 0 write);
+  2. every MRS/MSR of TPIDR_EL1 in the image's code is recorded, except in the
+     kernel's own known raw accesses (KERNEL_ALLOW: the patcher's TPIDR_EL1 = 0
+     writes and the arm64_hyp conduit's raw read-back) and in functions given
+     with --allow <function>. Names are demangled, so --allow takes the plain
+     function name (read_cpu_state), the qualified name or a prefix of either;
+     the mangled name works too;
   3. for an add-on, arm64_tpidr_sites_begin/_end bracket the whole section.
 
 usage: tpidr-sites-check1162.py [--tools <prefix>] [--allow <func>]... <elf>...
@@ -18,6 +22,17 @@ import argparse, re, struct, subprocess, sys
 
 MASK = ~0x1f & 0xffffffff
 EL1 = {0xd538d080: "mrs", 0xd518d080: "msr"}
+# Raw TPIDR_EL1 accesses the kernel image has on purpose (arch_tpidr.cpp,
+# arch_hyp.cpp). Applied to the kernel only, i.e. the image that defines the
+# kernel site table.
+KERNEL_ALLOW = ["arm64_tpidr_patch_kernel", "read_cpu_state"]
+
+
+def allowed_func(func, allow):
+    # func is the demangled name, e.g. "read_cpu_state(void*, int)".
+    base = func.split("(")[0]
+    short = base.split("::")[-1]
+    return any(n.startswith(a) for a in allow for n in (func, base, short))
 
 
 def run(cmd):
@@ -42,8 +57,28 @@ def symbols(tools, path):
     return out
 
 
+_MANGLED = {}
+
+
+def mangled(tools, func):
+    # Only needed for a mangled --allow; maps a demangled function back to its
+    # symbol through the cache filled by check().
+    return _MANGLED.get(func, func)
+
+
+def fill_mangled(tools, path):
+    raw = run([tools + "nm", path]).splitlines()
+    dem = run([tools + "nm", "-C", path]).splitlines()
+    for r, d in zip(raw, dem):
+        r, d = r.split(" ", 2), d.split(" ", 2)
+        if len(r) == 3 and len(d) == 3:
+            _MANGLED[d[2]] = r[2]
+
+
 def check(tools, path, allow):
     errors = []
+    if any(a.startswith("_Z") for a in allow):
+        fill_mangled(tools, path)
     data = open(path, "rb").read()
     secs = sections(tools, path)
     sites = set()
@@ -55,7 +90,8 @@ def check(tools, path, allow):
     # every instruction in the code, with the function it belongs to
     func = None
     found = {}
-    for line in run([tools + "objdump", "-d", "--no-show-raw-insn", path]).splitlines():
+    for line in run([tools + "objdump", "-d", "-C", "--no-show-raw-insn",
+                     path]).splitlines():
         m = re.match(r"^([0-9a-f]+) <(.+)>:$", line)
         if m:
             func = m.group(2)
@@ -74,11 +110,15 @@ def check(tools, path, allow):
         if w is None or (w & MASK) not in EL1:
             errors.append("record -> %#x is not an MRS/MSR of TPIDR_EL1 (%s)"
                           % (va, "unmapped" if w is None else "%#010x" % w))
+    syms = symbols(tools, path)
+    if "__arm64_kernel_tpidr_sites_begin" in syms:
+        allow = allow + KERNEL_ALLOW
+    raw_allow = [a for a in allow if a.startswith("_Z")]
     unrecorded = [(va, f, i) for va, (f, i) in found.items()
-                  if va not in sites and not any(f.startswith(a) for a in allow)]
+                  if va not in sites and not allowed_func(f, allow)
+                  and not any(mangled(tools, f).startswith(a) for a in raw_allow)]
     for va, f, i in unrecorded:
         errors.append("unrecorded %s at %#x in %s" % (i, va, f))
-    syms = symbols(tools, path)
     if "arm64_tpidr_sites_begin" in syms:
         addr, off, size = secs.get("arm64_tpidr_sites", (None, 0, 0))
         b, e = syms["arm64_tpidr_sites_begin"], syms["arm64_tpidr_sites_end"]
