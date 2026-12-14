@@ -1,0 +1,9 @@
+## haiku-hpkg-provenance check-pool, tree origin/graviton 84352fe3b040728dfa03ab4c241ccdb1e5c800c7
+== haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw (84352fe3b0)
+ok: amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg was built from this tree's source (sha256:632817262b4f8d3912c3dbb757d517f7a49374c540c053c0ee690340fe23eec8)
+rc=0
+39060002169a38b7a4f5f6dc199821bfd8393972a2067428642a2e66ea2f8888  amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg
+== haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw (84352fe3b0)
+ok: amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg was built from this tree's source (sha256:632817262b4f8d3912c3dbb757d517f7a49374c540c053c0ee690340fe23eec8)
+rc=0
+39060002169a38b7a4f5f6dc199821bfd8393972a2067428642a2e66ea2f8888  amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg

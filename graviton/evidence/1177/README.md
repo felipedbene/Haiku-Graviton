@@ -123,3 +123,25 @@ Success/COMPLIANT, and this has nothing to do with `-9`.
   the mutation is detected.
 - `graviton/scripts/haiku-hpkg-provenance-selftest`: PASS, including the PR
   #555/#848 history replay. With `--mutate` the mutation is detected.
+
+## After the merge: bake pools, green, fork branch (2026-12-14)
+
+The steps were done in the order in SOPs 13.12 "Merge order", after #1182 merged as `84352fe3b040728dfa03ab4c241ccdb1e5c800c7`. Before (c), the oven bake `8e0005df-a145-45a7-8910-176575c5b2d2` finished with Succeeded and produced candidate `ami-03511b1e5ba7b8cac`. No bake was running in either pipeline during (c).
+
+- **Source check.** `hpkg-source-manifest amazon_ssm_agent` regenerated from `84352fe3b0` is byte-identical to the staged `-9` `SOURCE-MANIFEST`: digest `sha256:632817262b4f…eec8`. So the staged `-9` (sha256 `39060002…8888`) was not rebuilt (`20261214T2150Z_manifest-check.log`).
+- **(c) Bake pools.** In the trunk (`haikugravitonbakepipeline-workbucket…`) and oven (`haikugravitonovenpipeline-workbucket…`) `hpkg-pool/`, `-8` was replaced by `-9`: `-9` was copied in and `-8` removed. Each pool now holds exactly one `amazon_ssm_agent`.
+  - A copy of `-8` stays at `staging/ssm-agent/amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg`. It is sha256 `88f73a5d…09257`, identical to the pool files it replaced.
+  - `haiku-hpkg-provenance check-pool` against `84352fe3b0` gives `ok … sha256:63281726…` and rc 0 for both pools.
+  - Logs: `20261214T2151Z_pool-swap.log`, `20261214T2151Z_check-pool.log`.
+- **(d) Green.** `haiku-repo-publish-ephemeral` was run from `84352fe3b0` on publisher `i-03045b96b69a364a1`, which is now terminated.
+  - Result: `PUBLISHED 1 new package(s); skipped 0; repo now has 3298 (was 3298)`. `-9` superseded `-8`.
+  - Coherence gate: `OK` (3 known-broken, all baselined).
+  - Invalidations: beta `E531VGN7VDNBL` (by the publisher) and prod `EZBGMRSQZAMKW` `/arm64/repo*` (`I3RWSPTZRTHUYUIOY9CDBY3SGD`), both Completed.
+  - `repo.sha256` on S3, on packages.debene.dev and on beta.repository.debene.dev is `942a011b8a5f097c796a005fb303e539fbfb29df3e0168cb87182ba7eb5ce1c1` (it was `fb842640…`).
+  - The served index lists `amazon_ssm_agent 3.3.3270.0` revision 9.
+  - The served hpkg is the publish-time re-stamp (packager only): sha256 `353c5e39…f6e2`. Its stamped digest still passes `check-pool` against `84352fe3b0`.
+  - An earlier attempt (publisher `i-0377c31cbb89e1f89`) lost its driver process during bootstrap, before the publish lock. It published nothing, and I terminated it by hand.
+  - Log: `20261214T2158Z_green-publish.log`.
+- **(e) Fork.** `felipedbene/amazon-ssm-agent` branch `haiku/3.3.3270.0` was fast-forwarded to the docs-only `93ccf6c` (`HAIKU.md` rebase recipe). Tag `3.3.3270.0-haiku.1` is unchanged at `3cd613708a5f05b43c6894b0d71edfcd18f4e171`.
+
+Not done here: a canonical box baked with `-9` (needed for #1177 Done-when), and AMI promotion.
