@@ -25,7 +25,7 @@
 // Upper bound on the per-CPU ITS collections. One collection is mapped per CPU
 // so MSIs can be spread across cores; this caps the fixed collection-target
 // array and matches the arm64 SMP_MAX_CPUS (asserted in the implementation).
-#define GIC_ITS_MAX_COLLECTIONS		128
+#define GIC_ITS_MAX_COLLECTIONS		256
 
 // The DeviceID the ITS keys its device table on is the value the requester
 // (via the root-complex and SMMU RID->DeviceID translation described by the
