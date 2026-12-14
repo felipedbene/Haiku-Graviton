@@ -168,8 +168,6 @@ arch_cpu_init_percpu(kernel_args *args, int curr_cpu)
 
 	gCPU[curr_cpu].arch.mpidr = READ_SPECIALREG(MPIDR_EL1);
 
-	arm64_hyp_init_percpu();
-
 	// The boot CPU gets here before vm_init(), so it installs the empty TTBR0
 	// table from arch_vm_translation_map_create_map() instead. The others get
 	// here from non_boot_cpu_init() (main.cpp:113), after vm_init(), still on
@@ -178,6 +176,11 @@ arch_cpu_init_percpu(kernel_args *args, int curr_cpu)
 	// the empty table or flush the loader's global identity-map entries (#1167).
 	if (curr_cpu != 0)
 		arm64_install_empty_table_ttbr0_percpu(curr_cpu);
+
+	// After the empty-table install and its TLB flush above, so nothing on
+	// this CPU runs on the loader's TTBR0 longer than needed. The EL2 timer and
+	// GIC state set here does not depend on TTBR0.
+	arm64_hyp_init_percpu();
 
 	// Turn on SVE access and fix the vector length before this CPU can take any
 	// EL0 exception, so the EL0 FP save/restore path can rely on ZEN being set.
