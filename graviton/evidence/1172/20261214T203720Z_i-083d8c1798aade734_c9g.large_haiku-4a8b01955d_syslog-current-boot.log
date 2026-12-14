@@ -1,0 +1,935 @@
+KERN: Welcome to kernel debugger output!
+KERN: DeBeOS -- ARM-first, descended from Haiku/BeOS
+KERN: Haiku revision: debeos-r70871-g4a8b01955d, debug level: 2
+KERN: kernel build roottable-guard-1, compiled Dec 14 2026 20:14:48
+KERN: PSCI conduit: hvc
+KERN: arm64: thread pointer in TPIDR_EL1
+KERN: arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x410fd841)
+KERN: arm64_pmu: overflow interrupt gsiv from madt = 23 (architected PPI 7)
+KERN: arm64_pmu: PMUv3 present (PMUVer 6), 64 bit event counters, enabled by boot setting
+KERN: arm64: cpu 0 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+KERN: arm64_pmu: 1 of 2 event counters programmed on all CPUs (1 reserved for sampling)
+KERN: arm64_pmu:   [0] 0x0008 inst-retired
+KERN: arm64_pmu:   [1] 0x0011 cpu-cycles -- sampling, period 10000000 cycles
+KERN: early: pulling page 400002000
+KERN: early: pulling page 400203000
+KERN: early: pulling page 400404000
+KERN: early: pulling page 400605000
+KERN: kernel malloc: using slab_heap
+KERN: early: pulling page 40097b000
+KERN: early: pulling page 400b7c000
+KERN: early: pulling page 400d7d000
+KERN: early: pulling page 400f7e000
+KERN: early: pulling page 40117f000
+KERN: early: pulling page 401380000
+KERN: early: pulling page 401581000
+KERN: early: pulling page 401782000
+KERN: early: pulling page 401983000
+KERN: early: pulling page 401b84000
+KERN: early: pulling page 401d85000
+KERN: early: pulling page 401f86000
+KERN: early: pulling page 402187000
+KERN: early: pulling page 402388000
+KERN: early: pulling page 402589000
+KERN: early: pulling page 40278a000
+KERN: early: pulling page 40298b000
+KERN: early: pulling page 402b8c000
+KERN: early: pulling page 402d8d000
+KERN: early: pulling page 402f8e000
+KERN: early: pulling page 40318f000
+KERN: early: pulling page 403390000
+KERN: early: pulling page 403591000
+KERN: early: pulling page 403792000
+KERN: early: pulling page 403993000
+KERN: early: pulling page 403b94000
+KERN: early: pulling page 403d95000
+KERN: early: pulling page 403f96000
+KERN: early: pulling page 404197000
+KERN: early: pulling page 404398000
+KERN: early: pulling page 404599000
+KERN: early: pulling page 40479a000
+KERN: early: pulling page 40499b000
+KERN: early: pulling page 404b9c000
+KERN: early: pulling page 404d9d000
+KERN: early: pulling page 404f9e000
+KERN: early: pulling page 40519f000
+KERN: early: pulling page 4053a0000
+KERN: early: pulling page 4055a1000
+KERN: early: pulling page 4057a2000
+KERN: early: pulling page 4059a3000
+KERN: early: pulling page 405ba4000
+KERN: early: pulling page 405da5000
+KERN: early: pulling page 405fa6000
+KERN: early: pulling page 4061a7000
+KERN: early: pulling page 4063a8000
+KERN: early: pulling page 4065a9000
+KERN: early: pulling page 4067aa000
+KERN: early: pulling page 4069ab000
+KERN: early: pulling page 406bac000
+KERN: early: pulling page 406dad000
+KERN: early: pulling page 406fae000
+KERN: early: pulling page 4071af000
+KERN: early: pulling page 4073b0000
+KERN: early: pulling page 4075b1000
+KERN: early: pulling page 4077b2000
+KERN: early: pulling page 4079b3000
+KERN: early: pulling page 407bb4000
+KERN: early: pulling page 407db5000
+KERN: early: pulling page 407fb6000
+KERN: early: pulling page 4081b7000
+KERN: early: pulling page 4083b8000
+KERN: early: pulling page 4085b9000
+KERN: early: pulling page 4087ba000
+KERN: early: pulling page 4089bb000
+KERN: early: pulling page 408bbc000
+KERN: early: pulling page 408dbd000
+KERN: early: pulling page 408fbe000
+KERN: early: pulling page 4091bf000
+KERN: early: pulling page 4093c0000
+KERN: early: pulling page 4095c1000
+KERN: early: pulling page 4097c2000
+KERN: early: pulling page 4099c3000
+KERN: early: pulling page 409bc4000
+KERN: early: pulling page 409dc5000
+KERN: early: pulling page 409fc6000
+KERN: early: pulling page 40a1c7000
+KERN: early: pulling page 40a3c8000
+KERN: early: pulling page 40a5c9000
+KERN: early: pulling page 40a7ca000
+KERN: early: pulling page 40a9cb000
+KERN: early: pulling page 40abcc000
+KERN: early: pulling page 40adcd000
+KERN: early: pulling page 40afce000
+KERN: early: pulling page 40b1cf000
+KERN: early: pulling page 40b3d0000
+KERN: early: pulling page 40b5d1000
+KERN: early: pulling page 40b7d2000
+KERN: early: pulling page 40b9d3000
+KERN: early: pulling page 40bbd4000
+KERN: early: pulling page 40bdd5000
+KERN: early: pulling page 40bfd6000
+KERN: early: pulling page 40c1d7000
+KERN: early: pulling page 40c3d8000
+KERN: early: pulling page 40c5d9000
+KERN: early: pulling page 40c7da000
+KERN: early: pulling page 40c9db000
+KERN: early: pulling page 40cbdc000
+KERN: early: pulling page 40cddd000
+KERN: early: pulling page 40cfde000
+KERN: early: pulling page 40d1df000
+KERN: early: pulling page 40d3e0000
+KERN: early: pulling page 40d5e1000
+KERN: early: pulling page 40d7e2000
+KERN: early: pulling page 40d9e3000
+KERN: early: pulling page 40dbe4000
+KERN: early: pulling page 40dde5000
+KERN: early: pulling page 40dfe6000
+KERN: early: pulling page 40e1e7000
+KERN: early: pulling page 40e3e8000
+KERN: early: pulling page 40e5e9000
+KERN: early: pulling page 40e7ea000
+KERN: early: pulling page 40e9eb000
+KERN: early: pulling page 40ebec000
+KERN: early: pulling page 40eded000
+KERN: early: pulling page 40efee000
+KERN: early: pulling page 40f1ef000
+KERN: early: pulling page 40f3f0000
+KERN: early: pulling page 40f5f1000
+KERN: early: pulling page 40f7f2000
+KERN: early: pulling page 40f9f3000
+KERN: early: pulling page 40fbf4000
+KERN: early: pulling page 40fdf5000
+KERN: early: pulling page 40fff6000
+KERN: early: pulling page 4101f7000
+KERN: early: pulling page 4103f8000
+KERN: early: pulling page 4105f9000
+KERN: early: pulling page 4107fa000
+KERN: early: pulling page 4109fb000
+KERN: early: pulling page 410bfc000
+KERN: early: pulling page 410dfd000
+KERN: early: pulling page 410ffe000
+KERN: early: pulling page 4111ff000
+KERN: early: pulling page 411400000
+KERN: early: pulling page 411601000
+KERN: early: pulling page 411802000
+KERN: early: pulling page 411a03000
+KERN: early: pulling page 411c04000
+KERN: early: pulling page 411e05000
+KERN: early: pulling page 412006000
+KERN: early: pulling page 412207000
+KERN: early: pulling page 412408000
+KERN: early: pulling page 412609000
+KERN: early: pulling page 41280a000
+KERN: early: pulling page 412a0b000
+KERN: early: pulling page 412c0c000
+KERN: early: pulling page 412e0d000
+KERN: early: pulling page 41300e000
+KERN: early: pulling page 41320f000
+KERN: early: pulling page 413410000
+KERN: early: pulling page 413611000
+KERN: early: pulling page 413812000
+KERN: early: pulling page 413a13000
+KERN: early: pulling page 413c14000
+KERN: early: pulling page 413e15000
+KERN: early: pulling page 414016000
+KERN: early: pulling page 414217000
+KERN: early: pulling page 414418000
+KERN: early: pulling page 414619000
+KERN: early: pulling page 41481a000
+KERN: early: pulling page 414a1b000
+KERN: early: pulling page 414c1c000
+KERN: early: pulling page 414e1d000
+KERN: early: pulling page 41501e000
+KERN: early: pulling page 41521f000
+KERN: early: pulling page 415420000
+KERN: early: pulling page 415621000
+KERN: early: pulling page 415822000
+KERN: early: pulling page 415a23000
+KERN: early: pulling page 415c24000
+KERN: early: pulling page 415e25000
+KERN: early: pulling page 416026000
+KERN: early: pulling page 416227000
+KERN: early: pulling page 416428000
+KERN: early: pulling page 416629000
+KERN: early: pulling page 41682a000
+KERN: early: pulling page 416a2b000
+KERN: early: pulling page 416c2c000
+KERN: early: pulling page 416e2d000
+KERN: mark_page_range_in_use(0x0, 0x40000): start page is before free list
+KERN: arm64: cpu 0: empty TTBR0 table 0x400000000 (TTBR0 0x400000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arch_vm_translation_map_init_post_area
+KERN: uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+KERN: Welcome to syslog debug output!
+KERN: Haiku revision: debeos-r70871-greserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+KERN: gicv3: gicd 0x10000000 (size 0x10000), arch rev 3, typer 0x7a3803, fallback stride 0x20000
+KERN: gicv3: region 0 spans 2031 strides for 2 pe(s); walking 2
+KERN: gicv3: redistributor region 0: 0x10200000 size 0xfdf0000, stride 0x20000, 2 PEs, arch rev 3
+KERN: gicv3: 128 interrupt lines, 0 extended spis, gicd_ctlr 0x52
+KERN: gicv3: 2 redistributor(s) across 1 region(s) for 2 cpu(s); 0 report vlpis, 1 report last
+KERN: arm64: cpu 1: empty TTBR0 table 0x400000000 (TTBR0 0x400000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 1 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+KERN: arm64 CPU: MIDR_EL1 0x410fd841 -- ARM Neoverse-V3 r0p1
+KERN: arm64 CPU: core clock 3296051815 Hz (3296 MHz), measured against the generic timer
+KERN: arch_timer: generic timer at 1000000000 Hz (CNTFRQ_EL0), max interval 2147483 us, EL1 physical timer on INTID 30 (firmware)
+KERN: io-interrupt: vector 30 assigned to CPU 0
+KERN: allocate_commpage_entry(2, 8) -> 0x0000000000000200
+KERN: aKERN: rch_rtc_init: firmware time 1797280554 s at 2295575 us uptime
+KERN: arch_vm_translation_map_init_post_sem
+KERN: scheduler_init: found 2 logical cpus and 0 cache levels
+KERN: scheduler switches: single core: false, cpu load tracking: true, core load tracking: true, cpu freq scaling: false
+KERN: scheduler: switching to low latency mode
+KERN: gicv3-its: typer 0x1ef71: itt entry size 8, 16 event id bits, 16 device id bits, pta 0, up to 65536 collections
+KERN: gicv3-its: device table: flat, 524288 bytes, 16 DeviceID bits (ITS has 16), entry 8 bytes, granule 65536
+KERN: gicv3-its: lpis enabled on 2 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 128 KiB of pending tables, collection target 0x0
+KERN: allocate_io_interrupt_vectors: allocated 256 vectors starting from 1020
+KERN: gicv3-its: ready, 256 vectors from 1020, 2 collection(s), translater 0x10090040
+KERN: slab memory manager: created area 0xffff0000dd001000 (164)
+KERN: allocate_commpage_entry(3, 4) -> 0x0000000000000208
+KERN: allocate_commpage_entry(4, 72) -> 0x0000000000000210
+KERN: allocate_commpage_entry(5, 16) -> 0x0000000000000258
+KERN: slab memory manager: created area 0xffff0000dd801000 (165)
+KERN: PCI: pci_module_init
+KERN: ACPI: RSDP 0x00000000786E0014 000024 (v02 AMAZON)
+KERN: ACPI: XSDT 0x00000000786D00E8 00006C (v01 AMAZON AMZNFACP 00000001      01000013)
+KERN: ACPI: FACP 0x00000000786B0000 000114 (v06 AMAZON AMZNFACP 00000001 AMZN 00000001)
+KERN: ACPI: DSDT 0x0000000078630000 001765 (v02 AMAZON AMZNDSDT 00000001 AMZN 00000001)
+KERN: ACPI: FACS 0x0000000078620000 000040
+KERN: ACPI: APIC 0x00000000786C0000 000108 (v04 AMAZON AMZNAPIC 00000001 AMZN 00000001)
+KERN: ACPI: SPCR 0x00000000786A0000 000050 (v02 AMAZON AMZNSPCR 00000001 AMZN 00000001)
+KERN: ACPI: GTDT 0x0000000078690000 000060 (v02 AMAZON AMZNGTDT 00000001 AMZN 00000001)
+KERN: ACPI: MCFG 0x0000000078680000 00005C (v02 AMAZON AMZNMCFG 00000001 AMZN 00000001)
+KERN: ACPI: SLIT 0x0000000078670000 00002D (v01 AMAZON AMZNSLIT 00000001 AMZN 00000001)
+KERN: ACPI: IORT 0x0000000078660000 000078 (v01 AMAZON AMZNIORT 00000001 AMZN 00000001)
+KERN: ACPI: PPTT 0x0000000078650000 0000D4 (v02 AMAZON AMZNPPTT 00000001 AMZN 00000001)
+KERN: ACPI: SRAT 0x0000000078640000 0000A4 (v03 AMAZON AMZNSRAT 00000001 AMZN 00000001)
+KERN: ACPI: Forced DSDT copy: length 0x01765 copied locally, original unmapped
+KERN: ACPI: 1 ACPI AML tables successfully acquired and loaded
+KERN: publish device: node 0xffff0000009403c0, path acpi/namespace, module bus_managers/acpi/namespace/device_v1
+KERN: publish device: node 0xffff0000009403c0, path acpi/call, module bus_managers/acpi/call/device_v1
+KERN: +ECAMPCIController::InitDriver()
+KERN: initialize PCI controller from ACPI
+KERN: PCI: range from ACPI [0(1),0(1)] with length 1
+KERN: PCI: range from ACPI [80000000(1),81ffffff(1)] with length 2000000
+KERN: PCI: range from ACPI [0(1),ffff(1)] with length 10000
+KERN: PCI: range from ACPI [400000000000(1),400001ffffff(1)] with length 2000000
+KERN: PCI: ecam region: addr 20000000, segment: 0, buses: 0-0
+KERN: PCI: ecam region: addr 20000000, segment: 0, buses: 1-23
+KERN: PCI: ecam region: addr 20000000, segment: 0, buses: 24-2a
+KERN: PCI: segment 0: IORT present, MSI DeviceIDs come from it
+KERN: PCI: ECAM at 20000000 (bus 0 base 20000000), segment 0, buses 0-0 from _CRS, 1 decoded, 1 MiB; 0 of 3 MCFG entries are other windows
+KERN: -ECAMPCIController::InitDriver()
+KERN: PCI: find_pci_capability ERROR 0:0:0 capability 0x5 empty list
+KERN: PCI: find_pci_capability ERROR 0:0:0 capability 0x11 empty list
+KERN: PCI: find_pci_capability ERROR 0:0:0 capability 0x8 empty list
+KERN: PCI: find_pci_capability ERROR 0:1:0 capability 0x5 empty list
+KERN: PCI: find_pci_capability ERROR 0:1:0 capability 0x11 empty list
+KERN: PCI: find_pci_capability ERROR 0:1:0 capability 0x8 empty list
+KERN: PCI: find_pci_capability ERROR 0:0:0 capability 0x5 empty list
+KERN: PCI: find_pci_capability ERROR 0:0:0 capability 0x11 empty list
+KERN: PCI: find_pci_capability ERROR 0:0:0 capability 0x8 empty list
+KERN: PCI: find_pci_capability ERROR 0:1:0 capability 0x5 empty list
+KERN: PCI: find_pci_capability ERROR 0:1:0 capability 0x11 empty list
+KERN: PCI: find_pci_capability ERROR 0:1:0 capability 0x8 empty list
+KERN: finalize PCI controller from ACPI
+KERN: IRQ routing table with 2 entries
+KERN: address 0x1ffff; pin 1; source 0xffff0000dd18a240 0; pci 0:1 pin 2 func mask 1; bios irq: 255; gsi 37; config 0x0a
+KERN: address 0x4ffff; pin 0; source 0xffff0000dd18a000 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+KERN: PCI: find_pci_capability ERROR 0:0:0 capability 0x5 empty list
+KERN: PCI: find_pci_capability ERROR 0:0:0 capability 0x11 empty list
+KERN: PCI: find_pci_capability ERROR 0:0:0 capability 0x8 empty list
+KERN: PCI: find_pci_capability ERROR 0:1:0 capability 0x5 empty list
+KERN: PCI: find_pci_capability ERROR 0:1:0 capability 0x11 empty list
+KERN: PCI: find_pci_capability ERROR 0:1:0 capability 0x8 empty list
+KERN: PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+KERN: PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+KERN: PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+KERN: PCI: 3 device(s)
+KERN: +ECAMPCIController::InitDriver()
+KERN: initialize PCI controller from ACPI
+KERN: PCI: range from ACPI [1(1),23(1)] with length 23
+KERN: PCI: range from ACPI [84000000(1),882fffff(1)] with length 4300000
+KERN: PCI: range from ACPI [400002000000(1),400021ffffff(1)] with length 20000000
+KERN: PCI: ecam region: addr 20000000, segment: 0, buses: 0-0
+KERN: PCI: ecam region: addr 20000000, segment: 0, buses: 1-23
+KERN: PCI: ecam region: addr 20000000, segment: 0, buses: 24-2a
+KERN: PCI: segment 0: IORT present, MSI DeviceIDs come from it
+KERN: PCI: ECAM at 20000000 (bus 1 base 20100000), segment 0, buses 1-23 from _CRS, 35 decoded, 35 MiB; 0 of 3 MCFG entries are other windows
+KERN: -ECAMPCIController::InitDriver()
+KERN: PCI: FixupDevices: checking bus 2 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 3 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 4 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 5 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 6 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 7 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 8 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 9 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 10 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 11 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 12 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 13 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 14 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 15 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 16 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 17 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 18 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 19 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 20 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 21 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 22 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 23 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 24 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 25 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 26 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 27 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 28 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 29 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 30 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 31 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 32 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 33 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 34 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 35 behind 1d0f:0200
+KERN: PCI: dom 1, bus 1, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 2, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  0, func 4, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  0, func 5, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  0, func 6, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  0, func 7, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  1, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, buKERN: s 3, dev  1, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  1, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  1, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  1, func 4, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  1, func 5, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  1, func 6, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  1, func 7, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  2, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  2, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  2, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  2, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  2, func 4, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  2, func 5, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  2, func 6, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  2, func 7, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  3, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  3, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  3, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  3, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  3, func 4, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  3, func 5, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  3, func 6, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 1, bus 3, dev  3, func 7, changed PCI bridge control from 0x0000 to 0x0003
+KERN: finalize PCI controller from ACPI
+KERN: IRQ routing table with 2 entries
+KERN: address 0x1ffff; pin 1; source 0xffff0000dd18a240 0; pci 0:1 pin 2 func mask 1; bios irq: 37; gsi 37; config 0x0a
+KERN: address 0x4ffff; pin 0; source 0xffff0000dd18a000 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+KERN: PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+KERN: PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+KERN: PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+KERN: PCI: 1:01:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:02:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 37 device(s)
+KERN: +ECAMPCIController::InitDriver()
+KERN: initialize PCI controller from ACPI
+KERN: PCI: range from ACPI [24(1),2a(1)] with length 7
+KERN: PCI: range from ACPI [88400000(1),88efffff(1)] with length b00000
+KERN: PCI: range from ACPI [400022000000(1),400025ffffff(1)] with length 4000000
+KERN: PCI: ecam region: addr 20000000, segment: 0, buses: 0-0
+KERN: PCI: ecam region: addr 20000000, segment: 0, buses: 1-23
+KERN: PCI: ecam region: addr 20000000, segment: 0, buses: 24-2a
+KERN: PCI: segment 0: IORT present, MSI DeviceIDs come from it
+KERN: PCI: ECAM at 20000000 (bus 24 base 22400000), segment 0, buses 24-2a from _CRS, 7 decoded, 7 MiB; 0 of 3 MCFG entries are other windows
+KERN: -ECAMPCIController::InitDriver()
+KERN: PCI: FixupDevices: checking bus 37 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 38 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 39 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 40 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 41 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 42 behind 1d0f:0200
+KERN: PCI: dom 2, bus 36, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 2, bus 37, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 2, bus 38, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 2, bus 38, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 2, bus 38, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 2, bus 38, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: finalize PCI controller from ACPI
+KERN: IRQ routing table with 2 entries
+KERN: address 0x1ffff; pin 1; source 0xffff0000dd18a240 0; pci 0:1 pin 2 func mask 1; bios irq: 37; gsi 37; config 0x0a
+KERN: address 0x4ffff; pin 0; source 0xffff0000dd18a000 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+KERN: PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+KERN: PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+KERN: PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+KERN: PCI: 1:01:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:02:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:00.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:01.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:02.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.1 vendor 1d0f device 0200 class 06KERN: .04.00 rev 00
+KERN: PCI: 1:03:03.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 1:03:03.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 2:24:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 2:25:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 2:26:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 2:27:00.0 vendor 1d0f device ec20 class 02.00.00 rev 00
+KERN: PCI: 2:26:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 2:26:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 2:26:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+KERN: PCI: 44 device(s)
+KERN: driver bus_managers/fdt/root/driver_v1 init failed: No such device
+KERN: get_boot_partitions(): boot volume message:
+KERN: KMessage: buffer: 0xffff000002401578 (size/capacity: 360/360), flags: 0xa
+KERN:   field: "partition offset"  (LLNG): 37748736 (0x2400000)
+KERN:   field: "packaged"          (BOOL): true
+KERN:   field: "boot method"       (LONG): 0 (0x0)
+KERN:   field: "disk identifier"   (RAWT): data at 0xffff000002401628, 79 bytes
+KERN:   field: "_boot_efi smbiosv2root" (LLNG): 2079064064 (0x7bec0000)
+KERN:   field: "_boot_efi smbiosv3root" (LLNG): 2078932992 (0x7bea0000)
+KERN: get_boot_partitions(): boot method type: 0
+KERN: devfs: scanned "": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: publish device: node 0xffff000000944c40, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+KERN: devfs: scanned "disk": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol0ba6dfb4cea8befa9)"
+KERN: nvme_disk: 	maximum transfer size: 262144
+KERN: nvme_disk: 	qpair count: 2
+KERN: nvme_disk: 	io batch size: 8
+KERN: nvme_disk: namespace 0
+KERN: nvme_disk: 	block size: 512, stripe size: 0
+KERN: PCI: IORT: segment 0 rid 0x20 -> ITS DeviceID 0x20 (ITS group node 0x2c)
+KERN: msix configured for 1 vectors
+KERN: msi-x enabled: 0x8002
+KERN: nvme_disk: using MSI-X
+KERN: io-interrupt: vector 1020 assigned to CPU 1
+KERN: DMAResource@0xffff0000008b0328: low/high 0/ffffffffffffffff, max segment count 126, align 4096, boundary 0, max transfer 262144, max segment size 18446744073709551615
+KERN: intel: Found GPT signature, ignoring.
+KERN: EFI header: EFI PART
+KERN: EFI revision: 10000
+KERN: header size: 92
+KERN: header CRC: 6f35434b
+KERN: absolute block: 1
+KERN: alternate block: 41943039
+KERN: first usable block: 34
+KERN: last usable block: 41943006
+KERN: disk GUID: b3e3b171-9937-4613-8ad1-0a727199c6d4
+KERN: entries block: 2
+KERN: entry size:  128
+KERN: entry count: 128
+KERN: entries CRC: 5e82c949
+KERN: EFI header: EFI PART
+KERN: EFI revision: 10000
+KERN: header size: 92
+KERN: header CRC: 81b49fc5
+KERN: absolute block: 41943039
+KERN: alternate block: 1
+KERN: first usable block: 34
+KERN: last usable block: 41943006
+KERN: disk GUID: b3e3b171-9937-4613-8ad1-0a727199c6d4
+KERN: entries block: 41943007
+KERN: entry size:  128
+KERN: entry count: 128
+KERN: entries CRC: 5e82c949
+KERN: [  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+KERN:       unique id: f5ba86f0-5194-4abf-a37f-3a49d243b3d8
+KERN:       start block: 8192
+KERN:       end block: 73727
+KERN:       size: 31.999 MB
+KERN:       attributes: 0
+KERN:       name: EFI system partition
+KERN: [  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+KERN:       unique id: 6e8d841c-25b2-4b1e-8f33-9b4175016566
+KERN:       start block: 73728
+KERN:       end block: 41943006
+KERN:       size: 20443.983 MB
+KERN:       attributes: 0
+KERN:       name: Haiku BFS
+KERN: identify(0, 0xffff0000009f2f78)
+KERN: efi_gpt_scan_partition(cookie = 0xffff0000008a0460)
+KERN: identify(0, 0xffff0000009f2e40)
+KERN: identify(0, 0xffff0000009f2d38)
+KERN: device 0: /dev/disk/nvme/0/raw
+KERN:   media status:      No error
+KERN:   device flags:      2
+KERN:   offset:            0
+KERN:   size:              21474836480 (20480 MB)
+KERN:   content size:      21474836480
+KERN:   block size:        512
+KERN:   physical block size: 512
+KERN:   child count:       2
+KERN:   index:             -1
+KERN:   status:            0
+KERN:   flags:             5
+KERN:   volume:            -1
+KERN:   disk system:       partitioning_systems/efi_gpt/v1
+KERN:   name:              <NULL>
+KERN:   content name:      <NULL>
+KERN:   type:              <NULL>
+KERN:   content type:      GUID Partition Map
+KERN:   params:            <NULL>
+KERN:   content params:    <NULL>
+KERN:   partition 1: /dev/disk/nvme/0/0
+KERN:     offset:            4194304
+KERN:     size:              33554432 (32 MB)
+KERN:     content size:      33554432
+KERN:     block size:        512
+KERN:     physical block size: 512
+KERN:     child count:       0
+KERN:     index:             0
+KERN:     status:            0
+KERN:     flags:             2
+KERN:     volume:            -1
+KERN:     disk system:       file_systems/fat/v1
+KERN:     name:              EFI system partition
+KERN:     content name:      haiku boot
+KERN:     type:              EFI system data
+KERN:     content type:      FAT32 File System
+KERN:     params:            <NULL>
+KERN:     content params:    <NULL>
+KERN:   partition 2: /dev/disk/nvme/0/1
+KERN:     offset:            37748736
+KERN:     size:              21437070848 (20443.983 MB)
+KERN:     content size:      21437069312
+KERN:     block size:        2048
+KERN:     physical block size: 512
+KERN:     child count:       0
+KERN:     index:             1
+KERN:     status:            0
+KERN:     flags:             2
+KERN:     volume:            -1
+KERN:     disk system:       file_systems/bfs/v1
+KERN:     name:              Haiku BFS
+KERN:     content name:      Haiku
+KERN:     type:              Be File System
+KERN:     content type:      Be File System
+KERN:     params:            <NULL>
+KERN:     content params:    <NULL>
+KERN: Identified boot partition by partition offset.
+KERN: bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+KERN: Mounted boot partition: /dev/disk/nvme/0/1
+KERN: unknown: [2716157:    17] Adding packages from "/boot/system/packages"
+KERN: slab memory manager: created area 0xffff00001b801000 (298)
+KERN: unknown: [4680290:    17] StringPool usage:
+KERN: unknown: [4680709:    17]   total unique strings:        6532,    71944 bytes, overhead: 104512 bytes + 131072 bytes
+KERN: unknown: [4682029:    17]   total strings with dups:    53871,   661428 bytes
+KERN: unknown: [4682966:    17]   unshared strings:             850
+KERN: unknown: [4683705:    17]   bytes saved:               353900
+KERN: unknown: [4687648:    17] Adding packages from "/boot/home/config/packages"
+KERN: unknown: [4688942:    17] Failed to open packages activation file: No such file or directory
+KERN: unknown: [4689856:    17] Loading packages from activation file failed. Loading all packages in packages directory.
+KERN: unknown: [4693038:    17] StringPool usage:
+KERN: unknown: [4693440:    17]   total unique strings:        6532,    71944 bytes, overhead: 104512 bytes + 131072 bytes
+KERN: unknown: [4694750:    17]   total strings with dups:    53882,   661493 bytes
+KERN: unknown: [4695681:    17]   unshared strings:             844
+KERN: unknown: [4696422:    17]   bytes saved:               353965
+KERN: module_init_post_boot_device() failed to normalize path of module image 0xffff00000080fea0, "fat"
+KERN: module: Search for file_cache/launch_speedup/v1 failed.
+KERN: publish device: node 0xffff0000009474e0, path disk/virtual/ram/control, module drivers/disk/virtual/ram_disk/control/device_v1
+KERN: usb_modeswitch: init_hardware()
+KERN: usb_modeswitch: init_driver()
+KERN: usb_modeswitch: trying module bus_managers/usb/v3.1
+KERN: usb_modeswitch: publish_devices()
+KERN: usb_modeswitch: uninit_driver()
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/usb_modeswitch
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/pty
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/null
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/dprintf
+KERN: con_init: trying module console/frame_buffer/v1
+KERN: con_init: trying module console/vga_text/v1
+KERN: module: Search for bus_managers/isa/v1 failed.
+KERN: text module_init: no isa bus found..
+KERN: devfs: scanned "": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/virtual": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/virtual/ram": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: identify(5, 0xffKERN: ff0000ddbe5f48)
+KERN: io-interrupt: vector 23 assigned to CPU 0
+KERN: arm64_pmu: sampling overflow interrupt on INTID 23 (madt gicc performance gsiv), counter [1] cpu-cycles, period 10000000 cycles
+KERN: no valid cpufreq module found
+KERN: no valid cpuidle module found
+KERN: kernel debugger extension "debugger/run_on_exit/v1": loaded
+KERN: kernel debugger extension "debugger/usb_keyboard/v1": loaded
+KERN: kernel debugger extension "debugger/invalidate_on_exit/v1": loaded
+KERN: kernel debugger extension "debugger/hangman/v1": loaded
+KERN: publish device: node 0xffff000000947440, path random, module bus_managers/random/device_v1
+KERN: publish device: node 0xffff000000947440, path urandom, module bus_managers/random/device_v1
+KERN: driver bus_managers/fdt/root/driver_v1 init failed: No such device
+KERN: pl061: pin 3 -> _E03 (edge triggered, active high)
+KERN: pl061: pin 4 -> _E04 (edge triggered, active high)
+KERN: io-interrupt: vector 39 assigned to CPU 1
+KERN: pl061: \_SB_.GPO0: 2 event pin(s) armed on irq 39
+KERN: publish device: node 0xffff000000946fe0, path power/button/power, module drivers/power/acpi_button/device_v1
+KERN: publish device: node 0xffff000000946e00, path power/button/sleep, module drivers/power/acpi_button/device_v1
+KERN: slab memory manager: created area 0xffff00001c001000 (4748)
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: bt: bluetooth_std_ops: Connection Thread error
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff00000092de00, 10, bluetooth)
+KERN: unregister_domain(0xffff00000092de80, 9, unix)
+KERN: unregister_domain(0xffff00000092e080, 1, internet)
+KERN: unregister_domain(0xffff00000092e000, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff00000092e180, 5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff000000927980, 1, internet)
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff00000092e380, 10, bluetooth)
+KERN: unregister_domain(0xffff00000092e400, 9, unix)
+KERN: unregister_domain(0xffff000000927b00, 1, internet)
+KERN: unregister_domain(0xffff000000927b80, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff00000092e700, 5, internet6)
+KERN: register_domain(1, internet)
+KERN: REG: Failed to open shadow passwd DB file "/etc/shadow": No such file or directory
+KERN: unregister_domain(0xffff00000092e800, 1, internet)
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: register_domain(1, internet)
+KERN: Test: and [file_exists [/system/bin/FirstBootPrompt], or [not [file_exists [/boot/home/config/settings/Locale settings]], readonly ]] -> 1
+KERN: package_daemon: [7153126:    46] unregister_domain(0xffff00000092ec80, 10, bluetooth)
+KERN: root at "/boot" (device: 3, node: 524288) registered
+KERN: package_daemon: [7278778:    46] KERN: volume at "/boot/system" registered
+KERN: unregister_domain(0xffff00000092ee00, 9, unix)
+KERN: package_daemon: [7308596:    46] KERN: volume at "/boot/home/config" registered
+KERN: unregister_domain(0xffff00001bf20180, 1, internet)
+KERN: unregister_domain(0xffff00000092ef00, 5, internet6)
+KERN: slab memory manager: created area 0xffff00001c801000 (5815)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff000000921100, 5, internet6)
+KERN: register_domain(1, internet)
+KERN: register_domain(4, link)
+KERN: register_domain(5, internet6)
+KERN: register_domain(9, unix)
+KERN: devfs: scanned "power": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: ena: found an ENA device
+KERN: publish device: node 0xffff00001bd81048, path net/ena/0, module drivers/network/ena/device_v1
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_rndis
+KERN: [33musb_davicom:[0m00.07.630:init_driver::ver.0.9.5
+KERN: devfs: scanned "power/button": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_davicom
+KERN: etherpci: init_driver KERN: init_driver: etherpci not found
+KERN: devfs: scanned "net": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: package_daemon: [7805049:    75] KERN: The latest volume state is also the currently active one
+KERN: ena: driver build rxbuf-1920, compiled Dec 14 2026 20:14:34 (debeos-r70871-g4a8b01955d)
+KERN: package_daemon: [7842742:    75] KERN: ena: ena_com_validate_version(): ENA device version: 0.10
+KERN: Volume::InitialVerify((nil), (nil))
+KERN: ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+KERN: ena: device drives 48 physical address bits
+KERN: package_daemon: [7982600:    75] KERN: ena: queue counts (ext v1): tx_sq 2 tx_cq 2 rx_sq 2 rx_cq 2, per-packet tx 17 rx 12, max_tx_header 96
+KERN: Volume::InitialVerify(): volume at "/boot/system" has problems:
+KERN: ena: supported_features 0xd4205df6, capabilities 0x1f
+KERN: package_daemon: [8073148:    75] KERN: ena: device reports AENQ supported_groups 0xff
+KERN: ena: configuring AENQ groups 0x9f
+KERN:   1: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zlib-1.3.2-1
+KERN: package_daemon: [8177474:    75] ena: MAC 02:ff:d1:58:4d:27, device MTU limit 9216
+KERN:     solution 1:
+KERN: ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+KERN: package_daemon: [8219762:    75] ena: LLQ negotiation: max_llq_num 2, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 1, entry_size_supported 0x5, accel_mode supported 0x3
+KERN:       - allow deinstallation of zlib-1.3.2-1
+KERN: package_daemon: [8342271:    75] ena: LLQ configured: 128 byte entries, 8 descriptors per entry, max 8 per burst, transmit header limit 96
+KERN:   2: nothing provides haiku>=r1~beta6_hrev59996-1 needed by jasper-2.0.33-2
+KERN: ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+KERN: package_daemon: [8435666:    75] ena: transmit checksum offload: advertising 0x1
+KERN:     solution 1:
+KERN: ena: ring sizes: 512 tx, 1024 rx (device limits: 1024 tx, 2048 rx, queue-ext feature yes)
+KERN: package_daemon: [8534682:    75] ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+KERN:       - allow deinstallation of jasper-2.0.33-2
+KERN: PCI: IORT: segment 0 rid 0x2700 -> ITS DeviceID 0x2700 (ITS group node 0x2c)
+KERN: package_daemon: [8674444:    75] msix configured for 2 vectors
+KERN:   3: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libjpeg_turbo-3.1.4.1-1
+KERN: msi-x enabled: 0x8005
+KERN: package_daemon: [8767270:    75] KERN: ena: using MSI-X, management irq 1021, io irq 1022
+KERN: io-interrupt: vector 1021 assigned to CPU 0
+KERN:     solution 1:
+KERN: io-interrupt: vector 1022 assigned to CPU 1
+KERN: package_daemon: [8838076:    75] KERN: ena: interrupt moderation feature not advertised
+KERN:       - allow deinstallation of libjpeg_turbo-3.1.4.1-1
+KERN: ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+KERN: package_daemon: [8915445:    75] ena: first management interrupt delivered
+KERN: ena: link is up
+KERN:   4: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zstd-1.5.7-1
+AUTH 'sshd'[54]: Server listening on 0.0.0.0 port 22.
+KERN: package_daemon: [9012460:    75] interrupts: rebalanced vector 1021 from CPU 0 to CPU 1
+KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+KERN:     solution 1:
+KERN: ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+KERN: package_daemon: [9102343:    75] KERN: ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+KERN:       - allow deinstallation of zstd-1.5.7-1
+KERN: package_daemon: [9198636:    75] ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+KERN:   5: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libpng16-1.6.53-1
+KERN: ena: attached [build Dec 14 2026 20:14:34]; interrupts so far: 12 management, 0 io
+KERN: package_daemon: [9273177:    75] KERN: /dev/net/ena/0: transmit checksum offload 0x1
+KERN:     solution 1:
+KERN: package_daemon: [9349550:    75] DAEMON 'DHCP': /dev/net/ena/0: Send DHCP_DISCOVER to 255.255.255.255:67
+DAEMON 'DHCP': /dev/net/ena/0: Received DHCP_OFFER from 10.129.4.1
+DAEMON 'DHCP':   your_address: 10.129.5.66
+DAEMON 'DHCP':   server: 10.129.4.1
+DAEMON 'DHCP':   lease time: 3600 seconds
+DAEMON 'DHCP':   subnet: 255.255.252.0
+DAEMON 'DHCP':   gateway: 10.129.4.1
+DAEMON 'DHCP':   nameserver[0]: 10.129.0.2
+DAEMON 'DHCP':   broadcast: 10.129.7.255
+DAEMON 'DHCP':   domain name: "us-east-2.compute.internal"
+DAEMON 'DHCP': /dev/net/ena/0: Send DHCP_REQUEST for 10.129.5.66 to 255.255.255.255:67
+DAEMON 'DHCP': /dev/net/ena/0: Received DHCP_ACK from 10.129.4.1
+DAEMON 'DHCP':   server: 10.129.4.1
+DAEMON 'DHCP':   lease time: 3600 seconds
+DAEMON 'DHCP':   subnet: 255.255.252.0
+DAEMON 'DHCP':   gateway: 10.129.4.1
+DAEMON 'DHCP':   nameserver[0]: 10.129.0.2
+DAEMON 'DHCP':   broadcast: 10.129.7.255
+DAEMON 'DHCP':   domain name: "us-east-2.compute.internal"
+KERN:       - allow deinstallation of libpng16-1.6.53-1
+KERN: ena: first io interrupt delivered
+KERN: package_daemon: [9383699:    75] DAEMON 'DHCP': /dev/net/ena/0: DHCP status = No error
+KERN:   6: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [9451397:    75] interrupts: rebalanced vector 1022 from CPU 1 to CPU 0
+KERN:     solution 1:
+KERN: package_daemon: [9495615:    75] KERN:       - allow deinstallation of haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [9540124:    75] KERN:   7: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+KERN: package_daemon: [9585557:    75] KERN:     solution 1:
+KERN: package_daemon: [9607285:    75] KERN:       - allow deinstallation of ncurses6-6.6-1
+KERN: package_daemon: [9640160:    75] KERN:   8: nothing provides haiku>=r1~beta6_hrev59996-1 needed by openssl3-3.5.9-3
+KERN: package_daemon: [9687226:    75] KERN:     solution 1:
+DAEMON 'cloud_init_lite'[39]: no user data for i-083d8c1798aade734
+KERN: package_daemon: [9708151:    75] KERN:       - allow deinstallation of openssl3-3.5.9-3
+KERN: package_daemon: [9742770:    75] KERN:   9: nothing provides haiku>=r1~beta6_hrev59996-1 needed by icu74-74.1-6
+KERN: package_daemon: [9787608:    75] KERN:     solution 1:
+KERN: package_daemon: [9808905:    75] KERN:       - allow deinstallation of icu74-74.1-6
+KERN: package_daemon: [9841338:    75] KERN:   10: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+KERN: package_daemon: [9885728:    75] KERN: framebuffer: init_hardware()
+KERN:     solution 1:
+KERN: devfs: scanned "graphics": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: package_daemon: [9920184:    75] KERN:       - allow deinstallation of tiff-4.7.0-1
+KERN: package_daemon: [9987584:    75] KERN: RemoteHWInterface: session cookie for port 10900 published in /boot/system/settings/remote_desktop/session_cookie.10900
+KERN:   11: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [10082913:    75] DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN:     solution 1:
+KERN: package_daemon: [10179916:    75] KERN:       - allow deinstallation of haiku_datatranslators-r1~beta6_hrev59996-1
+KERN: package_daemon: [10224504:    75] KERN:   12: package openssl3_man-3.5.9-3 requires openssl3==3.5.9, but none of the providers can be installed
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [10283338:    75] KERN:     solution 1:
+KERN: package_daemon: [10342290:    75] KERN:       - allow deinstallation of openssl3_man-3.5.9-3
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [10378725:    75] KERN:   13: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+KERN: package_daemon: [10462909:    75] KERN:     solution 1:
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/input/wacom
+KERN: package_daemon: [10488500:    75] KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/input/usb_hid
+KERN:       - allow deinstallation of less-668_bootstrap-1
+KERN: ps2_hid: init_hardware
+KERN: package_daemon: [10576847:    75] ps2_hid: init_driver
+KERN:   14: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+KERN: module: Search for bus_managers/ps2/v1 failed.
+KERN: package_daemon: [10642675:    75] DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: devfs: scanned "input": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN:     solution 1:
+KERN: package_daemon: [10755199:    75] KERN:       - allow deinstallation of bash-5.3_bootstrap-1
+KERN: package_daemon: [10792180:    75] KERN: AddOnManager::_RegisterAddOn(): InitCheck() in "/boot/system/add-ons/input_server/devices/virtio" returned No such file or directory
+KERN:   15: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [10900653:    75] KERN:     solution 1:
+KERN: package_daemon: [10960103:    75] DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN:       - allow deinstallation of freetype-2.6.3_bootstrap-1
+KERN: package_daemon: [11035862:    75] KERN:   16: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [11089754:    75] KERN:     solution 1:
+KERN: package_daemon: [11111070:    75] KERN:       - allow deinstallation of coreutils-9.9_bootstrap-1
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [11149069:    75] KERN:   17: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [11240447:    75] DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN:     solution 1:
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [11265427:    75] KERN:       - allow deinstallation of openssh_debeos-10.4p1-1
+KERN: package_daemon: [11340916:    75] KERN:   18: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [11393874:    75] KERN:     solution 1:
+KERN: package_daemon: [11415574:    75] KERN:       - allow deinstallation of amazon_ssm_agent-3.3.3270.0-4
+KERN: package_daemon: [11455305:    75] KERN:   19: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [11509078:    75] DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN:     solution 1:
+KERN: package_daemon: [11530528:    75] app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN:       - allow deinstallation of grep-3.11_bootstrap-1
+KERN: package_daemon: [11604429:    75] KERN:   20: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [11658057:    75] KERN:     solution 1:
+KERN: package_daemon: [11717440:    75] KERN:       - allow deinstallation of debeos_aws-0.2.1-1
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [11751981:    75] KERN:   21: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [11843397:    75] KERN:     solution 1:
+KERN: package_daemon: [11902623:    75] KERN:       - allow deinstallation of gcc_syslibs-13.3.0_2026_03_29_bootstrap-1
+KERN: package_daemon: [11947325:    75] KERN:   22: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [12001039:    75] KERN:     solution 1:
+KERN: package_daemon: [12060174:    75] KERN:       - allow deinstallation of gawk-3.1.8_bootstrap-2
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [12096443:    75] KERN:   23: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [12188453:    75] KERN:     solution 1:
+KERN: package_daemon: [12247253:    75] KERN:       - allow deinstallation of debeos_cloudwatch-0.1.0-1
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [12285252:    75] KERN:   24: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [12376860:    75] KERN:     solution 1:
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: package_daemon: [12398709:    75] app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN:       - allow deinstallation of findutils-4.9.0_bootstrap-1
+KERN: package_daemon: [12475677:    75] KERN: Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+KERN: package_daemon: [12543013:    75] KERN: Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: package_daemon: [12612566:    75] KERN: The latest volume state is also the currently active one
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: package_daemon: [12687996:    75] app_server: Failed to initialize virtual screen configuration: No such file or directory
+KERN: Volume::InitialVerify(0x7d0f718200, (nil))
+KERN: package_daemon: [12757491:    75] Volume::InitialVerify(): volume at "/boot/home/config" is consistent
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 125 times
+KERN: Last message repeated 126 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 164 times
+KERN: Last message repeated 164 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 161 times
+KERN: Last message repeated 163 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 162 times
+KERN: Last message repeated 162 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 161 times
+KERN: Last message repeated 163 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 161 times
+KERN: Last message repeated 162 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
