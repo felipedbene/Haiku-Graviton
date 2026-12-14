@@ -43,7 +43,7 @@ What works, and where it is shown:
 
 Known gaps:
 
-- The SSM agent in the canonical AMI and in green (`amazon_ssm_agent-3.3.3270.0-8`) reports AgentVersion `3.3.0.0`. Revision `-9`, built from the fork, reports `3.3.3270.0` ([#1177](https://github.com/felipedbene/Haiku-Graviton/issues/1177), [PR #1182](https://github.com/felipedbene/Haiku-Graviton/pull/1182)). On 2026-12-14 21:53 UTC `-9` was in the trunk and oven bake pools, but not yet in green or in a canonical AMI. The rollout steps are in the #1182 body.
+- The canonical AMI `ami-0883fe98dbcfd649d` ships `amazon_ssm_agent-3.3.3270.0-8`, which reports AgentVersion `3.3.0.0`. Revision `-9`, built from the fork, reports `3.3.3270.0` and has been in green since 2026-12-14; update a running box with `pkgman update amazon_ssm_agent`. The canonical AMI picks it up at its next promotion ([#1177](https://github.com/felipedbene/Haiku-Graviton/issues/1177), [PR #1182](https://github.com/felipedbene/Haiku-Graviton/pull/1182)).
 - `AWS-RunPatchBaseline` reports Success with every step skipped; there is no Haiku patch path yet (see the [agent README](graviton/go-arm64/ssm-agent/README.md)).
 - The canonical image does not ship `debeos-aws` (install it with `pkgman install debeos_aws`), and there is no `aws` CLI package.
 - c8g.metal-24xl needs a canonical AMI built after #1175; c9g.metal is open (#1181).
@@ -69,7 +69,7 @@ Connect:
 ```bash
 aws ssm start-session --target <iid>                    # Session Manager shell
 graviton/scripts/ssm-run <iid> -f script.sh             # Run Command, full output via S3
-graviton/scripts/haiku-ssh -F /dev/null \
+graviton/scripts/haiku-ssh \
   -o ProxyCommand="aws ec2-instance-connect open-tunnel --instance-id <iid> --instance-connect-endpoint-id <eice-id>" \
   baron@<iid>                                          # SSH over the EC2 Instance Connect Endpoint
 ```
