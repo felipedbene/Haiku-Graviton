@@ -123,9 +123,58 @@ arch_vm_translation_map_init(kernel_args* args, VMPhysicalPageMapper** _physical
 	*_physicalPageMapper = new (&sPhysicalPageMapperData) PMAPPhysicalPageMapper();
 
 	// Create an empty page table for use when we don't want a userspace page table.
+	// vm_allocate_early_physical_page() (vm/vm_init.cpp:260) hands back the
+	// page as the boot loader left it, so clear it through the physical map
+	// before anything can load it into TTBR0: every kernel-team thread runs
+	// with this table, and a stale descriptor in it would turn a NULL
+	// dereference into an external abort or an access to a random physical
+	// address instead of a translation fault (#1167). Linux likewise points
+	// TTBR0 at a zero-filled reserved_pg_dir (cpu_set_reserved_ttbr0() in
+	// arch/arm64/include/asm/mmu_context.h). The DSB makes the zeroes visible
+	// to the table walker before the first TTBR0 write (Arm ARM DDI 0487,
+	// translation table walks are ordered after a DSB of the table writes).
 	sEmptyTable = vm_allocate_early_physical_page(args) << PAGE_SHIFT;
+	memset((void*)(KERNEL_PMAP_BASE + sEmptyTable), 0, B_PAGE_SIZE);
+	asm volatile("dsb ishst" ::: "memory");
 
 	return B_OK;
+}
+
+
+// Boot-time check for #1167: the current thread is a kernel-team thread, so
+// TTBR0 holds the empty table. A stage 1 walk of a low address must end in a
+// translation fault at the start level (PAR_EL1.FST 0b0001xx in Arm ARM DDI
+// 0487; level 0 with the 4K granule and T0SZ 16 used here), not an external
+// abort on the walk or a successful translation through stale descriptors. AT S1E1R reports a translation fault in PAR_EL1 without
+// taking an exception; an external abort on the walk is still taken as a
+// Data Abort, which is the failure this check exists to surface, so a stale
+// table panics here either way rather than later on some kernel thread's
+// NULL dereference. Under VHE (HCR_EL2.{E2H,TGE} = {1,1}) the same
+// instruction translates in the EL2&0 regime, whose TTBR0 is the one
+// TTBR0_EL1 writes are redirected to, so the check holds at EL1 and EL2.
+static void
+check_empty_table_ttbr0()
+{
+	const uint64 ttbr0 = READ_SPECIALREG(TTBR0_EL1);
+	const uint64 kAddresses[] = { 0, 0x1000, 0x100000000UL, 0x7ffffffff000UL };
+	bool ok = (ttbr0 & kTtbrBasePhysAddrMask) == sEmptyTable
+		&& (ttbr0 >> 48) == 0;
+	uint64 par = 0;
+	for (size_t i = 0; ok && i < B_COUNT_OF(kAddresses); i++) {
+		// The ISB between AT and the PAR_EL1 read is required for the read to
+		// see this AT's result; Linux's __translate_far_to_hpfar()
+		// (arch/arm64/kvm/hyp/include/hyp/fault.h) uses the same sequence.
+		asm volatile("at s1e1r, %1\n\tisb\n\tmrs %0, par_el1"
+			: "=r"(par) : "r"(kAddresses[i]) : "memory");
+		ok = (par & PAR_F) != 0
+			&& (((par & PAR_FST_MASK) >> PAR_FST_SHIFT) & ~0x3UL) == 0x04;
+	}
+	dprintf("arm64: empty TTBR0 table %#" B_PRIxPHYSADDR " (TTBR0 %#" B_PRIx64
+		"): %s, last PAR_EL1 %#" B_PRIx64 "\n", sEmptyTable, ttbr0,
+		ok ? "walks end in a translation fault" : "UNEXPECTED walk result",
+		par);
+	if (!ok)
+		panic("arm64: empty TTBR0 table does not fault cleanly (#1167)");
 }
 
 
@@ -142,6 +191,8 @@ status_t
 arch_vm_translation_map_init_post_area(kernel_args* args)
 {
 	dprintf("arch_vm_translation_map_init_post_area\n");
+
+	check_empty_table_ttbr0();
 
 	// reserve_boot_loader_ranges() has reserved the window (see
 	// reserve_physical_map_window()). Drop the reservation and create the area
