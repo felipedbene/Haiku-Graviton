@@ -15,6 +15,15 @@ ITS (its doorbell). No AWS access.
              first-its  every device goes to the first ITS in the MADT (the
                         #1181 bug)
              no-its-id  the IORT walk forgets which ITS group it reached
+             loader-first-its  the loader's MADT walk keeps only the first ITS
+             pci-drops-its-id  the bus manager drops the IORT's ITS ID
+                        (pci_msi_route.h), so every device asks for any ITS
+
+Covered from the real sources: the loader's MADT ITS walk (madt_its.h), the
+IORT walk (IORT.cpp), the bus manager's route (pci_msi_route.h) and the
+kernel's ITS choice (gicv3_its_select.h). Not covered, and left to hardware:
+the glue around them (arch_acpi.cpp copying the list into kernel_args,
+GICv3ITS using the chosen unit's doorbell, the ECAM hook wiring).
 """
 
 import argparse
@@ -31,6 +40,8 @@ IORT_H_DIR = os.path.join(REPO, "src/add-ons/kernel/busses/pci/ecam")
 TABLE_H_DIR = os.path.join(REPO, "src/system/kernel/arch/arm64")
 
 SELECT_H = os.path.join(TABLE_H_DIR, "gicv3_its_select.h")
+MADT_H = os.path.join(REPO, "src/system/boot/platform/efi/arch/arm64/madt_its.h")
+ROUTE_H = os.path.join(REPO, "src/add-ons/kernel/bus_managers/pci/pci_msi_route.h")
 
 EVIDENCE = {
 	"c8g.metal-24xl": ("graviton/evidence/1161", "c8g.metal-24xl_linux-reference_iort"),
@@ -268,6 +279,8 @@ HARNESS = r"""
 #include <cstring>
 #include "IORT.h"
 #include "gicv3_its_select.h"
+#include "madt_its.h"
+#include "pci_msi_route.h"
 #include "gicv3_its_table.h"
 
 %ARRAYS%
@@ -301,13 +314,47 @@ static void map(const char* name, const uint8_t* t, size_t n, uint32_t seg,
 // GITS_TRANSLATER is the doorbell. ids/bases are the running ITSes in MADT
 // order, as GICv3ITS holds them; the ITS comes from the IORT walk and
 // its_select_unit(), exactly as pci_requester_id() and GICv3ITS::_UnitFor() do.
+// The ECAM controller's get_msi_device_id hook, as ECAMPCIControllerACPI::
+// GetMsiDeviceId() implements it: the IORT walk from the bridge's segment.
+struct ecam_cookie {
+	const uint8_t*	table;
+	size_t			length;
+	uint32_t		segment;
+	uint32_t		groupOffset;
+	int				status;
+};
+
+static int32_t
+ecam_get_msi_device_id(void* cookie, uint8_t bus, uint8_t device,
+	uint8_t function, uint32_t* deviceID, uint32_t* controllerID)
+{
+	ecam_cookie* c = (ecam_cookie*)cookie;
+	const uint32_t rid = ((uint32_t)bus << 8) | ((uint32_t)device << 3) | function;
+	uint32_t id = 0, its = IORT_ITS_ID_NONE;
+	c->status = iort_map_pci_rid(c->table, c->length, c->segment, rid, &id,
+		&c->groupOffset, &its);
+	if (c->status != IORT_OK)
+		return -1;
+	*deviceID = id;
+	*controllerID = its;
+	return 0;
+}
+
+// The pair the MSI is programmed with: the DeviceID (MAPD) and the ITS whose
+// GITS_TRANSLATER is the doorbell. ids/bases are the running ITSes in MADT
+// order, as GICv3ITS holds them. The path is the kernel's: the ECAM hook (IORT
+// walk), pci_msi_route() as the bus manager's pci_requester_id() calls it, and
+// its_select_unit() as GICv3ITS::_UnitFor() does.
 static void route(const char* name, const uint8_t* t, size_t n, uint32_t seg,
 	uint32_t rid, const uint32_t* ids, const uint64_t* bases, uint32_t count,
 	uint32_t wantID, uint64_t wantBase)
 {
-	uint32_t id = 0xdeadbeef, group = 0, itsID = 0x12345678;
-	int r = iort_map_pci_rid(t, n, seg, rid, &id, &group, &itsID);
-	int32_t unit = r == IORT_OK
+	ecam_cookie cookie = { t, n, seg, 0, -1 };
+	uint32_t itsID = 0x12345678;
+	const uint32_t id = pci_msi_route(ecam_get_msi_device_id, &cookie,
+		(uint8_t)(rid >> 8), (uint8_t)((rid >> 3) & 0x1f), (uint8_t)(rid & 7),
+		&itsID);
+	int32_t unit = cookie.status == IORT_OK
 		? its_select_unit(ids, count, itsID == IORT_ITS_ID_NONE
 			? kItsAnyTranslationID : itsID)
 		: -1;
@@ -316,8 +363,9 @@ static void route(const char* name, const uint8_t* t, size_t n, uint32_t seg,
 	snprintf(what, sizeof(what), "%s: segment %u rid %#06x -> DeviceID %#x on "
 		"ITS %#llx (got %#x on ITS id %#x = %#llx, %s)", name, seg, rid, wantID,
 		(unsigned long long)wantBase, id, itsID, (unsigned long long)base,
-		iort_strerror(r));
-	check(r == IORT_OK && id == wantID && unit >= 0 && base == wantBase, what);
+		iort_strerror(cookie.status));
+	check(cookie.status == IORT_OK && id == wantID && unit >= 0
+		&& base == wantBase, what);
 }
 
 static void plan(const char* what, uint32_t devbits, uint32_t esz, size_t granule,
@@ -370,8 +418,32 @@ int main()
 	// 0002:04:00.0) to ITS 4 and segment 3 (NVMe 0003:05:00.0) to ITS 3, with
 	// DeviceIDs r and 0x10000 + r. No device reaches the first ITS (id 2), which
 	// is the only one DeBeOS programmed before.
-	check(c9gmItsCount == 6 && c9gmItsIds[0] == 2 && c9gmItsBases[0] == 0x9fc0c0000ull,
-		"c9g.metal-48xl: the MADT lists six ITSes, the first id 2 at 0x9fc0c0000");
+	// The ITS list comes from the loader's own MADT walk (madt_its.h), and is
+	// checked against an independent decode of the same dump (Python).
+	uint32_t c9gmItsIds[16];
+	uint64_t c9gmItsBases[16];
+	uint32_t c9gmItsCount;
+	{
+		madt_its_entry entries[16];
+		c9gmItsCount = madt_collect_its(c9gmMadt, sizeof(c9gmMadt), entries, 16);
+		bool same = c9gmItsCount == sizeof(refItsIds) / sizeof(refItsIds[0]);
+		for (uint32_t i = 0; i < c9gmItsCount && i < 16; i++) {
+			c9gmItsIds[i] = entries[i].translation_id;
+			c9gmItsBases[i] = entries[i].base;
+			if (same && (c9gmItsIds[i] != refItsIds[i] || c9gmItsBases[i] != refItsBases[i]))
+				same = false;
+		}
+		check(same, "c9g.metal-48xl: the loader's MADT walk finds the six ITSes "
+			"2/3/4/5/8/11 with their bases");
+		check(c9gmItsCount == 6 && c9gmItsIds[0] == 2 && c9gmItsBases[0] == 0x9fc0c0000ull,
+			"c9g.metal-48xl: the MADT lists six ITSes, the first id 2 at 0x9fc0c0000");
+		madt_its_entry two[2];
+		check(madt_collect_its(c9gmMadt, sizeof(c9gmMadt), two, 2) == 6
+			&& two[1].translation_id == 3,
+			"madt: a short array keeps the first entries and reports the total");
+		check(madt_collect_its(c9gmMadt, 40, entries, 16) == 0,
+			"madt: a truncated table yields nothing");
+	}
 	route("c9g.metal-48xl ENA", c9gm, sizeof(c9gm), 2, 0x0400, c9gmItsIds,
 		c9gmItsBases, c9gmItsCount, 0x0400, 0xafc080000ull);
 	route("c9g.metal-48xl NVMe", c9gm, sizeof(c9gm), 3, 0x0500, c9gmItsIds,
@@ -396,6 +468,18 @@ int main()
 		check(its_select_unit(ids, 3, kItsAnyTranslationID) == 0,
 			"select: no IORT answer -> the first ITS");
 		check(its_select_unit(ids, 0, 2) == -1, "select: no ITS at all -> none");
+	}
+
+	{
+		uint32_t controller = 0;
+		uint32_t id = pci_msi_route((int32_t (*)(void*, uint8_t, uint8_t, uint8_t,
+			uint32_t*, uint32_t*))NULL, NULL, 0x2c, 0, 0, &controller);
+		check(id == 0x2c00 && controller == kPciMsiAnyController,
+			"pci: no hook -> bare BDF on any ITS");
+		ecam_cookie none = { c8gm, sizeof(c8gm), 0, 0, -1 };
+		id = pci_msi_route(ecam_get_msi_device_id, &none, 0x2c, 0, 0, &controller);
+		check(id == 0x2c00 && controller == kPciMsiAnyController,
+			"pci: hook fails (no RC for the segment) -> bare BDF on any ITS");
 	}
 
 	// Single-ITS machines keep the one ITS whatever the IORT names -- that is
@@ -498,11 +582,13 @@ MUTATIONS = {
 		"	return 0;"),
 	"no-its-id": (IORT_CPP, "	return read32(node + kItsGroupIdentifiers);",
 		"	return IORT_ITS_ID_NONE;"),
+	"loader-first-its": (MADT_H, "			if (found < max) {", "			if (found < (max != 0 ? 1u : 0u)) {"),
+	"pci-drops-its-id": (ROUTE_H, "	*controllerID = controller;", "	(void)controller;"),
 }
 
 
 def run(mutation):
-	sources = {IORT_CPP: open(IORT_CPP).read(), SELECT_H: open(SELECT_H).read()}
+	sources = {path: open(path).read() for path in (IORT_CPP, SELECT_H, MADT_H, ROUTE_H)}
 	if mutation is not None:
 		path, old, new = MUTATIONS[mutation]
 		mutated = sources[path].replace(old, new, 1)
@@ -516,9 +602,9 @@ def run(mutation):
 		+ c_array("c7g", iort_bytes(find_dump("c7g.large")))
 		+ c_array("c7gm", iort_bytes(find_dump("c7g.metal")))
 		+ c_array("c9gm", iort_bytes(find_dump("c9g.metal-48xl")))
-		+ c_u32_array("c9gmItsIds", [i for i, _ in madt])
-		+ c_u64_array("c9gmItsBases", [b for _, b in madt])
-		+ f"static const uint32_t c9gmItsCount = {len(madt)};\n"
+		+ c_array("c9gmMadt", table_bytes(find_dump("c9g.metal-48xl MADT"), "APIC"))
+		+ c_u32_array("refItsIds", [i for i, _ in madt])
+		+ c_u64_array("refItsBases", [b for _, b in madt])
 		+ c_array("smmuskip", synthetic_smmu_skip())
 		+ c_array("loop", synthetic_loop())
 		+ c_array("c8gmSingle", patched_c8gm())
@@ -533,13 +619,14 @@ def run(mutation):
 	try:
 		with open(os.path.join(work, "IORT.cpp"), "w") as f:
 			f.write(sources[IORT_CPP])
-		with open(os.path.join(work, "gicv3_its_select.h"), "w") as f:
-			f.write(sources[SELECT_H])
+		for path in (SELECT_H, MADT_H, ROUTE_H):
+			with open(os.path.join(work, os.path.basename(path)), "w") as f:
+				f.write(sources[path])
 		with open(os.path.join(work, "t.cpp"), "w") as f:
 			f.write(HARNESS.replace("%ARRAYS%", arrays))
 		exe = os.path.join(work, "t")
-		# The work directory comes first so the (possibly mutated) copy of
-		# gicv3_its_select.h is the one the harness includes.
+		# The work directory comes first so the (possibly mutated) copies of
+		# the headers are the ones the harness includes.
 		cc = subprocess.run(["g++", "-std=gnu++17", "-Wall", "-Wextra", "-Werror",
 			"-Wno-unused-const-variable", "-I", work, "-I", IORT_H_DIR,
 			"-I", TABLE_H_DIR, os.path.join(work, "IORT.cpp"),
