@@ -140,7 +140,8 @@ def make_tree(work):
     top = os.path.join(work, "tree")
     go = os.path.join(top, "graviton", "go-arm64")
     for rel in ("golang-1.26.1.recipe", "patches", "ssm-agent/SOURCE",
-                "ssm-agent/cross-build.sh", "ssm-agent/package", "package"):
+                "ssm-agent/cross-build.sh", "ssm-agent/package", "package",
+                "debeos-cloudwatch/SOURCE", "debeos-cloudwatch/package"):
         src = os.path.join(GO, rel)
         dst = os.path.join(go, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -453,6 +454,37 @@ def arm_main(work):
     check(LEGACY_2_SHA not in recs,
           "the retired -2 agent (sha256 %s...) has no legacy record" % LEGACY_2_SHA[:12])
 
+    print("== debeos_cloudwatch (#1186)")
+    os.makedirs(os.path.join(work, "cw"))
+    cw_top = make_tree(os.path.join(work, "cw"))
+    cw_src = os.path.join(cw_top, "graviton/go-arm64/debeos-cloudwatch/SOURCE")
+    rc, mc = run(["sh", GEN, "--top", cw_top, "debeos_cloudwatch"])
+    rc2, mc2 = run(["sh", GEN, "--top", cw_top, "debeos_cloudwatch"])
+    rc3, dc = run(["sh", GEN, "--top", cw_top, "--digest", "debeos_cloudwatch"])
+    check(rc == 0 and mc == mc2 and "\nsource https://github.com/felipedbene/debeos-cloudwatch " in mc
+          and "file debeos-cloudwatch/SOURCE " in mc
+          and "file debeos-cloudwatch/package/launch-debeos_cloudwatch " in mc,
+          "cloudwatch manifest is deterministic and names the repo pin and launch job")
+    check("build-hpkg.sh" not in mc and "PackageInfo" not in mc,
+          "cloudwatch manifest has no build script and no PackageInfo (a revision bump is a repackage)")
+    cw_hpkg = os.path.join(work, "debeos_cloudwatch-0.1.0-2-arm64.hpkg")
+    with open(cw_hpkg, "wb") as f:
+        f.write(build_hpkg("debeos_cloudwatch", "0.1.0", 2,
+                           "stub DeBeOS-Source-Digest: " + dc.strip()))
+    ok, text = outcome(mod.check_pool, pool_with(work, "cw-good", cw_hpkg), "debeos_cloudwatch", cw_top)
+    check(ok and "built from this tree's source" in text, "cloudwatch: stamped + matching -> pass")
+    saved_cw = open(cw_src).read()
+    with open(cw_src, "w") as f:
+        f.write(saved_cw.replace("tag 0.1.0", "tag 0.1.1"))
+    rc4, out4 = run(["sh", GEN, "--top", cw_top, "debeos_cloudwatch"])
+    check(rc4 != 0 and "pins tag" in out4,
+          "cloudwatch: SOURCE tag that disagrees with the PackageInfo version -> manifest refuses")
+    with open(cw_src, "w") as f:
+        f.write(saved_cw.replace("tag 0.1.0", "tag 0.1.0").replace("commit ", "commit 0"))
+    ok, text = outcome(mod.check_pool, pool_with(work, "cw-drift", cw_hpkg), "debeos_cloudwatch", cw_top)
+    check(not ok and "does not" in text and "debeos-cloudwatch/package/build-hpkg.sh" in text,
+          "cloudwatch: a moved pin makes the pooled hpkg stale -> FAIL with the rebuild steps")
+
     print("== wiring")
     spec = open(os.path.join(ROOT, "graviton/pipeline/buildspecs/cross-build.yml")).read()
     i_sync = spec.find('aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/"')
@@ -463,6 +495,9 @@ def arm_main(work):
     check("--package amazon_ssm_agent" in spec[i_call:i_call + 200]
           and "exit 1" in spec[i_call:i_call + 600],
           "cross-build.yml checks the agent and a failed check exits the bake")
+    i_cw = spec.find("--package debeos_cloudwatch")
+    check(i_call < i_cw < i_jam2 and "exit 1" in spec[i_cw:i_cw + 400],
+          "cross-build.yml checks debeos_cloudwatch before the image pass and a failure exits")
     for rel in ("graviton/go-arm64/ssm-agent/package/build-hpkg.sh",
                 "graviton/go-arm64/package/stage-goroot.sh"):
         s = open(os.path.join(ROOT, rel)).read()
