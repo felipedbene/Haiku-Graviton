@@ -1,0 +1,63 @@
+== 2026-12-14T18:22:42Z after (-8)
+{
+    "Ping": "Online",
+    "Agent": "3.3.0.0",
+    "Platform": "Linux",
+    "Name": "Haiku",
+    "LastPing": "2026-12-14T18:20:01.137000+00:00"
+}
+{
+    "Name": "EpoxyChronicleInstallationDocument",
+    "Status": "Failed",
+    "LastExec": "2026-12-14T18:17:01.489000+00:00",
+    "LastSuccess": "2026-12-12T05:01:40.286000+00:00"
+}
+{
+    "Name": "AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE",
+    "Status": "Success",
+    "LastExec": "2026-12-14T18:16:58.497000+00:00",
+    "LastSuccess": "2026-12-14T18:16:58.497000+00:00"
+}
+[
+    {
+        "Id": "bdd14515-575f-463a-b45a-aa74ce828157",
+        "Status": "COMPLIANT",
+        "Exec": "2026-12-14T18:20:00+00:00",
+        "Doc": "AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE"
+    },
+    {
+        "Id": "16d79f59-3367-4c02-b920-45405a8608d7",
+        "Status": "COMPLIANT",
+        "Exec": "2026-12-14T18:20:00+00:00",
+        "Doc": "EpoxyChronicleInstallationDocument"
+    }
+]
+[
+    {
+        "Type": "Association",
+        "Status": "COMPLIANT",
+        "C": 2,
+        "NC": 0
+    }
+]
+== PVRE execution targets (latest)
+[
+    {
+        "Status": "Success",
+        "Cmd": null,
+        "Last": "2026-12-14T18:16:58.497000+00:00"
+    }
+]
+AWS:Application entries=58 CaptureTime=2026-12-14T18:16:44Z
+[
+    {
+        "Name": "AWSSupportPatchwork-668984504585-Reporting",
+        "Status": "Successful",
+        "LastSync": "2026-12-14T18:20:12.071000+00:00"
+    },
+    {
+        "Name": "AccountGuardian-PVREReporting-DO-NOT-DELETE",
+        "Status": "Successful",
+        "LastSync": "2026-12-14T18:20:14.072000+00:00"
+    }
+]

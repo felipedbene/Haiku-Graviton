@@ -37,7 +37,9 @@ arch_vm_translation_map_create_map(bool kernel, VMTranslationMap** _map)
 	phys_addr_t pt = 0;
 	if (kernel) {
 		pt = READ_SPECIALREG(TTBR1_EL1) & kTtbrBasePhysAddrMask;
-		arch_vm_install_empty_table_ttbr0();
+		// Only the boot CPU runs this; the others do the same from
+		// arch_cpu_init_percpu() once they enter the kernel proper.
+		arm64_install_empty_table_ttbr0_percpu(0);
 	}
 
 	*_map = new (std::nothrow) VMSAv8TranslationMap(kernel, pt, 12, 48, 1);
@@ -123,9 +125,96 @@ arch_vm_translation_map_init(kernel_args* args, VMPhysicalPageMapper** _physical
 	*_physicalPageMapper = new (&sPhysicalPageMapperData) PMAPPhysicalPageMapper();
 
 	// Create an empty page table for use when we don't want a userspace page table.
+	// vm_allocate_early_physical_page() (vm/vm_init.cpp:260) hands back the
+	// page as the boot loader left it, so clear it through the physical map
+	// before anything can load it into TTBR0: every kernel-team thread runs
+	// with this table, and a stale descriptor in it would turn a NULL
+	// dereference into an external abort or an access to a random physical
+	// address instead of a translation fault (#1167). Linux likewise points
+	// TTBR0 at a zero-filled reserved_pg_dir (cpu_set_reserved_ttbr0() in
+	// arch/arm64/include/asm/mmu_context.h). The DSB makes the zeroes visible
+	// to the table walker before the first TTBR0 write (Arm ARM DDI 0487,
+	// translation table walks are ordered after a DSB of the table writes).
 	sEmptyTable = vm_allocate_early_physical_page(args) << PAGE_SHIFT;
+	memset((void*)(KERNEL_PMAP_BASE + sEmptyTable), 0, B_PAGE_SIZE);
+	asm volatile("dsb ishst" ::: "memory");
 
 	return B_OK;
+}
+
+
+// Check for #1167: with the empty table in TTBR0, a stage 1 walk of a low
+// address must end in a level 0 translation fault (PAR_EL1.FST 0b000100,
+// Arm ARM DDI 0487): with the 4K granule and the 48-bit TTBR0 range the
+// loader sets up (TCR_TxSZ(16), boot/platform/efi/arch/arm64/arch_mmu.cpp:115)
+// the walk starts at level 0, and an all-zero level 0 table stops it there.
+// A fault at a deeper level means a stale table descriptor in the empty
+// table, a successful translation means a stale TLB entry or descriptor, and
+// an external abort on the walk is taken as a Data Abort at the AT itself.
+// Either way the CPU stops here, at boot, instead of on some kernel thread's
+// NULL dereference later.
+// AT S1E1R may be answered from the TLB, so this is only meaningful after the
+// local TLB invalidate in arm64_install_empty_table_ttbr0_percpu(); with no
+// valid descriptor in the table, nothing can be cached for these addresses
+// afterwards, so the check cannot report a stale hit that is not real.
+// Under VHE (HCR_EL2.{E2H,TGE} = {1,1}) AT S1E1R translates in the EL2&0
+// regime, whose TTBR0 is the one TTBR0_EL1 writes are redirected to, so the
+// check holds at EL1 and EL2.
+static void
+check_empty_table_ttbr0(int cpu)
+{
+	const uint64 ttbr0 = READ_SPECIALREG(TTBR0_EL1);
+	const uint64 kAddresses[] = { 0, 0x1000, 0x100000000UL, 0x7ffffffff000UL };
+	bool ok = (ttbr0 & kTtbrBasePhysAddrMask) == sEmptyTable
+		&& (ttbr0 >> 48) == 0;
+	uint64 par = 0;
+	for (size_t i = 0; ok && i < B_COUNT_OF(kAddresses); i++) {
+		// The ISB between AT and the PAR_EL1 read is required for the read to
+		// see this AT's result; Linux's __translate_far_to_hpfar()
+		// (arch/arm64/kvm/hyp/include/hyp/fault.h) uses the same sequence.
+		asm volatile("at s1e1r, %1\n\tisb\n\tmrs %0, par_el1"
+			: "=r"(par) : "r"(kAddresses[i]) : "memory");
+		ok = (par & PAR_F) != 0
+			&& ((par & PAR_FST_MASK) >> PAR_FST_SHIFT) == 0x04;
+	}
+	dprintf("arm64: cpu %d: empty TTBR0 table %#" B_PRIxPHYSADDR " (TTBR0 %#"
+		B_PRIx64 "): %s, last PAR_EL1 %#" B_PRIx64 "\n", cpu, sEmptyTable,
+		ttbr0, ok ? "walks end in a level 0 translation fault"
+			: "UNEXPECTED walk result", par);
+	if (!ok) {
+		panic("arm64: cpu %d: empty TTBR0 table does not fault cleanly (#1167)",
+			cpu);
+	}
+}
+
+
+// Put this CPU on the empty table and drop every TLB entry it still holds for
+// the boot loader's identity map. The loader maps its code, data and the EFI
+// regions in TTBR0 with global descriptors (DefaultCodeAttribute in
+// boot/platform/efi/arch/arm64/arch_mmu.h has no nG bit), and keeps running
+// through them after arm64_mmu_setup()'s TLBI, so those entries match under
+// every ASID: zeroing the tables does not remove them, and without this they
+// would let kernel threads (ASID 0) and user teams (any ASID) reach loader
+// and firmware memory at low addresses. Linux removes its global idmap the
+// same way: cpu_uninstall_idmap() (arch/arm64/include/asm/mmu_context.h) is
+// cpu_set_reserved_ttbr0() followed by local_flush_tlb_all(), which is the
+// "dsb nshst; tlbi vmalle1; dsb nsh; isb" below
+// (arch/arm64/include/asm/tlbflush.h). Under VHE, TLBI VMALLE1 executed at
+// EL2 applies to the EL2&0 regime, so the same sequence works at EL1 and EL2.
+// The flush is local on purpose: each CPU calls this for itself, the boot CPU
+// from arch_vm_translation_map_create_map() and the others from
+// arch_cpu_init_percpu(), before any of them runs a user team.
+void
+arm64_install_empty_table_ttbr0_percpu(int cpu)
+{
+	arch_vm_install_empty_table_ttbr0();
+	asm volatile(
+		"dsb nshst\n\t"
+		"tlbi vmalle1\n\t"
+		"dsb nsh\n\t"
+		"isb" ::: "memory");
+
+	check_empty_table_ttbr0(cpu);
 }
 
 

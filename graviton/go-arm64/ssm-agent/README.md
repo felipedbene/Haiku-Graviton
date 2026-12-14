@@ -1,5 +1,86 @@
 # amazon-ssm-agent — haiku/arm64 port (M3 + M4 + M5 + M6 + M7)
 
+> **Step preconditions (issue #1170): in `amazon_ssm_agent-3.3.3270.0-8`,
+> hardware-verified 2026-12-14 on pvre-monitor (`graviton/evidence/1170/`).** SSM documents gate steps with
+> `"precondition": {"StringEquals": ["platformType", "Linux"]}`. The agent
+> compares that value with `platform.PlatformType`, which is `linux` on Haiku
+> (`agent/platform/platform_unix.go`), so Linux steps ran on DeBeOS and failed
+> (`EpoxyChronicleInstallationDocument`'s `InstallChronicleOnLinux`:
+> `python3: command not found`, NON_COMPLIANT).
+>
+> - **Change:** `evaluatePreconditions`
+>   (`agent/framework/runpluginutil/runpluginutil.go`) now calls
+>   `preconditionPlatformType` (`precondition_platform.go`), which returns
+>   `haiku` when `runtime.GOOS` is `haiku` and `platform.PlatformType`
+>   everywhere else. Steps gated on `Linux`, `Windows` or `MacOS` are skipped
+>   on Haiku. A document whose steps are all skipped reports Success.
+> - **Unchanged:** `platform.PlatformType` stays `linux`. Its only other
+>   caller is Session Manager's `OpenControlChannel`
+>   (`agent/session/controlchannel/controlchannel.go`), which still sends
+>   `linux`. The PlatformType reported to SSM (`agent/ssm/service.go`) stays
+>   `Linux`, because SSM's enum has no Haiku value. Steps without a
+>   precondition still run, so the PVRE inventory document
+>   (`aws:runShellScript` + `aws:softwareInventory`) is unaffected.
+> - **Trade-off:** `AWS-RunPatchBaseline` (steps `PatchWindows`, `PatchLinux`,
+>   `PatchMacOS`, each `platformType`-gated) shows Success with every step
+>   skipped on Haiku instead of failing. That is green with no patching done.
+>   A future Haiku patch path has to replace this, not rely on it.
+> - **Tests** (`precondition_platform_test.go`,
+>   `controlchannel_platformtype_test.go`): `Linux`/`Windows`/`MacOS`-gated
+>   steps skip on Haiku, in either argument order; an ungated step runs;
+>   Linux behaviour is unchanged; `OpenControlChannel` sends `linux`. They run
+>   on the Linux cross-host and, as test binaries, on a DeBeOS box, where they
+>   also check that the real `preconditionPlatformType` is `haiku` while
+>   `platform.PlatformType` is `linux`.
+
+> **Application inventory (issue #1165): in `amazon_ssm_agent-3.3.3270.0-7`,
+> hardware-verified 2026-12-14 on pvre-monitor (`graviton/evidence/1165/`).** The upstream `AWS:Application` gatherer
+> (`agent/plugins/inventory/gatherers/application/dataProvider_unix.go`)
+> queries dpkg, rpm or snap. None exists on Haiku, so it reported zero
+> packages, and PVRE, which reads only `AWS:Application`, saw the host as
+> not reporting. The port adds a native hpkg provider,
+> `dataProvider_hpkg.go`, which runs when `platform.PlatformName` is `Haiku`
+> (the name `platform_haiku_details.go` reports):
+>
+> - **Which packages:** for `/boot/system/packages` and
+>   `/boot/home/config/packages`, the names in `administrative/activated-packages`.
+>   If that file is missing, every `*.hpkg` in the directory. This is
+>   packagefs's own rule (`src/add-ons/kernel/file_systems/packagefs/volume/Volume.cpp:768-801`).
+> - **Per package:** one `package list -i <hpkg>` (meta info only,
+>   `src/bin/package/command_list.cpp`; format in
+>   `src/bin/package/PackageInfoPrinter.h`), run as
+>   `/boot/system/bin/package` with `/boot/system/bin` first on PATH and a
+>   30 s timeout. A whole scan is capped at 5 min. On the canonical image it
+>   takes about 1 s for 58 packages.
+> - **Mapping to `model.ApplicationData`:**
+>   - `Name` comes from `name`.
+>   - `Version`/`Release` come from `version`, split on its last `-`
+>     (`r1~beta6_hrev59996-1` gives `r1~beta6_hrev59996` and `1`).
+>   - `Publisher` is `vendor`, or `packager` when there is no vendor.
+>   - `Architecture` and `URL` (the first one) are copied.
+>   - `Summary` gets upstream's dpkg/rpm cleanup: first line only, at most
+>     100 bytes.
+>   - `Epoch` is `"0"` and `ApplicationType` is `"Unspecified"`.
+>   - `PackageId` is the hpkg file name.
+>   - `InstalledTime` is the hpkg's mtime, RFC 3339 UTC.
+> - **Duplicate keys:** the first line of each key wins. `description`,
+>   `copyright` and `license` are printed raw, so a multi-line one could
+>   otherwise overwrite fields printed before it.
+> - **AWS component:** `amazon_ssm_agent` is tagged as an AWS component,
+>   so it also reaches `AWS:AWSComponent`, as `amazon-ssm-agent` does on Linux.
+> - **Fails soft:** a package whose exec or parse fails is logged and
+>   skipped, and the error includes the tool's stderr. A missing directory
+>   contributes nothing. If there is no `package` tool at
+>   `/boot/system/bin/package` or on PATH, the scan logs one error and returns
+>   nothing.
+>
+> `pkgman search --installed-only -D` was not used: it prints only repository,
+> name, version and arch (`src/bin/pkgman/command_search.cpp`, the `details`
+> table). The tests (`dataProvider_hpkg_test.go`) run on the Linux cross-host
+> against `package list -i`, `activated-packages` and `pkgman` output captured
+> from a DeBeOS box (`testdata/haiku/`):
+> `go test ./agent/plugins/inventory/gatherers/application/`.
+
 > **IPC completion latency (issue #847): hardware-verified 2026-10-19 in
 > `amazon_ssm_agent-3.3.3270.0-3`.** Every Run Command took ~65 s to report and
 > every interactive session left `ipc messaging received timedout signal!`

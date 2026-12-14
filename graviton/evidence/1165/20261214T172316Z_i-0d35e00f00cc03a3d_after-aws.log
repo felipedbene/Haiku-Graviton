@@ -1,0 +1,38 @@
+## describe-instance-information
+{
+    "Ping": "Online",
+    "Agent": "3.3.0.0",
+    "LastPing": "2026-12-14T17:23:02.986000+00:00"
+}
+## instance association status
+[
+    {
+        "Status": "Success",
+        "Exec": "2026-12-14T17:23:26.397000+00:00",
+        "Summary": "2 out of 2 plugins processed, 2 success, 0 failed, 0 timedout, 0 skipped. "
+    }
+]
+## resource data syncs
+[
+    {
+        "Name": "AWSSupportPatchwork-668984504585-Reporting",
+        "Status": "Successful",
+        "LastSuccess": "2026-12-14T17:24:34.065000+00:00",
+        "LastSync": "2026-12-14T17:24:34.065000+00:00"
+    },
+    {
+        "Name": "AccountGuardian-PVREReporting-DO-NOT-DELETE",
+        "Status": "Successful",
+        "LastSuccess": "2026-12-14T17:23:31.627000+00:00",
+        "LastSync": "2026-12-14T17:23:31.627000+00:00"
+    }
+]
+## tags
+Name	pvre-monitor
+Patch Group	AccountGuardian-PatchGroup-DO-NOT-DELETE
+Project	haiku-graviton
+auto-delete	no
+auto-stop	no
+purpose	pvre-reporting-monitor
+## iam
+running	arn:aws:iam::668984504585:instance-profile/ssm-instance-profile

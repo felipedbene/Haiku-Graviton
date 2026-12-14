@@ -12,6 +12,7 @@
 #include <arch/arm64/arch_hyp.h>
 #include <arch/arm64/arch_pmu.h>
 #include <arch/arm64/arch_tpidr.h>
+#include <arch/arm64/arch_vm_translation_map.h>
 #include <arch/cpu.h>
 #include <boot/kernel_args.h>
 #include <commpage.h>
@@ -168,6 +169,15 @@ arch_cpu_init_percpu(kernel_args *args, int curr_cpu)
 	gCPU[curr_cpu].arch.mpidr = READ_SPECIALREG(MPIDR_EL1);
 
 	arm64_hyp_init_percpu();
+
+	// The boot CPU gets here before vm_init(), so it installs the empty TTBR0
+	// table from arch_vm_translation_map_create_map() instead. The others get
+	// here from non_boot_cpu_init() (main.cpp:113), after vm_init(), still on
+	// the boot loader's TTBR0: a kernel-to-kernel thread switch never calls
+	// SwitchUserMap() (arch_vm.cpp:102), so nothing else would move them to
+	// the empty table or flush the loader's global identity-map entries (#1167).
+	if (curr_cpu != 0)
+		arm64_install_empty_table_ttbr0_percpu(curr_cpu);
 
 	// Turn on SVE access and fix the vector length before this CPU can take any
 	// EL0 exception, so the EL0 FP save/restore path can rely on ZEN being set.

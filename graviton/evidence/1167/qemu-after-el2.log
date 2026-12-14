@@ -1,0 +1,627 @@
+# redacted: none needed; QEMU TCG serial log, see README.md
+UEFI firmware (version edk2-20260508-3.amzn2023 built at 00:00:00 on Nov 29 2026)
+PeiDelayedDispatchOnEndOfPei Count of dispatch cycles is 0
+ArmTrngLib could not be correctly initialized.
+Error: Image at 000BF70F000 start failed: 00000001
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU NVMe Ctrl deadbeef 1" from PciRoot(0x0)/Pci(0x1,0x0)/NVMe(0x1,00-00-00-00-00-00-00-00)
+ProtectUefiImage failed to create image properties record
+BdsDxe: starting Boot0002 "UEFI QEMU NVMe Ctrl deadbeef 1" from PciRoot(0x0)/Pci(0x1,0x0)/NVMe(0x1,00-00-00-00-00-00-00-00)
+[2J[001;001H[2J[001;001H[2J[001;001H[=3h[2J[001;001Hacpi_init: found ACPI RSDP signature at 0x00000000bf26b018
+acpi: found rsdp at 0x00000000bf26b018 oem id: BOCHS , rev 2
+acpi: rsdp points to rsdt at 0x0
+acpi: found valid XSDT at 0x00000000bf26bf18
+acpi: searching 8 entries for table 'SPCR'
+acpi: Looking for 'SPCR'. Skipping 'FACP'
+acpi: Looking for 'SPCR'. Skipping 'APIC'
+acpi: Looking for 'SPCR'. Skipping 'PPTT'
+acpi: Looking for 'SPCR'. Skipping 'GTDT'
+acpi: Looking for 'SPCR'. Skipping 'MCFG'
+acpi: Found 'SPCR' @ 0x00000000bf26bf64
+acpi: spcr pci check: revision 2, length 80, pci ffff:ffff at 0:00:00.0
+acpi: spcr pci check: spcr names no pci device
+acpi: spcr pci check did not confirm a BAR; keeping spcr console 0x9000000
+discovered uart from acpi: base=9000000, irq=33, clock=0, reg_shift=2
+acpi: searching 8 entries for table 'APIC'
+acpi: Looking for 'APIC'. Skipping 'FACP'
+acpi: Found 'APIC' @ 0x00000000bf26bf44
+discovered gic from acpi: version=3, gicd=8000000, gicr=80a0000 (size f60000), its=8080000, 4 pes
+acpi: pmu overflow gsiv (madt gicc performance interrupt) = 23
+acpi: searching 8 entries for table 'GTDT'
+acpi: Looking for 'GTDT'. Skipping 'FACP'
+acpi: Looking for 'GTDT'. Skipping 'APIC'
+acpi: Looking for 'GTDT'. Skipping 'PPTT'
+acpi: Found 'GTDT' @ 0x00000000bf26bf54
+generic timer from acpi gtdt (revision 3, 104 bytes):
+  frequency: not stated by this table; kernel uses CNTFRQ_EL0
+  counter block: 0xffffffffffffffff (not provided)
+  sec-phys timer interrupt: 29
+  phys timer interrupt: 30
+  virt timer interrupt: 27
+  hyp-phys timer interrupt: 26
+  hyp-virt timer interrupt: 28
+acpi: searching 8 entries for table 'FACP'
+acpi: Found 'FACP' @ 0x00000000bf26bf3c
+discovered psci from acpi: conduit=smc
+efi/fdt: Probing for device trees from UEFI...
+GOP protocol not found
+Welcome to the DeBeOS boot loader! (based on Haiku)
+Haiku revision: hrev59996
+efi/network: EFI reports network unavaiable
+add_partitions_for(0x00000000bed0d558, mountFS = no)
+add_partitions_for(fd = 0, mountFS = no)
+0x00000000bed0d5b0 Partition::Partition
+0x00000000bed0d5b0 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+check for partitioning_system: Intel Partition Map
+  priority: 810
+check for partitioning_system: Intel Extended Partition
+0x00000000bed0d7a8 Partition::Partition
+0x00000000bed0d5b0 Partition::AddChild 0x00000000bed0d7a8
+0x00000000bed0d7a8 Partition::SetParent 0x00000000bed0d5b0
+new child partition!
+0x00000000bed0d8a8 Partition::Partition
+0x00000000bed0d5b0 Partition::AddChild 0x00000000bed0d8a8
+0x00000000bed0d8a8 Partition::SetParent 0x00000000bed0d5b0
+new child partition!
+0x00000000bed0d5b0 Partition::Scan(): scan child 0x00000000bed0d7a8 (start = 4194304, size = 314572800, parent = 0x00000000bed0d5b0)!
+0x00000000bed0d7a8 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+check for partitioning_system: Intel Partition Map
+check for partitioning_system: Intel Extended Partition
+0x00000000bed0d5b0 Partition::Scan(): scan child 0x00000000bed0d8a8 (start = 318767104, size = 2949120, parent = 0x00000000bed0d5b0)!
+0x00000000bed0d8a8 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+check for partitioning_system: Intel Partition Map
+check for partitioning_system: Intel Extended Partition
+0x00000000bed0d5b0 Partition::~Partition
+0x00000000bed0d7a8 Partition::SetParent 0x0000000000000000
+0x00000000bed0d8a8 Partition::SetParent 0x0000000000000000
+0x00000000bed0d7a8 Partition::_Mount check for file_system: BFS Filesystem
+PackageVolumeInfo::SetTo()
+PackageVolumeInfo::_InitState(): failed to parse activated-packages: No such file or directory
+load kernel kernel_arm64...
+smbios: found v3 at 0x00000000bfec0000
+Chosen UART:
+  kind: pl011
+  regs: 0x9000000, 0x1000
+  irq: 33
+  clock: 0
+Chosen interrupt controller:
+  kind: gicv3
+  regs: 0x8000000, 0x10000
+        0x80a0000, 0xf60000
+Generic timer from fdt:
+  frequency: 0 Hz (not stated; kernel uses CNTFRQ_EL0)
+  sec-phys: INTID 29
+  phys: INTID 30
+  virt: INTID 27
+  hyp-phys: INTID 26
+  hyp-virt: INTID 28
+kernel:
+  text: 0xffff000000000000, 0x1cd000
+  data: 0xffff0000001dd000, 0xb2000
+  entry: 0xffff000000092f60
+rtc: firmware time is 2026-12-14 17:31:20 (1797269480)
+Kernel stack at 0xffff0000025ce000
+System provided memory map:
+  phys: 0x40000000-0x44000000, virt: 0x00000000-0x04000000, size = 0x04000000, type: EfiConventionalMemory (0x7), attr: 0x8
+  phys: 0x44000000-0x44020000, virt: 0x00000000-0x00020000, size = 0x00020000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0x44020000-0x47889000, virt: 0x00000000-0x03869000, size = 0x03869000, type: EfiConventionalMemory (0x7), attr: 0x8
+  phys: 0x47889000-0x478aa000, virt: 0x00000000-0x00021000, size = 0x00021000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0x478aa000-0x478f3000, virt: 0x00000000-0x00049000, size = 0x00049000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0x478f3000-0x47ee0000, virt: 0x00000000-0x005ed000, size = 0x005ed000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0x47ee0000-0x47ef0000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiConventionalMemory (0x7), attr: 0x8
+  phys: 0x47ef0000-0x47ef8000, virt: 0x00000000-0x00008000, size = 0x00008000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0x47ef8000-0x48000000, virt: 0x00000000-0x00108000, size = 0x00108000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0x48000000-0xbe527000, virt: 0x00000000-0x76527000, size = 0x76527000, type: EfiConventionalMemory (0x7), attr: 0x8
+  phys: 0xbe527000-0xbe52c000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbe52c000-0xbe52d000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbe52d000-0xbe7e2000, virt: 0x00000000-0x002b5000, size = 0x002b5000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbe7e2000-0xbe7e3000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbe7e3000-0xbe9fc000, virt: 0x00000000-0x00219000, size = 0x00219000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbe9fc000-0xbe9fd000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbe9fd000-0xbea7d000, virt: 0x00000000-0x00080000, size = 0x00080000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbea7d000-0xbea7e000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbea7e000-0xbee8d000, virt: 0x00000000-0x0040f000, size = 0x0040f000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbee8d000-0xbee8e000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbee8e000-0xbef09000, virt: 0x00000000-0x0007b000, size = 0x0007b000, type: EfiLoaderCode (0x1), attr: 0x8
+  phys: 0xbef09000-0xbef0a000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbef0a000-0xbef8a000, virt: 0x00000000-0x00080000, size = 0x00080000, type: EfiLoaderData (0x2), attr: 0x8
+  phys: 0xbef8a000-0xbf151000, virt: 0x00000000-0x001c7000, size = 0x001c7000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf151000-0xbf18f000, virt: 0x00000000-0x0003e000, size = 0x0003e000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf18f000-0xbf1a2000, virt: 0x00000000-0x00013000, size = 0x00013000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf1a2000-0xbf1f3000, virt: 0x00000000-0x00051000, size = 0x00051000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf1f3000-0xbf1f7000, virt: 0x00000000-0x00004000, size = 0x00004000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf1f7000-0xbf1f9000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiACPIReclaimMemory (0x9), attr: 0x8
+  phys: 0xbf1f9000-0xbf24a000, virt: 0x00000000-0x00051000, size = 0x00051000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf24a000-0xbf24f000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf24f000-0xbf261000, virt: 0x00000000-0x00012000, size = 0x00012000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf261000-0xbf26b000, virt: 0x00000000-0x0000a000, size = 0x0000a000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf26b000-0xbf26c000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiACPIReclaimMemory (0x9), attr: 0x8
+  phys: 0xbf26c000-0xbf2c0000, virt: 0x00000000-0x00054000, size = 0x00054000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf2c0000-0xbf380000, virt: 0x00000000-0x000c0000, size = 0x000c0000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+  phys: 0xbf380000-0xbf382000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf382000-0xbf3d0000, virt: 0x00000000-0x0004e000, size = 0x0004e000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf3d0000-0xbf3d3000, virt: 0x00000000-0x00003000, size = 0x00003000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf3d3000-0xbf3d9000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf3d9000-0xbf3e0000, virt: 0x00000000-0x00007000, size = 0x00007000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf3e0000-0xbf490000, virt: 0x00000000-0x000b0000, size = 0x000b0000, type: EfiRuntimeServicesData (0x6), attr: 0x8000000000000008
+  phys: 0xbf490000-0xbf4e0000, virt: 0x00000000-0x00050000, size = 0x00050000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+  phys: 0xbf4e0000-0xbf4e5000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf4e5000-0xbf504000, virt: 0x00000000-0x0001f000, size = 0x0001f000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf504000-0xbf508000, virt: 0x00000000-0x00004000, size = 0x00004000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf508000-0xbf512000, virt: 0x00000000-0x0000a000, size = 0x0000a000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf512000-0xbf51d000, virt: 0x00000000-0x0000b000, size = 0x0000b000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf51d000-0xbf523000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf523000-0xbf56b000, virt: 0x00000000-0x00048000, size = 0x00048000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf56b000-0xbf590000, virt: 0x00000000-0x00025000, size = 0x00025000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf590000-0xbf630000, virt: 0x00000000-0x000a0000, size = 0x000a0000, type: EfiRuntimeServicesData (0x6), attr: 0x8000000000000008
+  phys: 0xbf630000-0xbf6d0000, virt: 0x00000000-0x000a0000, size = 0x000a0000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+  phys: 0xbf6d0000-0xbf6d6000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf6d6000-0xbf6f5000, virt: 0x00000000-0x0001f000, size = 0x0001f000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf6f5000-0xbf6fd000, virt: 0x00000000-0x00008000, size = 0x00008000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf6fd000-0xbf73f000, virt: 0x00000000-0x00042000, size = 0x00042000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf73f000-0xbf741000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf741000-0xbf74b000, virt: 0x00000000-0x0000a000, size = 0x0000a000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf74b000-0xbf74e000, virt: 0x00000000-0x00003000, size = 0x00003000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf74e000-0xbf753000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf753000-0xbf754000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf754000-0xbf75b000, virt: 0x00000000-0x00007000, size = 0x00007000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf75b000-0xbf76b000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf76b000-0xbf771000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf771000-0xbf772000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf772000-0xbf779000, virt: 0x00000000-0x00007000, size = 0x00007000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf779000-0xbf77a000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf77a000-0xbf780000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf780000-0xbf786000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbf786000-0xbf7b4000, virt: 0x00000000-0x0002e000, size = 0x0002e000, type: EfiBootServicesCode (0x3), attr: 0x8
+  phys: 0xbf7b4000-0xbfe20000, virt: 0x00000000-0x0066c000, size = 0x0066c000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0xbfe20000-0xbfec0000, virt: 0x00000000-0x000a0000, size = 0x000a0000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+  phys: 0xbfec0000-0xbfff0000, virt: 0x00000000-0x00130000, size = 0x00130000, type: EfiRuntimeServicesData (0x6), attr: 0x8000000000000008
+  phys: 0xbfff0000-0xbffff000, virt: 0x00000000-0x0000f000, size = 0x0000f000, type: EfiConventionalMemory (0x7), attr: 0x8
+  phys: 0xbffff000-0xc0000000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+  phys: 0x04000000-0x08000000, virt: 0x00000000-0x04000000, size = 0x04000000, type: EfiMemoryMappedIO (0xb), attr: 0x8000000000000001
+  phys: 0x09010000-0x09011000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiMemoryMappedIO (0xb), attr: 0x8000000000000001
+Efi loader symbols offset: 0xbee8e000:
+Current Exception Level EL2
+TTBR0: 47fff000 TTBRx: 47fff000 SCTLR: 100d TCR: 580803510
+MMU Enabled, Granularity 4KB, bits 48
+Kernel entry accessibility W: 0 R: 0
+kernel_args: version 1, 4209 bytes
+Calling ExitBootServices. So long, EFI!
+Welcome to kernel debugger output!
+DeBeOS -- ARM-first, descended from Haiku/BeOS
+Haiku revision: hrev59996, debug level: 2
+kernel build roottable-guard-1, compiled Dec 14 2026 17:02:44
+PSCI conduit: smc
+arm64_pmu: overflow interrupt gsiv from madt = 23 (architected PPI 7)
+arm64_pmu: PMUv3 present (PMUVer 4), 32 bit event counters, enabled by boot setting
+arm64: SVE not implemented; NEON-only FP save path
+arm64_pmu: 5 of 6 event counters programmed on all CPUs (1 reserved for sampling)
+arm64_pmu:   [0] 0x0008 inst-retired -- NOT IMPLEMENTED, will read zero
+arm64_pmu:   [1] 0x0023 stall_frontend
+arm64_pmu:   [2] 0x0024 stall_backend
+arm64_pmu:   [3] 0x0003 data-l1 -- NOT IMPLEMENTED, will read zero
+arm64_pmu:   [4] 0x0017 l2 -- NOT IMPLEMENTED, will read zero
+arm64_pmu:   [5] 0x0011 cpu-cycles -- sampling, period 10000000 cycles
+early: pulling page bef8c000
+early: pulling page bf18d000
+early: pulling page be3ee000
+early: pulling page be1ed000
+kernel malloc: using slab_heap
+early: pulling page bdfc0000
+early: pulling page bddbf000
+early: pulling page bdbbe000
+early: pulling page bd9bd000
+early: pulling page bd7bc000
+early: pulling page bd5bb000
+early: pulling page bd3ba000
+early: pulling page bd1b9000
+early: pulling page bcfb8000
+early: pulling page bcdb7000
+early: pulling page bcbb6000
+early: pulling page bc9b5000
+early: pulling page bc7b4000
+early: pulling page bc5b3000
+early: pulling page bc3b2000
+early: pulling page bc1b1000
+early: pulling page bbfb0000
+early: pulling page bbdaf000
+early: pulling page bbbae000
+early: pulling page bb9ad000
+mark_page_range_in_use(0x0, 0x40000): start page is before free list
+arm64: cpu 0: empty TTBR0 table 0xbef8a000 (TTBR0 0xbef8a000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arch_vm_translation_map_init_post_area
+reserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+gicv3: gicd 0x8000000 (size 0x10000), arch rev 3, typer 0x37a0008, fallback stride 0x20000
+gicv3: region 0 spans 123 strides for 4 pe(s); walking 4
+gicv3: redistributor region 0: 0x80a0000 size 0xf60000, stride 0x20000, 4 PEs, arch rev 3
+gicv3: 288 interrupt lines, 0 extended spis, gicd_ctlr 0x53
+gicv3: 4 redistributor(s) across 1 region(s) for 4 cpu(s); 0 report vlpis, 1 report last
+arm64: cpu 1: empty TTBR0 table 0xbef8a000 (TTBR0 0xbef8a000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 2: empty TTBR0 table 0xbef8a000 (TTBR0 0xbef8a000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 3: empty TTBR0 table 0xbef8a000 (TTBR0 0xbef8a000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64 CPU: MIDR_EL1 0x414fd0c1 -- ARM Neoverse-N1 r4p1
+arm64 CPU: core clock 1001495832 Hz (1001 MHz), measured against the generic timer
+arch_timer: generic timer at 62500000 Hz (CNTFRQ_EL0), max interval 34359738 us, EL2 physical timer on INTID 26 (firmware)
+io-interrupt: vector 26 assigned to CPU 0
+allocate_commpage_entry(2, 8) -> 0x0000000000000200
+arch_rtc_init: firmware time 1797269480 s at 7196065 us uptime
+arch_vm_translation_map_init_post_sem
+scheduler_init: found 4 logical cpus and 0 cache levels
+scheduler switches: single core: false, cpu load tracking: true, core load tracking: true, cpu freq scaling: false
+scheduler: switching to low latency mode
+gicv3-its: typer 0x1f0001efb1: itt entry size 12, 16 event id bits, 16 device id bits, pta 0, up to 65536 collections
+gicv3-its: lpis enabled on 4 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 256 KiB of pending tables, collection target 0x0
+allocate_io_interrupt_vectors: allocated 256 vectors starting from 1020
+gicv3-its: ready, 256 vectors from 1020, 4 collection(s), translater 0x8090040
+slab memory manager: created area 0xffff0000ce001000 (159)
+allocate_commpage_entry(3, 4) -> 0x0000000000000208
+allocate_commpage_entry(4, 72) -> 0x0000000000000210
+allocate_commpage_entry(5, 16) -> 0x0000000000000258
+slab memory manager: created area 0xffff0000ce801000 (160)
+PCI: pci_module_init
+ACPI: RSDP 0x00000000BF26B018 000024 (v02 BOCHS )
+ACPI: XSDT 0x00000000BF26BF18 000064 (v01 BOCHS  BXPC     00000001      01000013)
+ACPI: FACP 0x00000000BF26BB18 000114 (v06 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: DSDT 0x00000000BF1F7018 00152F (v02 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: APIC 0x00000000BF26BC98 0001A8 (v04 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: PPTT 0x00000000BF26B098 00009C (v02 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: GTDT 0x00000000BF26B818 000068 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: MCFG 0x00000000BF26BA98 00003C (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: SPCR 0x00000000BF26B918 000050 (v02 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: DBG2 0x00000000BF26B998 000057 (v00 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: IORT 0x00000000BF26B198 000080 (v05 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: Forced DSDT copy: length 0x0152F copied locally, original unmapped
+ACPI: 1 ACPI AML tables successfully acquired and loaded
+publish device: node 0xffff0000009403c0, path acpi/namespace, module bus_managers/acpi/namespace/device_v1
+publish device: node 0xffff0000009403c0, path acpi/call, module bus_managers/acpi/call/device_v1
++ECAMPCIController::InitDriver()
+initialize PCI controller from ACPI
+PCI: range from ACPI [0(1),ff(1)] with length 100
+PCI: range from ACPI [10000000(1),3efeffff(1)] with length 2eff0000
+PCI: range from ACPI [0(1),ffff(1)] with length 10000
+PCI: range from ACPI [8000000000(1),ffffffffff(1)] with length 8000000000
+PCI: ecam region: addr 4010000000, segment: 0, buses: 0-ff
+PCI: ECAM at 4010000000 (bus 0 base 4010000000), segment 0, buses 0-ff from _CRS, 256 decoded, 256 MiB; 0 of 1 MCFG entries are other windows
+-ECAMPCIController::InitDriver()
+finalize PCI controller from ACPI
+IRQ routing table with 1 entries
+address 0x1ffff; pin 0; source 0xffff000000ce5570 0; pci 0:1 pin 1 func mask 1; bios irq: 255; gsi 36; config 0x0a
+PCI: 0:00:00.0 vendor 1b36 device 0008 class 06.00.00 rev 00
+PCI: 0:00:01.0 vendor 1b36 device 0010 class 01.08.02 rev 02
+PCI: 2 device(s)
+driver bus_managers/fdt/root/driver_v1 init failed: No such device
+get_boot_partitions(): boot volume message:
+KMessage: buffer: 0xffff000002313b28 (size/capacity: 308/308), flags: 0xa
+  field: "partition offset"  (LLNG): 4194304 (0x400000)
+  field: "packaged"          (BOOL): true
+  field: "boot method"       (LONG): 0 (0x0)
+  field: "disk identifier"   (RAWT): data at 0xffff000002313bd8, 79 bytes
+  field: "_boot_efi smbiosv3root" (LLNG): 3219914752 (0xbfec0000)
+get_boot_partitions(): boot method type: 0
+devfs: scanned "": mode 1 -> 1, latched 1, probe No error, legacy No error
+publish device: node 0xffff0000009442e0, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+devfs: scanned "disk": mode 1 -> 1, latched 1, probe No error, legacy No error
+devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+nvme_disk: attached to NVMe device "QEMU NVMe Ctrl (deadbeef)"
+nvme_disk: 	maximum transfer size: 524288
+nvme_disk: 	qpair count: 64
+nvme_disk: 	io batch size: 8
+nvme_disk: namespace 0
+nvme_disk: 	block size: 512, stripe size: 0
+msix configured for 1 vectors
+msi-x enabled: 0x8040
+nvme_disk: using MSI-X
+io-interrupt: vector 1020 assigned to CPU 1
+DMAResource@0xffff0000008b0328: low/high 0/ffffffffffffffff, max segment count 126, align 4096, boundary 0, max transfer 524288, max segment size 18446744073709551615
+identify(0, 0xffff000000cf0c48)
+found primary descriptor
+  iso9660_primary_descriptor:
+    volume descriptor type: 1 (primary)
+    standard identifier:    CD001 (valid)
+    version:                1
+    identifier:             'haiku-r1~beta6-arm64            '
+    size:                   1625
+    set size:               1
+    sequence number:        1
+    logical block size:     2048
+    path table size:        10
+    set identifier:                                     
+    root directory record:
+      length:               34
+      location:             20
+      data length:          2048
+      volume space:         1
+iso9660_info::set_string(0xffff000000cf0c48 ('<NULL>'), 'haiku-r1~beta6-arm64            ', 20)
+identify(0, 0xffff000000cf0cc0)
+identify(0, 0xffff000000cf0cf0)
+device 0: /dev/disk/nvme/0/raw
+  media status:      No error
+  device flags:      2
+  offset:            0
+  size:              321716224 (306.812 MB)
+  content size:      321716224
+  block size:        512
+  physical block size: 512
+  child count:       2
+  index:             -1
+  status:            0
+  flags:             5
+  volume:            -1
+  disk system:       partitioning_systems/intel/map/v1
+  name:              <NULL>
+  content name:      <NULL>
+  type:              <NULL>
+  content type:      Intel Partition Map
+  params:            <NULL>
+  content params:    <NULL>
+  partition 1: /dev/disk/nvme/0/0
+    offset:            4194304
+    size:              314572800 (300 MB)
+    content size:      314572800
+    block size:        2048
+    physical block size: 512
+    child count:       0
+    index:             0
+    status:            0
+    flags:             2
+    volume:            -1
+    disk system:       file_systems/bfs/v1
+    name:              <NULL>
+    content name:      Haiku
+    type:              Be File System
+    content type:      Be File System
+    params:            type = 235 ; active = 1
+    content params:    <NULL>
+  partition 2: /dev/disk/nvme/0/1
+    offset:            318767104
+    size:              2949120 (2.812 MB)
+    content size:      2949120
+    block size:        512
+    physical block size: 512
+    child count:       0
+    index:             1
+    status:            0
+    flags:             2
+    volume:            -1
+    disk system:       file_systems/fat/v1
+    name:              <NULL>
+    content name:      haiku esp
+    type:              EFI system data
+    content type:      FAT32 File System
+    params:            type = 239 ; active = 0
+    content params:    <NULL>
+Identified boot partition by partition offset.
+bfs: mounted "Haiku" (root node at 131072, device = /dev/disk/nvme/0/0)
+Mounted boot partition: /dev/disk/nvme/0/0
+unknown: [7649029:    19] Adding packages from "/boot/system/packages"
+unknown: [7649697:    19] Failed to open packages activation file: No such file or directory
+unknown: [7650104:    19] Loading packages from activation file failed. Loading all packages in packages directory.
+slab memory manager: created area 0xffff0000d0001000 (316)
+unknown: [7911830:    19] Failed to decompress chunk data: Operation not supported
+unknown: [7912458:    19] CachedDataReader::_ReadCacheLine(): Failed to read into cache (offset: 327680, length: 61440), trying uncached read (offset: 386137, length: 363)
+unknown: [7913839:    19] Failed to decompress chunk data: Operation not supported
+unknown: [7915137:    19] Failed to load package "zlib-1.3.2-1-arm64.hpkg": Operation not supported
+unknown: [8451286:    19] StringPool usage:
+unknown: [8451613:    19]   total unique strings:        4924,    45226 bytes, overhead: 78784 bytes + 65536 bytes
+unknown: [8451938:    19]   total strings with dups:    34062,   385809 bytes
+unknown: [8452142:    19]   unshared strings:             456
+unknown: [8452321:    19]   bytes saved:               196263
+unknown: [8459451:    19] Adding packages from "/boot/home/config/packages"
+unknown: [8459770:    19] Failed to open packages activation file: No such file or directory
+unknown: [8460011:    19] Loading packages from activation file failed. Loading all packages in packages directory.
+unknown: [8463407:    19] StringPool usage:
+unknown: [8463598:    19]   total unique strings:        4924,    45226 bytes, overhead: 78784 bytes + 65536 bytes
+unknown: [8463865:    19]   total strings with dups:    34073,   385874 bytes
+unknown: [8464047:    19]   unshared strings:             449
+unknown: [8464194:    19]   bytes saved:               196328
+module_init_post_boot_device() failed to normalize path of module image 0xffff00000080ede0, "fat"
+module: Search for file_cache/launch_speedup/v1 failed.
+publish device: node 0xffff000000945b40, path disk/virtual/ram/control, module drivers/disk/virtual/ram_disk/control/device_v1
+usb_modeswitch: init_hardware()
+usb_modeswitch: init_driver()
+usb_modeswitch: trying module bus_managers/usb/v3.1
+usb_modeswitch: publish_devices()
+usb_modeswitch: uninit_driver()
+loaded driver /boot/system/add-ons/kernel/drivers/dev/usb_modeswitch
+loaded driver /boot/system/add-ons/kernel/drivers/dev/pty
+loaded driver /boot/system/add-ons/kernel/drivers/dev/null
+loaded driver /boot/system/add-ons/kernel/drivers/dev/dprintf
+con_init: trying module console/frame_buffer/v1
+con_init: trying module console/vga_text/v1
+module: Search for bus_managers/isa/v1 failed.
+text module_init: no isa bus found..
+devfs: scanned "": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/virtual": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/virtual/ram": mode 2 -> 2, latched 2, probe No error, legacy No error
+identify(5, 0xffff0000ce829108)
+io-interrupt: vector 23 assigned to CPU 0
+arm64_pmu: sampling overflow interrupt on INTID 23 (madt gicc performance gsiv), counter [5] cpu-cycles, period 10000000 cycles
+no valid cpufreq module found
+no valid cpuidle module found
+kernel debugger extension "debugger/run_on_exit/v1": loaded
+kernel debugger extension "debugger/usb_keyboard/v1": loaded
+kernel debugger extension "debugger/invalidate_on_exit/v1": loaded
+kernel debugger extension "debugger/hangman/v1": loaded
+publish device: node 0xffff00000094bc20, path random, module bus_managers/random/device_v1
+publish device: node 0xffff00000094bc20, path urandom, module bus_managers/random/device_v1
+driver bus_managers/fdt/root/driver_v1 init failed: No such device
+publish device: node 0xffff00000094bfe0, path power/button/power, module drivers/power/acpi_button/device_v1
+slab memory manager: created area 0xffff0000d0801000 (5001)
+interrupts: rebalanced vector 1020 from CPU 1 to CPU 2
+interrupts: rebalanced vector 1020 from CPU 2 to CPU 1
+Launching x-vnd.haiku-remote_broker failed: No such file or directory
+REG: Failed to open shadow passwd DB file "/etc/shadow": No such file or directory
+interrupts: architecture declined IRQ affinity request (vector 26 stays on CPU 0); disabling the IRQ rebalancer
+package_daemon: [16801976:    37] root at "/boot" (device: 3, node: 131072) registered
+package_daemon: [16809798:    37] volume at "/boot/system" registered
+Launching x-vnd.haiku-media_server failed: No such file or directory
+package_daemon: [16820697:    37] volume at "/boot/home/config" registered
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+Test: and [file_exists [/system/bin/FirstBootPrompt], or [not [file_exists [/boot/home/config/settings/Locale settings]], readonly ]] -> 0
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092bc00, 9, unix)
+unregister_domain(0xffff00000092be00, 1, internet)
+unregister_domain(0xffff00000092bd00, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000092bf00, 5, internet6)
+register_domain(4, link)
+register_domain(1, internet)
+unregister_domain(0xffff00000092c000, 1, internet)
+unregister_domain(0xffff00000092bf80, 4, link)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092c480, 9, unix)
+unregister_domain(0xffff00000092c580, 1, internet)
+unregister_domain(0xffff00000092c500, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000092c680, 5, internet6)
+devfs: scanned "power": mode 2 -> 2, latched 2, probe No error, legacy No error
+register_domain(1, internet)
+unregister_domain(0xffff00000092c800, 1, internet)
+package_daemon: [17147877:    57] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+package_daemon: [17152228:    57] The latest volume state is also the currently active one
+package_daemon: [17160499:    57] Volume::InitPackages Requesting delayed first boot processing for packages dir /boot/system/packages.
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+package_daemon: [17169007:    57] Volume::InitialVerify((nil), (nil))
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092cb00, 9, unix)
+unregister_domain(0xffff00000092cc80, 1, internet)
+unregister_domain(0xffff00000092cc00, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000092cd80, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000092ce80, 5, internet6)
+package_daemon: [17259719:    57] Volume::InitialVerify(): volume at "/boot/system" has problems:
+package_daemon: [17260525:    57] net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+  1: nothing provides lib:libz>=1.2.13 needed by haiku-r1~beta6_hrev59996-1
+package_daemon: [17295647:    57]     solution 1:
+package_daemon: [17296350:    57]       - allow deinstallation of haiku-r1~beta6_hrev59996-1
+register_domain(1, internet)
+package_daemon: [17297406:    57]   2: nothing provides lib:libz>=1.2.13 needed by haiku-r1~beta6_hrev59996-1
+package_daemon: [17299293:    57]     solution 1:
+package_daemon: [17300158:    57]       - allow deinstallation of gawk-3.1.8_bootstrap-2
+package_daemon: [17301305:    57]   3: nothing provides lib:libz>=1.2.13 needed by haiku-r1~beta6_hrev59996-1
+package_daemon: [17302906:    57]     solution 1:
+package_daemon: [17303199:    57]       - allow deinstallation of ncurses6-6.6_bootstrap-1
+package_daemon: [17303861:    57]   4: nothing provides lib:libz>=1.2.13 needed by haiku-r1~beta6_hrev59996-1
+package_daemon: [17304959:    57]     solution 1:
+package_daemon: [17305348:    57]       - allow deinstallation of gcc_syslibs-13.3.0_2026_03_29_bootstrap-1
+package_daemon: [17306076:    57]   5: nothing provides lib:libz>=1.2.13 needed by haiku-r1~beta6_hrev59996-1
+package_daemon: [17307013:    57]     solution 1:
+unregister_domain(0xffff00000092d280, 9, unix)
+package_daemon: [17310921:    57]       - allow deinstallation of freetype-2.6.3_bootstrap-1
+package_daemon: [17312607:    57] unregister_domain(0xffff00000092d400, 1, internet)
+  6: nothing provides lib:libz>=1.2.13 needed by haiku-r1~beta6_hrev59996-1
+package_daemon: [17314610:    57]     solution 1:
+unregister_domain(0xffff00000092d380, 5, internet6)
+package_daemon: [17321095:    57]       - allow deinstallation of coreutils-9.9_bootstrap-1
+package_daemon: [17324421:    57]   7: nothing provides lib:libz>=1.2.13 needed by haiku-r1~beta6_hrev59996-1
+package_daemon: [17326960:    57]     solution 1:
+package_daemon: [17328039:    57]       - allow deinstallation of haiku_datatranslators-r1~beta6_hrev59996-1
+package_daemon: [17330022:    57]   8: nothing provides lib:libz>=1.2.13 needed by haiku-r1~beta6_hrev59996-1
+package_daemon: [17332772:    57]     solution 1:
+package_daemon: [17333072:    57]       - allow deinstallation of icu74-74.1_bootstrap-1
+package_daemon: [17334255:    57]   9: nothing provides lib:libz>=1.2.13 needed by haiku-r1~beta6_hrev59996-1
+package_daemon: [17336101:    57]     solution 1:
+package_daemon: [17337202:    57]       - allow deinstallation of bash-5.3_bootstrap-1
+package_daemon: [17343065:    57] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+package_daemon: [17344204:    57] The latest volume state is also the currently active one
+package_daemon: [17350334:    57] Volume::InitPackages Requesting delayed first boot processing for packages dir /boot/home/config/packages.
+package_daemon: [17352053:    57] Volume::InitialVerify(0x1e0b180200, (nil))
+register_domain(5, internet6)
+package_daemon: [17368643:    57] Volume::InitialVerify(): volume at "/boot/home/config" is consistent
+unregister_domain(0xffff00000092d700, 5, internet6)
+package_daemon: [17376733:    57] Starting First Boot Processing for 11 packages in /boot/system/packages/administrative/transaction-1.
+package_daemon: [17377447:    57] Doing first boot processing #0 for package haiku_datatranslators-r1~beta6_hrev59996-1-arm64.hpkg.
+package_daemon: [17378638:    57] Doing first boot processing #1 for package bash-5.3_bootstrap-1-arm64.hpkg.
+package_daemon: [17380672:    57] Doing first boot processing #2 for package gawk-3.1.8_bootstrap-2-arm64.hpkg.
+package_daemon: [17381228:    57] Doing first boot processing #3 for package freetype-2.6.3_bootstrap-1-arm64.hpkg.
+register_domain(1, internet)
+package_daemon: [17383900:    57] Doing first boot processing #4 for package coreutils-9.9_bootstrap-1-arm64.hpkg.
+package_daemon: [17384725:    57] Doing first boot processing #5 for package icu74-74.1_bootstrap-1-arm64.hpkg.
+package_daemon: [17385564:    57] Doing first boot processing #6 for package haiku_loader-r1~beta6_hrev59996-1-arm64.hpkg.
+package_daemon: [17386516:    57] Doing first boot processing #7 for package gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg.
+package_daemon: [17387871:    57] Doing first boot processing #8 for package ncurses6-6.6_bootstrap-1-arm64.hpkg.
+package_daemon: [17388805:    57] unregister_domain(0xffff00000092d780, 1, internet)
+Doing first boot processing #9 for package haiku-r1~beta6_hrev59996-1-arm64.hpkg.
+package_daemon: [17426101:    57] Doing first boot processing #10 for package noto-20170202_bootstrap-7-any.hpkg.
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092db80, 9, unix)
+unregister_domain(0xffff00000092dc80, 1, internet)
+unregister_domain(0xffff00000092dc00, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000092d800, 5, internet6)
+devfs: scanned "power/button": mode 2 -> 2, latched 2, probe No error, legacy No error
+register_domain(1, internet)
+register_domain(5, internet6)
+slab memory manager: created area 0xffff0000d1001000 (5949)
+loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_rndis
+[33musb_davicom:[0m00.17.590:init_driver::ver.0.9.5
+loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_davicom
+etherpci: init_driver init_driver: etherpci not found
+devfs: scanned "net": mode 2 -> 2, latched 2, probe No error, legacy No error
+Running first login script /boot/system/boot/first-login/default_deskbar_items.sh ...
+framebuffer: init_hardware()
+devfs: scanned "graphics": mode 2 -> 2, latched 2, probe No error, legacy No error
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+Last message repeated 18 times.
+Last message repeated 19 times.
+Last message repeated 18 times.
+Last message repeated 18 times.
+Last message repeated 18 times.
+Last message repeated 19 times.
+Last message repeated 18 times.
+Last message repeated 18 times.
+Last message repeated 18 times.
+Last message repeated 19 times.
+Last message repeated 19 times.
+Last message repeated 14 times.
+Last message repeated 14 times.
+Last message repeated 15 times.
+Last message repeated 17 times.
+Last message repeated 15 times.
+Last message repeated 16 times.
+Last message repeated 16 times.
+Last message repeated 16 times.
+Last message repeated 14 times.
+Last message repeated 16 times.
+Last message repeated 16 times.
+Last message repeated 14 times.
+Last message repeated 16 times.
+Last message repeated 16 times.
+Last message repeated 16 times.
+Last message repeated 8 times.
+variable pointer was not unset for a long time!
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+Last message repeated 11 times.
+Last message repeated 10 times.
+variable pointer was not unset for a long time!
+Last message repeated 9 times.
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+Last message repeated 15 times.
+Last message repeated 17 times.
+Last message repeated 17 times.
+Last message repeated 18 times.
+exit 124

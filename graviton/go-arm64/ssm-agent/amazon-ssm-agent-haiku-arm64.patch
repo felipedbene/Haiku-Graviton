@@ -355,6 +355,284 @@ index 19c49d0..a9885db 100644
  
  package plugin
  
+diff --git a/agent/framework/runpluginutil/precondition_platform.go b/agent/framework/runpluginutil/precondition_platform.go
+new file mode 100644
+index 0000000..d7cd0ba
+--- /dev/null
++++ b/agent/framework/runpluginutil/precondition_platform.go
+@@ -0,0 +1,48 @@
++// Copyright 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
++//
++// Licensed under the Apache License, Version 2.0 (the "License"). You may not
++// use this file except in compliance with the License. A copy of the
++// License is located at
++//
++// http://aws.amazon.com/apache2.0/
++//
++// or in the "license" file accompanying this file. This file is distributed
++// on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
++// either express or implied. See the License for the specific language governing
++// permissions and limitations under the License.
++
++// Package runpluginutil run plugin utility functions without referencing the actually plugin impl packages
++package runpluginutil
++
++import (
++	"runtime"
++
++	"github.com/aws/amazon-ssm-agent/agent/log"
++	"github.com/aws/amazon-ssm-agent/agent/platform"
++)
++
++// haikuPreconditionPlatformType is the platformType that step preconditions
++// see on Haiku (DeBeOS).
++const haikuPreconditionPlatformType = "haiku"
++
++// preconditionGOOS is runtime.GOOS. It is a var so tests can exercise the
++// Haiku branch on any host.
++var preconditionGOOS = runtime.GOOS
++
++// preconditionPlatformType returns the value that a step's
++// "StringEquals": ["platformType", X] precondition is compared with.
++//
++// On Haiku, platform.PlatformType is "linux": the Haiku port reuses the unix
++// code paths, Session Manager's control channel sends it, and SSM's
++// PlatformType enum has no Haiku value (ssm/service.go reports Linux). Only
++// this check uses "haiku". Steps gated on Linux, Windows or MacOS are therefore
++// skipped rather than run, since their scripts (python3, apt/yum, the patch
++// baseline) cannot work on Haiku. A run whose steps are all skipped counts as
++// Success, so AWS-RunPatchBaseline shows green (skipped) instead of failing
++// until there is a Haiku patch path. Steps without preconditions still run.
++func preconditionPlatformType(log log.T) string {
++	if preconditionGOOS == "haiku" {
++		return haikuPreconditionPlatformType
++	}
++	return platform.PlatformType(log)
++}
+diff --git a/agent/framework/runpluginutil/precondition_platform_test.go b/agent/framework/runpluginutil/precondition_platform_test.go
+new file mode 100644
+index 0000000..8c73a4b
+--- /dev/null
++++ b/agent/framework/runpluginutil/precondition_platform_test.go
+@@ -0,0 +1,197 @@
++// Copyright 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
++//
++// Licensed under the Apache License, Version 2.0 (the "License"). You may not
++// use this file except in compliance with the License. A copy of the
++// License is located at
++//
++// http://aws.amazon.com/apache2.0/
++//
++// or in the "license" file accompanying this file. This file is distributed
++// on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
++// either express or implied. See the License for the specific language governing
++// permissions and limitations under the License.
++
++//go:build freebsd || linux || netbsd || openbsd || haiku
++// +build freebsd linux netbsd openbsd haiku
++
++package runpluginutil
++
++import (
++	"runtime"
++	"testing"
++
++	"github.com/aws/amazon-ssm-agent/agent/appconfig"
++	"github.com/aws/amazon-ssm-agent/agent/contracts"
++	"github.com/aws/amazon-ssm-agent/agent/log"
++	contextmocks "github.com/aws/amazon-ssm-agent/agent/mocks/context"
++	logmocks "github.com/aws/amazon-ssm-agent/agent/mocks/log"
++	"github.com/aws/amazon-ssm-agent/agent/platform"
++	"github.com/aws/amazon-ssm-agent/agent/task"
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/mock"
++)
++
++// withPreconditionGOOS runs the test as if the agent ran on goos.
++func withPreconditionGOOS(t *testing.T, goos string) {
++	orig := preconditionGOOS
++	preconditionGOOS = goos
++	t.Cleanup(func() { preconditionGOOS = orig })
++}
++
++func platformTypePrecondition(platformFirst bool, value string) map[string][]contracts.PreconditionArgument {
++	v := contracts.PreconditionArgument{InitialArgumentValue: "platformType", ResolvedArgumentValue: "platformType"}
++	c := contracts.PreconditionArgument{InitialArgumentValue: value, ResolvedArgumentValue: value}
++	if platformFirst {
++		return map[string][]contracts.PreconditionArgument{"StringEquals": {v, c}}
++	}
++	return map[string][]contracts.PreconditionArgument{"StringEquals": {c, v}}
++}
++
++func TestPreconditionPlatformType(t *testing.T) {
++	logger := logmocks.NewMockLog()
++
++	withPreconditionGOOS(t, "haiku")
++	assert.Equal(t, "haiku", preconditionPlatformType(logger))
++
++	withPreconditionGOOS(t, "linux")
++	assert.Equal(t, platform.PlatformType(logger), preconditionPlatformType(logger))
++}
++
++// On a real Haiku build the precondition value is "haiku" while the value
++// shared with Session Manager and the rest of the agent stays "linux".
++func TestPreconditionPlatformTypeOnThisHost(t *testing.T) {
++	logger := logmocks.NewMockLog()
++	if runtime.GOOS == "haiku" {
++		assert.Equal(t, "haiku", preconditionPlatformType(logger))
++		assert.Equal(t, "linux", platform.PlatformType(logger))
++	} else {
++		assert.Equal(t, platform.PlatformType(logger), preconditionPlatformType(logger))
++	}
++}
++
++func TestEvaluatePreconditionsPlatformTypeOnHaiku(t *testing.T) {
++	withPreconditionGOOS(t, "haiku")
++	logger := logmocks.NewMockLog()
++	for _, tc := range []struct {
++		value   string
++		allowed bool
++	}{
++		{"Linux", false},
++		{"linux", false},
++		{"Windows", false},
++		{"MacOS", false},
++		{"haiku", true},
++		{"Haiku", true},
++	} {
++		for _, platformFirst := range []bool{true, false} {
++			allowed, unrecognized := evaluatePreconditions(logger, platformTypePrecondition(platformFirst, tc.value))
++			assert.Equal(t, tc.allowed, allowed, "platformType == %s (platformFirst=%v)", tc.value, platformFirst)
++			if tc.allowed {
++				assert.Empty(t, unrecognized, tc.value)
++			} else {
++				assert.Len(t, unrecognized, 1, tc.value)
++			}
++		}
++	}
++
++	// Steps without preconditions are always allowed.
++	allowed, unrecognized := evaluatePreconditions(logger, map[string][]contracts.PreconditionArgument{})
++	assert.True(t, allowed)
++	assert.Empty(t, unrecognized)
++}
++
++// Upstream behaviour is unchanged off Haiku: a Linux-gated step runs on Linux.
++func TestEvaluatePreconditionsPlatformTypeOnLinux(t *testing.T) {
++	withPreconditionGOOS(t, "linux")
++	logger := logmocks.NewMockLog()
++	if pt := platform.PlatformType(logger); pt != "linux" {
++		t.Skipf("platform.PlatformType is %q on this host", pt)
++	}
++	allowed, _ := evaluatePreconditions(logger, platformTypePrecondition(true, "Linux"))
++	assert.True(t, allowed)
++	allowed, _ = evaluatePreconditions(logger, platformTypePrecondition(true, "Windows"))
++	assert.False(t, allowed)
++}
++
++// A document shaped like EpoxyChronicleInstallationDocument / AWS-RunPatchBaseline
++// (platformType-gated steps) plus an ungated step like the PVRE inventory
++// document's aws:runShellScript: on Haiku the gated steps are skipped and the
++// ungated step still runs.
++func TestRunPluginsOnHaikuSkipsPlatformGatedSteps(t *testing.T) {
++	withPreconditionGOOS(t, "haiku")
++
++	origIsSupportedPlugin := isSupportedPlugin
++	isSupportedPlugin = func(log.T, string) (bool, bool, string) { return true, true, "" }
++	t.Cleanup(func() { isSupportedPlugin = origIsSupportedPlugin })
++	origDeleteDirectory := deleteDirectoryRef
++	deleteDirectoryRef = func(string) error { return nil }
++	t.Cleanup(func() { deleteDirectoryRef = origDeleteDirectory })
++
++	steps := []struct {
++		name          string
++		preconditions map[string][]contracts.PreconditionArgument
++		runs          bool
++	}{
++		{"InstallOnLinux", platformTypePrecondition(true, "Linux"), false},
++		{"InstallOnWindows", platformTypePrecondition(true, "Windows"), false},
++		{"PatchMacOS", platformTypePrecondition(false, "MacOS"), false},
++		{"runShellScript", map[string][]contracts.PreconditionArgument{}, true},
++	}
++
++	config := appconfig.SsmagentConfig{}
++	config.Ssm.OrchestrationDirectoryCleanup = appconfig.OrchestrationDirCleanupForSuccessFailedCommand
++	ctx := contextmocks.NewMockDefaultWithConfig(config)
++	cancelFlag := task.NewChanneledCancelFlag()
++	registry := PluginRegistry{}
++	plugins := map[string]*PluginMock{}
++	states := make([]contracts.PluginState, 0, len(steps))
++	for _, s := range steps {
++		cfg := contracts.Configuration{
++			PluginID:              s.name,
++			PluginName:            s.name,
++			IsPreconditionEnabled: true,
++			Preconditions:         s.preconditions,
++			UpstreamServiceName:   contracts.MessageGatewayService,
++		}
++		p := new(PluginMock)
++		if s.runs {
++			p.On("Execute", cfg, cancelFlag, mock.Anything).Return()
++		}
++		plugins[s.name] = p
++		factory := new(PluginFactoryMock)
++		factory.On("Create", mock.Anything).Return(p, nil)
++		registry[s.name] = factory
++		states = append(states, contracts.PluginState{Name: s.name, Id: s.name, Configuration: cfg})
++	}
++
++	ch := make(chan contracts.PluginResult)
++	done := make(chan struct{})
++	go func() {
++		for range ch {
++		}
++		close(done)
++	}()
++	outputs := RunPlugins(ctx, states, contracts.IOConfiguration{OrchestrationDirectory: "test"},
++		contracts.MessageGatewayService, registry, ch, cancelFlag)
++	close(ch)
++	<-done
++
++	for _, s := range steps {
++		res := outputs[s.name]
++		if !assert.NotNil(t, res, s.name) {
++			continue
++		}
++		if s.runs {
++			assert.NotEqual(t, contracts.ResultStatusSkipped, res.Status, s.name)
++		} else {
++			assert.Equal(t, contracts.ResultStatusSkipped, res.Status, s.name)
++			assert.Contains(t, res.Output, "Step execution skipped due to unsatisfied preconditions", s.name)
++		}
++		plugins[s.name].AssertExpectations(t)
++	}
++	for _, s := range steps {
++		if !s.runs {
++			plugins[s.name].AssertNotCalled(t, "Execute", mock.Anything, mock.Anything, mock.Anything)
++		}
++	}
++}
+diff --git a/agent/framework/runpluginutil/runpluginutil.go b/agent/framework/runpluginutil/runpluginutil.go
+index bfc6962..4d13b52 100644
+--- a/agent/framework/runpluginutil/runpluginutil.go
++++ b/agent/framework/runpluginutil/runpluginutil.go
+@@ -28,7 +28,6 @@ import (
+ 	"github.com/aws/amazon-ssm-agent/agent/framework/processor/executer/iohandler"
+ 	"github.com/aws/amazon-ssm-agent/agent/jsonutil"
+ 	"github.com/aws/amazon-ssm-agent/agent/log"
+-	"github.com/aws/amazon-ssm-agent/agent/platform"
+ 	"github.com/aws/amazon-ssm-agent/agent/plugins/pluginutil"
+ 	"github.com/aws/amazon-ssm-agent/agent/ssm/ssmparameterresolver"
+ 	"github.com/aws/amazon-ssm-agent/agent/task"
+@@ -548,7 +547,7 @@ func evaluatePreconditions(
+ 				} else if strings.Compare(value[0].InitialArgumentValue, "platformType") == 0 || strings.Compare(value[1].InitialArgumentValue, "platformType") == 0 {
+ 					// keep original logic for platformType variable
+ 					// Platform type of OS on the instance
+-					instancePlatformType := platform.PlatformType(log)
++					instancePlatformType := preconditionPlatformType(log)
+ 					log.Debugf("OS platform type of this instance = %s", instancePlatformType)
+ 
+ 					// Variable and value can be in any order, i.e. both "StringEquals": ["platformType", "Windows"]
 diff --git a/agent/framework/runpluginutil/runpluginutil_unix.go b/agent/framework/runpluginutil/runpluginutil_unix.go
 index 1122de5..51e4e72 100644
 --- a/agent/framework/runpluginutil/runpluginutil_unix.go
@@ -815,8 +1093,630 @@ index b96085e..85221dd 100755
  
  // Package domainjoin implements the domainjoin plugin.
  package domainjoin
+diff --git a/agent/plugins/inventory/gatherers/application/dataProvider_hpkg.go b/agent/plugins/inventory/gatherers/application/dataProvider_hpkg.go
+new file mode 100644
+index 0000000..329e46e
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/dataProvider_hpkg.go
+@@ -0,0 +1,248 @@
++// Copyright 2026 DeBeOS. Licensed under the Apache License, Version 2.0 (the
++// "License"). You may not use this file except in compliance with the License.
++// A copy of the License is located at http://aws.amazon.com/apache2.0/
++
++//go:build freebsd || linux || netbsd || openbsd || haiku
++// +build freebsd linux netbsd openbsd haiku
++
++// Haiku (DeBeOS) package provider for the AWS:Application gatherer. Haiku has
++// no dpkg/rpm: every installed package is an .hpkg file in a packages
++// directory, mounted by packagefs. This file only builds into the unix set so
++// that its parser and enumeration are unit-tested on the Linux cross-host; it
++// is reached only when platform.PlatformName reports "Haiku".
++package application
++
++import (
++	"bufio"
++	"bytes"
++	"context"
++	"errors"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"sort"
++	"strings"
++	"time"
++
++	"github.com/aws/amazon-ssm-agent/agent/log"
++	"github.com/aws/amazon-ssm-agent/agent/plugins/inventory/model"
++)
++
++const (
++	// haikuPlatformName is what the port's platform.PlatformName returns.
++	haikuPlatformName = "Haiku"
++
++	// haikuActivationFile is packagefs's record of the active packages,
++	// relative to a packages directory (PACKAGES_DIRECTORY_ADMIN_DIRECTORY "/"
++	// PACKAGES_DIRECTORY_ACTIVATION_FILE, headers/private/package/PackagesDirectoryDefs.h).
++	haikuActivationFile = "administrative/activated-packages"
++)
++
++var (
++	// haikuBinDir holds the `package` tool. The agent's launch job puts it on
++	// PATH, but a worker started some other way may not have it. Overridable
++	// for tests.
++	haikuBinDir = "/boot/system/bin"
++
++	// The system and user installation locations. Overridable for tests.
++	haikuPackagesDirs = []string{"/boot/system/packages", "/boot/home/config/packages"}
++
++	// Per-package bound on `package list -i`; a whole scan of the 58 packages
++	// on a canonical box takes about 1 s.
++	haikuPackageInfoTimeout = 30 * time.Second
++
++	// Bound on the whole scan, so a wedged tool cannot stall inventory.
++	haikuScanTimeout = 5 * time.Minute
++
++	// decoupling for easy testability
++	hpkgInfoExecutor = executeHpkgInfo
++)
++
++// haikuPackageTool returns the absolute path of the `package` tool:
++// <haikuBinDir>/package, else whatever the agent's own PATH resolves. The PATH
++// set on the child (executeHpkgInfo) cannot help find the tool itself:
++// exec resolves the name with the parent's PATH.
++func haikuPackageTool() (string, error) {
++	tool := filepath.Join(haikuBinDir, "package")
++	if _, err := os.Stat(tool); err == nil {
++		return tool, nil
++	}
++	return exec.LookPath("package")
++}
++
++// executeHpkgInfo runs `package list -i <hpkg>`, which prints the package's
++// meta info only (src/bin/package/command_list.cpp, LIST_META_INFO_ONLY).
++// On failure the tool's stderr is part of the returned error.
++func executeHpkgInfo(ctx context.Context, tool, hpkgPath string) ([]byte, error) {
++	cmd := exec.CommandContext(ctx, tool, "list", "-i", hpkgPath)
++	cmd.Env = append(os.Environ(), "PATH="+haikuBinDir+":/bin:"+os.Getenv("PATH"))
++	out, err := cmd.Output()
++	var ee *exec.ExitError
++	if errors.As(err, &ee) && len(bytes.TrimSpace(ee.Stderr)) > 0 {
++		err = errors.New(err.Error() + ": " + strings.TrimSpace(string(ee.Stderr)))
++	}
++	return out, err
++}
++
++// collectHaikuApplicationData lists the active hpkgs and reads each one's
++// meta info. It fails soft: a package whose info cannot be read is logged and
++// skipped, and a missing packages directory contributes nothing.
++func collectHaikuApplicationData(log log.T) (appData []model.ApplicationData) {
++	tool, err := haikuPackageTool()
++	if err != nil {
++		log.Errorf("Cannot gather %v on Haiku: no `package` tool at %v or on PATH: %v",
++			GathererName, filepath.Join(haikuBinDir, "package"), err)
++		return nil
++	}
++
++	ctx, cancel := context.WithTimeout(context.Background(), haikuScanTimeout)
++	defer cancel()
++
++	for _, dir := range haikuPackagesDirs {
++		names, err := haikuActivePackages(dir)
++		if err != nil {
++			log.Debugf("No Haiku packages read from %v: %v", dir, err)
++			continue
++		}
++		for _, name := range names {
++			path := filepath.Join(dir, name)
++			st, err := os.Stat(path)
++			if err != nil {
++				log.Warnf("Skipping Haiku package %v: %v", path, err)
++				continue
++			}
++			pctx, pcancel := context.WithTimeout(ctx, haikuPackageInfoTimeout)
++			out, err := hpkgInfoExecutor(pctx, tool, path)
++			pcancel()
++			if err != nil {
++				log.Warnf("Skipping Haiku package %v: package list -i failed: %v", path, err)
++				continue
++			}
++			data, ok := parseHpkgInfo(out)
++			if !ok {
++				log.Warnf("Skipping Haiku package %v: no name/version in package list -i output", path)
++				continue
++			}
++			data.PackageId = name
++			// Upstream names the agent amazon-ssm-agent; the hpkg is amazon_ssm_agent.
++			data.CompType = componentType(strings.ReplaceAll(data.Name, "_", "-"))
++			data.InstalledTime = st.ModTime().UTC().Format(time.RFC3339)
++			appData = append(appData, data)
++		}
++	}
++	log.Infof("Gathered %d Haiku packages for %v", len(appData), GathererName)
++	return appData
++}
++
++// haikuActivePackages returns the package file names packagefs activates in
++// dir: the activation file when there is one, else every *.hpkg in dir. This
++// is packagefs's own order of preference
++// (src/add-ons/kernel/file_systems/packagefs/volume/Volume.cpp, Volume::_AddInitialPackages:
++// activation file first, then _AddInitialPackagesFromDirectory).
++//
++// Two packagefs edge cases are not followed; both can only under-report:
++// a box booted into an older state reads administrative/state_*/activated-packages
++// instead (Volume.cpp:765-786), and when a listed file is missing packagefs falls
++// back to the whole directory, where this skips the one entry.
++func haikuActivePackages(dir string) ([]string, error) {
++	var names []string
++	if content, err := os.ReadFile(filepath.Join(dir, haikuActivationFile)); err == nil {
++		for _, line := range strings.Split(string(content), "\n") {
++			name := strings.TrimSpace(line)
++			// Names only; reject anything that could leave dir.
++			if name == "" || strings.ContainsRune(name, '/') || name == "." || name == ".." {
++				continue
++			}
++			names = append(names, name)
++		}
++	} else {
++		entries, err := os.ReadDir(dir)
++		if err != nil {
++			return nil, err
++		}
++		for _, e := range entries {
++			if !e.IsDir() && strings.HasSuffix(e.Name(), ".hpkg") {
++				names = append(names, e.Name())
++			}
++		}
++	}
++	sort.Strings(names)
++	return names, nil
++}
++
++// parseHpkgInfo maps `package list -i` output to an AWS:Application entry.
++// The output is "package-attributes:" followed by one "\t<key>: <value>" line
++// per attribute (PackageInfoPrinter, src/bin/package/PackageInfoPrinter.h).
++// Version is "<version>-<revision>": the revision follows the last '-'.
++//
++// The first line of each key wins. Free-text values (description, copyright,
++// license) are printed raw, so a multi-line one can carry a line that looks
++// like "\t<key>: ...". name and summary are printed before any free text and
++// vendor..version before copyright (PackageInfoPrinter::PrintPackageInfo), so
++// first-wins is safe for every key except a description line that fakes
++// vendor, packager, architecture or version.
++func parseHpkgInfo(out []byte) (data model.ApplicationData, ok bool) {
++	var vendor, packager, fullVersion string
++	seen := map[string]bool{}
++	scanner := bufio.NewScanner(bytes.NewReader(out))
++	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
++	for scanner.Scan() {
++		line := scanner.Text()
++		if !strings.HasPrefix(line, "\t") || strings.HasPrefix(line, "\t\t") {
++			continue
++		}
++		key, value, found := strings.Cut(strings.TrimPrefix(line, "\t"), ": ")
++		if !found {
++			continue
++		}
++		value = strings.TrimSpace(value)
++		if seen[key] {
++			continue
++		}
++		seen[key] = true
++		switch key {
++		case "name":
++			data.Name = value
++		case "summary":
++			data.Summary = cleanupHpkgSummary(value)
++		case "vendor":
++			vendor = value
++		case "packager":
++			packager = value
++		case "architecture":
++			data.Architecture = value
++		case "version":
++			fullVersion = value
++		case "URL":
++			data.URL = value
++		}
++	}
++	if data.Name == "" || fullVersion == "" {
++		return model.ApplicationData{}, false
++	}
++	data.Version, data.Release = fullVersion, ""
++	if i := strings.LastIndex(fullVersion, "-"); i > 0 {
++		data.Version, data.Release = fullVersion[:i], fullVersion[i+1:]
++	}
++	data.Publisher = vendor
++	if data.Publisher == "" {
++		data.Publisher = packager
++	}
++	data.Epoch = "0"
++	data.ApplicationType = "Unspecified"
++	return data, true
++}
++
++// cleanupHpkgSummary mirrors upstream's cleanupJSONField for the dpkg/rpm
++// Summary (first line, no CR, at most maxSummaryLength bytes) without its JSON
++// escaping: here the value is a Go string that is marshalled later.
++func cleanupHpkgSummary(summary string) string {
++	if i := strings.Index(summary, "\n"); i >= 0 {
++		summary = summary[:i]
++	}
++	summary = strings.ReplaceAll(summary, "\x0D", "")
++	if len(summary) > maxSummaryLength {
++		summary = strings.ToValidUTF8(summary[:maxSummaryLength], "")
++	}
++	return summary
++}
+diff --git a/agent/plugins/inventory/gatherers/application/dataProvider_hpkg_test.go b/agent/plugins/inventory/gatherers/application/dataProvider_hpkg_test.go
+new file mode 100644
+index 0000000..d4ddf2f
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/dataProvider_hpkg_test.go
+@@ -0,0 +1,362 @@
++// Copyright 2026 DeBeOS. Licensed under the Apache License, Version 2.0 (the
++// "License"). You may not use this file except in compliance with the License.
++// A copy of the License is located at http://aws.amazon.com/apache2.0/
++
++//go:build freebsd || linux || netbsd || openbsd || haiku
++// +build freebsd linux netbsd openbsd haiku
++
++package application
++
++import (
++	"context"
++	"errors"
++	"os"
++	"path/filepath"
++	"runtime"
++	"sort"
++	"strings"
++	"testing"
++	"time"
++
++	"github.com/aws/amazon-ssm-agent/agent/log"
++	mockcontext "github.com/aws/amazon-ssm-agent/agent/mocks/context"
++	"github.com/aws/amazon-ssm-agent/agent/plugins/inventory/model"
++	"github.com/stretchr/testify/assert"
++)
++
++// testdata/haiku holds output captured read-only on 2026-12-14 from a DeBeOS
++// box (i-0d35e00f00cc03a3d, Haiku hrev59996, arm64): `package list -i` of six
++// of its hpkgs, its administrative/activated-packages, and
++// `pkgman search --installed-only -D -a` (its table padding trimmed).
++const haikuFixtures = "testdata/haiku"
++
++func readFixture(t *testing.T, name string) []byte {
++	b, err := os.ReadFile(filepath.Join(haikuFixtures, name))
++	assert.NoError(t, err)
++	return b
++}
++
++func TestParseHpkgInfoFixtures(t *testing.T) {
++	cases := map[string]model.ApplicationData{
++		"amazon_ssm_agent-3.3.3270.0-4-arm64.hpkg.txt": {
++			Name: "amazon_ssm_agent", Publisher: "DeBeOS", Version: "3.3.3270.0", Release: "4", Epoch: "0",
++			ApplicationType: "Unspecified", Architecture: "arm64", URL: "https://github.com/aws/amazon-ssm-agent",
++			Summary: "AWS Systems Manager Agent (amazon-ssm-agent) for DeBeOS on Graviton",
++		},
++		"bash-5.3_bootstrap-1-arm64.hpkg.txt": {
++			Name: "bash", Publisher: "DeBeOS", Version: "5.3_bootstrap", Release: "1", Epoch: "0",
++			ApplicationType: "Unspecified", Architecture: "arm64", URL: "https://www.gnu.org/software/bash/",
++			Summary: "The GNU Bourne Again Shell",
++		},
++		// Multi-line description, nested "flags:" list, no URL.
++		"haiku-r1~beta6_hrev59996-1-arm64.hpkg.txt": {
++			Name: "haiku", Publisher: "Haiku Project", Version: "r1~beta6_hrev59996", Release: "1", Epoch: "0",
++			ApplicationType: "Unspecified", Architecture: "arm64", Summary: "The Haiku base system",
++		},
++	}
++	for name, want := range cases {
++		got, ok := parseHpkgInfo(readFixture(t, name))
++		assert.True(t, ok, name)
++		assert.Equal(t, want, got, name)
++	}
++
++	// Every fixture parses and keeps the identity pkgman reports.
++	for _, name := range []string{
++		"ca_root_certificates-2026_07_16-1-any.hpkg.txt",
++		"ladybird-0~git90998c5d-3-arm64.hpkg.txt",
++		"openssh_debeos-10.4p1-1-arm64.hpkg.txt",
++	} {
++		got, ok := parseHpkgInfo(readFixture(t, name))
++		assert.True(t, ok, name)
++		file := strings.TrimSuffix(name, ".hpkg.txt")
++		assert.Equal(t, file, got.Name+"-"+got.Version+"-"+got.Release+"-"+got.Architecture, name)
++		assert.NotEmpty(t, got.Publisher, name)
++		assert.NotEmpty(t, got.Summary, name)
++	}
++}
++
++func TestParseHpkgInfoVersionSplitAndFallbacks(t *testing.T) {
++	out := "package-attributes:\n\tname: x\n\tpackager: Someone <a@b>\n\tversion: 1.2-3-4\n\tURL: https://one\n\tURL: https://two\n"
++	got, ok := parseHpkgInfo([]byte(out))
++	assert.True(t, ok)
++	assert.Equal(t, "1.2-3", got.Version)
++	assert.Equal(t, "4", got.Release)
++	assert.Equal(t, "Someone <a@b>", got.Publisher, "packager stands in for a missing vendor")
++	assert.Equal(t, "https://one", got.URL, "first URL wins")
++
++	got, ok = parseHpkgInfo([]byte("package-attributes:\n\tname: y\n\tversion: 7\n"))
++	assert.True(t, ok)
++	assert.Equal(t, "7", got.Version)
++	assert.Equal(t, "", got.Release)
++}
++
++func TestParseHpkgInfoRejects(t *testing.T) {
++	for _, out := range []string{
++		"",
++		"Error: not a package file\n",
++		"package-attributes:\n\tname: onlyname\n",
++		"package-attributes:\n\tversion: 1-1\n",
++	} {
++		_, ok := parseHpkgInfo([]byte(out))
++		assert.False(t, ok, out)
++	}
++}
++
++// The activation file is the installed set: it names exactly what
++// `pkgman search --installed-only` lists on the same box.
++func TestActivationFileMatchesPkgmanInstalled(t *testing.T) {
++	var fromPkgman []string
++	for _, line := range strings.Split(string(readFixture(t, "pkgman-search-installed-D.txt")), "\n") {
++		f := strings.Fields(line)
++		if len(f) == 4 && f[0] == "<system>" {
++			fromPkgman = append(fromPkgman, f[1]+"-"+f[2]+"-"+f[3]+".hpkg")
++		}
++	}
++	sort.Strings(fromPkgman)
++
++	dir := t.TempDir()
++	assert.NoError(t, os.MkdirAll(filepath.Join(dir, "administrative"), 0755))
++	assert.NoError(t, os.WriteFile(filepath.Join(dir, haikuActivationFile), readFixture(t, "activated-packages"), 0644))
++	names, err := haikuActivePackages(dir)
++	assert.NoError(t, err)
++	assert.Len(t, names, 58)
++	assert.Equal(t, fromPkgman, names)
++}
++
++func TestHaikuActivePackages(t *testing.T) {
++	// With an activation file: only its names, junk ignored.
++	dir := t.TempDir()
++	assert.NoError(t, os.MkdirAll(filepath.Join(dir, "administrative"), 0755))
++	assert.NoError(t, os.WriteFile(filepath.Join(dir, "inactive-1-1-arm64.hpkg"), nil, 0644))
++	assert.NoError(t, os.WriteFile(filepath.Join(dir, haikuActivationFile),
++		[]byte("b-1-1-arm64.hpkg\n\n../evil.hpkg\n..\na-1-1-arm64.hpkg\n"), 0644))
++	names, err := haikuActivePackages(dir)
++	assert.NoError(t, err)
++	assert.Equal(t, []string{"a-1-1-arm64.hpkg", "b-1-1-arm64.hpkg"}, names)
++
++	// Without one: every *.hpkg directly in dir.
++	dir = t.TempDir()
++	assert.NoError(t, os.MkdirAll(filepath.Join(dir, "administrative"), 0755))
++	assert.NoError(t, os.WriteFile(filepath.Join(dir, "z-1-1-arm64.hpkg"), nil, 0644))
++	assert.NoError(t, os.WriteFile(filepath.Join(dir, "notes.txt"), nil, 0644))
++	names, err = haikuActivePackages(dir)
++	assert.NoError(t, err)
++	assert.Equal(t, []string{"z-1-1-arm64.hpkg"}, names)
++
++	_, err = haikuActivePackages(filepath.Join(dir, "missing"))
++	assert.Error(t, err)
++}
++
++func TestCollectHaikuApplicationData(t *testing.T) {
++	dir := t.TempDir()
++	ok1 := "bash-5.3_bootstrap-1-arm64.hpkg"
++	ok2 := "haiku-r1~beta6_hrev59996-1-arm64.hpkg"
++	failing := "broken-1-1-arm64.hpkg"
++	garbage := "garbage-1-1-arm64.hpkg"
++	mtime := time.Date(2026, 12, 13, 1, 50, 0, 0, time.FixedZone("x", -6*3600))
++	for _, n := range []string{ok1, ok2, failing, garbage} {
++		p := filepath.Join(dir, n)
++		assert.NoError(t, os.WriteFile(p, nil, 0644))
++		assert.NoError(t, os.Chtimes(p, mtime, mtime))
++	}
++
++	savedDirs, savedExec := haikuPackagesDirs, hpkgInfoExecutor
++	defer func() { haikuPackagesDirs, hpkgInfoExecutor = savedDirs, savedExec }()
++	fakePackageTool(t)
++	haikuPackagesDirs = []string{dir, filepath.Join(dir, "no-such-user-dir")}
++	hpkgInfoExecutor = func(ctx context.Context, tool, path string) ([]byte, error) {
++		_, hasDeadline := ctx.Deadline()
++		assert.True(t, hasDeadline, "every exec is bounded")
++		switch filepath.Base(path) {
++		case failing:
++			return nil, errors.New("exit status 1")
++		case garbage:
++			return []byte("not package output"), nil
++		}
++		return os.ReadFile(filepath.Join(haikuFixtures, filepath.Base(path)+".txt"))
++	}
++
++	got := collectHaikuApplicationData(mockcontext.NewMockDefault().Log())
++	assert.Len(t, got, 2, "failed and unparseable packages are skipped")
++	assert.Equal(t, "bash", got[0].Name)
++	assert.Equal(t, ok1, got[0].PackageId)
++	assert.Equal(t, "2026-12-13T07:50:00Z", got[0].InstalledTime, "hpkg mtime, RFC3339 UTC")
++	assert.Equal(t, "haiku", got[1].Name)
++	assert.Equal(t, ok2, got[1].PackageId)
++}
++
++func TestCollectHaikuApplicationDataNoPackagesDir(t *testing.T) {
++	savedDirs := haikuPackagesDirs
++	defer func() { haikuPackagesDirs = savedDirs }()
++	haikuPackagesDirs = []string{filepath.Join(t.TempDir(), "none")}
++	fakePackageTool(t)
++	assert.Empty(t, collectHaikuApplicationData(mockcontext.NewMockDefault().Log()))
++}
++
++// The real executor runs <haikuBinDir>/package with /boot/system/bin-style
++// PATH and is killed at its deadline.
++func TestExecuteHpkgInfo(t *testing.T) {
++	saved := haikuBinDir
++	defer func() { haikuBinDir = saved }()
++	haikuBinDir = t.TempDir()
++	script := "#!/bin/sh\ncase \"$*\" in\n\"list -i /x/slow.hpkg\") exec sleep 30 ;;\n*) echo \"args=$* path=$PATH\" ;;\nesac\n"
++	assert.NoError(t, os.WriteFile(filepath.Join(haikuBinDir, "package"), []byte(script), 0755))
++
++	out, err := executeHpkgInfo(context.Background(), filepath.Join(haikuBinDir, "package"), "/x/fast.hpkg")
++	assert.NoError(t, err)
++	assert.True(t, strings.HasPrefix(string(out), "args=list -i /x/fast.hpkg path="+haikuBinDir+":/bin:"), string(out))
++
++	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
++	defer cancel()
++	start := time.Now()
++	_, err = executeHpkgInfo(ctx, filepath.Join(haikuBinDir, "package"), "/x/slow.hpkg")
++	assert.Error(t, err)
++	assert.Less(t, time.Since(start), 10*time.Second, "the timeout kills the tool")
++}
++
++// On Haiku the gatherer uses the hpkg provider and never probes dpkg/rpm/snap.
++func TestCollectPlatformDependentApplicationDataHaiku(t *testing.T) {
++	dir := t.TempDir()
++	name := "bash-5.3_bootstrap-1-arm64.hpkg"
++	assert.NoError(t, os.WriteFile(filepath.Join(dir, name), nil, 0644))
++
++	savedDirs, savedExec, savedPlatform, savedCheck := haikuPackagesDirs, hpkgInfoExecutor, platformInfoProvider, checkCommandExists
++	defer func() {
++		haikuPackagesDirs, hpkgInfoExecutor, platformInfoProvider, checkCommandExists = savedDirs, savedExec, savedPlatform, savedCheck
++	}()
++	haikuPackagesDirs = []string{dir}
++	fakePackageTool(t)
++	hpkgInfoExecutor = func(ctx context.Context, tool, path string) ([]byte, error) {
++		return os.ReadFile(filepath.Join(haikuFixtures, filepath.Base(path)+".txt"))
++	}
++	platformInfoProvider = func(log.T) (string, error) { return "Haiku", nil }
++	checkCommandExists = func(cmd string) bool {
++		t.Errorf("probed %q on Haiku", cmd)
++		return false
++	}
++
++	got := collectPlatformDependentApplicationData(mockcontext.NewMockDefault())
++	assert.Len(t, got, 1)
++	assert.Equal(t, "bash", got[0].Name)
++	assert.Equal(t, name, got[0].PackageId)
++}
++
++// Live check on a real DeBeOS box (skipped elsewhere): the real `package`
++// tool, the real packages directory, every active package mapped.
++func TestCollectHaikuApplicationDataLive(t *testing.T) {
++	if runtime.GOOS != "haiku" {
++		t.Skip("needs Haiku")
++	}
++	names, err := haikuActivePackages(haikuPackagesDirs[0])
++	assert.NoError(t, err)
++	got := collectHaikuApplicationData(mockcontext.NewMockDefault().Log())
++	assert.Equal(t, len(names), len(got), "every active system package is reported")
++	for _, d := range got {
++		assert.NotEmpty(t, d.Name)
++		assert.NotEmpty(t, d.Version)
++		assert.NotEmpty(t, d.Architecture)
++		assert.NotEmpty(t, d.Publisher)
++		_, err := time.Parse(time.RFC3339, d.InstalledTime)
++		assert.NoError(t, err, d.Name)
++		t.Logf("%s %s-%s %s %q %s", d.Name, d.Version, d.Release, d.Architecture, d.Publisher, d.PackageId)
++	}
++}
++
++// fakePackageTool points haikuBinDir at a temp dir holding a `package` file,
++// so haikuPackageTool finds one off Haiku. Restored after the test.
++func fakePackageTool(t *testing.T) {
++	saved := haikuBinDir
++	t.Cleanup(func() { haikuBinDir = saved })
++	haikuBinDir = t.TempDir()
++	assert.NoError(t, os.WriteFile(filepath.Join(haikuBinDir, "package"), []byte("#!/bin/sh\n"), 0755))
++}
++
++// Review point 1: the first line of a key wins, so free text printed after a
++// field (a multi-line description or copyright) cannot overwrite it.
++func TestParseHpkgInfoFirstValueWins(t *testing.T) {
++	out := "package-attributes:\n" +
++		"\tname: real\n" +
++		"\tsummary: Real summary\n" +
++		"\tdescription: first line\n" +
++		"\tname: fake-from-description\n" +
++		"\tsummary: fake summary\n" +
++		"\tvendor: Real Vendor\n" +
++		"\tarchitecture: arm64\n" +
++		"\tversion: 1.0-2\n" +
++		"\tcopyright: 2026 someone\n" +
++		"\tversion: 9.9-9\n" +
++		"\tvendor: fake-from-copyright\n" +
++		"\tURL: https://first\n" +
++		"\tURL: https://second\n"
++	got, ok := parseHpkgInfo([]byte(out))
++	assert.True(t, ok)
++	assert.Equal(t, "real", got.Name)
++	assert.Equal(t, "Real summary", got.Summary)
++	assert.Equal(t, "Real Vendor", got.Publisher)
++	assert.Equal(t, "1.0", got.Version)
++	assert.Equal(t, "2", got.Release)
++	assert.Equal(t, "https://first", got.URL)
++}
++
++// Review point 2: Summary gets upstream's cleanup (one line, no CR, <= 100 bytes).
++func TestCleanupHpkgSummary(t *testing.T) {
++	assert.Equal(t, "one", cleanupHpkgSummary("one\ntwo"))
++	assert.Equal(t, "ab", cleanupHpkgSummary("a\x0Db"))
++	long := strings.Repeat("x", 150)
++	assert.Equal(t, strings.Repeat("x", maxSummaryLength), cleanupHpkgSummary(long))
++	// Truncation never splits a UTF-8 rune.
++	multi := strings.Repeat("x", maxSummaryLength-1) + "é"
++	assert.Equal(t, strings.Repeat("x", maxSummaryLength-1), cleanupHpkgSummary(multi))
++	got, _ := parseHpkgInfo([]byte("package-attributes:\n\tname: n\n\tsummary: " + long + "\n\tversion: 1-1\n"))
++	assert.Len(t, got.Summary, maxSummaryLength)
++}
++
++// Review point 3: the agent's own hpkg is tagged as an AWS component, so it
++// also reaches AWS:AWSComponent like amazon-ssm-agent does on Linux.
++func TestCollectHaikuApplicationDataAWSComponent(t *testing.T) {
++	dir := t.TempDir()
++	agent := "amazon_ssm_agent-3.3.3270.0-4-arm64.hpkg"
++	other := "bash-5.3_bootstrap-1-arm64.hpkg"
++	for _, n := range []string{agent, other} {
++		assert.NoError(t, os.WriteFile(filepath.Join(dir, n), nil, 0644))
++	}
++	savedDirs, savedExec := haikuPackagesDirs, hpkgInfoExecutor
++	defer func() { haikuPackagesDirs, hpkgInfoExecutor = savedDirs, savedExec }()
++	fakePackageTool(t)
++	haikuPackagesDirs = []string{dir}
++	hpkgInfoExecutor = func(ctx context.Context, tool, path string) ([]byte, error) {
++		return os.ReadFile(filepath.Join(haikuFixtures, filepath.Base(path)+".txt"))
++	}
++	got := collectHaikuApplicationData(mockcontext.NewMockDefault().Log())
++	assert.Len(t, got, 2)
++	assert.Equal(t, "amazon_ssm_agent", got[0].Name)
++	assert.Equal(t, model.AWSComponent, got[0].CompType)
++	assert.Equal(t, model.ComponentType(0), got[1].CompType)
++}
++
++// Review point 4: with no `package` tool anywhere, the scan logs and returns
++// nothing instead of failing every package.
++func TestCollectHaikuApplicationDataNoTool(t *testing.T) {
++	savedDir, savedExec, savedPath := haikuBinDir, hpkgInfoExecutor, os.Getenv("PATH")
++	defer func() { haikuBinDir, hpkgInfoExecutor = savedDir, savedExec; os.Setenv("PATH", savedPath) }()
++	haikuBinDir = t.TempDir()
++	os.Setenv("PATH", t.TempDir())
++	_, err := haikuPackageTool()
++	assert.Error(t, err)
++	hpkgInfoExecutor = func(ctx context.Context, tool, path string) ([]byte, error) {
++		t.Errorf("exec attempted without a tool: %s", path)
++		return nil, nil
++	}
++	assert.Empty(t, collectHaikuApplicationData(mockcontext.NewMockDefault().Log()))
++}
++
++// Review point 5: the tool's stderr is part of the error that gets logged.
++func TestExecuteHpkgInfoStderr(t *testing.T) {
++	fakePackageTool(t)
++	tool := filepath.Join(haikuBinDir, "package")
++	assert.NoError(t, os.WriteFile(tool, []byte("#!/bin/sh\necho 'Error: failed to read package: Bad data' >&2\nexit 1\n"), 0755))
++	_, err := executeHpkgInfo(context.Background(), tool, "/x/bad.hpkg")
++	assert.Error(t, err)
++	assert.Contains(t, err.Error(), "exit status 1")
++	assert.Contains(t, err.Error(), "failed to read package: Bad data")
++}
 diff --git a/agent/plugins/inventory/gatherers/application/dataProvider_unix.go b/agent/plugins/inventory/gatherers/application/dataProvider_unix.go
-index 96d7b0a..698acff 100644
+index 96d7b0a..588baa6 100644
 --- a/agent/plugins/inventory/gatherers/application/dataProvider_unix.go
 +++ b/agent/plugins/inventory/gatherers/application/dataProvider_unix.go
 @@ -11,8 +11,8 @@
@@ -830,6 +1730,384 @@ index 96d7b0a..698acff 100644
  
  // Package application contains application gatherer.
  package application
+@@ -97,7 +97,7 @@ func fileExists(path string) bool {
+ 	return err == nil
+ }
+ 
+-func platformInfoProvider(log log.T) (name string, err error) {
++var platformInfoProvider = func(log log.T) (name string, err error) {
+ 	return platform.PlatformName(log)
+ }
+ 
+@@ -131,6 +131,11 @@ func collectPlatformDependentApplicationData(context context.T) (appData []model
+ 		}
+ 	}
+ 
++	// Haiku has no dpkg/rpm; its packages are hpkg files (dataProvider_hpkg.go).
++	if platformName == haikuPlatformName {
++		return collectHaikuApplicationData(log)
++	}
++
+ 	var noPackageManagerFound bool = true
+ 
+ 	if checkCommandExists(dpkgCmd) {
+diff --git a/agent/plugins/inventory/gatherers/application/testdata/haiku/activated-packages b/agent/plugins/inventory/gatherers/application/testdata/haiku/activated-packages
+new file mode 100644
+index 0000000..26eca09
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/testdata/haiku/activated-packages
+@@ -0,0 +1,58 @@
++haiku_datatranslators-r1~beta6_hrev59996-1-arm64.hpkg
++findutils-4.9.0_bootstrap-1-arm64.hpkg
++jasper-2.0.33-2-arm64.hpkg
++sed-4.9_bootstrap-1-arm64.hpkg
++haiku_loader-r1~beta6_hrev59996-1-arm64.hpkg
++noto-20170202_bootstrap-7-any.hpkg
++bash-5.3_bootstrap-1-arm64.hpkg
++ncurses6-6.6-1-arm64.hpkg
++openssh_debeos-10.4p1-1-arm64.hpkg
++amazon_ssm_agent-3.3.3270.0-4-arm64.hpkg
++zlib-1.3.2-1-arm64.hpkg
++debeos_cloudwatch-0.1.0-1-arm64.hpkg
++openssl3_man-3.5.9-3-any.hpkg
++libjpeg_turbo-3.1.4.1-1-arm64.hpkg
++zstd-1.5.7-1-arm64.hpkg
++gawk-3.1.8_bootstrap-2-arm64.hpkg
++gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
++grep-3.11_bootstrap-1-arm64.hpkg
++haiku-r1~beta6_hrev59996-1-arm64.hpkg
++ca_root_certificates-2026_07_16-1-any.hpkg
++openssl3-3.5.9-3-arm64.hpkg
++coreutils-9.9_bootstrap-1-arm64.hpkg
++less-668_bootstrap-1-arm64.hpkg
++icu74-74.1-6-arm64.hpkg
++tiff-4.7.0-1-arm64.hpkg
++libwebp-1.6.0-3-arm64.hpkg
++sqlite-3.50.4.0-1-arm64.hpkg
++harfbuzz-14.2.0-1-arm64.hpkg
++libpsl-0.21.5-2-arm64.hpkg
++fontconfig-2.18.2-2-arm64.hpkg
++curl-8.21.0-1-arm64.hpkg
++ladybird-0~git90998c5d-3-arm64.hpkg
++giflib-5.2.2-1-arm64.hpkg
++readline-8.3.003-1-arm64.hpkg
++woff2-1.0.2-3-arm64.hpkg
++freetype-2.14.3-1-arm64.hpkg
++libunistring-1.3-1-arm64.hpkg
++gettext_libintl-1.0-1-arm64.hpkg
++libxml2-2.15.3-1-arm64.hpkg
++ffmpeg7-7.1-1-arm64.hpkg
++libavif-0.9.3-6-arm64.hpkg
++libsdl3-3.4.16-1-arm64.hpkg
++libpng16-1.6.53-3-arm64.hpkg
++brotli-1.2.1-2-arm64.hpkg
++libfmt-11.1.2-1-arm64.hpkg
++dejavu-2.37-3-any.hpkg
++icu78-78.3-1-arm64.hpkg
++libtommath-1.3.0-1-arm64.hpkg
++mimalloc-2.1.2-1-arm64.hpkg
++noto_sans_cjk_sc-2.004-2-any.hpkg
++simdjson-5.0.2-1-arm64.hpkg
++libssh2-1.11.1-2-arm64.hpkg
++nghttp2-1.63.0-1-arm64.hpkg
++bzip2-1.0.8-3-arm64.hpkg
++libiconv-1.18-1-arm64.hpkg
++graphite2-1.3.14-4-arm64.hpkg
++dav1d-1.5.4-2-arm64.hpkg
++libglvnd-1.7.0-4-arm64.hpkg
+diff --git a/agent/plugins/inventory/gatherers/application/testdata/haiku/amazon_ssm_agent-3.3.3270.0-4-arm64.hpkg.txt b/agent/plugins/inventory/gatherers/application/testdata/haiku/amazon_ssm_agent-3.3.3270.0-4-arm64.hpkg.txt
+new file mode 100644
+index 0000000..dd0ce21
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/testdata/haiku/amazon_ssm_agent-3.3.3270.0-4-arm64.hpkg.txt
+@@ -0,0 +1,15 @@
++package-attributes:
++	name: amazon_ssm_agent
++	summary: AWS Systems Manager Agent (amazon-ssm-agent) for DeBeOS on Graviton
++	description: The real upstream AWS Systems Manager agent (github.com/aws/amazon-ssm-agent, tag v3.3.3270.0, Apache-2.0), cross-compiled for DeBeOS (Haiku) arm64 with the korli/go gc-Go fork plus the DeBeOS haiku/arm64 toolchain patchset. Registers the instance as an EC2-native SSM managed node (i- node) using the instance role over IMDS -- no hybrid activation code -- and executes Run Command and Session Manager. The bundled launch_daemon job starts the agent EC2-native on every boot with a PATH that lets ssm-document-worker resolve the shell. Replaces the interim debeos-ssm-agent as the fleet SSM agent. DeBeOS-Source-Digest: sha256:c2516c23c3bfe7948937642c3b4628619b7e7306ae9eb022ff70d6141eb514e2
++	vendor: DeBeOS
++	packager: DeBeOS <debeos@debene.dev>
++	architecture: arm64
++	version: 3.3.3270.0-4
++	copyright: Amazon.com, Inc. or its affiliates
++	license: Apache-2.0
++	URL: https://github.com/aws/amazon-ssm-agent
++	provides: amazon_ssm_agent = 3.3.3270.0
++	provides: cmd:amazon_ssm_agent = 3.3.3270.0
++	provides: cmd:ssm_cli = 3.3.3270.0
++	requires: haiku
+diff --git a/agent/plugins/inventory/gatherers/application/testdata/haiku/bash-5.3_bootstrap-1-arm64.hpkg.txt b/agent/plugins/inventory/gatherers/application/testdata/haiku/bash-5.3_bootstrap-1-arm64.hpkg.txt
+new file mode 100644
+index 0000000..ec66af3
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/testdata/haiku/bash-5.3_bootstrap-1-arm64.hpkg.txt
+@@ -0,0 +1,19 @@
++package-attributes:
++	name: bash
++	summary: The GNU Bourne Again Shell
++	description: Bash is an sh-compatible command language interpreter that executes commands read from the standard input or from a file. Bash also incorporates useful features from the Korn and C shells (ksh and csh).
++	vendor: DeBeOS
++	packager: DeBeOS <packages@debene.dev>
++	architecture: arm64
++	version: 5.3_bootstrap-1
++	copyright: 1987-2024 Free Software Foundation, Inc.
++	license: GNU GPL v3
++	URL: https://www.gnu.org/software/bash/
++	source URL: https://mirrors.dotsrc.org/ftp.gnu.org/gnu/bash/bash-5.3.tar.gz
++	source URL: https://ports-mirror.haiku-os.org/bash/bash-5.3.tar.gz
++	provides: bash = 5.3
++	provides: cmd:bash = 5.3
++	provides: cmd:bashbug = 5.3
++	provides: cmd:sh
++	requires: haiku
++	requires: lib:libncursesw>=6.6.0
+diff --git a/agent/plugins/inventory/gatherers/application/testdata/haiku/ca_root_certificates-2026_07_16-1-any.hpkg.txt b/agent/plugins/inventory/gatherers/application/testdata/haiku/ca_root_certificates-2026_07_16-1-any.hpkg.txt
+new file mode 100644
+index 0000000..d979266
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/testdata/haiku/ca_root_certificates-2026_07_16-1-any.hpkg.txt
+@@ -0,0 +1,18 @@
++package-attributes:
++	name: ca_root_certificates
++	summary: Bundle of CA root certificates
++	description: Certificate data from Mozilla.
++
++This is a bundle of X.509 certificates of public Certificate Authorities (CA). These were automatically extracted from Mozilla's root certificates file (certdata.txt). It contains the certificates in PEM format and therefore can be directly used with curl / libcurl / php_curl, or with an Apache+mod_ssl webserver for SSL client authentication.
++	vendor: Haiku Project
++	packager: Haiku Graviton <graviton@haiku-os.org>
++	architecture: any
++	version: 2026_07_16-1
++	copyright: 2008-2024 Mozilla
++	license: MPL v1.1
++	license: GNU GPL v2
++	license: GNU LGPL v2.1
++	URL: https://www.mozilla.org/en-US/about/governance/policies/security-group/certs/
++	source URL: pkg:/boot/home/haikuports/input-source-packages/ca_root_certificates_source_rigged-2026_07_16-1-arm64.hpkg
++	source URL: https://ports-mirror.haiku-os.org/ca_root_certificates-2026_07_16-1/ca_root_certificates_source_rigged-2026_07_16-1-arm64.hpkg
++	provides: ca_root_certificates = 2026_07_16 (compatible >= 0)
+diff --git a/agent/plugins/inventory/gatherers/application/testdata/haiku/haiku-r1~beta6_hrev59996-1-arm64.hpkg.txt b/agent/plugins/inventory/gatherers/application/testdata/haiku/haiku-r1~beta6_hrev59996-1-arm64.hpkg.txt
+new file mode 100644
+index 0000000..4dfdc5c
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/testdata/haiku/haiku-r1~beta6_hrev59996-1-arm64.hpkg.txt
+@@ -0,0 +1,59 @@
++package-attributes:
++	name: haiku
++	summary: The Haiku base system
++	description: The Haiku base system includes all system core software, like
++boot loader, kernel, the system libraries, servers, and applications.
++	vendor: Haiku Project
++	packager: The Haiku build system
++	flags:
++		system_package
++	architecture: arm64
++	version: r1~beta6_hrev59996-1
++	copyright: 2001-2026 Haiku, Inc. et al
++	license: MIT
++	license: GNU LGPL v2.1
++	provides: haiku = r1~beta6_hrev59996-1 (compatible >= r1~beta1)
++	provides: haiku_arm64 = r1~beta6_hrev59996-1 (compatible >= r1~beta1)
++	provides: haiku_rchromium_fixes = 1
++	provides: cmd:arp
++	provides: cmd:chop
++	provides: cmd:clear
++	provides: cmd:df
++	provides: cmd:ftpd
++	provides: cmd:hd
++	provides: cmd:hey
++	provides: cmd:login
++	provides: cmd:more
++	provides: cmd:passwd
++	provides: cmd:pidof
++	provides: cmd:ping
++	provides: cmd:prio
++	provides: cmd:ps
++	provides: cmd:renice
++	provides: cmd:resattr
++	provides: cmd:su
++	provides: cmd:telnet
++	provides: cmd:telnetd
++	provides: cmd:top
++	provides: cmd:traceroute
++	provides: cmd:trash
++	provides: cmd:unchop
++	provides: cmd:useradd
++	provides: cmd:watch
++	provides: cmd:xres
++	requires: noto>=2.7
++	requires: coreutils>=9.9
++	requires: cmd:sh
++	requires: lib:libgcc_s>=1
++	requires: lib:libstdc++>=6.0.32
++	requires: lib:libsupc++>=13.3.0_2026_03_29
++	requires: lib:libfreetype>=6.12.3
++	requires: lib:libicudata>=74.1
++	requires: lib:libicui18n>=74.1
++	requires: lib:libicuio>=74.1
++	requires: lib:libicuuc>=74.1
++	requires: lib:libncurses>=6.6.0
++	requires: lib:libssl
++	requires: lib:libcrypto
++	requires: lib:libz>=1.2.13
++	requires: lib:libzstd>=1
+diff --git a/agent/plugins/inventory/gatherers/application/testdata/haiku/ladybird-0~git90998c5d-3-arm64.hpkg.txt b/agent/plugins/inventory/gatherers/application/testdata/haiku/ladybird-0~git90998c5d-3-arm64.hpkg.txt
+new file mode 100644
+index 0000000..56be56c
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/testdata/haiku/ladybird-0~git90998c5d-3-arm64.hpkg.txt
+@@ -0,0 +1,54 @@
++package-attributes:
++	name: ladybird
++	summary: The Ladybird web browser, native Haiku front end
++	description: Ladybird is an independent, standards-first web browser built on the LibWeb engine. This is a native DeBeOS/Haiku arm64 build (git 90998c5d) with a native Haiku front end written against the Be API: browser windows with tabs, a location field, back/forward/reload, JavaScript alert/confirm/prompt panels, and mouse, keyboard and scroll input. Start it from Deskbar > Applications > Ladybird or as 'ladybird'. It does not carry its own icon yet, so Deskbar and Tracker show the generic application icon. Pages render through the full multi-process pipeline (WebContent, Compositor, RequestServer, ImageDecoder, WebWorker) with Skia CPU rasterisation and live HTTPS fetching through RequestServer. DejaVu and Noto Sans CJK are pulled in so Arabic, Hebrew and CJK text has a fallback face. The headless screenshot tool ('ladybird-headless-shot') and a WebDriver server ('ladybird-webdriver') are included. There is no GL/GLES/EGL device on Haiku, so WebGL contexts fail honestly through a no-device ANGLE/EGL backend and pages fall back to CPU raster.
++
++Ladybird's own libraries live under apps/Ladybird/lib and are reached through the binaries' $ORIGIN-relative RPATH; nothing is installed into the shared library directory. Every third-party runtime dependency is a normal package requirement. Five of those needed new pool packages because the engine cannot load against what the repository shipped: icu78 (system icu74 has an incompatible SONAME), libtommath 1.3 (1.2.0 lacks mp_expt_n), libpng16-1.6.53-3 (the APNG build, required through its libpng16_apng capability; earlier revisions export no APNG symbols, which LibImageDecoders requires), simdjson 5.0.2 and ffmpeg7.
++	vendor: DeBeOS
++	packager: DeBeOS <packages@debene.dev>
++	architecture: arm64
++	version: 0~git90998c5d-3
++	copyright: 2018-present the Ladybird developers
++	copyright: 2018-present the SerenityOS developers
++	copyright: 2011-present Google Inc. (Skia)
++	copyright: 2021-present The simdutf authors
++	license: BSD (2-clause)
++	license: BSD (3-clause)
++	license: Apache v2
++	license: SIL Open Font License v1.1
++	provides: ladybird = 0~git90998c5d
++	provides: app:ladybird = 0~git90998c5d
++	provides: cmd:ladybird = 0~git90998c5d
++	provides: cmd:ladybird_headless_shot = 0~git90998c5d
++	provides: cmd:ladybird_webdriver = 0~git90998c5d
++	requires: brotli
++	requires: curl
++	requires: dejavu
++	requires: fontconfig
++	requires: gcc_syslibs
++	requires: haiku
++	requires: harfbuzz
++	requires: lib:libavcodec>=61
++	requires: lib:libavformat>=61
++	requires: lib:libavutil>=59
++	requires: lib:libicudata>=78
++	requires: lib:libicui18n>=78
++	requires: lib:libicuuc>=78
++	requires: lib:libsimdjson>=34
++	requires: lib:libswresample>=5
++	requires: lib:libtommath>=1.3
++	requires: libavif
++	requires: libfmt
++	requires: libjpeg_turbo
++	requires: libpng16_apng>=1.6.53
++	requires: libpsl
++	requires: libsdl3
++	requires: libwebp
++	requires: libxml2
++	requires: mimalloc
++	requires: noto_sans_cjk_sc
++	requires: openssl3
++	requires: sqlite
++	requires: woff2
++	requires: zlib
++	post-install script: boot/post-install/ladybird-fontconfig-cache.sh
+diff --git a/agent/plugins/inventory/gatherers/application/testdata/haiku/openssh_debeos-10.4p1-1-arm64.hpkg.txt b/agent/plugins/inventory/gatherers/application/testdata/haiku/openssh_debeos-10.4p1-1-arm64.hpkg.txt
+new file mode 100644
+index 0000000..83e125c
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/testdata/haiku/openssh_debeos-10.4p1-1-arm64.hpkg.txt
+@@ -0,0 +1,26 @@
++package-attributes:
++	name: openssh_debeos
++	summary: Secure Shell client and server (remote login program)
++	description: OpenSSH cross-built for Haiku/arm64 for the AWS Graviton port.
++Configured --without-openssl because no OpenSSL package exists for arm64, so
++only Ed25519 keys and OpenSSH's internal ciphers are supported. Statically
++linked against zlib; the only shared library dependencies are libroot,
++libnetwork and libbsd, all part of the base haiku package.
++	vendor: DeBeOS
++	packager: haiku-graviton port <felipe@localhost>
++	architecture: arm64
++	version: 10.4p1-1
++	copyright: 2005-2025 Tatu Ylonen et al.
++	license: OpenSSH
++	URL: https://www.openssh.com/
++	provides: openssh_debeos = 10.4p1
++	provides: cmd:scp = 10.4p1
++	provides: cmd:sftp = 10.4p1
++	provides: cmd:ssh = 10.4p1
++	provides: cmd:ssh_add = 10.4p1
++	provides: cmd:ssh_agent = 10.4p1
++	provides: cmd:ssh_keygen = 10.4p1
++	provides: cmd:ssh_keyscan = 10.4p1
++	provides: cmd:sshd = 10.4p1
++	requires: haiku
++	conflicts: openssh
+diff --git a/agent/plugins/inventory/gatherers/application/testdata/haiku/pkgman-search-installed-D.txt b/agent/plugins/inventory/gatherers/application/testdata/haiku/pkgman-search-installed-D.txt
+new file mode 100644
+index 0000000..373e358
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/testdata/haiku/pkgman-search-installed-D.txt
+@@ -0,0 +1,60 @@
++Repository  Name                   Version                        Arch
++-----------------------------------------------------------------------
++<system>    amazon_ssm_agent       3.3.3270.0-4                   arm64
++<system>    bash                   5.3_bootstrap-1                arm64
++<system>    brotli                 1.2.1-2                        arm64
++<system>    bzip2                  1.0.8-3                        arm64
++<system>    ca_root_certificates   2026_07_16-1                   any
++<system>    coreutils              9.9_bootstrap-1                arm64
++<system>    curl                   8.21.0-1                       arm64
++<system>    dav1d                  1.5.4-2                        arm64
++<system>    debeos_cloudwatch      0.1.0-1                        arm64
++<system>    dejavu                 2.37-3                         any
++<system>    ffmpeg7                7.1-1                          arm64
++<system>    findutils              4.9.0_bootstrap-1              arm64
++<system>    fontconfig             2.18.2-2                       arm64
++<system>    freetype               2.14.3-1                       arm64
++<system>    gawk                   3.1.8_bootstrap-2              arm64
++<system>    gcc_syslibs            13.3.0_2026_03_29_bootstrap-1  arm64
++<system>    gettext_libintl        1.0-1                          arm64
++<system>    giflib                 5.2.2-1                        arm64
++<system>    graphite2              1.3.14-4                       arm64
++<system>    grep                   3.11_bootstrap-1               arm64
++<system>    haiku                  r1~beta6_hrev59996-1           arm64
++<system>    haiku_datatranslators  r1~beta6_hrev59996-1           arm64
++<system>    haiku_loader           r1~beta6_hrev59996-1           arm64
++<system>    harfbuzz               14.2.0-1                       arm64
++<system>    icu74                  74.1-6                         arm64
++<system>    icu78                  78.3-1                         arm64
++<system>    jasper                 2.0.33-2                       arm64
++<system>    ladybird               0~git90998c5d-3                arm64
++<system>    less                   668_bootstrap-1                arm64
++<system>    libavif                0.9.3-6                        arm64
++<system>    libfmt                 11.1.2-1                       arm64
++<system>    libglvnd               1.7.0-4                        arm64
++<system>    libiconv               1.18-1                         arm64
++<system>    libjpeg_turbo          3.1.4.1-1                      arm64
++<system>    libpng16               1.6.53-3                       arm64
++<system>    libpsl                 0.21.5-2                       arm64
++<system>    libsdl3                3.4.16-1                       arm64
++<system>    libssh2                1.11.1-2                       arm64
++<system>    libtommath             1.3.0-1                        arm64
++<system>    libunistring           1.3-1                          arm64
++<system>    libwebp                1.6.0-3                        arm64
++<system>    libxml2                2.15.3-1                       arm64
++<system>    mimalloc               2.1.2-1                        arm64
++<system>    ncurses6               6.6-1                          arm64
++<system>    nghttp2                1.63.0-1                       arm64
++<system>    noto                   20170202_bootstrap-7           any
++<system>    noto_sans_cjk_sc       2.004-2                        any
++<system>    openssh_debeos         10.4p1-1                       arm64
++<system>    openssl3               3.5.9-3                        arm64
++<system>    openssl3_man           3.5.9-3                        any
++<system>    readline               8.3.003-1                      arm64
++<system>    sed                    4.9_bootstrap-1                arm64
++<system>    simdjson               5.0.2-1                        arm64
++<system>    sqlite                 3.50.4.0-1                     arm64
++<system>    tiff                   4.7.0-1                        arm64
++<system>    woff2                  1.0.2-3                        arm64
++<system>    zlib                   1.3.2-1                        arm64
++<system>    zstd                   1.5.7-1                        arm64
 diff --git a/agent/plugins/inventory/gatherers/file/dataProvider_unix.go b/agent/plugins/inventory/gatherers/file/dataProvider_unix.go
 index 56d58ef..521eee6 100644
 --- a/agent/plugins/inventory/gatherers/file/dataProvider_unix.go
@@ -984,6 +2262,62 @@ index e80edb8..99cdb49 100644
  
  // Package rebooter provides utilities used to reboot a machine.
  package rebooter
+diff --git a/agent/session/controlchannel/controlchannel_platformtype_test.go b/agent/session/controlchannel/controlchannel_platformtype_test.go
+new file mode 100644
+index 0000000..81cc5db
+--- /dev/null
++++ b/agent/session/controlchannel/controlchannel_platformtype_test.go
+@@ -0,0 +1,50 @@
++// Copyright 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
++//
++// Licensed under the Apache License, Version 2.0 (the "License"). You may not
++// use this file except in compliance with the License. A copy of the
++// License is located at
++//
++// http://aws.amazon.com/apache2.0/
++//
++// or in the "license" file accompanying this file. This file is distributed
++// on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
++// either express or implied. See the License for the specific language governing
++// permissions and limitations under the License.
++
++//go:build freebsd || linux || netbsd || openbsd || haiku
++// +build freebsd linux netbsd openbsd haiku
++
++package controlchannel
++
++import (
++	"encoding/json"
++	"testing"
++
++	"github.com/aws/amazon-ssm-agent/agent/session/service"
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/mock"
++)
++
++// The Haiku port checks step preconditions as platformType "haiku"
++// (runpluginutil.preconditionPlatformType), but Session Manager must still be
++// told "linux" in OpenControlChannel, on Haiku as on Linux.
++func TestOpenSendsLinuxPlatformType(t *testing.T) {
++	initializeMocks()
++	controlChannel := getControlChannel()
++
++	var sent []byte
++	mockWsChannel.On("Open", mock.Anything, mock.Anything).Return(nil)
++	mockWsChannel.On("GetChannelToken").Return(token)
++	mockWsChannel.On("SendMessage", mock.Anything, mock.Anything, mock.Anything).
++		Run(func(args mock.Arguments) { sent = args.Get(1).([]byte) }).Return(nil)
++	mockEventLog.On("SendAuditMessage")
++
++	var ableToOpenMGSConnection uint32
++	assert.Nil(t, controlChannel.Open(mockContext, &ableToOpenMGSConnection))
++
++	var input service.OpenControlChannelInput
++	assert.Nil(t, json.Unmarshal(sent, &input))
++	if assert.NotNil(t, input.PlatformType) {
++		assert.Equal(t, "linux", *input.PlatformType)
++	}
++}
 diff --git a/agent/session/logging/console/console_unix.go b/agent/session/logging/console/console_unix.go
 index cf1f8ac..64a8371 100644
 --- a/agent/session/logging/console/console_unix.go
