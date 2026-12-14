@@ -55,7 +55,12 @@ static const phys_addr_t kMaxPhysicalAddress = 512ull * 1024 * 1024 * 1024;
 #endif
 
 
-// Allocate \a pages pages of loader data the kernel can reach. Firmware is
+// AllocatePages() counts in UEFI pages, which are 4 KiB whatever the kernel's
+// page size (UEFI 2.10 7.2.1).
+static const uint64 kEfiPageSize = 4096;
+
+
+// Allocate \a pages UEFI pages of loader data the kernel can reach. Firmware is
 // free to hand out the top of RAM first, and on a machine whose RAM extends
 // past the window that would be out of reach; ask again for pages below it
 // rather than giving up, since the RAM below is just as good.
@@ -68,7 +73,7 @@ mmu_allocate_reachable_pages(size_t pages, efi_physical_addr* _address)
 	if (status != EFI_SUCCESS)
 		return status;
 
-	if (addr + pages * B_PAGE_SIZE <= kMaxPhysicalAddress) {
+	if (addr + pages * kEfiPageSize <= kMaxPhysicalAddress) {
 		*_address = addr;
 		return EFI_SUCCESS;
 	}
@@ -84,6 +89,8 @@ mmu_allocate_reachable_pages(size_t pages, efi_physical_addr* _address)
 	*_address = addr;
 	return EFI_SUCCESS;
 }
+
+
 static addr_t sNextVirtualAddress = KERNEL_LOAD_BASE + kMaxKernelSize;
 
 static memory_region *allocated_regions = NULL;
