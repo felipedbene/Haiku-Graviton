@@ -91,14 +91,15 @@ check_state()
 			vbarOk = false;
 		printf("        cnthctl_el2 %#" B_PRIx64 " cntvoff_el2 %#" B_PRIx64
 			" icc_sre_el2 %#" B_PRIx64 " icc_sre_el1 %#" B_PRIx64
-			" guest cntkctl %#" B_PRIx64 " tlbi_erratum %" B_PRIu32 "\n",
+			" guest cntkctl %#" B_PRIx64 " tlbi_erratum %" B_PRIu32
+			" ich_hcr_el2 %#" B_PRIx64 "\n",
 			c.cnthctl_el2, c.cntvoff_el2, c.icc_sre_el2, c.icc_sre_el1,
-			c.cntkctl_el1, c.tlbi_erratum);
+			c.cntkctl_el1, c.tlbi_erratum, c.ich_hcr_el2);
 		if (el2 && ((c.cnthctl_el2 & kCnthctlMask) != kCnthctlWant
 				|| c.cntvoff_el2 != 0)) {
 			timerOk = false;
 		}
-		if (el2 && (c.icc_sre_el2 & 0x9) != 0x9)
+		if (el2 && ((c.icc_sre_el2 & 0x9) != 0x9 || c.ich_hcr_el2 != 0))
 			gicOk = false;
 		int expected = tlbi_erratum_expected(c.midr);
 		if (expected < 0)
@@ -117,7 +118,7 @@ check_state()
 	if (el2) {
 		verdict("CNTHCTL_EL2 = EL0VCTEN|EL1PCTEN|EL1PCEN, CNTVOFF_EL2 = 0",
 			timerOk);
-		verdict("ICC_SRE_EL2.SRE and .Enable set", gicOk);
+		verdict("ICC_SRE_EL2.SRE and .Enable set, ICH_HCR_EL2 = 0", gicOk);
 	}
 	if (erratumJudged) {
 		verdict(state->cpus[0].tlbi_erratum

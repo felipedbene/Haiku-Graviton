@@ -15,6 +15,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include <AutoDeleter.h>
 #include <KernelExport.h>
@@ -28,6 +29,8 @@
 #include <smp.h>
 #include <thread.h>
 #include <util/AutoLock.h>
+#include <vm/vm.h>
+#include <vm/VMAddressSpace.h>
 
 
 extern "C" void _exception_vectors(void);
@@ -85,13 +88,21 @@ arm64_hyp_init_percpu(void)
 
 	// The same values the boot loader sets (arm64_vhe_host_el2_setup() in
 	// arch_start.cpp, where the reasoning is), asserted here so that the
-	// kernel does not depend on the loader's version for them.
-	WRITE_SPECIALREG(CNTHCTL_EL2, ARM64_VHE_HOST_CNTHCTL);
+	// kernel does not depend on the loader's version for them. Only the guest
+	// bits of CNTHCTL_EL2: its EL0 bits are the timer code's (arch_timer.cpp).
+	WRITE_SPECIALREG(CNTHCTL_EL2,
+		READ_SPECIALREG(CNTHCTL_EL2) | ARM64_VHE_GUEST_CNTHCTL);
 	WRITE_SPECIALREG(CNTVOFF_EL2, 0);
 	if (ID_AA64PFR0_GIC(READ_SPECIALREG(ID_AA64PFR0_EL1))
 			!= ID_AA64PFR0_GIC_CPUIF_NONE) {
 		WRITE_SPECIALREG(ICC_SRE_EL2, READ_SPECIALREG(ICC_SRE_EL2)
 			| ICC_SRE_EL2_SRE | ICC_SRE_EL2_EN);
+		asm volatile("isb" : : : "memory");
+		// As Linux's __init_el2_gicv3: only if SRE stuck (the system register
+		// interface is really in use) is the virtual CPU interface reset, so a
+		// firmware-left ICH_HCR_EL2.En cannot surprise the vGIC work.
+		if ((READ_SPECIALREG(ICC_SRE_EL2) & ICC_SRE_EL2_SRE) != 0)
+			WRITE_SPECIALREG(ICH_HCR_EL2, 0);
 	}
 	asm volatile("isb" : : : "memory");
 }
@@ -123,8 +134,10 @@ read_cpu_state(void* _state, int cpu)
 		state->vbar = READ_SPECIALREG(VBAR_EL2);
 		state->cnthctl_el2 = READ_SPECIALREG(CNTHCTL_EL2);
 		state->cntvoff_el2 = READ_SPECIALREG(CNTVOFF_EL2);
-		if (gicSysregs)
+		if (gicSysregs) {
 			state->icc_sre_el2 = READ_SPECIALREG(ICC_SRE_EL2);
+			state->ich_hcr_el2 = READ_SPECIALREG(ICH_HCR_EL2);
+		}
 		// The guest's own CNTKCTL_EL1, through its E2H alias.
 		state->cntkctl_el1 = READ_SPECIALREG(CNTKCTL_EL12);
 	} else {
@@ -132,6 +145,9 @@ read_cpu_state(void* _state, int cpu)
 		state->cntkctl_el1 = READ_SPECIALREG(CNTKCTL_EL1);
 	}
 }
+
+
+static void* sSelftestFaultPage = NULL;
 
 
 static void
@@ -149,8 +165,12 @@ run_vector_selftest(void* _result, int cpu)
 	addr_t savedFaultHandler = *faultHandler;
 	bigtime_t start = system_time();
 
-	// Address 0 is never mapped (TTBR0 user half, null page).
-	if (arm64_hyp_selftest_fault(faultHandler, 0))
+	// A reserved, never mapped kernel page: it always takes a translation
+	// fault, whatever TTBR0 this CPU has. (Address 0 does not: an idle CPU can
+	// still run on the TTBR0 of a team that is gone, and a QEMU run took a
+	// synchronous external abort there, which the host does not recover.)
+	addr_t faultAddress = (addr_t)sSelftestFaultPage;
+	if (arm64_hyp_selftest_fault(faultHandler, faultAddress))
 		result->passed |= ARM64_HYP_TEST_HOST_FAULT;
 
 	addr_t host = arm64_hyp_install_vectors((addr_t)_arm64_guest_exit_vectors);
@@ -168,7 +188,7 @@ run_vector_selftest(void* _result, int cpu)
 
 	uint64 forwardedBefore = __atomic_load_n(&gArm64GuestVectorsForwarded,
 		__ATOMIC_RELAXED);
-	if (arm64_hyp_selftest_fault(faultHandler, 0)
+	if (arm64_hyp_selftest_fault(faultHandler, faultAddress)
 		&& __atomic_load_n(&gArm64GuestVectorsForwarded, __ATOMIC_RELAXED)
 			> forwardedBefore) {
 		result->passed |= ARM64_HYP_TEST_GUEST_FORWARD;
@@ -179,7 +199,7 @@ run_vector_selftest(void* _result, int cpu)
 	if (result->vbar_restored == (addr_t)_exception_vectors)
 		result->passed |= ARM64_HYP_TEST_RESTORE;
 
-	if (arm64_hyp_selftest_fault(faultHandler, 0))
+	if (arm64_hyp_selftest_fault(faultHandler, faultAddress))
 		result->passed |= ARM64_HYP_TEST_HOST_AGAIN;
 
 	result->nanoseconds = (system_time() - start) * 1000;
@@ -191,6 +211,13 @@ static status_t
 hyp_generic_syscall(const char* subsystem, uint32 function, void* buffer,
 	size_t bufferSize)
 {
+	// Root only. GET_STATE hands out kernel addresses (Thread pointers, TPIDR
+	// values, vector tables) that the check tool compares against each other,
+	// and VECTOR_SELFTEST stops every CPU with interrupts disabled; neither is
+	// for unprivileged processes.
+	if (geteuid() != 0)
+		return B_PERMISSION_DENIED;
+
 	if (buffer == NULL || !IS_USER_ADDRESS(buffer))
 		return B_BAD_VALUE;
 
@@ -221,6 +248,8 @@ hyp_generic_syscall(const char* subsystem, uint32 function, void* buffer,
 				return B_BAD_VALUE;
 			if (!arm64_hyp_is_el2_host())
 				return B_NOT_SUPPORTED;
+			if (sSelftestFaultPage == NULL)
+				return B_NO_MEMORY;
 
 			arm64_hyp_user_selftest* result
 				= (arm64_hyp_user_selftest*)calloc(1, sizeof(*result));
@@ -261,6 +290,15 @@ hyp_generic_syscall(const char* subsystem, uint32 function, void* buffer,
 void
 arm64_hyp_init_post_modules(void)
 {
+	if (arm64_hyp_is_el2_host()) {
+		// Address range only, no area: nothing is ever mapped there.
+		if (vm_reserve_address_range(VMAddressSpace::KernelID(),
+				&sSelftestFaultPage, B_ANY_KERNEL_ADDRESS, B_PAGE_SIZE, 0)
+				!= B_OK) {
+			sSelftestFaultPage = NULL;
+		}
+	}
+
 	register_generic_syscall(ARM64_HYP_SYSCALLS, &hyp_generic_syscall,
 		ARM64_HYP_SYSCALL_VERSION, 0);
 }

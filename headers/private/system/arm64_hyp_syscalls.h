@@ -13,11 +13,12 @@
 
 	A read-only diagnostic conduit for the EL2 host state the hypervisor work
 	(#1160) depends on, used by src/tests/system/kernel/arm64_hyp/. Every
-	operation runs on every CPU and returns one record per CPU.
+	operation runs on every CPU and returns one record per CPU. Root only
+	(B_PERMISSION_DENIED otherwise): the records carry kernel addresses.
 */
 
 #define ARM64_HYP_SYSCALLS			"arm64_hyp"
-#define ARM64_HYP_SYSCALL_VERSION	1
+#define ARM64_HYP_SYSCALL_VERSION	2
 
 #define ARM64_HYP_MAX_CPUS			256
 
@@ -49,6 +50,7 @@ typedef struct arm64_hyp_user_cpu_state {
 	uint64	cntkctl_el1;		// the guest's (CNTKCTL_EL12) at EL2
 	uint32	tlbi_erratum;		// 1: the erratum 4118414 workaround is active
 	uint32	reserved;
+	uint64	ich_hcr_el2;		// 0 below EL2
 } arm64_hyp_user_cpu_state;
 
 typedef struct arm64_hyp_user_state {

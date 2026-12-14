@@ -49,23 +49,31 @@ void arm64_mmu_setup();
 	trapping a future guest's physical counter and timer; ICC_SRE_EL2.Enable
 	(lower ELs may use the GIC system registers) was left to the firmware, and
 	CNTVOFF_EL2 was never written on this path (transition.S only clears it when
-	dropping to EL1). The values match Linux's __init_el2_timers and
+	dropping to EL1), nor ICH_HCR_EL2. The values match Linux's __init_el2_timers and
 	__init_el2_gicv3 (arch/arm64/include/asm/el2_setup.h) and FreeBSD's
 	enter_kernel_el (sys/arm64/arm64/locore.S). None of it changes the host's
 	own timer: with E2H and TGE set, EL0 counter access follows the EL0 bits
 	only and the virtual offset reads as zero at EL0 and EL2. The kernel
-	asserts the same values per CPU (arm64_hyp_init_percpu()).
+	asserts the same guest values per CPU (arm64_hyp_init_percpu()).
 */
 static void
 arm64_vhe_host_el2_setup()
 {
-	WRITE_SPECIALREG(CNTHCTL_EL2, ARM64_VHE_HOST_CNTHCTL);
+	// The guest bits, plus the same EL0 policy the EL1 branch writes to
+	// CNTKCTL_EL1 (the timer code owns it; with E2H it lives here).
+	WRITE_SPECIALREG(CNTHCTL_EL2, ARM64_VHE_GUEST_CNTHCTL | CNTKCTL_EL0VCTEN);
 	WRITE_SPECIALREG(CNTVOFF_EL2, 0);
 
 	if (ID_AA64PFR0_GIC(READ_SPECIALREG(ID_AA64PFR0_EL1))
 			!= ID_AA64PFR0_GIC_CPUIF_NONE) {
 		WRITE_SPECIALREG(ICC_SRE_EL2, READ_SPECIALREG(ICC_SRE_EL2)
 			| ICC_SRE_EL2_SRE | ICC_SRE_EL2_EN);
+		asm volatile("isb" : : : "memory");
+		// As Linux's __init_el2_gicv3: only if SRE stuck (the system register
+		// interface is really in use) is the virtual CPU interface reset, so a
+		// firmware-left ICH_HCR_EL2.En cannot surprise the vGIC work.
+		if ((READ_SPECIALREG(ICC_SRE_EL2) & ICC_SRE_EL2_SRE) != 0)
+			WRITE_SPECIALREG(ICH_HCR_EL2, 0);
 	}
 	asm volatile("isb");
 }
