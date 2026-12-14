@@ -1,0 +1,9 @@
+892604e25a15873936fdef2ade2c92f72d31a1f3371a8cb6ee70ddf7384fd5c1  /boot/home/ssm-1165/amazon_ssm_agent-3.3.3270.0-7-arm64.hpkg
+4f4182753b817f311dfff89b085b3796ba59d288d6d4953d38abfb54d180246c  /boot/home/ssm-1165/rollback/amazon_ssm_agent-3.3.3270.0-4-arm64.hpkg
+60 /boot/home/ssm-1165/pkgs-before.txt
+amazon-ssm-agent.log
+audits
+errors.log
+  14926 /var/log/amazon/ssm/amazon-ssm-agent.log
+     85 /var/log/amazon/ssm/errors.log
+  15011 total

@@ -1,0 +1,15 @@
+    upgrade package amazon_ssm_agent-3.3.3270.0-4 to 3.3.3270.0-7 from local file
+Continue? [yes/no] (yes) : yes
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-14_15:41:04-1"
+[system] Cleaning up ...
+[system] Done.
+pkgman-rc=0
+amazon_ssm_agent-3.3.3270.0-7-arm64.hpkg
+[;1mx-vnd.debeos-amazon-ssm-agent[0m  service  [32;1mrunning[0m  yes
+        team = int32(0x5a2b or 23083)
+        running = bool(true)
+        launched = bool(true)
+/boot/system/bin/amazon-ssm-agent                  23083        7    0    0
+0
+bash: line 1: strings: command not found

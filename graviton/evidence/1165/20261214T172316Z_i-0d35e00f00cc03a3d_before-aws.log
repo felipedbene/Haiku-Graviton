@@ -1,0 +1,62 @@
+## describe-instance-information
+{
+    "Ping": "Online",
+    "Agent": "3.3.0.0",
+    "Platform": "Haiku",
+    "PlatformVersion": "R1~beta6+development",
+    "LastPing": "2026-12-14T17:20:09.198000+00:00"
+}
+## list-inventory-entries AWS:Application
+{
+    "Count": 0,
+    "CaptureTime": null
+}
+## list-inventory-entries AWS:AWSComponent
+{
+    "Count": 0,
+    "CaptureTime": null
+}
+## association
+{
+    "Name": "AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE",
+    "Status": "Success",
+    "Detail": null,
+    "LastExec": "2026-12-14T16:21:08.051000+00:00"
+}
+[
+    {
+        "Name": "AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE",
+        "Status": "Pending",
+        "Exec": "2026-12-14T17:21:08.051000+00:00",
+        "Detail": "Pending"
+    },
+    {
+        "Name": "EpoxyChronicleInstallationDocument",
+        "Status": "Failed",
+        "Exec": "2026-12-14T08:50:33.270000+00:00",
+        "Detail": "Failed"
+    }
+]
+## resource data syncs
+[
+    {
+        "Name": "AWSSupportPatchwork-668984504585-Reporting",
+        "Status": "Successful",
+        "Last": "2026-12-14T17:20:50.470000+00:00"
+    },
+    {
+        "Name": "AccountGuardian-PVREReporting-DO-NOT-DELETE",
+        "Status": "Successful",
+        "Last": "2026-12-14T17:20:50.573000+00:00"
+    }
+]
+## tags
+Name	pvre-monitor
+Patch Group	AccountGuardian-PatchGroup-DO-NOT-DELETE
+Project	haiku-graviton
+auto-delete	no
+auto-stop	no
+purpose	pvre-reporting-monitor
+## iam
+arn:aws:iam::668984504585:instance-profile/ssm-instance-profile
+AWS:Application after 17:21 run (still -4): 0
