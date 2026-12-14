@@ -1,5 +1,40 @@
 # amazon-ssm-agent — haiku/arm64 port (M3 + M4 + M5 + M6 + M7)
 
+> **Application inventory (issue #1165): in `amazon_ssm_agent-3.3.3270.0-5`,
+> not yet hardware-verified.** The upstream `AWS:Application` gatherer
+> (`agent/plugins/inventory/gatherers/application/dataProvider_unix.go`)
+> queries dpkg, rpm or snap. None exists on Haiku, so it reported zero
+> packages, and PVRE, which reads only `AWS:Application`, saw the host as
+> not reporting. Upstream also accepts a file instead of a package manager,
+> for any platform listed in `inventoryApplicationFileSupportedPlatforms`
+> (`:69`, only `Bottlerocket` upstream). The port adds `"Haiku"`, the name
+> `platform_haiku_details.go` reports. The gatherer reads
+> `"/var/lib/" + lower(PlatformName) + "/inventory/application.json"`, which is
+> **`/var/lib/haiku/inventory/application.json`**.
+>
+> - **The file:** `{"Content":[{"Name":..,"Publisher":..,"Version":..,
+>   "Release":..,"Epoch":..,"InstalledTime":..,"ApplicationType":..,
+>   "Architecture":..,"URL":..,"Summary":..,"PackageId":..}, ...]}`
+>   (`model.ApplicationData`).
+> - **Who writes it:** haiku-mgmt-agent's self-scan, atomically (tmp + rename).
+> - **Where it lands:** `/var` is the kernel's rootfs symlink to
+>   `/boot/system/var` (`src/system/kernel/fs/vfs_boot.cpp:56`, created at boot
+>   at `:484-488`). That is plain writable BFS, so the agent opens
+>   `/boot/system/var/lib/haiku/inventory/application.json`.
+> - **Who creates the directory:** the writer. The canonical image has
+>   `/var/lib` (the agent's own `/var/lib/amazon/ssm` lives there) but no
+>   `/var/lib/haiku`. This package cannot ship it: `var` is a packagefs
+>   shine-through directory
+>   (`src/add-ons/kernel/file_systems/packagefs/volume/Volume.cpp:57`), so package
+>   content under it is never visible. The writer's `mkdir -p` needs no image
+>   change.
+> - **When the file is missing:** the gatherer falls through to the
+>   package-manager probe, as before, and reports nothing.
+>
+> The path is pinned by `dataProvider_appfile_test.go`, which also checks that
+> the contract sample above decodes. It runs on the Linux cross-host:
+> `go test ./agent/plugins/inventory/gatherers/application/`.
+
 > **IPC completion latency (issue #847): hardware-verified 2026-10-19 in
 > `amazon_ssm_agent-3.3.3270.0-3`.** Every Run Command took ~65 s to report and
 > every interactive session left `ipc messaging received timedout signal!`

@@ -43,11 +43,20 @@ Run Command work** with the real agent on DeBeOS/arm64.
 
 ## The package
 
-Current: `amazon_ssm_agent-3.3.3270.0-3-arm64.hpkg` — **zlib-compressed**
-(36,848,167 bytes; `package create -z zlib`, sha256
+Current: `amazon_ssm_agent-3.3.3270.0-5-arm64.hpkg`, **zlib-compressed**
+(36,851,529 bytes; `package create -z zlib`, sha256
+`b1db19fd99c46f543033cfa4e2e3a5337b98a5599832c149bf23da762537aaab`, stamped
+`DeBeOS-Source-Digest: sha256:e55598f065e713a52a551d7e9053d80d41c3de319f4ac4469a3d84edd46d9e15`).
+Staged at `s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/`,
+with its `SOURCE-MANIFEST`. `-5` adds `"Haiku"` to the application gatherer's
+file-input platforms (#1165). The official agent then uploads
+`/var/lib/haiku/inventory/application.json`, written by haiku-mgmt-agent, as
+`AWS:Application` (see "Application inventory" in `../README.md`). `-4` was a
+rebuild of `-3` from trunk's source (#894).
+
+`-3` (36,848,167 bytes, sha256
 `25eaabcb443f7a6b152220d5a79b9e56b0d1c11d6836db9eb5573ff69a6026cf`, stamped
-`DeBeOS-Source-Digest: sha256:38d71b5057788931e6163bcb828d4b5d0faee613978526aea2eb1c11c8b4955f`).
-Staged at `s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/`. `-3`
+`DeBeOS-Source-Digest: sha256:38d71b5057788931e6163bcb828d4b5d0faee613978526aea2eb1c11c8b4955f`)
 carries the fsnotify polling backend (#847: Run Command and session completion
 drop from ~65 s to under 2 s) and is the first agent built with toolchain patch
 `0005` (the #843 signal-`g` fix), hardware-verified as described in

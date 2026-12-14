@@ -815,8 +815,93 @@ index b96085e..85221dd 100755
  
  // Package domainjoin implements the domainjoin plugin.
  package domainjoin
+diff --git a/agent/plugins/inventory/gatherers/application/dataProvider_appfile_test.go b/agent/plugins/inventory/gatherers/application/dataProvider_appfile_test.go
+new file mode 100644
+index 0000000..daaac03
+--- /dev/null
++++ b/agent/plugins/inventory/gatherers/application/dataProvider_appfile_test.go
+@@ -0,0 +1,79 @@
++// Copyright 2026 DeBeOS. Licensed under the Apache License, Version 2.0 (the
++// "License"). You may not use this file except in compliance with the License.
++// A copy of the License is located at http://aws.amazon.com/apache2.0/
++
++//go:build freebsd || linux || netbsd || openbsd || haiku
++// +build freebsd linux netbsd openbsd haiku
++
++// Tests for the application-inventory file input on Haiku (DeBeOS). The agent
++// cannot query pkgman/hpkg, so haiku-mgmt-agent writes the package list to the
++// same file input Bottlerocket uses, and this gatherer uploads it as
++// AWS:Application.
++package application
++
++import (
++	"testing"
++
++	"github.com/aws/amazon-ssm-agent/agent/plugins/inventory/model"
++	"github.com/stretchr/testify/assert"
++)
++
++func TestInventoryApplicationFileSupportedPlatforms(t *testing.T) {
++	// "Haiku" is what the port's platform.PlatformName returns on DeBeOS
++	// (platform_haiku_details.go).
++	assert.Contains(t, inventoryApplicationFileSupportedPlatforms, "Haiku")
++	assert.Contains(t, inventoryApplicationFileSupportedPlatforms, "Bottlerocket")
++}
++
++func TestInventoryApplicationFilePath(t *testing.T) {
++	cases := map[string]string{
++		"Haiku":        "/var/lib/haiku/inventory/application.json",
++		"Bottlerocket": "/var/lib/bottlerocket/inventory/application.json",
++		"Some OS":      "/var/lib/some-os/inventory/application.json",
++	}
++	for platformName, want := range cases {
++		assert.Equal(t, want, inventoryApplicationFilePath(platformName), platformName)
++	}
++}
++
++// The file contract agreed with haiku-mgmt-agent: {"Content":[ApplicationData...]}
++// with the AWS:Application attribute names.
++const haikuApplicationFileSample = `{"Content":[
++{"Name":"haiku","Publisher":"Haiku","Version":"r1~beta6_hrev59996","Release":"1","Epoch":"",
++ "InstalledTime":"2026-12-13T01:50:00Z","ApplicationType":"system","Architecture":"arm64",
++ "URL":"https://www.haiku-os.org","Summary":"The Haiku base system","PackageId":"haiku-r1~beta6_hrev59996-1-arm64.hpkg"},
++{"Name":"amazon_ssm_agent","Publisher":"DeBeOS","Version":"3.3.3270.0","Release":"5",
++ "Architecture":"arm64","PackageId":"amazon_ssm_agent-3.3.3270.0-5-arm64.hpkg"}
++]}`
++
++func TestGetInventoryApplicationFileDataHaikuContract(t *testing.T) {
++	data, err := getInventoryApplicationFileData([]byte(haikuApplicationFileSample))
++	assert.NoError(t, err)
++	assert.Equal(t, []model.ApplicationData{
++		{
++			Name:            "haiku",
++			Publisher:       "Haiku",
++			Version:         "r1~beta6_hrev59996",
++			Release:         "1",
++			InstalledTime:   "2026-12-13T01:50:00Z",
++			ApplicationType: "system",
++			Architecture:    "arm64",
++			URL:             "https://www.haiku-os.org",
++			Summary:         "The Haiku base system",
++			PackageId:       "haiku-r1~beta6_hrev59996-1-arm64.hpkg",
++		},
++		{
++			Name:         "amazon_ssm_agent",
++			Publisher:    "DeBeOS",
++			Version:      "3.3.3270.0",
++			Release:      "5",
++			Architecture: "arm64",
++			PackageId:    "amazon_ssm_agent-3.3.3270.0-5-arm64.hpkg",
++		},
++	}, data)
++}
++
++func TestGetInventoryApplicationFileDataRejectsMalformed(t *testing.T) {
++	_, err := getInventoryApplicationFileData([]byte(`{"Content":[`))
++	assert.Error(t, err)
++}
 diff --git a/agent/plugins/inventory/gatherers/application/dataProvider_unix.go b/agent/plugins/inventory/gatherers/application/dataProvider_unix.go
-index 96d7b0a..698acff 100644
+index 96d7b0a..56d3096 100644
 --- a/agent/plugins/inventory/gatherers/application/dataProvider_unix.go
 +++ b/agent/plugins/inventory/gatherers/application/dataProvider_unix.go
 @@ -11,8 +11,8 @@
@@ -830,6 +915,42 @@ index 96d7b0a..698acff 100644
  
  // Package application contains application gatherer.
  package application
+@@ -66,7 +66,9 @@ var (
+ 	snapQueryFormat                = "{\"Name\":\"%s\",\"Publisher\":\"%s\",\"Version\":\"%s\",\"ApplicationType\":\"%s\",\"Architecture\":\"%s\",\"Url\":\"%s\",\"Summary\":\"%s\",\"PackageId\":\"%s\"}"
+ 
+ 	// platforms that can pass application inventory files, as the agent cannot gather the data from the local package manager
+-	inventoryApplicationFileSupportedPlatforms = []string{"Bottlerocket"}
++	// Haiku: pkgman/hpkg is not a package manager this gatherer can query, so
++	// haiku-mgmt-agent writes the list to /var/lib/haiku/inventory/application.json.
++	inventoryApplicationFileSupportedPlatforms = []string{"Bottlerocket", "Haiku"}
+ )
+ 
+ func randomString(length int) string {
+@@ -101,6 +103,13 @@ func platformInfoProvider(log log.T) (name string, err error) {
+ 	return platform.PlatformName(log)
+ }
+ 
++// inventoryApplicationFilePath returns where a file-supported platform drops its application inventory file.
++func inventoryApplicationFilePath(platformName string) string {
++	lowerPlatformName := strings.ToLower(platformName)
++	formattedPlatformName := strings.ReplaceAll(lowerPlatformName, " ", "-")
++	return "/var/lib/" + formattedPlatformName + "/inventory/application.json"
++}
++
+ // collectPlatformDependentApplicationData collects all application data from the system using rpm or dpkg query.
+ func collectPlatformDependentApplicationData(context context.T) (appData []model.ApplicationData) {
+ 
+@@ -112,9 +121,7 @@ func collectPlatformDependentApplicationData(context context.T) (appData []model
+ 
+ 	platformName, _ := platformInfoProvider(log)
+ 	for _, fileSupportedPlatform := range inventoryApplicationFileSupportedPlatforms {
+-		lowerPlatformName := strings.ToLower(platformName)
+-		formattedPlatformName := strings.ReplaceAll(lowerPlatformName, " ", "-")
+-		inventoryApplicationFileLocation := "/var/lib/" + formattedPlatformName + "/inventory/application.json"
++		inventoryApplicationFileLocation := inventoryApplicationFilePath(platformName)
+ 		if platformName == fileSupportedPlatform && fileExists(inventoryApplicationFileLocation) {
+ 			var inventoryApplicationFileBytes []byte
+ 			if inventoryApplicationFileBytes, err = ioutil.ReadFile(inventoryApplicationFileLocation); err != nil {
 diff --git a/agent/plugins/inventory/gatherers/file/dataProvider_unix.go b/agent/plugins/inventory/gatherers/file/dataProvider_unix.go
 index 56d58ef..521eee6 100644
 --- a/agent/plugins/inventory/gatherers/file/dataProvider_unix.go
