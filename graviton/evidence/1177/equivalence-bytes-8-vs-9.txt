@@ -1,0 +1,8 @@
+amazon-ssm-agent: 308568 bytes differ; 30 inside the version string (3x), 0 inside the Go build ID, 308538 elsewhere first@0xf5c
+ssm-agent-worker: 484154 bytes differ; 20 inside the version string (2x), 0 inside the Go build ID, 484134 elsewhere first@0xf5c
+ssm-cli: 313196 bytes differ; 10 inside the version string (1x), 0 inside the Go build ID, 313186 elsewhere first@0xf5c
+ssm-document-worker: 5573228 bytes differ; 20 inside the version string (2x), 0 inside the Go build ID, 5573208 elsewhere first@0x178
+ssm-session-logger: 214726 bytes differ; 20 inside the version string (2x), 0 inside the Go build ID, 214706 elsewhere first@0xf5c
+ssm-session-worker: 383396 bytes differ; 20 inside the version string (2x), 0 inside the Go build ID, 383376 elsewhere first@0xf5c
+ssm-setup-cli: 271716 bytes differ; 10 inside the version string (1x), 0 inside the Go build ID, 271706 elsewhere first@0xf5c
+updater: 340980 bytes differ; 20 inside the version string (2x), 0 inside the Go build ID, 340960 elsewhere first@0xf5c

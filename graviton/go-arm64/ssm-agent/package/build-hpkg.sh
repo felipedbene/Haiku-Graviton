@@ -69,6 +69,28 @@ OUT="$OUTDIR/amazon_ssm_agent-${VERSION}-arm64.hpkg"
 
 BINARIES="amazon-ssm-agent ssm-agent-worker ssm-document-worker ssm-session-worker ssm-session-logger ssm-cli updater ssm-setup-cli"
 
+# Agent version (#1177): the binaries must report the package's upstream version
+# (.PackageInfo `3.3.3270.0-9` -> `3.3.3270.0`). A build that skipped the
+# version generator ships upstream's placeholder 3.3.0.0, and SSM then shows the
+# wrong AgentVersion. ../cross-build.sh sets it; this refuses anything else.
+AGENT_TAG="${VERSION%-*}"
+AGENT_SAYS="$("$BINDIR/amazon-ssm-agent" -version 2>&1)" || {
+	echo "build-hpkg.sh: '$BINDIR/amazon-ssm-agent -version' failed: $AGENT_SAYS" >&2
+	exit 1
+}
+AGENT_SAYS="$(printf '%s\n' "$AGENT_SAYS" | tr -d '\r' | sed -n 's/^SSM Agent version: //p' | head -1)"
+if [ "$AGENT_SAYS" != "$AGENT_TAG" ]; then
+	echo "build-hpkg.sh: $BINDIR/amazon-ssm-agent reports version '$AGENT_SAYS'," \
+		"but .PackageInfo is $VERSION (upstream $AGENT_TAG)." \
+		"Rebuild the binaries with ../cross-build.sh." >&2
+	exit 1
+fi
+grep -qaF "$AGENT_TAG" "$BINDIR/ssm-agent-worker" || {
+	echo "build-hpkg.sh: $BINDIR/ssm-agent-worker does not carry version $AGENT_TAG" >&2
+	exit 1
+}
+echo "agent version: $AGENT_SAYS"
+
 echo "== assembling packagefs layout in $STAGING =="
 rm -rf "$STAGING"
 mkdir -p "$STAGING/bin" "$STAGING/data/launch" "$STAGING/data/licenses"

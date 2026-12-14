@@ -1,0 +1,8 @@
+# Source of the amazon_ssm_agent binaries (#1177). The haiku/arm64 port lives in
+# its own repo, a fork of aws/amazon-ssm-agent, on branch haiku/<upstream tag>.
+# cross-build.sh clones `repo` at `tag` and refuses to build unless the tag is
+# `commit`. To ship a port change: tag it in the fork, update tag + commit here,
+# bump the revision in package/amazon_ssm_agent.PackageInfo. See ../README.md.
+repo https://github.com/felipedbene/amazon-ssm-agent
+tag 3.3.3270.0-haiku.1
+commit 3cd613708a5f05b43c6894b0d71edfcd18f4e171

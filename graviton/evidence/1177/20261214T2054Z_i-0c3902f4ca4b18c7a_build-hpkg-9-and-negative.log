@@ -1,0 +1,59 @@
+== -9 from the fork
+agent version: 3.3.3270.0
+== assembling packagefs layout in /boot/home/ssm-pkg/root ==
+source digest: sha256:4785006eab19b534be9669ce52cbf17c19ddbe6ef977a5e2d9ebaa2019d8d215
+== package create (-z zlib) ==
+----- Package Info ----------------
+header size:                     80
+heap size:                 36861795
+TOC size:                       721
+package attributes size:       1026
+total size:                36861875
+-----------------------------------
+== result ==
+-rw-r--r-- 1 baron root 36861875 Dec 14 20:54 /boot/home/out9/amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg
+package-attributes:
+	name: amazon_ssm_agent
+	summary: AWS Systems Manager Agent (amazon-ssm-agent) for DeBeOS on Graviton
+	description: The real upstream AWS Systems Manager agent (github.com/aws/amazon-ssm-agent, tag v3.3.3270.0, Apache-2.0), cross-compiled for DeBeOS (Haiku) arm64 with the korli/go gc-Go fork plus the DeBeOS haiku/arm64 toolchain patchset. Registers the instance as an EC2-native SSM managed node (i- node) using the instance role over IMDS -- no hybrid activation code -- and executes Run Command and Session Manager. The bundled launch_daemon job starts the agent EC2-native on every boot with a PATH that lets ssm-document-worker resolve the shell. Replaces the interim debeos-ssm-agent as the fleet SSM agent. DeBeOS-Source-Digest: sha256:4785006eab19b534be9669ce52cbf17c19ddbe6ef977a5e2d9ebaa2019d8d215
+	vendor: DeBeOS
+	packager: DeBeOS <debeos@debene.dev>
+	architecture: arm64
+	version: 3.3.3270.0-9
+	copyright: Amazon.com, Inc. or its affiliates
+	license: Apache-2.0
+	URL: https://github.com/aws/amazon-ssm-agent
+	provides: amazon_ssm_agent = 3.3.3270.0
+	provides: cmd:amazon_ssm_agent = 3.3.3270.0
+	provides: cmd:ssm_cli = 3.3.3270.0
+	requires: haiku
+bin                                      0  2026-12-14 20:54:35  drwxr-xr-x
+  amazon-ssm-agent                13435148  2026-12-14 20:54:35  -r-xr-xr-x
+  ssm-agent-worker                22020364  2026-12-14 20:54:35  -r-xr-xr-x
+  ssm-cli                         18350348  2026-12-14 20:54:35  -r-xr-xr-x
+  ssm-document-worker             20381964  2026-12-14 20:54:35  -r-xr-xr-x
+  ssm-session-logger               9502988  2026-12-14 20:54:35  -r-xr-xr-x
+  ssm-session-worker              16580876  2026-12-14 20:54:35  -r-xr-xr-x
+  ssm-setup-cli                   10682636  2026-12-14 20:54:35  -r-xr-xr-x
+  updater                         16449804  2026-12-14 20:54:35  -r-xr-xr-x
+data                                     0  2026-12-14 20:54:35  drwxr-xr-x
+  amazon_ssm_agent                       0  2026-12-14 20:54:35  drwxr-xr-x
+    source-manifest                   1153  2026-12-14 20:54:35  -rw-r--r--
+  launch                                 0  2026-12-14 20:54:35  drwxr-xr-x
+    amazon_ssm_agent                  1923  2026-12-14 20:54:35  -rw-r--r--
+  licenses                               0  2026-12-14 20:54:35  drwxr-xr-x
+    Apache-2.0                       11358  2026-12-14 20:54:35  -rw-r--r--
+.PackageInfo                          1169  2026-12-14 20:54:35  -rw-r--r--
+sha256:
+c9c00e4a38d4ef47037e1ae5b9a875ecab27eba20ed85a30192d044c4458ca10  /boot/home/out9/amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg
+rc=0
+total 36000
+-rw-r--r-- 1 baron root 36861875 Dec 14 20:54 amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg
+c9c00e4a38d4ef47037e1ae5b9a875ecab27eba20ed85a30192d044c4458ca10  /boot/home/out9/amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg
+== negative: -9 PackageInfo over the -8 binaries
+build-hpkg.sh: /boot/home/bin8/amazon-ssm-agent reports version '3.3.0.0', but .PackageInfo is 3.3.3270.0-9 (upstream 3.3.3270.0). Rebuild the binaries with ../cross-build.sh.
+rc=1
+0
+SSM Agent version: 3.3.3270.0
+SSM Agent version: 3.3.0.0
+Haiku ip-10-129-5-239.us-east-2.compu R1~beta6+development hrev59996 Dec 11 2026 16:52:21 arm64 other Haiku

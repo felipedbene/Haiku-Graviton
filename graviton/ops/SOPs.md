@@ -987,3 +987,37 @@ named per entry.
   `Success`, the channel works and the problem is elsewhere. Expect `AWS-UpdateSSMAgent`
   to be absent from that history entirely; if it appears against a Haiku node, step 2
   has regressed and the #576 mechanism is back.
+
+### 13.12 Changing the official SSM agent: fork PR, then tag, then recipe bump (#1177)
+
+- **Where the code is.** The haiku/arm64 port of `amazon-ssm-agent` lives in the fork
+  <https://github.com/felipedbene/amazon-ssm-agent>, on branch `haiku/<upstream version>`,
+  one commit per concern. This repo holds only the pin, `graviton/go-arm64/ssm-agent/SOURCE`
+  (repo, tag, commit), and the recipe (`cross-build.sh`, `package/`). There is no agent patch
+  in this repo any more.
+- **Change.** (1) PR against the fork branch, commit message says why and links the issue
+  here. (2) After merge, annotated tag `<upstream>-haiku.<N+1>` on the tip. (3) Here: move
+  `tag` and `commit` in `SOURCE`, bump the revision in `amazon_ssm_agent.PackageInfo`
+  (`haiku-hpkg-provenance check-bump` fails without it), rebuild with
+  `cross-build.sh BINDIR` and `build-hpkg.sh` on a Haiku box, stage, then replace the pool
+  file in every bake pool. The build refuses a tag that is not the pinned commit
+  and an agent whose version is not the PackageInfo's upstream version.
+- **Merge order** (any PR that moves the agent source, first applied to #1182). A merge
+  changes trunk's agent source digest, and every bake's `haiku-hpkg-provenance check-pool`
+  then fails until the bake pools carry the matching hpkg. So:
+  1. **(a)** let any running bake finish on the old pools (for #1182: oven bake
+     `8e0005df-a145-45a7-8910-176575c5b2d2`, trunk `0dab436`, pools at `-8`); start no
+     new bake until (c) is done.
+  2. **(b)** the orchestrator merges the PR.
+  3. **(c)** right after the merge, REPLACE (not add) the agent hpkg in **both** bake
+     pools (trunk and oven) with the staged build, then run `check-pool` against the
+     merged tree for each pool. It must print `ok: … built from this tree's source`.
+  4. **(d)** publish that hpkg to green from the merged tree.
+
+  (c) and (d) belong to the PR author, once the orchestrator says the merge happened. A
+  `check-pool` FATAL about the agent digest after a merge means (c) was skipped.
+- **Rebase onto a new upstream release** (#1178): new fork branch off the upstream tag,
+  cherry-pick the port commits only (`<old tag>..<version commit>^`, not the version or
+  `HAIKU.md` commits), regenerate the version commit, bring `HAIKU.md` over, tag
+  `<new>-haiku.1`, then step (3) with PackageInfo `<new>-1`. Commands: `HAIKU.md` in the fork,
+  `graviton/go-arm64/ssm-agent/README.md` "Where the port lives".

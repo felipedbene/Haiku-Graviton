@@ -15,7 +15,8 @@
 # that disagrees (haiku-hpkg-provenance check-pool).
 #
 # What counts as an input. Anything compiled or copied INTO the package:
-#   amazon_ssm_agent: the upstream tag, the agent patch, the launch job, and
+#   amazon_ssm_agent: the upstream tag, the fork pin (ssm-agent/SOURCE and
+#     cross-build.sh; before #1177 the agent patch), the launch job, and
 #     the Go toolchain (fork ref + every patches/0*.patch). The toolchain is in
 #     because the agent is a static Go binary: a runtime fix (patch 0005,
 #     issue 843) reaches the agent only by rebuilding it.
@@ -92,7 +93,21 @@ manifest() {
 		[ -n "$tag" ] || { echo "hpkg-source-manifest: no version in $info" >&2; exit 1; }
 		echo "upstream github.com/aws/amazon-ssm-agent $tag"
 		toolchain_lines
-		file_line ssm-agent/amazon-ssm-agent-haiku-arm64.patch
+		if [ -f "$GO/ssm-agent/SOURCE" ]; then
+			# The port lives in its own repo (#1177): pin the fork, tag and commit.
+			# Trees from before the split carry the patch instead; their manifests
+			# (and check-bump's replay of old commits) are unchanged.
+			src_repo="$(sed -n 's/^repo[[:space:]]\{1,\}//p' "$GO/ssm-agent/SOURCE" | head -1)"
+			src_tag="$(sed -n 's/^tag[[:space:]]\{1,\}//p' "$GO/ssm-agent/SOURCE" | head -1)"
+			src_commit="$(sed -n 's/^commit[[:space:]]\{1,\}//p' "$GO/ssm-agent/SOURCE" | head -1)"
+			[ -n "$src_repo" ] && [ -n "$src_tag" ] && [ -n "$src_commit" ] || {
+				echo "hpkg-source-manifest: ssm-agent/SOURCE needs repo, tag and commit lines" >&2; exit 1; }
+			echo "fork $src_repo $src_tag $src_commit"
+			file_line ssm-agent/SOURCE
+			file_line ssm-agent/cross-build.sh
+		else
+			file_line ssm-agent/amazon-ssm-agent-haiku-arm64.patch
+		fi
 		file_line ssm-agent/package/launch-amazon_ssm_agent
 		;;
 	golang)
