@@ -18,7 +18,14 @@
 #include <util/FixedWidthPointer.h>
 
 
-#define SMP_MAX_CPUS 64
+// arm64 needs room for AWS Graviton4 metal (c8g.metal-24xl has 96 PEs, #1161)
+// and its successors. Other architectures keep the historical 64; their
+// per-CPU descriptor tables are sized by it.
+#ifdef __aarch64__
+#	define SMP_MAX_CPUS 128
+#else
+#	define SMP_MAX_CPUS 64
+#endif
 
 #define MAX_PHYSICAL_MEMORY_RANGE 32
 #define MAX_PHYSICAL_ALLOCATED_RANGE 32
