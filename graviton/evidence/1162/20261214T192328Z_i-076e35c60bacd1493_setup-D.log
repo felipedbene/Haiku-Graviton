@@ -1,0 +1,14 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: setup-D
+# instance: i-076e35c60bacd1493 (c7g.metal)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: toolchain and ctxsw988 build
+# log written: 20261214T192328Z
+# script sha256: 36720c60e3c310e14103cde63f0ed4d3a00ca7d0a928ef4e9a84ed6abddfe271
+# ---- script ----
+# | set -e; mkdir -p /boot/home/m0; cd /boot/home/m0
+# | pkgman install -y gcc binutils haiku_devel tar gzip wget >/dev/null 2>&1 || pkgman install -y gcc binutils haiku_devel tar gzip
+# | echo LyoKICogY3R4c3c5ODggLS0gY29udGV4dC1zd2l0Y2ggY29zdCBjaGV ... (base64 of graviton/scripts/ctxsw988.c)
+# | gcc -O2 -o ctxsw988 ctxsw988.c; sha256sum ctxsw988.c ctxsw988
+# ---- output ----
+bd65982a8b1ccd09f695e4d710182329c9c91a8f2563f4c1152ea7906e9afaad  ctxsw988.c
+c64955a052faeedcec2cc364f17d5c9302fa0445585d4ab05bb9f703f3206183  ctxsw988

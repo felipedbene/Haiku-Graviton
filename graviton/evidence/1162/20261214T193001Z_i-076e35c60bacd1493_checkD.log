@@ -1,0 +1,245 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: checkD
+# instance: i-076e35c60bacd1493 (c7g.metal)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: EL2 acceptance: arm64_hyp_check all on every CPU, 8 self-test repeats, ramfs without a site table refused
+# log written: 20261214T193001Z
+# script sha256: d00bf419f82c24d3b173fde1b3a43c1af0f8c382612bc451840fb330535464e7
+# ---- script ----
+# | # Branch-only acceptance on the running kvm/m0-1162 kernel.
+# | cd /boot/home/m0
+# | sha256sum /boot/system/kernel_arm64
+# | grep -a -E 'arm64: (thread pointer|VHE host)|erratum 4118414|refusing to load|arm64 hyp' /var/log/syslog | head -n 20
+# | echo "=== arm64_hyp_check all"
+# | ./arm64_hyp_check all; echo "arm64_hyp_check exit $?"
+# | for i in 1 2 3 4 5 6 7 8; do ./arm64_hyp_check selftest > /tmp/st.$i 2>&1; echo "selftest repeat $i exit $? : $(grep -E 'PASS: vector|FAIL' /tmp/st.$i | tr '\n' ' ')"; done
+# | echo "=== add-on without a site table (non-packaged ramfs)"
+# | ls -l /boot/system/non-packaged/add-ons/kernel/file_systems/ramfs
+# | mkdir -p /tmp/m0rt; mount -t ramfs /tmp/m0rt; echo "ramfs mount rc $?"; unmount /tmp/m0rt
+# | grep -a 'refusing to load' /var/log/syslog | tail -n 3
+# | grep -a -i -E 'external abort|unhandled exception|PANIC' /var/log/syslog | tail -n 5; echo "abort/panic lines above (none = clean)"
+# ---- output ----
+10427720871a6d5fcd0744830a673226facc85e2a93633ddf95c95ef0bf0802e  /boot/system/kernel_arm64
+KERN: arm64: VHE host, thread pointer in TPIDR_EL2 (702 kernel sites patched)
+KERN: arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x411fd401)
+KERN: arm64: add-on "/boot/system/non-packaged/add-ons/kernel/file_systems/ramfs" has 3 thread pointer accesses not in its site table (first at 0xffff00000248a7a0); refusing to load it on a VHE host. Rebuild it with the arm64 kernel add-on glue.
+KERN: arm64: add-on "/boot/system/non-packaged/add-ons/kernel/file_systems/ramfs" has 3 thread pointer accesses not in its site table (first at 0xffff00000248a7a0); refusing to load it on a VHE host. Rebuild it with the arm64 kernel add-on glue.
+KERN: arm64: add-on "/boot/system/non-packaged/add-ons/kernel/file_systems/ramfs" has 3 thread pointer accesses not in its site table (first at 0xffff00000249e7a0); refusing to load it on a VHE host. Rebuild it with the arm64 kernel add-on glue.
+=== arm64_hyp_check all
+cpu  0: EL2 midr 0x411fd401 thread 0xffff0000002503e0 tpidr_el1 0 tpidr_el2 0xffff0000002503e0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu  1: EL2 midr 0x411fd401 thread 0xffff000000250e30 tpidr_el1 0 tpidr_el2 0xffff000000250e30 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu  2: EL2 midr 0x411fd401 thread 0xffff000000251880 tpidr_el1 0 tpidr_el2 0xffff000000251880 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu  3: EL2 midr 0x411fd401 thread 0xffff0000002522d0 tpidr_el1 0 tpidr_el2 0xffff0000002522d0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu  4: EL2 midr 0x411fd401 thread 0xffff000000252d20 tpidr_el1 0 tpidr_el2 0xffff000000252d20 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu  5: EL2 midr 0x411fd401 thread 0xffff000000253770 tpidr_el1 0 tpidr_el2 0xffff000000253770 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu  6: EL2 midr 0x411fd401 thread 0xffff0000002541c0 tpidr_el1 0 tpidr_el2 0xffff0000002541c0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu  7: EL2 midr 0x411fd401 thread 0xffff000000254c10 tpidr_el1 0 tpidr_el2 0xffff000000254c10 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu  8: EL2 midr 0x411fd401 thread 0xffff000000255660 tpidr_el1 0 tpidr_el2 0xffff000000255660 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu  9: EL2 midr 0x411fd401 thread 0xffff0000002560b0 tpidr_el1 0 tpidr_el2 0xffff0000002560b0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 10: EL2 midr 0x411fd401 thread 0xffff000000256b00 tpidr_el1 0 tpidr_el2 0xffff000000256b00 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 11: EL2 midr 0x411fd401 thread 0xffff000000257550 tpidr_el1 0 tpidr_el2 0xffff000000257550 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 12: EL2 midr 0x411fd401 thread 0xffff000000257fa0 tpidr_el1 0 tpidr_el2 0xffff000000257fa0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 13: EL2 midr 0x411fd401 thread 0xffff0000002589f0 tpidr_el1 0 tpidr_el2 0xffff0000002589f0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 14: EL2 midr 0x411fd401 thread 0xffff000000259440 tpidr_el1 0 tpidr_el2 0xffff000000259440 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 15: EL2 midr 0x411fd401 thread 0xffff000000259e90 tpidr_el1 0 tpidr_el2 0xffff000000259e90 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 16: EL2 midr 0x411fd401 thread 0xffff00000025a8e0 tpidr_el1 0 tpidr_el2 0xffff00000025a8e0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 17: EL2 midr 0x411fd401 thread 0xffff00000025b330 tpidr_el1 0 tpidr_el2 0xffff00000025b330 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 18: EL2 midr 0x411fd401 thread 0xffff00000025bd80 tpidr_el1 0 tpidr_el2 0xffff00000025bd80 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 19: EL2 midr 0x411fd401 thread 0xffff00000025c7d0 tpidr_el1 0 tpidr_el2 0xffff00000025c7d0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 20: EL2 midr 0x411fd401 thread 0xffff00000025d220 tpidr_el1 0 tpidr_el2 0xffff00000025d220 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 21: EL2 midr 0x411fd401 thread 0xffff00000025dc70 tpidr_el1 0 tpidr_el2 0xffff00000025dc70 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 22: EL2 midr 0x411fd401 thread 0xffff00000025e6c0 tpidr_el1 0 tpidr_el2 0xffff00000025e6c0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 23: EL2 midr 0x411fd401 thread 0xffff00000025f110 tpidr_el1 0 tpidr_el2 0xffff00000025f110 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 24: EL2 midr 0x411fd401 thread 0xffff00000025fb60 tpidr_el1 0 tpidr_el2 0xffff00000025fb60 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 25: EL2 midr 0x411fd401 thread 0xffff0000002605b0 tpidr_el1 0 tpidr_el2 0xffff0000002605b0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 26: EL2 midr 0x411fd401 thread 0xffff000000261000 tpidr_el1 0 tpidr_el2 0xffff000000261000 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 27: EL2 midr 0x411fd401 thread 0xffff000000261a50 tpidr_el1 0 tpidr_el2 0xffff000000261a50 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 28: EL2 midr 0x411fd401 thread 0xffff0000002624a0 tpidr_el1 0 tpidr_el2 0xffff0000002624a0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 29: EL2 midr 0x411fd401 thread 0xffff000000262ef0 tpidr_el1 0 tpidr_el2 0xffff000000262ef0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 30: EL2 midr 0x411fd401 thread 0xffff000000263940 tpidr_el1 0 tpidr_el2 0xffff000000263940 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 31: EL2 midr 0x411fd401 thread 0xffff000000264390 tpidr_el1 0 tpidr_el2 0xffff000000264390 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 32: EL2 midr 0x411fd401 thread 0xffff000000264de0 tpidr_el1 0 tpidr_el2 0xffff000000264de0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 33: EL2 midr 0x411fd401 thread 0xffff000000265830 tpidr_el1 0 tpidr_el2 0xffff000000265830 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 34: EL2 midr 0x411fd401 thread 0xffff000000266280 tpidr_el1 0 tpidr_el2 0xffff000000266280 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 35: EL2 midr 0x411fd401 thread 0xffff000000266cd0 tpidr_el1 0 tpidr_el2 0xffff000000266cd0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 36: EL2 midr 0x411fd401 thread 0xffff000000267720 tpidr_el1 0 tpidr_el2 0xffff000000267720 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 37: EL2 midr 0x411fd401 thread 0xffff000000268170 tpidr_el1 0 tpidr_el2 0xffff000000268170 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 38: EL2 midr 0x411fd401 thread 0xffff000000268bc0 tpidr_el1 0 tpidr_el2 0xffff000000268bc0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 39: EL2 midr 0x411fd401 thread 0xffff000000269610 tpidr_el1 0 tpidr_el2 0xffff000000269610 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 40: EL2 midr 0x411fd401 thread 0xffff00000026a060 tpidr_el1 0 tpidr_el2 0xffff00000026a060 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 41: EL2 midr 0x411fd401 thread 0xffff00000026aab0 tpidr_el1 0 tpidr_el2 0xffff00000026aab0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 42: EL2 midr 0x411fd401 thread 0xffff0000d5b86140 tpidr_el1 0 tpidr_el2 0xffff0000d5b86140 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 43: EL2 midr 0x411fd401 thread 0xffff00000026bf50 tpidr_el1 0 tpidr_el2 0xffff00000026bf50 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 44: EL2 midr 0x411fd401 thread 0xffff00000026c9a0 tpidr_el1 0 tpidr_el2 0xffff00000026c9a0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 45: EL2 midr 0x411fd401 thread 0xffff00000026d3f0 tpidr_el1 0 tpidr_el2 0xffff00000026d3f0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 46: EL2 midr 0x411fd401 thread 0xffff00000026de40 tpidr_el1 0 tpidr_el2 0xffff00000026de40 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 47: EL2 midr 0x411fd401 thread 0xffff00000026e890 tpidr_el1 0 tpidr_el2 0xffff00000026e890 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 48: EL2 midr 0x411fd401 thread 0xffff00000026f2e0 tpidr_el1 0 tpidr_el2 0xffff00000026f2e0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 49: EL2 midr 0x411fd401 thread 0xffff00000026fd30 tpidr_el1 0 tpidr_el2 0xffff00000026fd30 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 50: EL2 midr 0x411fd401 thread 0xffff000000270780 tpidr_el1 0 tpidr_el2 0xffff000000270780 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 51: EL2 midr 0x411fd401 thread 0xffff0000002711d0 tpidr_el1 0 tpidr_el2 0xffff0000002711d0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 52: EL2 midr 0x411fd401 thread 0xffff000000271c20 tpidr_el1 0 tpidr_el2 0xffff000000271c20 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 53: EL2 midr 0x411fd401 thread 0xffff000000272670 tpidr_el1 0 tpidr_el2 0xffff000000272670 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 54: EL2 midr 0x411fd401 thread 0xffff0000002730c0 tpidr_el1 0 tpidr_el2 0xffff0000002730c0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 55: EL2 midr 0x411fd401 thread 0xffff000000273b10 tpidr_el1 0 tpidr_el2 0xffff000000273b10 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 56: EL2 midr 0x411fd401 thread 0xffff000000274560 tpidr_el1 0 tpidr_el2 0xffff000000274560 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 57: EL2 midr 0x411fd401 thread 0xffff000000274fb0 tpidr_el1 0 tpidr_el2 0xffff000000274fb0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 58: EL2 midr 0x411fd401 thread 0xffff000000275a00 tpidr_el1 0 tpidr_el2 0xffff000000275a00 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 59: EL2 midr 0x411fd401 thread 0xffff000000276450 tpidr_el1 0 tpidr_el2 0xffff000000276450 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 60: EL2 midr 0x411fd401 thread 0xffff000000276ea0 tpidr_el1 0 tpidr_el2 0xffff000000276ea0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 61: EL2 midr 0x411fd401 thread 0xffff0000002778f0 tpidr_el1 0 tpidr_el2 0xffff0000002778f0 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 62: EL2 midr 0x411fd401 thread 0xffff000000278340 tpidr_el1 0 tpidr_el2 0xffff000000278340 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+cpu 63: EL2 midr 0x411fd401 thread 0xffff000000278d90 tpidr_el1 0 tpidr_el2 0xffff000000278d90 vbar 0xffff00000018a800
+        cnthctl_el2 0xc02 cntvoff_el2 0 icc_sre_el2 0xf icc_sre_el1 0x7 guest cntkctl 0 tlbi_erratum 1 ich_hcr_el2 0
+64 CPUs at EL2
+PASS: TPIDR_EL2 holds the current thread on every CPU
+PASS: TPIDR_EL1 is unused (0) on every CPU
+PASS: VBAR holds the host vector table on every CPU
+PASS: CNTHCTL_EL2 = EL0VCTEN|EL1PCTEN|EL1PCEN, CNTVOFF_EL2 = 0
+PASS: ICC_SRE_EL2.SRE and .Enable set, ICH_HCR_EL2 = 0
+PASS: erratum 4118414 workaround active (affected core)
+cpu  0: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu  1: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu  2: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu  3: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu  4: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu  5: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu  6: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu  7: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu  8: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu  9: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 10: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 11: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 12: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 13: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 14: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 15: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 16: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 17: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 18: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 19: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 20: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 21: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 22: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 23: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 24: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 25: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 26: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 27: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 28: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 29: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 30: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 31: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 32: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 33: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 34: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 35: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 36: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 37: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 38: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 39: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 40: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 41: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 42: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 1000 ns
+cpu 43: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 44: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 45: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 46: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 47: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 48: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 1000 ns
+cpu 49: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 50: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 51: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 1000 ns
+cpu 52: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 53: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 54: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 55: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+cpu 56: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 57: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 1000 ns
+cpu 58: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 59: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 1000 ns
+cpu 60: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 3000 ns
+cpu 61: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 1000 ns
+cpu 62: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 4000 ns
+cpu 63: steps 0x3f/0x3f brk esr 0xf2001162 vbar installed 0xffff000000184800 restored 0xffff00000018a800 2000 ns
+guest table 0xffff000000184800, host table 0xffff00000018a800, 64 exceptions forwarded
+PASS: vector self-test on 64/64 CPUs
+PASS: one forwarded exception per CPU
+arm64_hyp_check exit 0
+selftest repeat 1 exit 0 : PASS: vector self-test on 64/64 CPUs 
+selftest repeat 2 exit 0 : PASS: vector self-test on 64/64 CPUs 
+selftest repeat 3 exit 0 : PASS: vector self-test on 64/64 CPUs 
+selftest repeat 4 exit 0 : PASS: vector self-test on 64/64 CPUs 
+selftest repeat 5 exit 0 : PASS: vector self-test on 64/64 CPUs 
+selftest repeat 6 exit 0 : PASS: vector self-test on 64/64 CPUs 
+selftest repeat 7 exit 0 : PASS: vector self-test on 64/64 CPUs 
+selftest repeat 8 exit 0 : PASS: vector self-test on 64/64 CPUs 
+=== add-on without a site table (non-packaged ramfs)
+-rwxr-xr-x 1 baron root 279483 Dec 14 19:24 /boot/system/non-packaged/add-ons/kernel/file_systems/ramfs
+ramfs mount rc 0
+KERN: arm64: add-on "/boot/system/non-packaged/add-ons/kernel/file_systems/ramfs" has 3 thread pointer accesses not in its site table (first at 0xffff00000248a7a0); refusing to load it on a VHE host. Rebuild it with the arm64 kernel add-on glue.
+KERN: arm64: add-on "/boot/system/non-packaged/add-ons/kernel/file_systems/ramfs" has 3 thread pointer accesses not in its site table (first at 0xffff00000248a7a0); refusing to load it on a VHE host. Rebuild it with the arm64 kernel add-on glue.
+KERN: arm64: add-on "/boot/system/non-packaged/add-ons/kernel/file_systems/ramfs" has 3 thread pointer accesses not in its site table (first at 0xffff00000249e7a0); refusing to load it on a VHE host. Rebuild it with the arm64 kernel add-on glue.
+abort/panic lines above (none = clean)

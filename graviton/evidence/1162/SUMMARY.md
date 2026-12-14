@@ -88,3 +88,16 @@ Files: `*_setup-C.log`, `*_repack-C.log`, `*_checkC.log`, `*_pkgman-C.log`, `*_b
 | `*_yield-A.log`, `*_yield-B.log` | extra `ctxsw988` series on metal |
 | `*_checkB.log` | acceptance |
 | `*_pkgman.log`, `*_ssh.log`, `*_soak.log` | c8g extras |
+
+## Follow-up: TTBR0 install before the EL2 per-CPU setup (kvm/1162-ttbr0-order, f3e82653bc)
+
+On secondary CPUs, `arch_cpu_init_percpu()` now runs the #1168 empty-table install and its TLB flush before `arm64_hyp_init_percpu()`. The tree is `graviton` d4129e7aa0 plus that one change.
+
+- **QEMU** (`*_qemu_ttbr0-order-*.log`): no FAIL, no panic, no external abort.
+  - EL1: all PASS, self-test SKIP.
+  - EL2 with `-cpu neoverse-n1` and with `-cpu max`: all PASS, self-test 4/4 CPUs, 8/8 repeats, ramfs without a site table refused.
+- **c7g.metal** `i-076e35c60bacd1493`, now terminated (`*_checkD.log`): kernel `10427720…`.
+  - `arm64_hyp_check all`: 64 CPUs at EL2, every check PASS, self-test 64/64.
+  - Self-test repeats: 8/8 PASS on 64/64.
+  - The ramfs without a site table is refused.
+  - No external abort or panic.
