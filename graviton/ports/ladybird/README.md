@@ -1,5 +1,7 @@
 # Ladybird on DeBeOS arm64
 
+> **This port now lives in its own repository: [felipedbene/ladybird-haiku](https://github.com/felipedbene/ladybird-haiku).** That repo is the canonical home (built with the `recipe/` reproduction). The copy here is retained for history and because in-tree docs cite these paths.
+
 The [Ladybird](https://github.com/LadybirdBrowser/ladybird) browser engine
 (independent; not WebKit) built natively for DeBeOS on AWS Graviton (arm64 Haiku).
 
