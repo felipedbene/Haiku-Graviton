@@ -173,6 +173,9 @@ sub	sp, sp, \xt
 
 .align 11
 .globl _exception_vectors
+// Hidden, so the guest-exit table (arch_hyp_vectors.S) can branch into its
+// entries directly rather than through a PLT stub of the -shared kernel image.
+.hidden _exception_vectors
 _exception_vectors:
 	vempty             /* Synchronous EL1t */
 	vempty             /* IRQ EL1t */

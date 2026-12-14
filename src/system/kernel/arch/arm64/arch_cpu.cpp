@@ -8,6 +8,7 @@
 
 #include <sys/auxv.h>
 
+#include <arch/arm64/arch_hyp.h>
 #include <arch/arm64/arch_pmu.h>
 #include <arch/arm64/arch_tpidr.h>
 #include <arch/cpu.h>
@@ -215,6 +216,7 @@ arch_cpu_init_post_modules(kernel_args *args)
 {
 	// Late enough that add_debugger_command_etc() can allocate.
 	arm64_pmu_init_post_modules(args);
+	arm64_hyp_init_post_modules();
 
 	return B_OK;
 }
