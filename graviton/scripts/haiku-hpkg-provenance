@@ -59,6 +59,7 @@ LEGACY_REL = "graviton/go-arm64/provenance-legacy"
 PACKAGES = {
     "amazon_ssm_agent": "graviton/go-arm64/ssm-agent/package/amazon_ssm_agent.PackageInfo",
     "golang": "graviton/go-arm64/package/golang.PackageInfo",
+    "debeos_cloudwatch": "graviton/go-arm64/debeos-cloudwatch/package/debeos_cloudwatch.PackageInfo",
 }
 
 REBUILD = {
@@ -77,6 +78,15 @@ To ship trunk's agent source (graviton/go-arm64/ssm-agent/package/README.md):
      moves the agent source (e.g. ssm-agent/SOURCE), do this right after the merge,
      in the order in graviton/ops/SOPs.md 13.12 "Merge order": let a running bake
      finish, merge, swap the pool files and check-pool, then publish to green.""",
+    "debeos_cloudwatch": """\
+To ship trunk's debeos-cloudwatch (graviton/go-arm64/debeos-cloudwatch/README.md):
+  1. bump the revision in graviton/go-arm64/debeos-cloudwatch/package/debeos_cloudwatch.PackageInfo
+  2. on a DeBeOS arm64 box, from a checkout of this tree:
+       sh graviton/go-arm64/debeos-cloudwatch/package/build-hpkg.sh
+     (it fetches the repo pinned in debeos-cloudwatch/SOURCE at its tag, checks
+     the tag, commit and version, builds, and stamps the source digest)
+  3. REPLACE (not add) the file in s3://<work-bucket>/hpkg-pool/ of every bake pool
+     (trunk and oven), then rerun check-pool against the merged tree.""",
     "golang": """\
 To ship trunk's toolchain source (graviton/go-arm64/package/README.md):
   1. bump the revision in graviton/go-arm64/package/golang.PackageInfo
