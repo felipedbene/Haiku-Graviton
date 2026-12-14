@@ -1,0 +1,351 @@
+== instance
+c7g.metal
+6.18.65-133.195.amzn2023.aarch64
+== IORT raw
+ 49 4f 52 54 ec 00 00 00 00 0a 41 4d 41 5a 4f 4e
+ 47 52 56 54 4e 30 30 33 00 00 00 00 41 4d 5a 4e
+ 01 06 20 20 03 00 00 00 30 00 00 00 00 00 00 00
+ 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 01 00 00 00 01 00 00 00 04 58 00 02 00 00 00 00
+ 01 00 00 00 44 00 00 00 00 00 60 fd bc 00 00 00
+ 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 0e 03 00 00 15 03 00 00 11 03 00 00
+ 0f 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ ff ff 00 00 00 00 00 00 30 00 00 00 00 00 00 00
+ 02 4c 00 01 00 00 00 00 01 00 00 00 24 00 00 00
+ 01 00 00 00 00 00 00 03 00 00 00 00 01 00 00 00
+ 30 00 00 00 00 00 00 00 ff ff 00 00 00 00 00 00
+ 48 00 00 00 00 00 00 00 ef 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00
+== IORT disassembly
+/*
+ * Intel ACPI Component Architecture
+ * AML/ASL+ Disassembler version 20210604 (64-bit version)
+ * Copyright (c) 2000 - 2021 Intel Corporation
+ * 
+ * Disassembly of iort.dat, Mon Dec 14 19:51:40 2026
+ *
+ * ACPI Data Table [IORT]
+ *
+ * Format: [HexOffset DecimalOffset ByteLength]  FieldName : FieldValue
+ */
+
+[000h 0000   4]                    Signature : "IORT"    [IO Remapping Table]
+[004h 0004   4]                 Table Length : 000000EC
+[008h 0008   1]                     Revision : 00
+[009h 0009   1]                     Checksum : 0A
+[00Ah 0010   6]                       Oem ID : "AMAZON"
+[010h 0016   8]                 Oem Table ID : "GRVTN003"
+[018h 0024   4]                 Oem Revision : 00000000
+[01Ch 0028   4]              Asl Compiler ID : "AMZN"
+[020h 0032   4]        Asl Compiler Revision : 20200601
+
+[024h 0036   4]                   Node Count : 00000003
+[028h 0040   4]                  Node Offset : 00000030
+[02Ch 0044   4]                     Reserved : 00000000
+
+[030h 0048   1]                         Type : 00
+[031h 0049   2]                       Length : 0018
+[033h 0051   1]                     Revision : 00
+[034h 0052   4]                     Reserved : 00000000
+[038h 0056   4]                Mapping Count : 00000000
+[03Ch 0060   4]               Mapping Offset : 00000000
+
+[040h 0064   4]                     ItsCount : 00000001
+[044h 0068   4]                  Identifiers : 00000001
+
+[048h 0072   1]                         Type : 04
+[049h 0073   2]                       Length : 0058
+[04Bh 0075   1]                     Revision : 02
+[04Ch 0076   4]                     Reserved : 00000000
+[050h 0080   4]                Mapping Count : 00000001
+[054h 0084   4]               Mapping Offset : 00000044
+
+[058h 0088   8]                 Base Address : 000000BCFD600000
+[060h 0096   4]        Flags (decoded below) : 00000001
+                             COHACC Override : 1
+                               HTTU Override : 0
+                      Proximity Domain Valid : 0
+[064h 0100   4]                     Reserved : 00000000
+[068h 0104   8]                VATOS Address : 0000000000000000
+[070h 0112   4]                        Model : 00000000
+[074h 0116   4]                   Event GSIV : 0000030E
+[078h 0120   4]                     PRI GSIV : 00000315
+[07Ch 0124   4]                    GERR GSIV : 00000311
+[080h 0128   4]                    Sync GSIV : 0000030F
+[084h 0132   4]             Proximity Domain : 00000000
+[088h 0136   4]      Device ID Mapping Index : 00000000
+
+[08Ch 0140   4]                   Input base : 00000000
+[090h 0144   4]                     ID Count : 0000FFFF
+[094h 0148   4]                  Output Base : 00000000
+[098h 0152   4]             Output Reference : 00000030
+[09Ch 0156   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+
+[0A0h 0160   1]                         Type : 02
+[0A1h 0161   2]                       Length : 004C
+[0A3h 0163   1]                     Revision : 01
+[0A4h 0164   4]                     Reserved : 00000000
+[0A8h 0168   4]                Mapping Count : 00000001
+[0ACh 0172   4]               Mapping Offset : 00000024
+
+[0B0h 0176   8]            Memory Properties : [IORT Memory Access Properties]
+[0B0h 0176   4]              Cache Coherency : 00000001
+[0B4h 0180   1]        Hints (decoded below) : 00
+                                   Transient : 0
+                              Write Allocate : 0
+                               Read Allocate : 0
+                                    Override : 0
+[0B5h 0181   2]                     Reserved : 0000
+[0B7h 0183   1] Memory Flags (decoded below) : 03
+                                   Coherency : 1
+                            Device Attribute : 1
+[0B8h 0184   4]                ATS Attribute : 00000000
+[0BCh 0188   4]           PCI Segment Number : 00000001
+[0C0h 0192   1]            Memory Size Limit : 30
+[0C1h 0193   3]                     Reserved : 000000
+
+[0C4h 0196   4]                   Input base : 00000000
+[0C8h 0200   4]                     ID Count : 0000FFFF
+[0CCh 0204   4]                  Output Base : 00000000
+[0D0h 0208   4]             Output Reference : 00000048
+[0D4h 0212   4]        Flags (decoded below) : 00000000
+                              Single Mapping : 0
+
+Raw Table Data: Length 236 (0xEC)
+
+    0000: 49 4F 52 54 EC 00 00 00 00 0A 41 4D 41 5A 4F 4E  // IORT......AMAZON
+    0010: 47 52 56 54 4E 30 30 33 00 00 00 00 41 4D 5A 4E  // GRVTN003....AMZN
+    0020: 01 06 20 20 03 00 00 00 30 00 00 00 00 00 00 00  // ..  ....0.......
+    0030: 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0040: 01 00 00 00 01 00 00 00 04 58 00 02 00 00 00 00  // .........X......
+    0050: 01 00 00 00 44 00 00 00 00 00 60 FD BC 00 00 00  // ....D.....`.....
+    0060: 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0070: 00 00 00 00 0E 03 00 00 15 03 00 00 11 03 00 00  // ................
+    0080: 0F 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0090: FF FF 00 00 00 00 00 00 30 00 00 00 00 00 00 00  // ........0.......
+    00A0: 02 4C 00 01 00 00 00 00 01 00 00 00 24 00 00 00  // .L..........$...
+    00B0: 01 00 00 00 00 00 00 03 00 00 00 00 01 00 00 00  // ................
+    00C0: 30 00 00 00 00 00 00 00 FF FF 00 00 00 00 00 00  // 0...............
+    00D0: 48 00 00 00 00 00 00 00 EF 00 00 00 00 00 00 00  // H...............
+    00E0: 00 00 00 00 00 00 00 00 00 00 00 00              // ............
+== MCFG disassembly
+/*
+ * Intel ACPI Component Architecture
+ * AML/ASL+ Disassembler version 20210604 (64-bit version)
+ * Copyright (c) 2000 - 2021 Intel Corporation
+ * 
+ * Disassembly of mcfg.dat, Mon Dec 14 19:51:40 2026
+ *
+ * ACPI Data Table [MCFG]
+ *
+ * Format: [HexOffset DecimalOffset ByteLength]  FieldName : FieldValue
+ */
+
+[000h 0000   4]                    Signature : "MCFG"    [Memory Mapped Configuration Table]
+[004h 0004   4]                 Table Length : 0000003C
+[008h 0008   1]                     Revision : 01
+[009h 0009   1]                     Checksum : 4F
+[00Ah 0010   6]                       Oem ID : "AMAZON"
+[010h 0016   8]                 Oem Table ID : "GRVTN003"
+[018h 0024   4]                 Oem Revision : 00000000
+[01Ch 0028   4]              Asl Compiler ID : "AMZN"
+[020h 0032   4]        Asl Compiler Revision : 20200601
+
+[024h 0036   8]                     Reserved : 0000000000000000
+
+[02Ch 0044   8]                 Base Address : 000000E010000000
+[034h 0052   2]         Segment Group Number : 0001
+[036h 0054   1]             Start Bus Number : 00
+[037h 0055   1]               End Bus Number : FF
+[038h 0056   4]                     Reserved : 00000000
+
+Raw Table Data: Length 60 (0x3C)
+
+    0000: 4D 43 46 47 3C 00 00 00 01 4F 41 4D 41 5A 4F 4E  // MCFG<....OAMAZON
+    0010: 47 52 56 54 4E 30 30 33 00 00 00 00 41 4D 5A 4E  // GRVTN003....AMZN
+    0020: 01 06 20 20 00 00 00 00 00 00 00 00 00 00 00 10  // ..  ............
+    0030: E0 00 00 00 01 00 00 FF 00 00 00 00              // ............
+== _SEG of PCI host bridges
+/sys/bus/acpi/devices/PNP0A08:00 \_SB_.PCI1
+0001:00
+0001:01
+0001:02
+0001:03
+0001:04
+0001:05
+0001:06
+0001:07
+0001:08
+0001:09
+0001:0a
+0001:0b
+0001:0c
+0001:0d
+0001:0e
+0001:0f
+0001:10
+0001:11
+0001:12
+0001:13
+0001:14
+0001:15
+0001:16
+0001:17
+0001:18
+0001:19
+0001:1a
+0001:1b
+0001:1c
+0001:1d
+0001:1e
+0001:1f
+0001:20
+0001:21
+0001:22
+0001:23
+0001:24
+0001:25
+0001:26
+0001:27
+0001:28
+0001:29
+0001:2a
+0001:2b
+0001:2c
+0001:2d
+0001:2e
+0001:2f
+0001:30
+0001:31
+0001:32
+== lspci
+0001:00:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200] (rev 01)
+0001:01:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:00.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:00.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:00.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:00.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:00.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:00.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:00.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:01.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:01.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:01.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:01.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:01.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:01.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:01.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:01.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:02.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:02.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:02.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:02.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:02.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:02.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:02.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:02.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:03.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:03.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:03.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:03.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:03.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:03.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:03.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:03.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:04.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:04.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:04.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:04.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:04.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:04.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:04.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:04.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:05.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:05.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:05.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:05.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:05.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:05.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:05.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:02:05.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:cec2]
+0001:03:00.0 Serial controller [0700]: Amazon.com, Inc. Device [1d0f:8250]
+0001:04:00.0 Non-Volatile memory controller [0108]: Amazon.com, Inc. Device [1d0f:0061]
+0001:24:00.0 Ethernet controller [0200]: Amazon.com, Inc. Elastic Network Adapter (ENA) [1d0f:ec20]
+== dmesg ITS/IORT/SMMU/PCI host
+[    0.000000] ACPI: MCFG 0x0000000015E1D898 00003C (v01 AMAZON GRVTN003 00000000 AMZN 20200601)
+[    0.000000] ACPI: IORT 0x0000000015E1E798 0000EC (v00 AMAZON GRVTN003 00000000 AMZN 20200601)
+[    0.000000] SRAT: PXM 0 -> ITS 1 -> Node 0
+[    0.000000] ITS [mem 0xbc00100000-0xbc0011ffff]
+[    0.000000] ITS@0x000000bc00100000: Single VMOVP capable
+[    0.000000] ITS@0x000000bc00100000: Using GICv4.1 mode 01000000 00000001
+[    0.000000] ITS@0x000000bc00100000: allocated 8192 Devices @1003f0000 (indirect, esz 8, psz 64K, shr 1)
+[    0.000000] ITS@0x000000bc00100000: allocated 32768 Interrupt Collections @100800000 (flat, esz 2, psz 64K, shr 1)
+[    0.000000] ITS@0x000000bc00100000: allocated 8192 Virtual CPUs @100810000 (flat, esz 8, psz 64K, shr 1)
+[    0.000000] ITS: Using DirectLPI for VPE invalidation
+[    0.000000] ITS: Enabling GICv4 support
+[    0.000000] sched_clock: 61 bits at 1050MHz, resolution 0ns, wraps every 2199023255551ns
+[    0.071313] ACPI: MCFG table detected, 1 entries
+[    0.084809] acpi PNP0A08:00: ECAM area [mem 0xe010000000-0xe01fffffff] reserved by PNP0C02:00
+[    0.084817] acpi PNP0A08:00: ECAM at [mem 0xe010000000-0xe01fffffff] for [bus 00-ff]
+[    0.084861] PCI host bridge to bus 0001:00
+[    0.084873] pci_bus 0001:00: root bus resource [mem 0xe0000000-0xffffffff window]
+[    0.084875] pci_bus 0001:00: root bus resource [mem 0x1e000000000-0x1ffffffffff window]
+[    0.084876] pci_bus 0001:00: root bus resource [bus 00-ff]
+[    0.244841] kvm [1]: IPA Size Limit: 48 bits
+[    0.262505] workingset: timestamp_bits=40 max_order=25 bucket_order=0
+[    0.269022] arm-smmu-v3 arm-smmu-v3.0.auto: option mask 0x0
+[    0.269033] arm-smmu-v3 arm-smmu-v3.0.auto: ias 48-bit, oas 48-bit (features 0x00120d4f)
+[    0.269107] arm-smmu-v3 arm-smmu-v3.0.auto: allocated 65536 entries for cmdq
+[    0.269218] arm-smmu-v3 arm-smmu-v3.0.auto: allocated 32768 entries for evtq
+[    0.541120] systemd[1]: Reached target paths.target - Path Units.
+[    0.541133] systemd[1]: Reached target slices.target - Slice Units.
+[    0.541154] systemd[1]: Reached target timers.target - Timer Units.
+[    0.541552] systemd[1]: Reached target sockets.target - Socket Units.
+[    2.434372] systemd[1]: Reached target paths.target - Path Units.
+[    2.434392] systemd[1]: Reached target slices.target - Slice Units.
+[    2.455116] systemd[1]: Starting systemd-network-generator.service - Generate network units from Kernel command line...
+[    2.461546] systemd[1]: Finished systemd-network-generator.service - Generate network units from Kernel command line.
+== MSI interrupts
+ 24:         14          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSIX-0001:04:00.0   0 Edge      nvme0q0
+ 26:       7109          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSIX-0001:04:00.0   1 Edge      nvme0q1
+ 27:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0       8012          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSIX-0001:04:00.0   2 Edge      nvme0q2
+ 29:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:00.0   0 Edge      pciehp, PCIe bwctrl
+ 30:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:00.1   0 Edge      pciehp, PCIe bwctrl
+ 31:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:00.2   0 Edge      pciehp, PCIe bwctrl
+ 32:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:00.3   0 Edge      pciehp, PCIe bwctrl
+ 33:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:00.4   0 Edge      pciehp, PCIe bwctrl
+ 34:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:00.5   0 Edge      pciehp, PCIe bwctrl
+ 35:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:00.6   0 Edge      pciehp, PCIe bwctrl
+ 36:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:00.7   0 Edge      pciehp, PCIe bwctrl
+ 37:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:01.0   0 Edge      pciehp, PCIe bwctrl
+ 38:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:01.1   0 Edge      pciehp, PCIe bwctrl
+ 39:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:01.2   0 Edge      pciehp, PCIe bwctrl
+ 40:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:01.3   0 Edge      pciehp, PCIe bwctrl
+ 41:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:01.4   0 Edge      pciehp, PCIe bwctrl
+ 42:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:01.5   0 Edge      pciehp, PCIe bwctrl
+ 43:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:01.6   0 Edge      pciehp, PCIe bwctrl
+ 44:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:01.7   0 Edge      pciehp, PCIe bwctrl
+ 45:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:02.0   0 Edge      pciehp, PCIe bwctrl
+ 46:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:02.1   0 Edge      pciehp, PCIe bwctrl
+ 47:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:02.2   0 Edge      pciehp, PCIe bwctrl
+ 48:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:02.3   0 Edge      pciehp, PCIe bwctrl
+ 49:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:02.4   0 Edge      pciehp, PCIe bwctrl
+ 50:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:02.5   0 Edge      pciehp, PCIe bwctrl
+ 51:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:02.6   0 Edge      pciehp, PCIe bwctrl
+ 52:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:02.7   0 Edge      pciehp, PCIe bwctrl
+ 53:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:03.0   0 Edge      pciehp, PCIe bwctrl
+ 54:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:03.1   0 Edge      pciehp, PCIe bwctrl
+ 55:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:03.2   0 Edge      pciehp, PCIe bwctrl
+ 56:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:03.3   0 Edge      pciehp, PCIe bwctrl
+ 57:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:03.4   0 Edge      pciehp, PCIe bwctrl
+ 58:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:03.5   0 Edge      pciehp, PCIe bwctrl
+ 59:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:03.6   0 Edge      pciehp, PCIe bwctrl
+ 60:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:03.7   0 Edge      pciehp, PCIe bwctrl
+ 61:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:04.0   0 Edge      pciehp, PCIe bwctrl
+ 62:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:04.1   0 Edge      pciehp, PCIe bwctrl
+ 63:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:04.2   0 Edge      pciehp, PCIe bwctrl
+ 64:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:04.3   0 Edge      pciehp, PCIe bwctrl
+ 65:          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0          0 ITS-PCI-MSI-0001:02:04.4   0 Edge      pciehp, PCIe bwctrl
