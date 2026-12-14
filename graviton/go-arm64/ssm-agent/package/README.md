@@ -43,12 +43,19 @@ Run Command work** with the real agent on DeBeOS/arm64.
 
 ## The package
 
-Current: `amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg`, **zlib-compressed**
-(36,861,620 bytes; `package create -z zlib`, sha256
-`88f73a5d5e42784e0090dacb0ce21f28e72b9434234293f41af0e17ed3909257`, stamped
-`DeBeOS-Source-Digest: sha256:d7e988f0ec13fafeb46079fafb1f0a3ca371b6879425ca97337ef92168ad41c8`).
+Current: `amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg`, **zlib-compressed**
+(36,861,830 bytes; `package create -z zlib`, sha256
+`608781f35120b871ef806e0bdb645a1801ce72964955c0a05b356fbc6f06bf52`, stamped
+`DeBeOS-Source-Digest: sha256:1d017674ac00f3684414b336b7640f0506b856c760d7a54ac646e02e0d4a9cc2`).
 Staged at `s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/`,
-with its `SOURCE-MANIFEST`. `-8` checks step preconditions as `platformType`
+with its `SOURCE-MANIFEST`. `-9` reports the real agent version, `3.3.3270.0`,
+instead of upstream's placeholder `3.3.0.0` (#1177; see "Agent version" in
+`../README.md`).
+
+`-8` (36,861,620 bytes, sha256
+`88f73a5d5e42784e0090dacb0ce21f28e72b9434234293f41af0e17ed3909257`, stamped
+`DeBeOS-Source-Digest: sha256:d7e988f0ec13fafeb46079fafb1f0a3ca371b6879425ca97337ef92168ad41c8`)
+checks step preconditions as `platformType`
 `haiku`, so Linux/Windows/MacOS-gated document steps are skipped instead of
 failing (#1170; see "Step preconditions" in `../README.md`).
 
@@ -162,41 +169,33 @@ OUTDIR=/boot/home \
 # -> /boot/home/amazon_ssm_agent-<version from .PackageInfo>-arm64.hpkg  (zlib)
 ```
 
-The eight binaries are produced by the cross-build in `../README.md`
-("How to reproduce"): pristine `amazon-ssm-agent` v3.3.3270.0 + the
-`../amazon-ssm-agent-haiku-arm64.patch` + the korli/go fork with the
-M0/M2/M4/M6 patchset, `GOOS=haiku GOARCH=arm64 CGO_ENABLED=0 go build` of the
-eight `makefile` targets. The `-2` and `-3` binaries were built from the upstream
-`3.3.3270.0` GitHub tarball like this, with upstream's non-PIE flags (`-3` with
-all of `../../patches/0001..0005` applied to `go1.26.1-haiku1`):
+The eight binaries are produced on the Linux cross-host by `../cross-build.sh`.
+It runs on pristine `amazon-ssm-agent` v3.3.3270.0 with
+`../amazon-ssm-agent-haiku-arm64.patch` applied, using the korli/go fork with
+all of `../../patches/0001..0005` applied to `go1.26.1-haiku1`. It builds the
+eight `makefile` targets (`GOOS=haiku GOARCH=arm64 CGO_ENABLED=0`, upstream's
+non-PIE `-ldflags "-s -w" -trimpath`). Before building, it sets the agent
+version (#1177): it takes it from `.PackageInfo`, writes it to `VERSION` and
+runs upstream's `agent/version/versiongenerator`. Without that step the agent
+reports upstream's placeholder `3.3.0.0`. It then writes `SOURCE-MANIFEST` next
+to the binaries:
 
 ```sh
 # On the Linux cross-host. Prerequisites, from ../README.md "How to reproduce":
-# the haiku/arm64 fork toolchain is first on PATH (step 1), and the current
-# directory is the patched v3.3.3270.0 source tree (step 2).
-# BINDIR is the directory the eight binaries land in. It plays the same role as
-# build-hpkg.sh's BINDIR, whose default on the Haiku box is
-# /boot/home/ssm-real/bin; copy the files there afterwards.
-BINDIR="$PWD/ssm-bin"
-mkdir -p "$BINDIR"
-export GOOS=haiku GOARCH=arm64 CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=vendor
-B() { out=$1; shift; go build -ldflags "-s -w" -trimpath -o "$BINDIR/$out" "$@"; }
-B amazon-ssm-agent    core/agent.go core/agent_unix.go core/agent_parser.go
-B ssm-agent-worker    agent/agent.go agent/agent_unix.go agent/agent_parser.go
-B updater             agent/update/updater/updater.go agent/update/updater/updater_unix.go
-B ssm-cli             agent/cli-main/cli-main.go
-B ssm-document-worker agent/framework/processor/executer/outofproc/worker/main.go
-B ssm-session-logger  agent/session/logging/main.go
-B ssm-session-worker  agent/framework/processor/executer/outofproc/sessionworker/main.go
-B ssm-setup-cli       agent/setupcli/setupcli.go
+# the haiku/arm64 fork toolchain is first on PATH (step 1), and SRC is the patched
+# v3.3.3270.0 source tree (step 2). BINDIR plays the same role as build-hpkg.sh's
+# BINDIR, whose default on the Haiku box is /boot/home/ssm-real/bin; copy the
+# files there afterwards.
+sh graviton/go-arm64/ssm-agent/cross-build.sh "$SRC" "$BINDIR"
+# -> 8 binaries + SOURCE-MANIFEST in $BINDIR. It stops if version.go or the
+#    binaries do not carry .PackageInfo's upstream version.
 ```
 
-Then record what the binaries were built from, next to them, and send that file
-over with them:
-
-```sh
-graviton/scripts/hpkg-source-manifest amazon_ssm_agent > "$OUT/SOURCE-MANIFEST"
-```
+`build-hpkg.sh` checks the version again on the Haiku box. It runs
+`amazon-ssm-agent -version` and refuses to package unless the output is
+`SSM Agent version: <upstream version from .PackageInfo>`. It also refuses
+unless `ssm-agent-worker`, which reports AgentVersion to SSM, carries that
+string.
 
 `build-hpkg.sh` refuses to package binaries whose `SOURCE-MANIFEST` disagrees
 with the checkout it runs from. Without the file it stamps the checkout's

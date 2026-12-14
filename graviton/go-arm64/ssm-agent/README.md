@@ -1,5 +1,30 @@
 # amazon-ssm-agent — haiku/arm64 port (M3 + M4 + M5 + M6 + M7)
 
+> **Agent version (issue #1177): in `amazon_ssm_agent-3.3.3270.0-9`, not yet
+> hardware-verified.** `-8` and earlier reported AgentVersion `3.3.0.0` to SSM.
+> At upstream tag `3.3.3270.0`, `VERSION` and `agent/version/version.go` hold
+> that placeholder. Upstream's release build regenerates `version.go` with
+> `agent/version/versiongenerator`, and the port's plain `go build` skipped that step.
+>
+> - **Build:** `cross-build.sh SRC BINDIR` is now the way to build the eight
+>   binaries. It takes the upstream version from
+>   `package/amazon_ssm_agent.PackageInfo` (`3.3.3270.0-9` gives
+>   `3.3.3270.0`), so the version is declared in one place. It writes `VERSION`,
+>   runs the upstream generator, and stops if `version.go` then holds any other
+>   value. It also stops if `amazon-ssm-agent` or `ssm-agent-worker` does not
+>   contain the version string. `ssm-agent-worker` is the binary that reports
+>   AgentVersion to SSM. The script is an input to the source manifest.
+> - **Package:** `package/build-hpkg.sh` runs `amazon-ssm-agent -version` on the
+>   Haiku box. It refuses to package unless the binary reports `.PackageInfo`'s
+>   upstream version and `ssm-agent-worker` carries that string. On a fresh
+>   box, building the `-9` package over the `-8` binaries (`SSM Agent version:
+>   3.3.0.0`) fails with exit 1 and writes no hpkg (`graviton/evidence/1177/`).
+> - **Tests:** `graviton/scripts/haiku-ssm-agent-version-selftest`
+>   (`--mutate`) drives the real `cross-build.sh` and `build-hpkg.sh` with a stub
+>   `go` and a stub `package`. It covers the placeholder, a crashing
+>   `-version` and a worker without the version string. Each one fails, and
+>   the matching build passes.
+
 > **Step preconditions (issue #1170): in `amazon_ssm_agent-3.3.3270.0-8`,
 > hardware-verified 2026-12-14 on pvre-monitor (`graviton/evidence/1170/`).** SSM documents gate steps with
 > `"precondition": {"StringEquals": ["platformType", "Linux"]}`. The agent
@@ -267,6 +292,10 @@ git apply /path/to/amazon-ssm-agent-haiku-arm64.patch
 GOOS=haiku GOARCH=arm64 CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=vendor \
     go build ./...
 ```
+
+To build the eight release binaries with the right agent version (#1177), run
+`sh /path/to/graviton/go-arm64/ssm-agent/cross-build.sh . "$BINDIR"` instead of
+calling `go build` yourself (`package/README.md`, "Building the hpkg").
 
 Verified: a pristine `v3.3.3270.0` clone + `git apply` of the patch +
 `go build ./...` returns exit 0 and produces an AArch64 Haiku ELF.

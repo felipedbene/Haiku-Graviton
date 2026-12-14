@@ -1,0 +1,40 @@
+== 2026-12-14T20:28:14Z -version
+-9 binaries: SSM Agent version: 3.3.3270.0
+-8 binaries: SSM Agent version: 3.3.0.0
+== NEGATIVE: build-hpkg.sh (-9 PackageInfo) over the -8 binaries (placeholder 3.3.0.0)
+build-hpkg.sh: /boot/home/b9/bin8/amazon-ssm-agent reports version '3.3.0.0', but .PackageInfo is 3.3.3270.0-9 (upstream 3.3.3270.0). Rebuild the binaries with ../cross-build.sh.
+(exit status re-checked below)
+== build-hpkg.sh over the -9 binaries
+rc=0
+agent version: 3.3.3270.0
+source digest: sha256:1d017674ac00f3684414b336b7640f0506b856c760d7a54ac646e02e0d4a9cc2
+total 36000
+-rw-r--r-- 1 baron root 36861830 Dec 14 20:28 amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg
+608781f35120b871ef806e0bdb645a1801ce72964955c0a05b356fbc6f06bf52  /boot/home/b9/out/amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg
+== 2026-12-14T20:29:48Z NEGATIVE again, exit status
+build-hpkg.sh rc=1; hpkgs in out8: 0
+8
+== 2026-12-14T20:29:34Z app9.test on Haiku (with testdata)
+--- PASS: TestGatherer (0.00s)
+--- PASS: TestParseHpkgInfoFixtures (0.00s)
+--- PASS: TestParseHpkgInfoVersionSplitAndFallbacks (0.00s)
+--- PASS: TestParseHpkgInfoRejects (0.00s)
+--- PASS: TestActivationFileMatchesPkgmanInstalled (0.00s)
+--- PASS: TestHaikuActivePackages (0.00s)
+--- PASS: TestCollectHaikuApplicationData (0.00s)
+--- PASS: TestCollectHaikuApplicationDataNoPackagesDir (0.00s)
+--- PASS: TestExecuteHpkgInfo (0.21s)
+--- PASS: TestCollectPlatformDependentApplicationDataHaiku (0.00s)
+--- PASS: TestCollectHaikuApplicationDataLive (0.54s)
+--- PASS: TestParseHpkgInfoFirstValueWins (0.00s)
+--- PASS: TestCleanupHpkgSummary (0.00s)
+--- PASS: TestCollectHaikuApplicationDataAWSComponent (0.00s)
+--- PASS: TestCollectHaikuApplicationDataNoTool (0.00s)
+--- PASS: TestExecuteHpkgInfoStderr (0.00s)
+--- PASS: TestComponentType (0.00s)
+--- PASS: TestCleanupJSONField (0.00s)
+--- PASS: TestReplaceMarkedFields (0.00s)
+--- PASS: TestConvertEntriesToJsonArray (0.00s)
+--- PASS: TestCleanupNewLines (0.00s)
+--- PASS: TestStripCtlFromUTF8 (0.00s)
+PASS

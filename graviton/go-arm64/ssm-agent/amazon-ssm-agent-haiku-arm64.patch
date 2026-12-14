@@ -1349,10 +1349,10 @@ index 0000000..329e46e
 +}
 diff --git a/agent/plugins/inventory/gatherers/application/dataProvider_hpkg_test.go b/agent/plugins/inventory/gatherers/application/dataProvider_hpkg_test.go
 new file mode 100644
-index 0000000..d4ddf2f
+index 0000000..8775515
 --- /dev/null
 +++ b/agent/plugins/inventory/gatherers/application/dataProvider_hpkg_test.go
-@@ -0,0 +1,362 @@
+@@ -0,0 +1,373 @@
 +// Copyright 2026 DeBeOS. Licensed under the Apache License, Version 2.0 (the
 +// "License"). You may not use this file except in compliance with the License.
 +// A copy of the License is located at http://aws.amazon.com/apache2.0/
@@ -1692,12 +1692,23 @@ index 0000000..d4ddf2f
 +// Review point 4: with no `package` tool anywhere, the scan logs and returns
 +// nothing instead of failing every package.
 +func TestCollectHaikuApplicationDataNoTool(t *testing.T) {
-+	savedDir, savedExec, savedPath := haikuBinDir, hpkgInfoExecutor, os.Getenv("PATH")
-+	defer func() { haikuBinDir, hpkgInfoExecutor = savedDir, savedExec; os.Setenv("PATH", savedPath) }()
++	savedDir, savedExec, savedPkgDirs, savedPath := haikuBinDir, hpkgInfoExecutor, haikuPackagesDirs, os.Getenv("PATH")
++	defer func() {
++		haikuBinDir, hpkgInfoExecutor, haikuPackagesDirs = savedDir, savedExec, savedPkgDirs
++		os.Setenv("PATH", savedPath)
++	}()
 +	haikuBinDir = t.TempDir()
 +	os.Setenv("PATH", t.TempDir())
 +	_, err := haikuPackageTool()
 +	assert.Error(t, err)
++	// A packages directory holding one hpkg, so the executor WOULD be reached if
++	// the missing-tool early return were removed (#1176 review item 2).
++	pkgDir := t.TempDir()
++	assert.NoError(t, os.WriteFile(filepath.Join(pkgDir, "foo-1.0-1-arm64.hpkg"), []byte("x"), 0644))
++	haikuPackagesDirs = []string{pkgDir}
++	names, err := haikuActivePackages(pkgDir)
++	assert.NoError(t, err)
++	assert.Equal(t, []string{"foo-1.0-1-arm64.hpkg"}, names)
 +	hpkgInfoExecutor = func(ctx context.Context, tool, path string) ([]byte, error) {
 +		t.Errorf("exec attempted without a tool: %s", path)
 +		return nil, nil

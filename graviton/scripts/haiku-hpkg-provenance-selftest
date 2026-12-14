@@ -139,7 +139,7 @@ def make_tree(work):
     top = os.path.join(work, "tree")
     go = os.path.join(top, "graviton", "go-arm64")
     for rel in ("golang-1.26.1.recipe", "patches", "ssm-agent/amazon-ssm-agent-haiku-arm64.patch",
-                "ssm-agent/package", "package"):
+                "ssm-agent/cross-build.sh", "ssm-agent/package", "package"):
         src = os.path.join(GO, rel)
         dst = os.path.join(go, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -180,11 +180,24 @@ def build_agent(work, top, bindir, tag):
 def make_bindir(work, tag):
     b = os.path.join(work, "bin-" + tag)
     os.makedirs(b)
+    tag = agent_tag()
     for n in ("amazon-ssm-agent ssm-agent-worker ssm-document-worker ssm-session-worker "
               "ssm-session-logger ssm-cli updater ssm-setup-cli").split():
         with open(os.path.join(b, n), "w") as f:
-            f.write("binary " + n + "\n")
+            if n == "amazon-ssm-agent":
+                # build-hpkg.sh runs `amazon-ssm-agent -version` (#1177).
+                f.write("#!/bin/sh\necho 'SSM Agent version: %s'\n" % tag)
+            else:
+                f.write("binary %s %s\n" % (n, tag))
+        os.chmod(os.path.join(b, n), 0o755)
     return b
+
+
+def agent_tag():
+    """Upstream version of the agent .PackageInfo: `3.3.3270.0-9` -> `3.3.3270.0`."""
+    info = os.path.join(GO, "ssm-agent", "package", "amazon_ssm_agent.PackageInfo")
+    ver = re.search(r"^version\s+(\S+)", open(info).read(), re.M).group(1)
+    return ver.rsplit("-", 1)[0]
 
 
 def pool_with(work, tag, *files):

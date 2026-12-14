@@ -93,6 +93,10 @@ manifest() {
 		echo "upstream github.com/aws/amazon-ssm-agent $tag"
 		toolchain_lines
 		file_line ssm-agent/amazon-ssm-agent-haiku-arm64.patch
+		# The cross-build script sets the agent version (#1177). Trees older than
+		# it have no such file; leaving the line out there keeps their manifests
+		# (and check-bump's replay of old commits) unchanged.
+		[ ! -f "$GO/ssm-agent/cross-build.sh" ] || file_line ssm-agent/cross-build.sh
 		file_line ssm-agent/package/launch-amazon_ssm_agent
 		;;
 	golang)
