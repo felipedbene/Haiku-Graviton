@@ -44,9 +44,9 @@ Run Command work** with the real agent on DeBeOS/arm64.
 ## The package
 
 Current: `amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg`, **zlib-compressed**
-(36,861,875 bytes; `package create -z zlib`, sha256
-`c9c00e4a38d4ef47037e1ae5b9a875ecab27eba20ed85a30192d044c4458ca10`, stamped
-`DeBeOS-Source-Digest: sha256:4785006eab19b534be9669ce52cbf17c19ddbe6ef977a5e2d9ebaa2019d8d215`).
+(36,861,884 bytes; `package create -z zlib`, sha256
+`39060002169a38b7a4f5f6dc199821bfd8393972a2067428642a2e66ea2f8888`, stamped
+`DeBeOS-Source-Digest: sha256:632817262b4f8d3912c3dbb757d517f7a49374c540c053c0ee690340fe23eec8`).
 Staged at `s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/`,
 with its `SOURCE-MANIFEST`. `-9` is the first build from the fork
 (`felipedbene/amazon-ssm-agent` tag `3.3.3270.0-haiku.1`, see "Where the port

@@ -1,0 +1,22 @@
+{
+    "CommandId": "a08c6387-d1db-43da-ac29-9f5691c80b6a",
+    "InstanceId": "i-0f7652dcdbb001ce8",
+    "Comment": "",
+    "DocumentName": "AWS-RunShellScript",
+    "DocumentVersion": "$DEFAULT",
+    "PluginName": "aws:runShellScript",
+    "ResponseCode": 0,
+    "ExecutionStartDateTime": "2026-12-14T21:17:36.265Z",
+    "ExecutionElapsedTime": "PT0.025S",
+    "ExecutionEndDateTime": "2026-12-14T21:17:36.265Z",
+    "Status": "Success",
+    "StatusDetails": "Success",
+    "StandardOutputContent": "Haiku ip-10-129-11-166.us-east-2.comp R1~beta6+development hrev59996 Dec 14 2026 20:10:19 arm64 other Haiku\nSSM Agent version: 3.3.3270.0\nok-1177\n",
+    "StandardOutputUrl": "",
+    "StandardErrorContent": "",
+    "StandardErrorUrl": "",
+    "CloudWatchOutputConfig": {
+        "CloudWatchLogGroupName": "",
+        "CloudWatchOutputEnabled": false
+    }
+}

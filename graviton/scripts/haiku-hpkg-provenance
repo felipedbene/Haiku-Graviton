@@ -72,7 +72,11 @@ To ship trunk's agent source (graviton/go-arm64/ssm-agent/package/README.md):
      agent version, and writes $BINDIR/SOURCE-MANIFEST)
   3. on a DeBeOS arm64 box, from a checkout of the same tree: sh build-hpkg.sh
      (it stamps the source digest into the package)
-  4. REPLACE (not add) the file in s3://<work-bucket>/hpkg-pool/ of every bake pool""",
+  4. REPLACE (not add) the file in s3://<work-bucket>/hpkg-pool/ of every bake pool
+     (trunk and oven), then rerun check-pool against the merged tree. When a merge
+     moves the agent source (e.g. ssm-agent/SOURCE), do this right after the merge,
+     in the order in graviton/ops/SOPs.md 13.12 "Merge order": let a running bake
+     finish, merge, swap the pool files and check-pool, then publish to green.""",
     "golang": """\
 To ship trunk's toolchain source (graviton/go-arm64/package/README.md):
   1. bump the revision in graviton/go-arm64/package/golang.PackageInfo

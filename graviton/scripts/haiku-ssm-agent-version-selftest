@@ -20,6 +20,8 @@ cross-build.sh against a local git repo standing in for the fork, with a stub
     * checkout at another commit than the pin    -> FAIL
     * the fork tag points elsewhere              -> FAIL
     * fork tag for another upstream version      -> FAIL
+    * SOURCE names a repo other than the fork    -> FAIL
+    * an untracked file in the checkout          -> FAIL, nothing built
     * a built binary lacks the version string    -> FAIL
   build-hpkg.sh
     * amazon-ssm-agent -version reports the upstream version -> hpkg created
@@ -130,7 +132,8 @@ for a; do out="$a"; done
 echo stub-hpkg > "$out"
 '''
 
-FAKE_REPO = "https://example.invalid/amazon-ssm-agent"
+# cross-build.sh accepts only the project fork; SRC mode never clones it.
+FAKE_REPO = "https://github.com/felipedbene/amazon-ssm-agent"
 
 
 def fake_fork(work, name, version_file, version_go, fork_tag):
@@ -146,13 +149,13 @@ def fake_fork(work, name, version_file, version_go, fork_tag):
     return src, git(src, "rev-parse", "HEAD")
 
 
-def pin(top, fork_tag, commit):
+def pin(top, fork_tag, commit, repo=FAKE_REPO):
     write(os.path.join(top, "graviton/go-arm64/ssm-agent/SOURCE"),
-          "# scratch pin\nrepo %s\ntag %s\ncommit %s\n" % (FAKE_REPO, fork_tag, commit))
+          "# scratch pin\nrepo %s\ntag %s\ncommit %s\n" % (repo, fork_tag, commit))
 
 
 def cross_build(work, top, stubs, case, version_file=None, version_go=None, fork_tag=None,
-                pin_commit=None, move_tag=False, **env_extra):
+                pin_commit=None, move_tag=False, repo=FAKE_REPO, untracked=None, **env_extra):
     t = tag()
     fork_tag = fork_tag or (t + "-haiku.1")
     src, commit = fake_fork(work, "src-" + case, version_file or t, version_go or t, fork_tag)
@@ -163,7 +166,9 @@ def cross_build(work, top, stubs, case, version_file=None, version_go=None, fork
         git(src, "commit", "-qm", "later")
         git(src, "tag", "-f", fork_tag)
         git(src, "checkout", "-q", commit)
-    pin(top, fork_tag, pin_commit or commit)
+    if untracked:
+        write(os.path.join(src, untracked), "package platform\n")
+    pin(top, fork_tag, pin_commit or commit, repo)
     bindir = os.path.join(work, "bin-" + case)
     env = dict(os.environ, PATH=stubs + os.pathsep + os.environ["PATH"], **env_extra)
     rc, log = run(["sh", os.path.join(top, "graviton/go-arm64/ssm-agent/cross-build.sh"),
@@ -235,6 +240,19 @@ def suite(work, mutate):
     rc, log, _ = cross_build(work, top, stubs, "moved-tag", move_tag=True)
     if not mutate:
         check(rc != 0 and "not the pinned" in log, "cross-build: fork tag moved off the pin -> FAIL")
+
+    rc, log, _ = cross_build(work, top, stubs, "other-repo",
+                             repo="https://example.invalid/amazon-ssm-agent")
+    if not mutate:
+        check(rc != 0 and "only %s is allowed" % FAKE_REPO in log,
+              "cross-build: SOURCE names another repo -> FAIL")
+
+    rc, log, bindir = cross_build(work, top, stubs, "untracked",
+                                  untracked="agent/platform/zz_injected_haiku.go")
+    if not mutate:
+        check(rc != 0 and "untracked or ignored files" in log and "zz_injected_haiku.go" in log
+              and not os.path.exists(os.path.join(bindir, "amazon-ssm-agent")),
+              "cross-build: untracked file in the checkout -> FAIL, nothing built")
 
     rc, log, _ = cross_build(work, top, stubs, "other-upstream", fork_tag="9.9.9.9-haiku.1")
     if not mutate:

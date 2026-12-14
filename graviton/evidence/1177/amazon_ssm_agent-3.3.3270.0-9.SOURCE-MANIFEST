@@ -9,5 +9,5 @@ file patches/0004-haiku-arm64-M6-pipe-forkexec.patch db7895e8767ae4c03b7fdc9ed06
 file patches/0005-haiku-arm64-signal-g-in-libroot.patch 249082c57eb5cdaf0f8bd7b2ce8de23ac0fbcd1b2b244f27ae1b1501234af70f
 fork https://github.com/felipedbene/amazon-ssm-agent 3.3.3270.0-haiku.1 3cd613708a5f05b43c6894b0d71edfcd18f4e171
 file ssm-agent/SOURCE 788496ec39bfff11f1aef5ab8a526fb3ab81e6f58223271c5233f348537a2cd2
-file ssm-agent/cross-build.sh a313c3e95cda8454d63a4109b1138f2e234af47e9e07ee58242792d585f06002
+file ssm-agent/cross-build.sh 24947139cb161051c54a8328c874bf254ebe59ead7e13d22d7cef910fe67598d
 file ssm-agent/package/launch-amazon_ssm_agent 0232d882399b9669bb327a3310eaa224047b24a4af4d8b34e87c60e68ba5d55c

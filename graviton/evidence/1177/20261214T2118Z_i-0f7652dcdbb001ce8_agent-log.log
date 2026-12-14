@@ -1,0 +1,4 @@
+    "standardError": "/var/lib/amazon/ssm/i-0f7652dcdbb001ce8/document/orchestration/bdd14515-575f-463a-b45a-aa74ce828157/2026-12-14T21-17-36.591Z/collectCustomInventoryItems/_script.sh: line 2: curl: command not found\n/var/lib/amazon/ssm/i-0f7652dcdbb001ce8/document/orchestration/bdd14515-575f-463a-b45a-aa74ce828157/2026-12-14T21-17-36.591Z/collectCustomInventoryItems/_script.sh: line 3: curl: command not found\n"
+    "standardError": ""
+  "ErrorCode": "",
+1

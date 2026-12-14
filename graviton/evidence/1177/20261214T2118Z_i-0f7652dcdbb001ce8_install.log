@@ -1,0 +1,16 @@
+Mon Dec 14 21:17:17 GMT 2026
+<system>    amazon_ssm_agent  3.3.3270.0-8  arm64
+39060002169a38b7a4f5f6dc199821bfd8393972a2067428642a2e66ea2f8888  /boot/home/out9/amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg
+    upgrade package amazon_ssm_agent-3.3.3270.0-8 to 3.3.3270.0-9 from local file
+Continue? [yes/no] (yes) : yes
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-14_21:17:17"
+[system] Cleaning up ...
+[system] Done.
+<system>    amazon_ssm_agent  3.3.3270.0-9  arm64
+SSM Agent version: 3.3.3270.0
+37383d481054cb53b0b670d5920e071f6b9cc9d37d57e59e41cd2967d9462c29  /boot/system/bin/amazon-ssm-agent
+d76e76885bcd9f8a12568f031dd5c30181920db49763a12953dc24d83f4be9e4  /boot/system/bin/ssm-agent-worker
+/boot/system/bin/amazon-ssm-agent                    647        8    0    0 
+/boot/system/bin/ssm-agent-worker                    663        5    0    0 
+Mon Dec 14 21:17:26 GMT 2026

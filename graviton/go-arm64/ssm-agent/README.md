@@ -43,15 +43,25 @@ Offline test: `graviton/scripts/haiku-ssm-agent-version-selftest` (and
 2. After merge, tag the tip `<upstream>-haiku.<N+1>` (annotated) and push the tag.
 3. In Haiku-Graviton: set `tag` and `commit` in `SOURCE`, bump the revision in
    `package/amazon_ssm_agent.PackageInfo`, rebuild (`cross-build.sh BINDIR`, then
-   `build-hpkg.sh` on a Haiku box), and stage the hpkg as usual.
+   `build-hpkg.sh` on a Haiku box), and stage the hpkg. Merge and swap the bake
+   pools in the order in `graviton/ops/SOPs.md` 13.12 "Merge order", or every
+   bake's `check-pool` fails on the new digest.
 
-**Rebasing onto a new upstream release** (e.g. 3.3.6133.0, issue #1178): branch
-`haiku/<new>` off the upstream tag, cherry-pick the port commits (not the
-version commit), regenerate the version commit with
-`go run agent/version/versiongenerator/version-gen.go` after writing the new
-version into `VERSION` (keep only `VERSION` and `version.go`), add `HAIKU.md`,
-tag `<new>-haiku.1`, then do step 3 with the new upstream version in the
-PackageInfo (`<new>-1`). `HAIKU.md` in the fork has the full commands.
+**Rebasing onto a new upstream release** (e.g. 3.3.6133.0, issue #1178). The
+same recipe is in the fork's `HAIKU.md`, "Moving to a new upstream tag":
+1. `git checkout -b haiku/<new> <new>` (upstream tag).
+2. Cherry-pick the port commits only: `git cherry-pick <old>..<version commit>^`
+   (for 3.3.3270.0: `3.3.3270.0..11c7fe3^`). Leave out the old version commit
+   and the `HAIKU.md` commit.
+3. Write `<new>` into `VERSION`, run
+   `go run agent/version/versiongenerator/version-gen.go`, keep only `VERSION`
+   and `agent/version/version.go` (revert `RELEASENOTES.md`), commit as the
+   version commit.
+4. `git checkout haiku/<old> -- HAIKU.md`, update it, commit.
+5. Run the tests in `HAIKU.md`, tag `<new>-haiku.1` (annotated), push branch
+   and tag.
+6. Here: step 3 of "Changing the port" with PackageInfo `<new>-1`, merged in the
+   order in SOPs 13.12 "Merge order".
 
 > **Step preconditions (issue #1170): in `amazon_ssm_agent-3.3.3270.0-8`,
 > hardware-verified 2026-12-14 on pvre-monitor (`graviton/evidence/1170/`).** SSM documents gate steps with

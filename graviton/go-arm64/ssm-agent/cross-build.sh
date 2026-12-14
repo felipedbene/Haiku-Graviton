@@ -8,9 +8,11 @@
 #
 # Source (#1177). The port lives in its own repo, a fork of aws/amazon-ssm-agent
 # pinned in ./SOURCE by repo, tag and commit. Without SRC, this clones `repo` at
-# `tag` into a fresh directory. With SRC (an existing checkout, e.g. offline),
-# SRC must be a git checkout whose HEAD is that commit. Either way it refuses to
-# build unless the tag resolves to the pinned commit and the tree is clean.
+# `tag` into a fresh directory and deletes it afterwards. With SRC (an existing
+# checkout, e.g. offline), SRC must be a git checkout whose HEAD is that commit.
+# Either way it refuses to build unless `repo` is the fork below, the tag
+# resolves to the pinned commit, and the checkout has no modified, untracked or
+# ignored files.
 #
 # Agent version (#1177). The binaries must report the upstream version that
 # package/amazon_ssm_agent.PackageInfo declares (`3.3.3270.0-9` -> 3.3.3270.0).
@@ -40,6 +42,10 @@ esac
 pin() { sed -n "s/^$1[[:space:]]\{1,\}//p" "$PIN" | head -1; }
 REPO="$(pin repo)"; FORK_TAG="$(pin tag)"; COMMIT="$(pin commit)"
 [ -n "$REPO" ] && [ -n "$FORK_TAG" ] && [ -n "$COMMIT" ] || die "$PIN needs repo, tag and commit lines"
+# The port is only ever built from the project's fork, over https. The commit
+# check below already stops content substitution; this keeps the rule explicit.
+FORK_REPO=https://github.com/felipedbene/amazon-ssm-agent
+[ "$REPO" = "$FORK_REPO" ] || die "$PIN names repo '$REPO'; only $FORK_REPO is allowed"
 case "$FORK_TAG" in
 "$TAG"-haiku.*) ;;
 *) die "fork tag $FORK_TAG is not for upstream $TAG (.PackageInfo $PKGINFO_VERSION)" ;;
@@ -49,6 +55,8 @@ if [ $# -eq 2 ]; then
 	SRC="$(cd "$2" && pwd)"
 else
 	SRC="$(mktemp -d "${TMPDIR:-/tmp}/amazon-ssm-agent-src.XXXXXX")"
+	trap 'rm -rf "$SRC"' EXIT
+	trap 'exit 1' HUP INT TERM
 	echo "== cloning $REPO at $FORK_TAG into $SRC =="
 	git clone -q --depth 1 --branch "$FORK_TAG" "$REPO" "$SRC"
 fi
@@ -56,7 +64,8 @@ HEAD="$(git -C "$SRC" rev-parse HEAD)" || die "$SRC is not a git checkout"
 [ "$HEAD" = "$COMMIT" ] || die "$SRC is at $HEAD, but $PIN pins $FORK_TAG = $COMMIT"
 TAGGED="$(git -C "$SRC" rev-parse -q --verify "refs/tags/$FORK_TAG^{commit}" || true)"
 [ "$TAGGED" = "$COMMIT" ] || die "tag $FORK_TAG in $SRC is '${TAGGED:-missing}', not the pinned $COMMIT"
-[ -z "$(git -C "$SRC" status --porcelain --untracked-files=no)" ] || die "$SRC has local changes"
+DIRTY="$(git -C "$SRC" status --porcelain --untracked-files=all --ignored)"
+[ -z "$DIRTY" ] || die "$SRC has modified, untracked or ignored files: $(printf '%s' "$DIRTY" | head -5 | tr '\n' ' ')"
 
 GOT_FILE="$(tr -d ' \t\r\n' < "$SRC/VERSION")"
 GOT_GO="$(sed -n 's/^const Version = "\(.*\)"$/\1/p' "$SRC/agent/version/version.go")"

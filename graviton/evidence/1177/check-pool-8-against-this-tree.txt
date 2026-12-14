@@ -1,0 +1,29 @@
+FATAL: amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg was built from source digest sha256:d7e988f0ec13fafeb46079fafb1f0a3ca371b6879425ca97337ef92168ad41c8, but this tree's amazon_ssm_agent source digest is sha256:632817262b4f8d3912c3dbb757d517f7a49374c540c053c0ee690340fe23eec8. Trunk carries amazon_ssm_agent source that the pool's package does not.
+This tree's manifest:
+  debeos-source-manifest 1
+  package amazon_ssm_agent
+  upstream github.com/aws/amazon-ssm-agent 3.3.3270.0
+  toolchain github.com/korli/go go1.26.1-haiku1
+  file patches/0001-haiku-arm64-M0-toolchain.patch c405843eaee7feb46226775382da53f94c530c01aa0fddde64502305ffdbd710
+  file patches/0002-haiku-arm64-M2-errno-zero-extend.patch ecfc7a26a1fed981e5474c009d7e97695ffaa0c612254d632c96868f8694219e
+  file patches/0003-haiku-arm64-M4-flock-statfs-uname.patch 821555892ce203a28c0b8edef0a57a630c83a479fb3d33cdfe319e0c57809ab6
+  file patches/0004-haiku-arm64-M6-pipe-forkexec.patch db7895e8767ae4c03b7fdc9ed06d9653c78b284b46131543bfa8bf7d6e1db959
+  file patches/0005-haiku-arm64-signal-g-in-libroot.patch 249082c57eb5cdaf0f8bd7b2ce8de23ac0fbcd1b2b244f27ae1b1501234af70f
+  fork https://github.com/felipedbene/amazon-ssm-agent 3.3.3270.0-haiku.1 3cd613708a5f05b43c6894b0d71edfcd18f4e171
+  file ssm-agent/SOURCE 788496ec39bfff11f1aef5ab8a526fb3ab81e6f58223271c5233f348537a2cd2
+  file ssm-agent/cross-build.sh 24947139cb161051c54a8328c874bf254ebe59ead7e13d22d7cef910fe67598d
+  file ssm-agent/package/launch-amazon_ssm_agent 0232d882399b9669bb327a3310eaa224047b24a4af4d8b34e87c60e68ba5d55c
+To ship trunk's agent source (graviton/go-arm64/ssm-agent/package/README.md):
+  1. bump the revision in graviton/go-arm64/ssm-agent/package/amazon_ssm_agent.PackageInfo
+  2. cross-build the 8 binaries from this tree with the korli/go fork carrying EVERY
+     patches/0*.patch first on PATH (graviton/go-arm64/ssm-agent/README.md):
+       sh graviton/go-arm64/ssm-agent/cross-build.sh $BINDIR
+     (it clones the fork pinned in ssm-agent/SOURCE, checks the tag, commit and
+     agent version, and writes $BINDIR/SOURCE-MANIFEST)
+  3. on a DeBeOS arm64 box, from a checkout of the same tree: sh build-hpkg.sh
+     (it stamps the source digest into the package)
+  4. REPLACE (not add) the file in s3://<work-bucket>/hpkg-pool/ of every bake pool
+     (trunk and oven), then rerun check-pool against the merged tree. When a merge
+     moves the agent source (e.g. ssm-agent/SOURCE), do this right after the merge,
+     in the order in graviton/ops/SOPs.md 13.12 "Merge order": let a running bake
+     finish, merge, swap the pool files and check-pool, then publish to green.
