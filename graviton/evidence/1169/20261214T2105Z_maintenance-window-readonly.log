@@ -1,0 +1,65 @@
+## read-only: get-maintenance-window mw-04e63d42bf459f5cb (2026-12-14T21:02:01Z)
+{
+    "Name": "AccountGuardian-PVREPatchInstances-DO-NOT-DELETE",
+    "Enabled": true,
+    "Schedule": "cron(0 0 0 * * ?)",
+    "NextExecution": "2026-12-15T00:00Z"
+}
+## targets
+[
+    [
+        {
+            "Key": "tag:Patch Group",
+            "Values": [
+                "AccountGuardian-PatchGroup-DO-NOT-DELETE"
+            ]
+        }
+    ]
+]
+## tasks
+[
+    {
+        "Task": "AWS-RunPatchBaseline",
+        "Type": "RUN_COMMAND",
+        "MaxConcurrency": "100",
+        "MaxErrors": "0",
+        "Params": null
+    }
+]
+{
+    "Task": "AWS-RunPatchBaseline",
+    "Params": {
+        "Operation": [
+            "Install"
+        ],
+        "RebootOption": [
+            "RebootIfNeeded"
+        ]
+    },
+    "MaxConcurrency": "100",
+    "MaxErrors": "0"
+}
+## last executions
+
+[
+    {
+        "Start": "2026-12-14T00:00:36.134000+00:00",
+        "Status": "FAILED",
+        "Detail": "One or more tasks in the orchestration failed."
+    },
+    {
+        "Start": "2026-12-13T00:01:17.828000+00:00",
+        "Status": "FAILED",
+        "Detail": "One or more tasks in the orchestration failed."
+    },
+    {
+        "Start": "2026-12-12T00:00:36.248000+00:00",
+        "Status": "FAILED",
+        "Detail": "One or more tasks in the orchestration failed."
+    },
+    {
+        "Start": "2026-12-11T00:01:14.848000+00:00",
+        "Status": "FAILED",
+        "Detail": "One or more tasks in the orchestration failed."
+    }
+]

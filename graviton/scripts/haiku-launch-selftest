@@ -34,8 +34,9 @@ builder/bake/publisher launchers must not. Same shape as auto-stop: executed,
 not grepped, and mutation-tested.
 
   --mutate   strip `${NOSTOP_TAG}` (and, separately, `${PATCH_GROUP_TAG}`)
-             from haiku-launch's tag specification in a scratch copy and
-             assert this test then FAILS for each. A check that has
+             from haiku-launch's tag specification in a scratch copy, and
+             separately add a later `create-tags` of Patch Group to a
+             builder launcher, and assert this test then FAILS for each. A check that has
              never been shown to go red is not known to check anything. Exits 0
              when the mutation is detected. The tracked file is never touched.
 
@@ -44,6 +45,7 @@ Exit status: 0 pass; 1 an assertion failed.
 import argparse
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -200,7 +202,8 @@ def main():
         path = os.path.join(ROOT, rel)
         if not os.path.exists(path):
             continue
-        blocks = tag_blocks(open(path, encoding="utf-8").read())
+        src = open(path, encoding="utf-8").read()
+        blocks = tag_blocks(src)
         has = any("PATCH_GROUP_TAG" in b or "Patch Group" in b
                   for b in blocks)
         if rel == "scripts/haiku-launch":
@@ -208,8 +211,12 @@ def main():
                   "%s: every run-instances call carries ${PATCH_GROUP_TAG}"
                   % rel)
         else:
-            check(not has, "%s: builder/bake/publisher launcher does NOT "
-                  "tag Patch Group" % rel)
+            # File-wide, not just the run-instances block: a later
+            # `create-tags` / `create_tags` would enrol the box just the same.
+            check(not has and "Patch Group" not in src
+                  and PATCH_GROUP not in src,
+                  "%s: builder/bake/publisher launcher does NOT tag Patch "
+                  "Group anywhere in the file" % rel)
     pg = extract_branch(launch, 'if [ "$NO_PATCH_GROUP" -eq 1 ]')
     check(pg is not None, "the NO_PATCH_GROUP branch is still recognisable")
     if pg:
@@ -226,6 +233,27 @@ def main():
         lsrc = open(launch, encoding="utf-8").read()
         check('NO_PATCH_GROUP="${HG_LAUNCH_NO_PATCH_GROUP:-0}"' in lsrc,
               "Patch Group is ON unless explicitly opted out")
+        norm = extract_branch(launch, 'case "$(printf \'%s\' "$NO_PATCH_GROUP"',
+                              end="\nesac\n")
+        check(norm is not None, "the HG_LAUNCH_NO_PATCH_GROUP normaliser is "
+              "still recognisable")
+        if norm:
+            # The env opt-out must fail CLOSED: a value it cannot read is
+            # refused, never silently treated as "tag the box".
+            for val, want_rc, want in (("1", 0, "1"), ("true", 0, "1"),
+                                       ("YES", 0, "1"), ("0", 0, "0"),
+                                       ("false", 0, "0"), ("no", 0, "0"),
+                                       ("", 0, "0"), ("maybe", 2, ""),
+                                       ("2", 2, "")):
+                out = subprocess.run(
+                    ["bash", "-c",
+                     'set -u; NO_PATCH_GROUP=%s;\n%s\nprintf "%%s" '
+                     '"$NO_PATCH_GROUP"' % (shlex.quote(val), norm)],
+                    capture_output=True, text=True)
+                check(out.returncode == want_rc and out.stdout == want,
+                      "HG_LAUNCH_NO_PATCH_GROUP=%r -> rc %d, NO_PATCH_GROUP=%r"
+                      " (got rc %d, %r)" % (val, want_rc, want,
+                                           out.returncode, out.stdout))
         check("--no-patch-group) NO_PATCH_GROUP=1" in lsrc,
               "the opt-out is reachable from the command line")
 
@@ -256,17 +284,17 @@ def main():
     return 0
 
 
-def extract_branch(path, head='if [ "$REAPABLE" -eq 1 ]'):
+def extract_branch(path, head='if [ "$REAPABLE" -eq 1 ]', end="\nfi\n"):
     """The `if [ "$REAPABLE" ... ]` (or `head`) block, verbatim, from the
     live script."""
     src = open(path, encoding="utf-8").read()
     i = src.find(head)
     if i == -1:
         return None
-    j = src.find("\nfi\n", i)
+    j = src.find(end, i)
     if j == -1:
         return None
-    return src[i:j + 4]
+    return src[i:j + len(end)]
 
 
 def mutate():
@@ -275,7 +303,39 @@ def mutate():
     rc = 0
     for var in ("${NOSTOP_TAG}", "${PATCH_GROUP_TAG}"):
         rc |= mutate_one(var)
+    rc |= mutate_create_tags()
     return rc
+
+
+def mutate_create_tags():
+    """Append a create-tags of the Patch Group to a builder launcher in a
+    scratch copy; the file-wide check must catch a tag added after launch."""
+    import shutil
+    import tempfile
+    print("== --mutate: haiku-bake-builder gains a later `create-tags` of "
+          "Patch Group; this test must go red")
+    work = tempfile.mkdtemp(prefix="haiku-launch-selftest.")
+    try:
+        dst = os.path.join(work, "graviton")
+        shutil.copytree(ROOT, dst, ignore=shutil.ignore_patterns(
+            ".git", "node_modules", "evidence"))
+        target = os.path.join(dst, "scripts", "haiku-bake-builder")
+        with open(target, "a", encoding="utf-8") as f:
+            f.write('\naws ec2 create-tags --resources "$IID" --tags '
+                    '"Key=Patch Group,Value=%s"\n' % PATCH_GROUP)
+        rc = subprocess.run(
+            [sys.executable, os.path.join(dst, "scripts",
+                                          "haiku-launch-selftest")],
+            capture_output=True, text=True)
+        if rc.returncode != 0:
+            print("  ok   mutation DETECTED: a later create-tags of Patch "
+                  "Group on a builder fails this test")
+            return 0
+        print("  FAIL mutation NOT detected: a builder can tag Patch Group "
+              "after launch unnoticed")
+        return 1
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def mutate_one(var):

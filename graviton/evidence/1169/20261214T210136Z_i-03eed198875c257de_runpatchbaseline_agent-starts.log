@@ -1,0 +1,8 @@
+## 2026-12-14T21:05:31Z agent start lines in amazon-ssm-agent.log (one per agent start, so one per boot)
+2026-12-14 21:01:47.1865 INFO [amazon-ssm-agent] amazon-ssm-agent - v3.3.0.0
+2026-12-14 21:01:47.1865 INFO [amazon-ssm-agent] OS: haiku, Arch: arm64
+2026-12-14 21:01:47.1865 INFO [amazon-ssm-agent] Starting Core Agent
+2026-12-14 21:01:50.1611 INFO [ssm-agent-worker] OS: haiku, Arch: arm64
+## agent log first and last line
+2026-12-14 21:01:47.1367 WARN Error adding the directory '/etc/amazon/ssm' to watcher: stat /etc/amazon/ssm: no such file or directory
+2026-12-14 21:05:31.3508 INFO ssm-document-worker - v3.3.0.0

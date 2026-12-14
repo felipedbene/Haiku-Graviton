@@ -60,16 +60,35 @@
 #          running is still deleted at the account's DELETE_AGE (7 days) with a
 #          warning email on day 4. Pass `--reapable` for a box short-lived
 #          enough that a nightly stop is harmless.
-#          `Patch Group=AccountGuardian-PatchGroup-DO-NOT-DELETE` (issue 1169).
-#          The account's PVRE inventory association
-#          (AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE) targets
-#          `tag:Patch Group` with exactly that value, not `InstanceIds:*`, so a
-#          box without it never runs the gatherer and never reports its
-#          `AWS:Application` inventory to PVRE, however good the baked agent
-#          is. Every fleet/sandbox box launched here should report, so it is
-#          the default. A builder launched through this script (SOP 13.6)
-#          does not need to report and should pass `--no-patch-group`; the
-#          dedicated builder/bake/publisher launchers never set it.
+#   * Patch Group: `Patch Group=AccountGuardian-PatchGroup-DO-NOT-DELETE`
+#          (issue 1169), unless `--no-patch-group`. Two AccountGuardian
+#          objects target exactly that tag, and nothing else in the account
+#          targets it:
+#          - the PVRE inventory association
+#            (AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE, hourly).
+#            Without the tag a box never runs the AWS:Application gatherer
+#            and never reports its packages to PVRE;
+#          - the nightly patch maintenance window mw-04e63d42bf459f5cb
+#            (AccountGuardian-PVREPatchInstances-DO-NOT-DELETE, 00:00 UTC):
+#            AWS-RunPatchBaseline, Operation=Install, RebootOption=
+#            RebootIfNeeded. Measured on DeBeOS with amazon_ssm_agent -8
+#            (graviton/evidence/1169/*_runpatchbaseline_*): PatchLinux,
+#            PatchMacOS and PatchWindows are all skipped on their
+#            platformType preconditions, the run reports Success, nothing is
+#            installed and the box does not reboot. With an agent older than
+#            -8 (no skip, #1170) PatchLinux runs, and its prologue exits 13
+#            (no python) or 16 (no apt/yum/dnf/zypper) before it downloads,
+#            patches or reboots anything. Either way the run is a no-op on
+#            DeBeOS. But it is a nightly SSM command against the box, and
+#            green does not mean patched (SOP 13.11).
+#          Boxes launched here are for inspection and tests by default, and
+#          PVRE should see every box the project owns, so the tag is on by
+#          default. A box that runs a long build (SOP 13.6) should pass
+#          `--no-patch-group`: it does not need to report, and it should
+#          not share its run with a nightly patch command. The dedicated
+#          builder/bake/publisher launchers never set the tag.
+#          HG_LAUNCH_NO_PATCH_GROUP accepts 1/true/yes and 0/false/no. Any
+#          other value is refused (exit 2) instead of silently tagging the box.
 #   * Spot: `--spot` (or HG_LAUNCH_SPOT=1) requests a one-time spot instance that
 #          TERMINATES on interruption, and tags it market=spot. Validation here is
 #          ad-hoc and throwaway by preference -- no long-lived validation box -- so
@@ -102,8 +121,9 @@
 #   haiku-launch --wait                     # block until sshd answers via EICE
 #   haiku-launch --reapable                 # let SpringClean stop it at shift
 #                                           # end (omit auto-stop=no)
-#   haiku-launch --no-patch-group           # builder: keep it out of the PVRE
-#                                           # association (omit Patch Group)
+#   haiku-launch --no-patch-group           # long build: keep it out of the
+#                                           # PVRE association and the nightly
+#                                           # patch window (omit Patch Group)
 #   haiku-launch --user-data boot.sh        # EC2 user data, passed as raw bytes
 #                                           # (fileb://), so a gzipped script
 #                                           # survives; cloud_init_lite runs a
@@ -165,10 +185,18 @@ while [ $# -gt 0 ]; do
 			# a gzipped payload.
 			[ -r "$2" ] || { echo "haiku-launch: --user-data: cannot read $2" >&2; exit 2; }
 			USER_DATA_ARG="--user-data=fileb://$2"; shift 2 ;;
-		-h|--help) sed -n '2,113p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		-h|--help) sed -n '2,133p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*) echo "haiku-launch: unknown arg $1" >&2; exit 2 ;;
 	esac
 done
+
+# Normalise the opt-out. It fails closed: a value we cannot read is refused,
+# rather than falling through to "tag the box" (issue 1169 review).
+case "$(printf '%s' "$NO_PATCH_GROUP" | tr '[:upper:]' '[:lower:]')" in
+	1|true|yes)  NO_PATCH_GROUP=1 ;;
+	0|false|no|'') NO_PATCH_GROUP=0 ;;
+	*) echo "haiku-launch: HG_LAUNCH_NO_PATCH_GROUP must be 1/true/yes or 0/false/no, got '$NO_PATCH_GROUP'" >&2; exit 2 ;;
+esac
 
 if [ -z "$NAME" ]; then
 	NAME="canonical-smoketest-$(date -u +%Y%m%dT%H%M%SZ)"
@@ -295,19 +323,21 @@ if [ "$SPOT" -eq 1 ]; then
 fi
 
 # Exempt the box from SpringClean's shift-end StopInstances sweep (issue 761).
-# This is the default because every instance this script launches exists to run
-# a build, and a build here is measured in hours. `--reapable` opts out.
+# This is the default because a box launched here may run a build or a test
+# that lasts hours, and the sweep cannot tell such a box from an idle one.
+# `--reapable` opts out.
 if [ "$REAPABLE" -eq 1 ]; then
 	echo "haiku-launch: --reapable: no auto-stop=no tag; SpringClean may stop this box at shift end" >&2
 else
 	NOSTOP_TAG=",{Key=auto-stop,Value=no}"
 fi
 
-# Put the box in the PVRE association's target set (issue 1169). The key has a
-# space in it; the shorthand parser takes it as-is inside the quoted
-# --tag-specifications string. `--no-patch-group` opts a builder out.
+# Put the box in the AccountGuardian Patch Group: the PVRE inventory
+# association and the nightly patch window (issue 1169; see the header). The
+# key has a space in it; the shorthand parser takes it as-is inside the quoted
+# --tag-specifications string. `--no-patch-group` opts a long build out.
 if [ "$NO_PATCH_GROUP" -eq 1 ]; then
-	echo "haiku-launch: --no-patch-group: no Patch Group tag; PVRE will not inventory this box" >&2
+	echo "haiku-launch: --no-patch-group: no Patch Group tag; PVRE will not inventory this box and the nightly patch window skips it" >&2
 else
 	PATCH_GROUP_TAG=",{Key=Patch Group,Value=AccountGuardian-PatchGroup-DO-NOT-DELETE}"
 fi

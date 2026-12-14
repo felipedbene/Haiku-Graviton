@@ -5,7 +5,11 @@
 - **Source check.** The staged `-8` (`s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/`,
   sha256 `88f73a5d…09257`) was built from the merged tree. Its `SOURCE-MANIFEST` is byte-identical to
   `hpkg-source-manifest amazon_ssm_agent` run on `origin/graviton` 9b60e470ce, which contains #1171 (3532175):
-  digest `sha256:d7e988f0…41c8`. So it was published as is, not rebuilt.
+  digest `sha256:d7e988f0…41c8`. So it was not rebuilt. The file went as-is into the bake pools (and so into the
+  image). Green holds the same build re-stamped at publish time, which is expected (`../../docs/packages/packager-restamp.md`):
+  36,861,630 bytes, sha256 `767fd1baf063746315202d53d7ae295fcc2f97d802449a5fbbc31230ffe5f507`. The only difference is
+  `packager` (`DeBeOS <packages@debene.dev>` in green, `DeBeOS <debeos@debene.dev>` in staging, the pools and the
+  box). So compare a box against `88f73a5d…` (the pool) and a green download against `767fd1ba…`.
 - **Green.** `haiku-repo-publish-ephemeral` (publisher `i-028986d0323616f52`, now terminated):
   `PUBLISHED 1 new package(s); skipped 0; repo now has 3298 (was 3297)`, coherence gate passed. Green held no
   earlier `amazon_ssm_agent`. Prod (`EZBGMRSQZAMKW`, OriginPath `/debeos-repo-green`) serves the new
@@ -36,6 +40,41 @@ The stage retry passed that step, with no change made.
 | PVRE association `bdd14515` | **Success** 20:49:51Z, 2/2 plugins; **COMPLIANT** | `_associations.log`, `_compliance.log` |
 | `EpoxyChronicleInstallationDocument` `16d79f59` | **Success** 20:49:44Z; **COMPLIANT** | same |
 | compliance summary | Association COMPLIANT 2 / NON_COMPLIANT 0 | `_compliance.log` |
-| `AWS:Application` | **27** entries (paginated), CaptureTime 20:49:36Z, the same count as the 27 hpkgs in `/boot/system/packages`; includes `amazon_ssm_agent 3.3.3270.0 release 8` | `_AWS-Application.json`, `_package-count.log` |
+| `AWS:Application` | **27** entries (paginated), CaptureTime 20:49:36Z. That is the same count as `ls /boot/system/packages/*.hpkg` (27). The lean image has no `administrative/activated-packages` file, so that section of `_package-count.log` is empty with "No such file or directory"; the comparison is against the hpkg files. Includes `amazon_ssm_agent 3.3.3270.0 release 8` | `_AWS-Application.json`, `_package-count.log` |
 
 The box was terminated after the test.
+
+## 4. What the nightly AccountGuardian patch window does on DeBeOS (PR #1176 review, blocking point 1)
+
+The `Patch Group` tag also enrols a box in maintenance window `mw-04e63d42bf459f5cb`
+(`AccountGuardian-PVREPatchInstances-DO-NOT-DELETE`). It is enabled and runs `cron(0 0 0 * * ?)`, task
+`AWS-RunPatchBaseline` with `Operation=Install`, `RebootOption=RebootIfNeeded`, `MaxConcurrency=100`, `MaxErrors=0`.
+Its last four runs (12-11 to 12-14) FAILED in orchestration, before dispatch. All of this was read only, and the window
+and its role were not changed (`20261214T2105Z_maintenance-window-readonly.log`).
+
+**Measured, agent -8.** A fresh c8g.large `i-03eed198875c257de` from candidate `ami-0883fe98dbcfd649d`, launched with
+`haiku-launch --no-patch-group` (so it is outside the window; `_tags.log` has no `Patch Group`, which also exercises the opt-out
+live), got the window's exact command once:
+`aws ssm send-command --document-name AWS-RunPatchBaseline --parameters Operation=Install,RebootOption=RebootIfNeeded`
+(command `194a2e0f-1dce-4eea-9cae-c26f35518a9c`). Prefix `20261214T210136Z_i-03eed198875c257de_runpatchbaseline_`.
+
+| check | result | file |
+|---|---|---|
+| invocation | **Success** | `_invocation.json`, `_send-command.log` |
+| PatchLinux / PatchMacOS / PatchWindows | each `Success`, rc 0, output `Step execution skipped due to unsatisfied preconditions: '"StringEquals": [platformType, <OS>]'` | same |
+| packages | before and after are identical: names, sizes and sha256 of all 27 `/boot/system/packages/*.hpkg`, and `pkgman search --installed-only`. The only diff line is the name of ssm-run's temp script | `_before.log`, `_after.log`, `_diff.log` |
+| reboot | none. Haiku has no `uptime`, so this uses the agent log: it has exactly one agent start (`Starting Core Agent` 21:01:47, the boot). The command ran at 21:02:08 and the log runs on unbroken to 21:05:31. The EC2 state stayed `running` and SSM stayed Online at +120 s. (The `Welcome to` count of 3 in `_reboot-check.log`'s syslog section includes the boots baked into the image, so it is not a per-instance boot count.) | `_agent-starts.log`, `_reboot-check.log`, `_ssm-after.log` |
+
+The box was terminated.
+
+**Read, not tested: an agent older than -8 (for example `-4`, no #1170 skip).** Such an agent evaluates the Linux
+precondition as true, so `PatchLinux` runs. Its script (document version 1,
+`20261214T2110Z_AWS-RunPatchBaseline-v1-PatchLinux-prologue.txt`) first probes for `python3`/`python2*` and for
+`apt-get`/`yum`/`dnf`/`zypper` with `command -v`:
+
+- If no python is found (the lean canonical image ships none), it exits **13**, "Unable to find python." (lines 53-55).
+- If python is present but no supported package manager is (a builder AMI), it exits **16**, "An unsupported package manager and python version combination was found." (lines 162-179).
+
+Both exits come before the payload download, the patch operation and any reboot logic. A reboot is driven only by exit code 194 (`patch-baseline-operations-reboot-194`), so `RebootIfNeeded` never fires. The run is reported Failed.
+
+So on DeBeOS the window is a no-op either way. A long build still opts out (`--no-patch-group`, SOP §13.6). It does not need to report, and it should not take a nightly SSM command mid-build.

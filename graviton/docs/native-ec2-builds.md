@@ -227,7 +227,9 @@ size; a bigger one is now fine — see below.
 > measurement is in `develop/bfs-auto-grow-design.md`.
 >
 > So: `haiku-launch --disk <GiB>` for a build that needs room, and do **not** reboot
-> to converge it — there is nothing left to converge.
+> to converge it — there is nothing left to converge. Add `--no-patch-group` for any
+> build box: without it the box joins the AccountGuardian PVRE association and the
+> nightly patch window (SOP §13.6, #1169).
 
 **2. Provision the toolchain** (all from the DeBeOS repo; accept the bootstrap→DeBeOS
 vendor change — pkgman "solution 1"; non-interactive: `printf '1\n…\ny\n' | pkgman install`).

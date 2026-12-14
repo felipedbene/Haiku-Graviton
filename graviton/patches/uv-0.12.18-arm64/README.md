@@ -21,7 +21,7 @@ corruption on Haiku), not code-level portability.
 ## What to apply
 
 Apply these to a fresh `git clone --branch 0.12.18 https://github.com/astral-sh/uv`
-on a Haiku aarch64 build box (`graviton/scripts/haiku-launch --type c7g.2xlarge`).
+on a Haiku aarch64 build box (`graviton/scripts/haiku-launch --type c7g.2xlarge --no-patch-group`).
 `apply.sh` in this directory drives the whole sequence.
 
 1. `workspace-Cargo.toml.diff` — swap the `rustls` feature `aws_lc_rs` → `ring`
