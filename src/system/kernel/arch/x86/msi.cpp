@@ -100,6 +100,17 @@ msi_allocate_vectors_for_device(uint32 requesterID, uint32 count,
 }
 
 
+/*!	Likewise for the controller: x86 has one MSI address window, so the
+	controller a requester is wired to does not matter either.
+*/
+status_t
+msi_allocate_vectors_for_device_on(uint32 controllerID, uint32 requesterID,
+	uint32 count, uint32 *startVector, uint64 *address, uint32 *data)
+{
+	return msi_allocate_vectors(count, startVector, address, data);
+}
+
+
 void
 msi_free_vectors(uint32 count, uint32 startVector)
 {

@@ -732,6 +732,14 @@ arch_handle_acpi()
 		uint64 its_base = 0;
 		uint8 version = 0;
 
+		// Every ITS, in MADT order. The IORT routes each PCI root complex to
+		// one of them by its MADT GIC ITS ID, and that need not be the first:
+		// c9g.metal-48xl has six and wires no device to the first (#1181).
+		// Static for the same reason as gicr_bases below.
+		static gic_its_info its_entries[INTC_MAX_ITS];
+		uint32 its_count = 0;
+		bool reportedTooManyIts = false;
+
 		// Redistributor base addresses collected from the GICC entries, for
 		// firmware that describes them per-CPU rather than with a GICR
 		// structure. Static rather than automatic: the boot loader's stack is
@@ -839,11 +847,19 @@ arch_handle_acpi()
 				gicd_base = acpi_gicd->base_address;
 				version = acpi_gicd->gic_version;
 			} else if (desc->type == ACPI_MADT_GIC_ITS) {
-				// Only the first ITS is used; a single one can serve every
-				// device we care about.
 				acpi_gic_its *acpi_its = (acpi_gic_its*)desc;
 				if (its_base == 0)
 					its_base = acpi_its->base_address;
+				if (its_count < INTC_MAX_ITS) {
+					its_entries[its_count].base = acpi_its->base_address;
+					its_entries[its_count].translation_id = acpi_its->its_id;
+					its_entries[its_count].reserved = 0;
+					its_count++;
+				} else if (!reportedTooManyIts) {
+					dprintf("acpi: the MADT describes more than %d ITSes; "
+						"ignoring the rest\n", INTC_MAX_ITS);
+					reportedTooManyIts = true;
+				}
 			} else if (desc->type == ACPI_MADT_GIC_REDISTRIBUTOR) {
 				acpi_gic_redistributor *acpi_gicr
 					= (acpi_gic_redistributor*)desc;
@@ -872,6 +888,13 @@ arch_handle_acpi()
 			intc.regs2.size = gicr_size;
 			intc.regs3.start = its_base;
 			intc.regs3.size = its_base != 0 ? 0x20000 : 0;
+
+			intc.its_count = its_count;
+			for (uint32 i = 0; i < its_count; i++) {
+				intc.its[i] = its_entries[i];
+				dprintf("discovered gic its from acpi: id %u at %lx\n",
+					its_entries[i].translation_id, its_entries[i].base);
+			}
 
 			intc.pe_count = pe_count;
 
