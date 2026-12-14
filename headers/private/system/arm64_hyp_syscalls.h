@@ -42,6 +42,11 @@ typedef struct arm64_hyp_user_cpu_state {
 	uint64	current_thread;		// what the kernel's accessor returns
 	uint64	vbar;				// VBAR_EL2 at EL2, VBAR_EL1 at EL1
 	uint64	host_vectors;		// address of the kernel's own table
+	uint64	cnthctl_el2;		// 0 below EL2
+	uint64	cntvoff_el2;		// 0 below EL2
+	uint64	icc_sre_el2;		// 0 below EL2
+	uint64	icc_sre_el1;
+	uint64	cntkctl_el1;		// the guest's (CNTKCTL_EL12) at EL2
 } arm64_hyp_user_cpu_state;
 
 typedef struct arm64_hyp_user_state {

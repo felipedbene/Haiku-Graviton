@@ -53,7 +53,10 @@ check_state()
 	}
 
 	bool el2 = state->cpus[0].current_el == 2;
-	bool threadOk = true, el1Free = true, vbarOk = true;
+	bool threadOk = true, el1Free = true, vbarOk = true, timerOk = true,
+		gicOk = true;
+	// EL0VCTEN | EL1PCTEN | EL1PCEN, and EL0PCTEN/EL0VTEN/EL0PTEN clear.
+	const uint64 kCnthctlMask = 0xf03, kCnthctlWant = 0xc02;
 	for (uint32 i = 0; i < state->cpu_count; i++) {
 		const arm64_hyp_user_cpu_state& c = state->cpus[i];
 		printf("cpu %2" B_PRIu32 ": EL%" B_PRIu32 " midr %#" B_PRIx64
@@ -68,6 +71,17 @@ check_state()
 			el1Free = false;
 		if (c.vbar != c.host_vectors)
 			vbarOk = false;
+		printf("        cnthctl_el2 %#" B_PRIx64 " cntvoff_el2 %#" B_PRIx64
+			" icc_sre_el2 %#" B_PRIx64 " icc_sre_el1 %#" B_PRIx64
+			" guest cntkctl %#" B_PRIx64 "\n",
+			c.cnthctl_el2, c.cntvoff_el2, c.icc_sre_el2, c.icc_sre_el1,
+			c.cntkctl_el1);
+		if (el2 && ((c.cnthctl_el2 & kCnthctlMask) != kCnthctlWant
+				|| c.cntvoff_el2 != 0)) {
+			timerOk = false;
+		}
+		if (el2 && (c.icc_sre_el2 & 0x9) != 0x9)
+			gicOk = false;
 	}
 
 	printf("%" B_PRIu32 " CPUs at EL%" B_PRIu32 "\n", state->cpu_count,
@@ -77,6 +91,11 @@ check_state()
 	if (el2)
 		verdict("TPIDR_EL1 is unused (0) on every CPU", el1Free);
 	verdict("VBAR holds the host vector table on every CPU", vbarOk);
+	if (el2) {
+		verdict("CNTHCTL_EL2 = EL0VCTEN|EL1PCTEN|EL1PCEN, CNTVOFF_EL2 = 0",
+			timerOk);
+		verdict("ICC_SRE_EL2.SRE and .Enable set", gicOk);
+	}
 
 	free(state);
 	return 0;

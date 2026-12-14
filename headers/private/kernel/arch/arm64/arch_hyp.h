@@ -41,6 +41,9 @@ bool arm64_hyp_is_el2_host(void);
 addr_t arm64_hyp_install_vectors(addr_t table);
 void arm64_hyp_restore_vectors(addr_t previous);
 
+/*! Sets this CPU's EL2 timer and GIC state for a VHE host (#1162). */
+void arm64_hyp_init_percpu(void);
+
 /*! Registers the "arm64_hyp" generic syscall (arm64_hyp_syscalls.h). */
 void arm64_hyp_init_post_modules(void);
 

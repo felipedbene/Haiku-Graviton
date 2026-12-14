@@ -51,6 +51,25 @@
 #define	CNTHCTL_EL1PCEN		(1 << 1) /* Allow EL0/1 physical timer access */
 #define	CNTHCTL_EL1PCTEN	(1 << 0) /*Allow EL0/1 physical counter access*/
 
+/* CNTHCTL_EL2 with HCR_EL2.E2H == 1 (ARM DDI 0487, D23.10.3) */
+#define	CNTHCTL_E2H_EL0PCTEN	(1 << 0)  /* EL0 physical counter access */
+#define	CNTHCTL_E2H_EL0VCTEN	(1 << 1)  /* EL0 virtual counter access */
+#define	CNTHCTL_E2H_EL0VTEN		(1 << 8)  /* EL0 virtual timer access */
+#define	CNTHCTL_E2H_EL0PTEN		(1 << 9)  /* EL0 physical timer access */
+#define	CNTHCTL_E2H_EL1PCTEN	(1 << 10) /* EL1 (guest) physical counter */
+#define	CNTHCTL_E2H_EL1PCEN		(1 << 11) /* EL1 (guest) physical timer */
+#define	CNTHCTL_E2H_EL0_MASK	(CNTHCTL_E2H_EL0PCTEN | CNTHCTL_E2H_EL0VCTEN \
+	| CNTHCTL_E2H_EL0VTEN | CNTHCTL_E2H_EL0PTEN)
+
+/*	The EL2 timer and GIC state a VHE host keeps for its future guests (#1162):
+	EL0 may read the virtual counter only (as arch_timer.cpp explains), and the
+	guest's EL1 physical counter and timer are not trapped, as Linux's
+	__init_el2_timers (arch/arm64/include/asm/el2_setup.h) and FreeBSD's
+	enter_kernel_el (sys/arm64/arm64/locore.S) leave them; a hypervisor sets
+	its own traps per guest. CNTVOFF_EL2 starts at zero, as in both. */
+#define	ARM64_VHE_HOST_CNTHCTL	(CNTHCTL_E2H_EL0VCTEN | CNTHCTL_E2H_EL1PCTEN \
+	| CNTHCTL_E2H_EL1PCEN)
+
 /* CPACR_EL1 */
 #define	CPACR_FPEN_MASK		(0x3 << 20)
 #define	 CPACR_FPEN_TRAP_ALL1	(0x0 << 20) /* Traps from EL0 and EL1 */

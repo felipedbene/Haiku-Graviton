@@ -164,6 +164,8 @@ arch_cpu_init_percpu(kernel_args *args, int curr_cpu)
 
 	gCPU[curr_cpu].arch.mpidr = READ_SPECIALREG(MPIDR_EL1);
 
+	arm64_hyp_init_percpu();
+
 	// Turn on SVE access and fix the vector length before this CPU can take any
 	// EL0 exception, so the EL0 FP save/restore path can rely on ZEN being set.
 	arch_sve_init_percpu(curr_cpu);

@@ -173,7 +173,16 @@ arch_init_timer(kernel_args *args)
 	// but wrong time silently; a build chroot carrying a stale libroot.so that
 	// read CNTPCT_EL0 ran 18 hours behind for a day before anyone noticed. With
 	// EL0PCTEN clear it faults instead.
-	WRITE_SPECIALREG(CNTKCTL_EL1, CNTKCTL_EL0VCTEN);
+	//
+	// At EL2 with E2H this register is CNTHCTL_EL2, whose upper bits hold the
+	// EL2 state kept for future guests (arm64_hyp_init_percpu(), #1162), so
+	// only its EL0 bits are replaced there.
+	if (sUseEL2Timer) {
+		uint64 cnthctl = READ_SPECIALREG(CNTKCTL_EL1);
+		cnthctl &= ~(uint64)CNTHCTL_E2H_EL0_MASK;
+		WRITE_SPECIALREG(CNTKCTL_EL1, cnthctl | CNTKCTL_EL0VCTEN);
+	} else
+		WRITE_SPECIALREG(CNTKCTL_EL1, CNTKCTL_EL0VCTEN);
 
 	if (sUseEL2Timer)
 		WRITE_SPECIALREG(CNTHP_CTL_EL2, TIMER_DISABLED);

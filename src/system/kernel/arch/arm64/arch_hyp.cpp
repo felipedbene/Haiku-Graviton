@@ -76,6 +76,26 @@ arm64_hyp_restore_vectors(addr_t previous)
 }
 
 
+void
+arm64_hyp_init_percpu(void)
+{
+	if (!arm64_hyp_is_el2_host())
+		return;
+
+	// The same values the boot loader sets (arm64_vhe_host_el2_setup() in
+	// arch_start.cpp, where the reasoning is), asserted here so that the
+	// kernel does not depend on the loader's version for them.
+	WRITE_SPECIALREG(CNTHCTL_EL2, ARM64_VHE_HOST_CNTHCTL);
+	WRITE_SPECIALREG(CNTVOFF_EL2, 0);
+	if (ID_AA64PFR0_GIC(READ_SPECIALREG(ID_AA64PFR0_EL1))
+			!= ID_AA64PFR0_GIC_CPUIF_NONE) {
+		WRITE_SPECIALREG(ICC_SRE_EL2, READ_SPECIALREG(ICC_SRE_EL2)
+			| ICC_SRE_EL2_SRE | ICC_SRE_EL2_EN);
+	}
+	asm volatile("isb" : : : "memory");
+}
+
+
 //	#pragma mark - diagnostic conduit
 
 
@@ -92,11 +112,23 @@ read_cpu_state(void* _state, int cpu)
 	state->tpidr_el1 = READ_SPECIALREG(TPIDR_EL1);
 	state->current_thread = (addr_t)thread_get_current_thread();
 	state->host_vectors = (addr_t)_exception_vectors;
+	bool gicSysregs = ID_AA64PFR0_GIC(READ_SPECIALREG(ID_AA64PFR0_EL1))
+		!= ID_AA64PFR0_GIC_CPUIF_NONE;
+	if (gicSysregs)
+		state->icc_sre_el1 = READ_SPECIALREG(ICC_SRE_EL1);
 	if (el2) {
 		state->tpidr_el2 = READ_SPECIALREG(TPIDR_EL2);
 		state->vbar = READ_SPECIALREG(VBAR_EL2);
-	} else
+		state->cnthctl_el2 = READ_SPECIALREG(CNTHCTL_EL2);
+		state->cntvoff_el2 = READ_SPECIALREG(CNTVOFF_EL2);
+		if (gicSysregs)
+			state->icc_sre_el2 = READ_SPECIALREG(ICC_SRE_EL2);
+		// The guest's own CNTKCTL_EL1, through its E2H alias.
+		state->cntkctl_el1 = READ_SPECIALREG(CNTKCTL_EL12);
+	} else {
 		state->vbar = READ_SPECIALREG(VBAR_EL1);
+		state->cntkctl_el1 = READ_SPECIALREG(CNTKCTL_EL1);
+	}
 }
 
 
