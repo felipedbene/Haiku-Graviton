@@ -1,6 +1,6 @@
 # amazon-ssm-agent — haiku/arm64 port (M3 + M4 + M5 + M6 + M7)
 
-> **Application inventory (issue #1165): in `amazon_ssm_agent-3.3.3270.0-6`,
+> **Application inventory (issue #1165): in `amazon_ssm_agent-3.3.3270.0-7`,
 > not yet hardware-verified.** The upstream `AWS:Application` gatherer
 > (`agent/plugins/inventory/gatherers/application/dataProvider_unix.go`)
 > queries dpkg, rpm or snap. None exists on Haiku, so it reported zero
@@ -24,12 +24,22 @@
 >   - `Version`/`Release` come from `version`, split on its last `-`
 >     (`r1~beta6_hrev59996-1` gives `r1~beta6_hrev59996` and `1`).
 >   - `Publisher` is `vendor`, or `packager` when there is no vendor.
->   - `Architecture`, `Summary` and `URL` (the first one) are copied.
+>   - `Architecture` and `URL` (the first one) are copied.
+>   - `Summary` gets upstream's dpkg/rpm cleanup: first line only, at most
+>     100 bytes.
 >   - `Epoch` is `"0"` and `ApplicationType` is `"Unspecified"`.
 >   - `PackageId` is the hpkg file name.
 >   - `InstalledTime` is the hpkg's mtime, RFC 3339 UTC.
+> - **Duplicate keys:** the first line of each key wins. `description`,
+>   `copyright` and `license` are printed raw, so a multi-line one could
+>   otherwise overwrite fields printed before it.
+> - **AWS component:** `amazon_ssm_agent` is tagged as an AWS component,
+>   so it also reaches `AWS:AWSComponent`, as `amazon-ssm-agent` does on Linux.
 > - **Fails soft:** a package whose exec or parse fails is logged and
->   skipped. A missing directory contributes nothing.
+>   skipped, and the error includes the tool's stderr. A missing directory
+>   contributes nothing. If there is no `package` tool at
+>   `/boot/system/bin/package` or on PATH, the scan logs one error and returns
+>   nothing.
 >
 > `pkgman search --installed-only -D` was not used: it prints only repository,
 > name, version and arch (`src/bin/pkgman/command_search.cpp`, the `details`

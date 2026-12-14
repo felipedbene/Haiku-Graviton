@@ -43,16 +43,16 @@ Run Command work** with the real agent on DeBeOS/arm64.
 
 ## The package
 
-Current: `amazon_ssm_agent-3.3.3270.0-6-arm64.hpkg`, **zlib-compressed**
-(36,857,574 bytes; `package create -z zlib`, sha256
-`08a4bf076bfd168e1b8a4e76c21c8e2bcdd90460832de08646b8ba91e1dae94c`, stamped
-`DeBeOS-Source-Digest: sha256:63bd3e291307b2d4eaf09cd25d89687f07522d958d4abf30c4c461b891f4c6e3`).
+Current: `amazon_ssm_agent-3.3.3270.0-7-arm64.hpkg`, **zlib-compressed**
+(36,861,526 bytes; `package create -z zlib`, sha256
+`892604e25a15873936fdef2ade2c92f72d31a1f3371a8cb6ee70ddf7384fd5c1`, stamped
+`DeBeOS-Source-Digest: sha256:cbd5efc219fb63e3b0553fd19eb8ce424d07803b865f9792db4cf09ce6854d92`).
 Staged at `s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/`,
-with its `SOURCE-MANIFEST`. `-6` adds a native hpkg provider to the
+with its `SOURCE-MANIFEST`. `-7` adds a native hpkg provider to the
 `AWS:Application` gatherer (#1165), so the agent reports the installed
 packages that PVRE reads (see "Application inventory" in `../README.md`). `-5`
-was never merged or pooled. `-4` was a rebuild of `-3` from trunk's source
-(#894).
+and `-6` were review iterations and were never merged or pooled. `-4` was a
+rebuild of `-3` from trunk's source (#894).
 
 `-3` (36,848,167 bytes, sha256
 `25eaabcb443f7a6b152220d5a79b9e56b0d1c11d6836db9eb5573ff69a6026cf`, stamped
