@@ -43,6 +43,47 @@ struct memory_region {
 
 
 static const size_t kMaxKernelSize = 0x2000000;		// 32 MB
+
+// The highest physical address (exclusive) the kernel can reach through its
+// physical map window. Anything the loader hands the kernel -- its image, its
+// arguments, the page tables it walks through that window -- has to sit below
+// it. Architectures without a window keep the historical 512 GB.
+#ifdef KERNEL_PMAP_SIZE
+static const phys_addr_t kMaxPhysicalAddress = (phys_addr_t)KERNEL_PMAP_SIZE;
+#else
+static const phys_addr_t kMaxPhysicalAddress = 512ull * 1024 * 1024 * 1024;
+#endif
+
+
+// Allocate \a pages pages of loader data the kernel can reach. Firmware is
+// free to hand out the top of RAM first, and on a machine whose RAM extends
+// past the window that would be out of reach; ask again for pages below it
+// rather than giving up, since the RAM below is just as good.
+extern "C" efi_status
+mmu_allocate_reachable_pages(size_t pages, efi_physical_addr* _address)
+{
+	efi_physical_addr addr = 0;
+	efi_status status = kBootServices->AllocatePages(AllocateAnyPages,
+		EfiLoaderData, pages, &addr);
+	if (status != EFI_SUCCESS)
+		return status;
+
+	if (addr + pages * B_PAGE_SIZE <= kMaxPhysicalAddress) {
+		*_address = addr;
+		return EFI_SUCCESS;
+	}
+
+	kBootServices->FreePages(addr, pages);
+
+	addr = kMaxPhysicalAddress - 1;
+	status = kBootServices->AllocatePages(AllocateMaxAddress, EfiLoaderData,
+		pages, &addr);
+	if (status != EFI_SUCCESS)
+		return status;
+
+	*_address = addr;
+	return EFI_SUCCESS;
+}
 static addr_t sNextVirtualAddress = KERNEL_LOAD_BASE + kMaxKernelSize;
 
 static memory_region *allocated_regions = NULL;
@@ -53,9 +94,10 @@ mmu_allocate_page()
 {
 	TRACE("%s: called\n", __func__);
 
+	// Page tables are walked by the kernel through its physical map window,
+	// so they have to be reachable through it too.
 	efi_physical_addr addr;
-	efi_status s = kBootServices->AllocatePages(AllocateAnyPages,
-		EfiLoaderData, 1, &addr);
+	efi_status s = mmu_allocate_reachable_pages(1, &addr);
 
 	if (s != EFI_SUCCESS)
 		panic("Unabled to allocate memory: %li", s);
@@ -99,17 +141,8 @@ platform_allocate_region(void **_address, size_t size, uint8 protection)
 
 	size_t pages = ROUNDUP(size, B_PAGE_SIZE) / B_PAGE_SIZE;
 	efi_physical_addr addr = 0;
-	efi_status status = kBootServices->AllocatePages(AllocateAnyPages,
-		EfiLoaderData, pages, &addr);
-
-	if (status != EFI_SUCCESS)
+	if (mmu_allocate_reachable_pages(pages, &addr) != EFI_SUCCESS)
 		return B_NO_MEMORY;
-
-	// Addresses above 512GB not supported.
-	// Memory map regions above 512GB can be ignored, but if EFI returns pages
-	// above that there's nothing that can be done to fix it.
-	if (addr + size > (512ull * 1024 * 1024 * 1024))
-		panic("Can't currently support more than 512GB of RAM!");
 
 	memory_region *region = new(std::nothrow) memory_region {
 		next: allocated_regions,
@@ -209,11 +242,14 @@ convert_physical_ranges()
 	uint32 num_ranges = gKernelArgs.num_physical_allocated_ranges;
 
 	for (uint32 i = 0; i < num_ranges; ++i) {
-		// Addresses above 512GB not supported.
-		// Memory map regions above 512GB can be ignored, but if EFI returns
-		// pages above that there's nothing that can be done to fix it.
-		if (range[i].start + range[i].size > (512ull * 1024 * 1024 * 1024))
-			panic("Can't currently support more than 512GB of RAM!");
+		// Every allocation above was made below kMaxPhysicalAddress, so a
+		// range past it is loader data the firmware placed there on its own,
+		// which the kernel could not reach through its window.
+		if (range[i].start + range[i].size > kMaxPhysicalAddress) {
+			panic("Loader data at %#" B_PRIx64 " is beyond the %#" B_PRIx64
+				" bytes the kernel can map", (uint64)range[i].start,
+				(uint64)kMaxPhysicalAddress);
+		}
 
 		memory_region *region = new(std::nothrow) memory_region {
 			next: allocated_regions,
