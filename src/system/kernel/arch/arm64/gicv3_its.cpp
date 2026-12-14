@@ -14,6 +14,7 @@
 #include <KernelExport.h>
 
 #include "gicv3_its.h"
+#include "gicv3_its_table.h"
 #include "gicv3_regs.h"
 
 
@@ -135,6 +136,10 @@ GICv3ITS::Init(phys_addr_t regs, size_t size, addr_t gicdRegs,
 	// table; a device baser is mandatory, but default it here so a requester-ID
 	// bounds check can never read a stale value.
 	fDeviceTableBits = 0;
+	fDeviceTable = 0;
+	fDeviceTableIndirect = false;
+	fDeviceTableGranule = 0;
+	fDeviceLevel2Entries = 0;
 	fPhysicalTargetAddress = (typer & GITS_TYPER_PTA) != 0;
 
 	// How many collections the ITS can hold. CIL narrows the CollectionID space
@@ -247,16 +252,13 @@ GICv3ITS::_InitTables()
 		}
 
 		const uint32 entrySize = GITS_BASER_ENTRY_SIZE(baser);
-		uint64 entries;
+		uint64 entries = 0;
 		if (type == GITS_BASER_TYPE_DEVICE) {
-			// A flat table for the full DeviceID space would be enormous on
-			// some implementations; cap it. The DeviceID the ITS keys this
-			// table on is the PCI requester's 16-bit BDF as the fabric presents
-			// it (see gicv3_its.h), so a 16-bit table covers every DeviceID that
-			// can reach us -- and asking for more than GITS_TYPER.Devbits, which
-			// on the Graviton ITS is exactly 16, is pointless anyway.
-			uint32 bits = min_c(fDeviceIDBits, (uint32)GIC_ITS_DEVICE_ID_BITS);
-			entries = 1ull << bits;
+			// Sized from GITS_TYPER.Devbits by its_plan_device_table() inside
+			// the loop below, since the plan depends on the granule the ITS
+			// accepts. The DeviceIDs that reach us are whatever the fabric
+			// presents (see gicv3_its.h): the bare BDF on Nitro, but
+			// 0x30000 + BDF on c8g.metal-24xl, whose ITS has 20 DeviceID bits.
 		} else {
 			// One collection per CPU so MSIs can be spread across cores, but
 			// never fewer than the 16 this has always requested, and never more
@@ -268,6 +270,9 @@ GICv3ITS::_InitTables()
 		}
 
 		const size_t bytes = entries * entrySize;
+		bool tryIndirect = type == GITS_BASER_TYPE_DEVICE;
+		its_device_table_plan plan = {};
+		addr_t tableVirtual = 0;
 
 		// Ask for the granule the ITS already advertises. If it insists on a
 		// different one the allocation is wrong -- both its alignment and the
@@ -283,12 +288,27 @@ GICv3ITS::_InitTables()
 		phys_addr_t tablePhysical = 0;
 		size_t tableSize = 0;
 
-		for (int attempt = 0; attempt < 3; attempt++) {
-			size_t size = ROUNDUP(bytes, granule);
-			uint32 pages = size / granule;
-			if (pages > 256) {
-				pages = 256;
-				size = (size_t)pages * granule;
+		for (int attempt = 0; attempt < 4; attempt++) {
+			size_t size;
+			uint32 pages;
+			if (type == GITS_BASER_TYPE_DEVICE) {
+				plan = its_plan_device_table(fDeviceIDBits, entrySize, granule,
+					tryIndirect);
+				if (plan.pages == 0) {
+					ERROR("unusable device table geometry: entry size %"
+						B_PRIu32 ", granule %" B_PRIuSIZE "\n", entrySize,
+						granule);
+					return B_ERROR;
+				}
+				size = plan.bytes;
+				pages = plan.pages;
+			} else {
+				size = ROUNDUP(bytes, granule);
+				pages = size / granule;
+				if (pages > kItsMaxTablePages) {
+					pages = kItsMaxTablePages;
+					size = (size_t)pages * granule;
+				}
 			}
 
 			addr_t table;
@@ -302,6 +322,7 @@ GICv3ITS::_InitTables()
 
 			tablePhysical = physical;
 			tableSize = size;
+			tableVirtual = table;
 
 			uint64 pageSize = GITS_BASER_PAGE_SIZE_64K;
 			if (granule == 4 * 1024)
@@ -309,7 +330,8 @@ GICv3ITS::_InitTables()
 			else if (granule == 16 * 1024)
 				pageSize = GITS_BASER_PAGE_SIZE_16K;
 
-			baser = GITS_BASER_VALID | pageSize | GITS_BASER_INNER_CACHE
+			baser = GITS_BASER_VALID | (plan.indirect ? GITS_BASER_INDIRECT : 0)
+				| pageSize | GITS_BASER_INNER_CACHE
 				| GITS_BASER_SHAREABILITY
 				| its_baser_encode_address(physical, granule)
 				| (uint64)(pages - 1);
@@ -323,8 +345,19 @@ GICv3ITS::_InitTables()
 			}
 
 			const size_t accepted = its_baser_granule(readback);
-			if (accepted == granule)
+			if (accepted == granule) {
+				// GITS_BASER.Indirect is RES0 where two-level tables are not
+				// implemented; then fall back to the flat table.
+				if (plan.indirect && (readback & GITS_BASER_INDIRECT) == 0) {
+					TRACE("device table: ITS has no two-level tables\n");
+					gic_write64(reg, 0);
+					delete_area(area);
+					area = -1;
+					tryIndirect = false;
+					continue;
+				}
 				break;
+			}
 
 			// It wants a different granule. Start over with that one.
 			TRACE("table type %" B_PRIu32 ": ITS wants a %" B_PRIuSIZE
@@ -357,16 +390,21 @@ GICv3ITS::_InitTables()
 		}
 
 		// Record how many DeviceID bits the device table the ITS accepted can
-		// actually index. The 256-page flat-table clamp above can leave the
-		// table narrower than requested, so derive the width from the geometry
-		// that stuck rather than from what we asked for -- the requester-ID
-		// bounds check in _DeviceFor() relies on this being exact.
+		// actually index. The 256-page clamp can leave the table narrower than
+		// Devbits, so the plan derives the width from the geometry that stuck
+		// rather than from what we asked for -- the DeviceID bounds check in
+		// _DeviceFor() relies on this being exact.
 		if (type == GITS_BASER_TYPE_DEVICE) {
-			uint64 tableEntries = tableSize / entrySize;
-			uint32 bits = 0;
-			while (((uint64)1 << (bits + 1)) <= tableEntries)
-				bits++;
-			fDeviceTableBits = bits;
+			fDeviceTableBits = plan.bits;
+			fDeviceTable = tableVirtual;
+			fDeviceTableIndirect = plan.indirect;
+			fDeviceTableGranule = granule;
+			fDeviceLevel2Entries = plan.level2Entries;
+			dprintf("gicv3-its: device table: %s, %" B_PRIuSIZE " bytes, %"
+				B_PRIu32 " DeviceID bits (ITS has %" B_PRIu32 "), entry %"
+				B_PRIu32 " bytes, granule %" B_PRIuSIZE "\n",
+				plan.indirect ? "two-level" : "flat", tableSize, plan.bits,
+				fDeviceIDBits, entrySize, granule);
 		}
 
 		TRACE("table type %" B_PRIu32 ": %" B_PRIuSIZE " bytes at %#"
@@ -750,19 +788,56 @@ GICv3ITS::_ReleaseVector(uint32 index)
 }
 
 
+// With a two-level device table, the level-2 page covering a DeviceID has to
+// exist before the MAPD that uses it. Pages are allocated on first use and
+// never freed (they are shared by every DeviceID in their range).
+status_t
+GICv3ITS::_EnsureDeviceTableLevel2(uint32 deviceID)
+{
+	if (!fDeviceTableIndirect)
+		return B_OK;
+
+	const uint32 index = deviceID / fDeviceLevel2Entries;
+	uint64* level1 = (uint64*)fDeviceTable;
+	if ((level1[index] & kItsLevel1Valid) != 0)
+		return B_OK;
+
+	area_id area;
+	addr_t page;
+	phys_addr_t physical;
+	status_t status = allocate_its_table("gicv3-its-device-l2",
+		fDeviceTableGranule, fDeviceTableGranule, area, page, physical);
+	if (status != B_OK) {
+		ERROR("unable to allocate a level-2 device table page\n");
+		return status;
+	}
+
+	// Level-1 entry: Valid (bit 63) and the page's physical address in
+	// [51:12]. The ITS reads it with its own (inner-shareable, cacheable)
+	// accesses; make the zeroed page and the entry visible before the MAPD
+	// (full-system dsb, as Linux its_alloc_table_entry() does).
+	level1[index] = kItsLevel1Valid | (physical & 0x000ffffffffff000ull);
+	asm volatile("dsb sy" ::: "memory");
+
+	TRACE("device table: level-2 page %" B_PRIu32 " at %#" B_PRIxPHYSADDR
+		"\n", index, physical);
+	return B_OK;
+}
+
+
 its_device*
 GICv3ITS::_DeviceFor(uint32 requesterID)
 {
-	// A requester ID wider than the device table can address would index past
-	// the table's end. This should not happen: the DeviceID is the fabric's
-	// 16-bit PCI BDF and the table is sized to at least that, but a broken
-	// GITS_TYPER.Devbits or an unexpectedly wide requester ID could still land
-	// here. Refuse it rather than let a MAPD alias onto, or run off, another
-	// device's entry -- the failure surfaces as a device that gets no MSIs,
-	// which is far easier to diagnose than silent interrupt cross-talk.
+	// requesterID is the DeviceID the fabric presents (the PCI bus manager
+	// translates the BDF through the IORT). One wider than the device table can
+	// address would index past the table's end. The table is sized from
+	// GITS_TYPER.Devbits, so this means broken firmware tables or a clamp;
+	// refuse it rather than let a MAPD alias onto, or run off, another device's
+	// entry -- the failure surfaces as a device that gets no MSIs, which is far
+	// easier to diagnose than silent interrupt cross-talk.
 	if (fDeviceTableBits < 32
 		&& requesterID >= (1u << fDeviceTableBits)) {
-		ERROR("requester id %#" B_PRIx32 " exceeds the %" B_PRIu32 "-bit ITS "
+		ERROR("DeviceID %#" B_PRIx32 " exceeds the %" B_PRIu32 "-bit ITS "
 			"device table\n", requesterID, fDeviceTableBits);
 		return NULL;
 	}
@@ -787,6 +862,11 @@ GICv3ITS::_DeviceFor(uint32 requesterID)
 		phys_addr_t physical;
 		if (allocate_its_table("gicv3-its-itt", size, 256, area, itt,
 				physical) != B_OK) {
+			return NULL;
+		}
+
+		if (_EnsureDeviceTableLevel2(requesterID) != B_OK) {
+			delete_area(area);
 			return NULL;
 		}
 
