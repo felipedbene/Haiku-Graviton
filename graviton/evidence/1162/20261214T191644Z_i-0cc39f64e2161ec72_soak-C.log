@@ -1,0 +1,36 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: soak-C
+# instance: i-0cc39f64e2161ec72 (c8g.large)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: merged head: ena + NVMe soak
+# log written: 20261214T191644Z
+# script sha256: 862ed90459f60f0882f60a775e74155b5eeebec1caa51876fa90199352cedc66
+# ---- script ----
+# | # ena + NVMe soak: 5 x 1 GiB download over ena (wget from S3), each written to the
+# | # NVMe boot volume and sha256-checked, plus a 4 GiB NVMe write/read-back check.
+# | cd /boot/home/m0
+# | start=$(date +%s)
+# | for i in 1 2 3 4 5; do
+# | 	wget -q -O soak.bin 'https://haiku-graviton-<ACCOUNT_ID>-us-east-2.s3.us-east-2.amazonaws.com/m0-1162/soak.bin?<PRESIGNED>' || { echo "download $i failed"; exit 1; }
+# | 	echo "$(echo 4f847f8d06455f5d5339d82968e153f2f0356bd7231af2cb88a7f472daa1cb34 | cut -d' ' -f1)  soak.bin" | sha256sum -c | sed "s/^/round $i: /"
+# | 	rm -f soak.bin
+# | done
+# | dd if=/dev/urandom of=big.bin bs=1048576 count=4096 2>/dev/null; a=$(sha256sum big.bin | cut -d' ' -f1); sync
+# | cp big.bin big2.bin; sync; b=$(sha256sum big2.bin | cut -d' ' -f1)
+# | [ "$a" = "$b" ] && echo "nvme 4 GiB write/copy/read-back: OK $a" || echo "nvme MISMATCH $a $b"
+# | rm -f big.bin big2.bin
+# | echo "soak wall $(($(date +%s)-start)) s"
+# | grep -a -i -E 'ena.*(reset|timeout|error)|nvme.*(timeout|error|abort)|external abort|PANIC' /var/log/syslog | tail -n 5; echo "(driver error lines above; none = clean)"
+# ---- output ----
+round 1: soak.bin: OK
+round 2: soak.bin: OK
+round 3: soak.bin: OK
+round 4: soak.bin: OK
+round 5: soak.bin: OK
+nvme 4 GiB write/copy/read-back: OK a497985f57336671ca9fd68b30a44befc8e42f8e840e6a81211a843eba77343a
+soak wall 960 s
+KERN: devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+DAEMON 'DHCP': /dev/net/ena/0: DHCP status = No error
+DAEMON 'DHCP': /dev/net/ena/0: DHCP status = No error
+(driver error lines above; none = clean)

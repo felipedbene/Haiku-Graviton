@@ -1,4 +1,4 @@
-# #1162 hardware runs (PR #1163, head baa0b3f519)
+# #1162 hardware runs (PR #1163: baa0b3f519, then merged head 875d4105f7)
 
 us-east-2, canonical AMI `ami-079d827ec4e1989ea`, transport SSM (`graviton/scripts/ssm-run`) and SSH over EICE.
 
@@ -52,6 +52,31 @@ On c8g there are 3 series per metric; on metal, 3 per `arm64_hyp_bench` metric.
 
 - **Metal yield.** Each arm has 9 series (3 from the bench run, 6 extra); they range 436k–665k/s on A and 441k–662k/s on B. The medians are 520k/s (A) and 513k/s (B), a −1.4% difference, well inside the spread.
 - **c8g ping-pong.** B is about 1% slower than A. Arm B also enables the erratum 4118414 workaround on V2 (repeated broadcast TLBI), which trunk lacks.
+
+## Merged head (arm C, 875d4105f7)
+
+After these runs, #1168 (the fix for #1167: zero the empty TTBR0 table, reserve ASID 0) landed on `graviton` and conflicted in `arch_cpu.cpp`. I merged `graviton` into the branch, keeping both per-CPU calls. I then reran on two fresh boxes from the canonical AMI with the same method: kernel `45ad7fea…`, loader unchanged (`2a92e07c…`).
+
+Instances, both terminated: `i-0cc39f64e2161ec72` (c8g.large) and `i-06806760b7bc9754b` (c7g.metal).
+
+| Check | c7g.metal (EL2) | c8g.large (EL1) |
+|---|---|---|
+| `arm64_hyp_check all` | 64 CPUs at EL2, every check PASS, self-test 64/64 | 2 CPUs at EL1, all PASS |
+| self-test, 8 repeats | 8/8 PASS on 64/64 | SKIP |
+| ramfs without a site table | refused | loads |
+| external abort / panic | none | none |
+| pkgman | OK | OK |
+| SSH (EICE) | not run | OK |
+| ena/NVMe soak | not run | 5 × 1 GiB sha OK, 4 GiB read-back OK, no driver errors, 960 s |
+
+Bench, medians of 3 series. These are fresh boxes, so compare them loosely with the A columns above.
+
+| Box | syscall | sem ping-pong | ping-pong cpu0 | ctxsw988 ping-pong | ctxsw988 yield |
+|---|---|---|---|---|---|
+| c8g.large | 174.2 ns | 15036 ns | 9284 ns | 15135 ns | 1016617/s |
+| c7g.metal | 195.0 ns | 7116 ns | 2617 ns | 6850 ns | 524884/s |
+
+Files: `*_setup-C.log`, `*_repack-C.log`, `*_checkC.log`, `*_pkgman-C.log`, `*_bench-C.log`, `*_soak-C.log`, `*_ssh-C.log`.
 
 ## Files
 

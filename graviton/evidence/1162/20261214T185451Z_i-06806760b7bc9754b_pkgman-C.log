@@ -1,0 +1,40 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: pkgman-C
+# instance: i-06806760b7bc9754b (c7g.metal)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: merged head: pkgman refresh/install/uninstall
+# log written: 20261214T185451Z
+# script sha256: d6b7bea15ce8ef00b9355f6d84dd783510c963d58314b2b661bb954db5b42816
+# ---- script ----
+# | # pkgman on the branch kernel: refresh the repositories, install and remove a package.
+# | pkgman refresh; echo "pkgman refresh exit $?"
+# | pkgman install -y zip; echo "pkgman install zip exit $?"
+# | zip -v | head -n 2
+# | pkgman uninstall -y zip; echo "pkgman uninstall zip exit $?"
+# ---- output ----
+Fetching repository checksum from http://packages.debene.dev/arm64 ...
+Validating checksum for DeBeOS ...
+pkgman refresh exit 0
+  100% repochecksum-1 [65 bytes]
+Validating checksum for DeBeOS...done.
+The following changes will be made:
+  in system:
+    install package zip-3.0-4 from repository DeBeOS
+Continue? [yes/no] (yes) : yes
+  100% zip-3.0-4-arm64.hpkg [268.16 KiB]
+Validating checksum for http://packages.debene.dev/arm64/packages/zip-3.0-4-arm64.hpkg...done.
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-14_18:43:03-1"
+[system] Cleaning up ...
+[system] Done.
+pkgman install zip exit 0
+Copyright (c) 1990-2008 Info-ZIP - Type 'zip "-L"' for software license.
+This is Zip 3.0 (July 5th 2008), by Info-ZIP.
+The following changes will be made:
+  in system:
+    uninstall package zip-3.0-4
+Continue? [yes/no] (yes) : yes
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-14_18:54:42"
+[system] Cleaning up ...
+[system] Done.
+pkgman uninstall zip exit 0

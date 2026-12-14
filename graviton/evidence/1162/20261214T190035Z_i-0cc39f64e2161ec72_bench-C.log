@@ -1,0 +1,40 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: bench-C
+# instance: i-0cc39f64e2161ec72 (c8g.large)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: merged head: arm64_hyp_bench and ctxsw988, wall clock
+# log written: 20261214T190035Z
+# script sha256: 25548b5c4bf6df7f2b8399e4facf3f51ad7c3dffe09a494414ee9fc914e6eccb
+# ---- script ----
+# | # Identify the running kernel, then the before/after microbenchmarks.
+# | # arm64_hyp_bench: syscall (is_computer_on loop), semaphore ping-pong unpinned and
+# | # pinned to CPU 0; ctxsw988: ping-pong and sched_yield rate. Wall clock (system_time).
+# | uname -a
+# | sysinfo -cpu | head -2
+# | sha256sum /boot/system/kernel_arm64
+# | grep -a -E 'arm64: (thread pointer|VHE host)|erratum 4118414|refusing to load|PSCI conduit' /var/log/syslog | tail -n 6
+# | date -u
+# | cd /boot/home/m0
+# | for s in 1 2 3; do echo "--- arm64_hyp_bench series $s"; ./arm64_hyp_bench -r 7 | tail -n 1; done
+# | for s in 1 2 3; do echo "--- ctxsw988 series $s"; ./ctxsw988 -r 15 | tail -n 1; done
+# ---- output ----
+Haiku ip-10-129-11-44.us-east-2.compu R1~beta6+development hrev59996 Dec 14 2026 16:33:20 arm64 other Haiku
+2 ARM Neoverse-V2, revision 410fd4f1 running at 2798MHz
+
+45ad7fea5b6b7584dc8ec2c00af5e1457b0f7fba9f5d20a50d4c1ae44adf1eaf  /boot/system/kernel_arm64
+KERN: PSCI conduit: hvc
+KERN: PSCI conduit: hvc
+KERN: arm64: thread pointer in TPIDR_EL1
+KERN: arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x410fd4f1)
+Mon Dec 14 18:54:52 GMT 2026
+--- arm64_hyp_bench series 1
+median: syscall 174.2 ns, pingpong 15152 ns/round trip, pingpong cpu0 9284 ns/round trip
+--- arm64_hyp_bench series 2
+median: syscall 174.8 ns, pingpong 15016 ns/round trip, pingpong cpu0 9252 ns/round trip
+--- arm64_hyp_bench series 3
+median: syscall 173.9 ns, pingpong 15036 ns/round trip, pingpong cpu0 9289 ns/round trip
+--- ctxsw988 series 1
+median: pingpong 15135 ns/round trip, yield 1043228 /s
+--- ctxsw988 series 2
+median: pingpong 15114 ns/round trip, yield 1011908 /s
+--- ctxsw988 series 3
+median: pingpong 15146 ns/round trip, yield 1016617 /s
