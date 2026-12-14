@@ -20,11 +20,13 @@ which makes **no SSM calls at all** — it only ever calls `PutMetricData`. It
 therefore coexists safely with whatever owns SSM and never contends for the
 command channel.
 
-`debeos-cloudwatch` is built from the mgmt-agent repo
-(`github.com/felipedbene/haiku-mgmt-agent`, `make cloudwatch`), reusing that
-repo's SigV4/TLS/HTTP/JSON + metrics + timesync code but none of its MDS/MGS/
-runner machinery. It is a separate binary (`/boot/system/bin/debeos-cloudwatch`)
-and a separate hpkg (`debeos_cloudwatch-*`).
+`debeos-cloudwatch` lives in its own repo,
+<https://github.com/felipedbene/debeos-cloudwatch> (#1186), pinned by tag and
+commit in `graviton/go-arm64/debeos-cloudwatch/SOURCE`. It has the SigV4/TLS/
+HTTP/JSON + metrics + timesync code and none of the SSM agent's MDS/MGS/runner
+machinery. It is a separate binary (`/boot/system/bin/debeos-cloudwatch`) and a
+separate hpkg (`debeos_cloudwatch-*`). Recipe, pin and change flow:
+`graviton/go-arm64/debeos-cloudwatch/README.md`.
 
 ## What lands in CloudWatch
 
@@ -56,49 +58,50 @@ That file has a stanza that globs the pool for `debeos_cloudwatch-*-arm64.hpkg`
 `graviton/pipeline/buildspecs/cross-build.yml` already syncs the pool with
 `--include "debeos_cloudwatch-*"`.
 
-Two hard requirements the hpkg must satisfy (both already true of the built
-artifact — see the mgmt-agent repo `packaging/cloudwatch/`):
+Two hard requirements the hpkg must satisfy (both enforced by the recipe,
+`graviton/go-arm64/debeos-cloudwatch/package/build-hpkg.sh`):
 
 1. **zlib compression, not zstd.** The lean arm64 image's packagefs has no zstd
    reader, so a zstd hpkg lands in `system/packages` but fails to activate.
-   `packaging/build-cloudwatch-hpkg.sh` uses `package create -z zlib`.
 2. **`requires { haiku }` only.** The daemon statically links mbedTLS, so it has
    no runtime package dependency the lean image cannot satisfy.
 
 The pool must contain **exactly one** `debeos_cloudwatch-*` hpkg (readdir-order
-`Glob`). The staging step **replaces** the old one; it does not add alongside.
+`Glob`), and its stamped source digest must match the tree: the bake runs
+`haiku-hpkg-provenance check-pool --package debeos_cloudwatch` after the pool
+sync and fails otherwise (#1186). The staging step **replaces** the old file; it
+does not add alongside.
 
-## Operator: staging + bake
+## Operator: build, stage, bake
 
-Build `debeos-cloudwatch` natively on a Graviton DeBeOS builder (`gcc` + static
-mbedTLS from the DeBeOS repo), run `packaging/build-cloudwatch-hpkg.sh`, then
-stage the hpkg into the pool the bake reads.
-
-**Pipeline bake** — the cross-build step syncs the lean pool from
-`s3://<pipeline-work-bucket>/hpkg-pool/`:
+Build on a DeBeOS builder (`/haiku-graviton/builder-ami-id`) from a checkout of
+this tree. The recipe fetches the pinned tag of `felipedbene/debeos-cloudwatch`
+and checks it:
 
 ```bash
-aws s3 rm  "s3://<pipeline-work-bucket>/hpkg-pool/debeos_cloudwatch-<old>-arm64.hpkg"  # if any
-aws s3 cp  debeos_cloudwatch-0.1.0-1-arm64.hpkg \
-           "s3://<pipeline-work-bucket>/hpkg-pool/debeos_cloudwatch-0.1.0-1-arm64.hpkg"
+sh graviton/go-arm64/debeos-cloudwatch/package/build-hpkg.sh
 ```
 
-then trigger the bake pipeline (`HaikuGravitonBakePipeline`): Source →
-CrossBuild → Register → Test → Approve (manual) → Promote. Promotion of the
-canonical is the gated manual step and is not part of this change.
+Stage the hpkg under
+`s3://haiku-graviton-668984504585-us-east-2/staging/debeos-cloudwatch/`, then
+replace the file in both bake pools (`s3://<pipeline-work-bucket>/hpkg-pool/`,
+trunk and oven) and run `check-pool` against each, in the order of
+`graviton/ops/SOPs.md` 13.13. Then trigger the bake pipeline
+(`HaikuGravitonBakePipeline`): Source → CrossBuild → Register → Test → Approve
+(manual) → Promote. Promotion of the canonical is the gated manual step.
 
 **Local bake** (per `AGENTS.md`):
 
 ```bash
 mkdir -p /path/to/pool
-cp debeos_cloudwatch-0.1.0-1-arm64.hpkg /path/to/pool/
+cp debeos_cloudwatch-<ver>-<rev>-arm64.hpkg /path/to/pool/
 cp graviton/ssh/UserBuildConfig "$GEN/UserBuildConfig"
 HG_POOL_DIR=/path/to/pool HG_SSH_DIR=/opt/haiku/ssh \
   jam -q -j"$(nproc)" -sHAIKU_IMAGE_SIZE=19000 @minimum-mmc
 ```
 
 The bake log prints `haiku-graviton: baking CloudWatch metrics daemon
-debeos_cloudwatch-0.1.0-1-arm64.hpkg into system/packages`.
+debeos_cloudwatch-<ver>-<rev>-arm64.hpkg into system/packages`.
 
 ## Relationship to the SSM agent
 
@@ -126,44 +129,13 @@ If a leaner launch profile carries only `AmazonSSMManagedInstanceCore`, add
 Without the grant the daemon still runs; each cycle logs a `PutMetricData
 failed: status=403` warning and no data appears in `DeBeOS/Host`.
 
-## CloudWatch Logs (opt-in)
+## CloudWatch Logs: not shipped
 
-The same daemon can also tail a log file into **CloudWatch Logs** — the second
-half of #119. It is **opt-in and off by default**, so the baked image behaves
-exactly as before unless a launch line turns it on (enabling it fleet-wide would
-create a log group and incur per-instance log-ingest cost). When enabled it
-tails `/var/log/syslog` by default, batches complete lines under the
-PutLogEvents limits (10000 events / 1 MiB), and ships them to log group
-`DeBeOS/syslog`, stream = instance id — creating group and stream on first use,
-seeding the upload sequence token from `DescribeLogStreams`, and carrying
-`nextSequenceToken` across cycles. It runs on the **same single thread** as the
-metrics loop (its own `--logs-interval`, default 30s), so it never races
-PutMetricData, and it makes **no SSM calls**, so it never contends with the SSM
-agent.
-
-Enable it by appending `--logs` to the daemon's launch line in the packaged
-`data/launch/debeos_cloudwatch` job (optionally
-`--logs-source /var/log/syslog --logs-group DeBeOS/syslog --logs-interval 30`).
-The metrics path is unaffected when `--logs` is absent.
-
-**IAM:** needs `logs:CreateLogGroup`, `logs:CreateLogStream`,
-`logs:PutLogEvents` and `logs:DescribeLogStreams` — all four are in
-`CloudWatchAgentServerPolicy`, which `ssm-instance-profile` already attaches, so
-no IAM change is needed on the standard launch profile.
-
-*Verified on real Graviton (c7g.large, us-west-2):* built natively on a Graviton
-DeBeOS builder, `debeos-cloudwatch --logs --once` created `DeBeOS/syslog`,
-shipped ~2050 syslog lines, and a unique marker line appeared via
-`aws logs filter-log-events` (`Logs_20140328.PutLogEvents`, signing name `logs`);
-a second cycle exercised the `DescribeLogStreams` token seed + PutLogEvents with
-a live sequence token. Metrics kept publishing in the same run. Query it with:
-
-```bash
-aws logs describe-log-streams --log-group-name DeBeOS/syslog \
-  --log-stream-name-prefix <i-...> --region us-east-2
-aws logs get-log-events --log-group-name DeBeOS/syslog \
-  --log-stream-name <i-...> --start-from-head --limit 20 --region us-east-2
-```
+The baked daemon has **no `--logs` flag**. A CloudWatch Logs mode was written on
+an unmerged `haiku-mgmt-agent` branch (PR #7) after the binary in the AMI was
+built, and no `debeos-cloudwatch` tag carries it (#1186). To ship it: a PR with
+tests in `felipedbene/debeos-cloudwatch`, a new tag, a recipe bump here, and the
+docs then. Reasons: `docs/LOGS.md` in that repo.
 
 ## Verifying after a bake
 
