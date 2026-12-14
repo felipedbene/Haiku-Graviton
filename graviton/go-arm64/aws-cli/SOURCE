@@ -1,0 +1,34 @@
+# Source of the aws_cli (official AWS CLI v2) hpkg (#1190). The Haiku/arm64 port
+# spans two pinned forks, both cloned at `tag` and verified against `commit` by
+# the fork build (../cross-build.sh, TBD by the port team):
+#
+#   aws-cli         felipedbene/aws-cli, branch haiku/<v2 tag> off the upstream
+#                   v2 release tag -- only what Haiku needs (paths, $HOME
+#                   handling, build glue); prefer no aws-cli source changes.
+#   aws-crt-python  felipedbene/aws-crt-python (and the aws-c-io / aws-c-common
+#                   build bits it vendors, as submodule forks if needed): a
+#                   working Haiku event loop (fix kqueue on Haiku or add a
+#                   poll-based backend), the TCP keepalive guards
+#                   (TCP_KEEPIDLE/INTVL/CNT), no -lrt, and an aws-lc or
+#                   system-OpenSSL build that passes on Haiku.
+#
+# To ship a port change: tag it in the fork, update tag + commit here, bump the
+# revision in package/aws_cli.PackageInfo. See README.md.
+#
+# PLACEHOLDERS: the forks do not build yet (the awscrt Haiku port is in flight).
+# Fill tag + commit from the port team's green tags before the first real build;
+# the 40-zero commits below are deliberate "fill-in-later" markers.
+
+# --- official AWS CLI v2 upstream pin (what the fork branches off) ---
+upstream https://github.com/aws/aws-cli
+upstream_tag 2.44.0
+
+# --- aws-cli Haiku port fork ---
+repo https://github.com/felipedbene/aws-cli
+tag haiku/2.44.0
+commit 0000000000000000000000000000000000000000
+
+# --- aws-crt-python Haiku port fork ---
+crt_repo https://github.com/felipedbene/aws-crt-python
+crt_tag haiku/TBD
+crt_commit 0000000000000000000000000000000000000000

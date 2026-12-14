@@ -1,0 +1,47 @@
+#!/bin/sh
+# launch-aws -- the `aws` command wrapper for the official AWS CLI v2 on DeBeOS.
+#
+# Ships inside the aws_cli hpkg as bin/aws; packagefs exposes it read-only at
+# /boot/system/bin/aws, so it is the `aws` on PATH. Unlike the SSM package's
+# launch-amazon_ssm_agent (a launch_daemon service), aws-cli is not a daemon:
+# this is a thin exec wrapper around the bundled AWS CLI v2 install tree, and
+# its only job beyond exec is to apply the Haiku classic-transfer-client default
+# (see package/aws-config and README.md, issue #1190).
+#
+# Install root resolution: bin/aws and data/aws_cli/ are siblings under the
+# package root (/boot/system). Resolve the root from this script's own location
+# so the wrapper keeps working if the tree is ever relocated (e.g. installed
+# non-packaged) rather than hard-coding /boot/system.
+set -eu
+
+SELF="$0"
+# bin/aws -> package root is one directory up from bin/.
+BINDIR="$(cd "$(dirname "$SELF")" && pwd)"
+ROOT="$(cd "$BINDIR/.." && pwd)"
+
+AWS_DIST="$ROOT/data/aws_cli/dist/aws"
+DEFAULT_CONFIG="$ROOT/data/aws_cli/aws-config"
+
+# Classic-transfer-client default, as a FALLBACK only (precedence documented in
+# package/aws-config): never override a config the caller already chose.
+#   1. an exported AWS_CONFIG_FILE wins
+#   2. else the caller's ~/.aws/config, if present, wins
+#   3. else the packaged default (classic transfer client)
+if [ -z "${AWS_CONFIG_FILE:-}" ]; then
+	_home="${HOME:-}"
+	if [ -n "$_home" ] && [ -f "$_home/.aws/config" ]; then
+		: # caller has their own config; leave AWS_CONFIG_FILE unset so the CLI finds it
+	elif [ -f "$DEFAULT_CONFIG" ]; then
+		AWS_CONFIG_FILE="$DEFAULT_CONFIG"
+		export AWS_CONFIG_FILE
+	fi
+fi
+
+if [ ! -x "$AWS_DIST" ]; then
+	echo "aws: the AWS CLI v2 install tree is not present at $AWS_DIST." >&2
+	echo "aws: this is the packaging scaffold (#1190); the hpkg has not been" >&2
+	echo "aws: built from the pinned forks yet. See graviton/go-arm64/aws-cli/README.md." >&2
+	exit 127
+fi
+
+exec "$AWS_DIST" "$@"
