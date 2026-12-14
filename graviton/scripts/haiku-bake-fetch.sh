@@ -25,9 +25,9 @@
 # data/launch/, so baking it would start the retired agent on every subsequent
 # boot of this AMI, where it would race the real agent for the instance's
 # managed-node registration -- re-creating precisely the condition #302 removed.
-# The long-term answer, packaging go-arm64/debeos-aws into the image, is what
-# haiku-builder-s3-client now does on every builder bake (issue 867). Staging still
-# goes through presigned curl, because the client is built from files staged here.
+# The long-term answer, packaging the official aws-cli v2 (the aws_cli hpkg,
+# #1190) into the image, is what haiku-builder-s3-client now installs on every
+# builder bake (issue 867). Staging still goes through presigned curl.
 presign() {
   aws s3 presign "$1" --region "$REGION" --expires-in "${2:-10800}"
 }

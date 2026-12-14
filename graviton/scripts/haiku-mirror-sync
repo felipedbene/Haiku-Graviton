@@ -130,11 +130,10 @@ class S3:
 	# rather than hard-coded (issue 728): debeos-ssm-agent was the interim custom
 	# SSM agent and issue #302 replaced it fleet-wide with the real
 	# amazon-ssm-agent, which has no `s3` verbs -- so on a current canonical image
-	# the old path simply does not exist and every call failed with 127.
-	# debeos-aws is the designed replacement.
+	# the old path simply does not exist and every call failed with 127. The
+	# official aws-cli v2 (the #1190 aws_cli hpkg) is now the native S3 client.
 	NATIVE_CLIENTS = (
-		'/boot/system/bin/debeos-aws',
-		'/boot/home/config/non-packaged/bin/debeos-aws',
+		'/boot/system/bin/aws',
 		'/boot/system/bin/debeos-ssm-agent',
 	)
 

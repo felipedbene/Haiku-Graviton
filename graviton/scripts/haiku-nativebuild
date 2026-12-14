@@ -56,10 +56,10 @@ GP=$HP/packages
 # simply absent. It was hard-coded here, and because harvest()'s upload is written
 # as `"$AGENT" s3 cp ... >/dev/null 2>&1 && echo harvested`, its absence made
 # every upload a SILENT no-op: a port built to rc=0, was recorded `built`, and its
-# .hpkg never reached the pool. debeos-aws first -- it is the designed replacement
-# and is what should be found here once it is packaged into the image.
+# .hpkg never reached the pool. aws first (the aws-cli v2 from the #1190 aws_cli
+# hpkg) -- it is what should be found here once that hpkg is baked into the image.
 AGENT=""
-for _c in /boot/system/bin/debeos-aws /boot/system/bin/debeos-ssm-agent; do
+for _c in /boot/system/bin/aws /boot/system/bin/debeos-ssm-agent; do
 	[ -x "$_c" ] && { AGENT="$_c"; break; }
 done
 BUCKET="${HAIKU_GRAVITON_BUCKET:-haiku-graviton-668984504585-${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-2}}}"

@@ -251,9 +251,10 @@ export class OpsStack extends cdk.Stack {
 
     // ---- transient builder identity --------------------------------------
     // Role the launched Graviton Haiku builder assumes: SSM-managed + read deps
-    // and write hpkgs/logs to the pools (the on-instance S3 client -- debeos-aws or
-    // the interim debeos-ssm-agent, resolved on the box by run_ssm.py, issue 867 --
-    // uses this to `s3 cp`).
+    // and write hpkgs/logs to the pools (the on-instance S3 client -- aws, the
+    // official aws-cli v2 from the #1190 aws_cli hpkg, or the interim
+    // debeos-ssm-agent, resolved on the box by run_ssm.py, issue 867 -- uses
+    // this to `s3 cp`).
     const builderRole = new iam.Role(this, 'BuilderRole', {
       assumedBy: new iam.ServicePrincipal('ec2.amazonaws.com'),
       managedPolicies: [
@@ -1137,7 +1138,7 @@ export class OpsStack extends cdk.Stack {
     }));
     // A native OS-image bake on a builder (#1134) stages the same 34-file hpkg
     // pool that cross-build.yml builds the image from, out of the bake bucket's
-    // hpkg-pool/ prefix, with `debeos-aws s3 sync`. Without this read the sync
+    // hpkg-pool/ prefix, with `aws s3 sync`. Without this read the sync
     // was an implicitDeny and the bake needed presigned URLs (#1152). Read-only
     // and hpkg-pool/ only; the ListBucket is prefix-conditioned like the
     // host-tools one above so the builder cannot enumerate the rest of the bucket.

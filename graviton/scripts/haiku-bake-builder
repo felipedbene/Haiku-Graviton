@@ -49,7 +49,7 @@
 #
 # Both modes also run haiku-provision-image-bake-tools on the box (issue #1134):
 # the native OS-image bake set (nasm, perl, zlib/zstd headers, native bison/flex,
-# tar/gzip/rsync, the zstd CLI, sgdisk, debeos-aws, jam from buildtools), each
+# tar/gzip/rsync, the zstd CLI, sgdisk, aws, jam from buildtools), each
 # proven to run before create-image.
 #
 # Env:
@@ -284,7 +284,7 @@ if [ "${HAIKU_BAKE_ALLOW_STALE_TREE:-0}" != 1 ]; then
     say "Fast-forward the checkout, or set HAIKU_BAKE_ALLOW_STALE_TREE=1 if that is deliberate."
     exit 1
   fi
-  DIRTY=$(git -C "$TREE_ROOT" status --porcelain -- graviton/scripts graviton/builder graviton/haikuports-patches graviton/go-arm64 2>/dev/null)
+  DIRTY=$(git -C "$TREE_ROOT" status --porcelain -- graviton/scripts graviton/builder graviton/haikuports-patches 2>/dev/null)
   if [ -n "$DIRTY" ]; then
     say "REFUSING: uncommitted changes under the staged paths:"
     printf '%s\n' "$DIRTY" >&2
@@ -448,7 +448,7 @@ EOF
 
 # 3a) the native OS-image bake set (#1133, #1134), in BOTH modes: an incremental
 # bake off an older builder needs it as much as a rebase does. It also installs
-# debeos_aws from the repo, so 3b below finds a client already there. Fatal: the
+# aws_cli from the repo, so 3b below finds a client already there. Fatal: the
 # script proves every tool RUNS, and a builder that cannot bake the OS must not
 # become an AMI.
 say "installing + proving the native image-bake toolchain on $IID"
@@ -462,13 +462,13 @@ PKGMAN_GUARD="\$GUARD" BISON_HPKG_URL='$BISON_URL' BISON_HPKG_SHA256='$BISON_SHA
 EOF
 
 # 3b) the build-wave's S3 client (issue 867). run_ssm.py and haiku-nativebuild
-# resolve /boot/system/bin/debeos-aws first, and a current canonical carries no
-# S3 client at all (the real amazon-ssm-agent has no s3 verbs), so a builder baked
-# without this refuses every port of every wave. Built on the box from this
-# checkout's go-arm64/debeos-aws and installed as the debeos_aws package -- in
-# BOTH modes, so an incremental bake off an old builder gets it too. Since #1134
-# it comes from the repo (`pkgman install debeos_aws`, already done by 3a, so this
-# is a verified no-op); HAIKU_S3_CLIENT_FROM=tree builds it from this checkout.
+# resolve /boot/system/bin/aws first, and a current canonical carries no S3
+# client at all (the real amazon-ssm-agent has no s3 verbs), so a builder baked
+# without this refuses every port of every wave. Installed as the aws_cli hpkg
+# (the official aws-cli v2, #1190) from the repo -- in BOTH modes, so an
+# incremental bake off an old builder gets it too. `pkgman install aws_cli` was
+# already done by 3a, so this is a verified no-op that also runs the round-trip
+# check below.
 HAIKU_GRAVITON_REGION="$REGION" HAIKU_GRAVITON_BUCKET="$BUCKET" \
   "$HERE/haiku-builder-s3-client" install "$IID"
 
@@ -485,13 +485,13 @@ if ! HAIKU_GRAVITON_REGION="$REGION" HAIKU_GRAVITON_BUCKET="$BUCKET" \
 fi
 
 # 4) snapshot -> new AMI. --no-reboot: Haiku arm64 EC2 reboot is unreliable, and
-# adding a few files and the debeos_aws package (activated live by pkgman) does
+# adding a few files and the aws_cli package (activated live by pkgman) does
 # not need a quiesced FS.
 TS=$(date -u +%Y%m%d%H%M%S)
 if [ "$PROVISION" = 1 ]; then
-  DESC="builder rebased on canonical $BASE: provisioned toolchain + ports tree + warmed haikuporter cache + native image-bake tools + driver scripts + debeos-aws S3 client"
+  DESC="builder rebased on canonical $BASE: provisioned toolchain + ports tree + warmed haikuporter cache + native image-bake tools + driver scripts + aws S3 client"
 else
-  DESC="builder-canonical + native image-bake tools + baked driver scripts (haiku-nativebuild, haiku-repo-publish) + debeos-aws S3 client"
+  DESC="builder-canonical + native image-bake tools + baked driver scripts (haiku-nativebuild, haiku-repo-publish) + aws S3 client"
 fi
 NEW=$(aws ec2 create-image --instance-id "$IID" --no-reboot --region "$REGION" \
   --name "haiku-builder-canonical-$TS" \
@@ -514,7 +514,7 @@ aws ec2 create-tags --resources "$NEW" --region "$REGION" \
 say "new builder AMI available: $NEW"
 
 # 5) repoint the SSM param (unless --no-repoint). In incremental mode the new AMI
-# is a strict SUPERSET of the base (only adds the scripts and debeos_aws). In rebase mode it is
+# is a strict SUPERSET of the base (only adds the scripts and aws_cli). In rebase mode it is
 # a NEW lineage off canonical -- same contract for the build-wave, but verify a
 # wave before trusting it broadly.
 if [ "$REPOINT" = 1 ]; then

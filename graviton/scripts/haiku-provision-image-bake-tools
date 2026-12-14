@@ -26,7 +26,7 @@
 #   compression zstd_bin: the `zstd` CLI. The `zstd` package is only the library,
 #               which is why the spike had no zstd command after installing it.
 #   image       gptfdisk (sgdisk, for builder/make-gpt-image.sh:34; #1135)
-#   S3          debeos_aws (/boot/system/bin/debeos-aws; #1137)
+#   S3          aws_cli (/boot/system/bin/aws, the official aws-cli v2; #1137, #1190)
 #   jam         built from felipedbene/buildtools at a pinned commit
 #               (`cd jam && make && ./jam0 install`) and installed as the local
 #               package debeos_jam, so it lands in /boot/system/bin (#1151).
@@ -112,7 +112,7 @@ PATH="$SYSTEM_BIN:$PATH"
 # 2026-12-11. haiku_devel comes from the system repo.
 PKGS="git gcc binutils make cmake meson ninja diffutils patch gawk wget \
 haiku_devel python3.14 pkgconf curl nasm perl zlib_devel zstd_devel zstd_bin \
-bison flex tar gzip rsync gptfdisk debeos_aws"
+bison flex tar gzip rsync gptfdisk aws_cli"
 
 log() { echo "image-bake-tools: $*"; }
 die() { echo "image-bake-tools: FATAL: $*" >&2; exit 1; }
@@ -320,7 +320,7 @@ probe tar tar --version
 probe gzip gzip --version
 probe rsync rsync --version
 probe sgdisk sgdisk --version
-probe debeos-aws debeos-aws version
+probe aws aws --version
 probe jam "$SYSTEM_BIN/jam" -v
 # zstd: a real round trip through the CLI, not `--version` alone.
 printf 'image-bake-tools zstd probe\n' > "$WORK/z"
@@ -340,7 +340,7 @@ ssm_path=$(env -i "$SSM_SHELL" -c 'printf %s "$PATH"' 2>&1) \
 [ "$ssm_path" = "$SSM_AGENT_PATH" ] \
 	|| die "the SSM shell's PATH is '$ssm_path', not '$SSM_AGENT_PATH' (#1151): re-read it and update SSM_AGENT_PATH"
 SSM_TOOLS="git gcc ld make cmake meson ninja diff patch gawk wget curl python3 python3.14 \
-pkg-config nasm perl bison flex tar gzip rsync sgdisk debeos-aws zstd jam package pkgman"
+pkg-config nasm perl bison flex tar gzip rsync sgdisk aws zstd jam package pkgman"
 for t in $SSM_TOOLS; do
 	# cwd / is the rootfs; "." on the PATH must not be what finds a tool. bash's
 	# `command -v` reports a hit through "." as $PWD/./<tool>, so that form is

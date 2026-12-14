@@ -9,7 +9,7 @@
 #   pkgman   records its arguments; `install <names>` marks each name installed,
 #            `install <file>.hpkg` marks the native bison installed (the #999 fix)
 #   bison    exits 16, like the x86-64 bootstrap bison, while "broken"
-#   zstd, sgdisk, debeos-aws, nasm  run only when their PACKAGE was installed, so
+#   zstd, sgdisk, aws, nasm         run only when their PACKAGE was installed, so
 #            dropping a name from the install set is caught by the probes
 #   git/make the buildtools clone + `make` + `./jam0 install` sequence
 #   gcc      compiles the zlib.h / zstd.h probes unless a header is "missing"
@@ -147,7 +147,7 @@ case "\$1" in --version) echo "bison (GNU Bison) 3.8.2"; exit 0 ;; esac
 echo "/* parser */" > "\$3"; echo "/* hdr */" > "\${3%.c}.h"
 EOF
 	# Tools whose package must have been installed for the command to exist.
-	for t in zstd:zstd_bin sgdisk:gptfdisk debeos-aws:debeos_aws nasm:nasm; do
+	for t in zstd:zstd_bin sgdisk:gptfdisk aws:aws_cli nasm:nasm; do
 		cat > "$d/bin/${t%%:*}" <<EOF
 #!/bin/sh
 [ -e "$S/pkg_${t##*:}" ] || { echo "${t%%:*}: command not found" >&2; exit 127; }
@@ -278,11 +278,11 @@ calls=$(grep '^install ' "$T/a/state/pkgman.calls" | head -1)
 missing=""
 for p in git gcc binutils make cmake meson ninja diffutils patch gawk wget haiku_devel \
 	python3.14 pkgconf nasm perl zlib_devel zstd_devel zstd_bin bison flex tar gzip rsync \
-	gptfdisk debeos_aws; do
+	gptfdisk aws_cli; do
 	case " $calls " in *" $p "*) ;; *) missing="$missing $p" ;; esac
 done
 [ -z "$missing" ] && ok "A: installs every package #1133/#1134 list" || bad "A: not installed:$missing"
-for t in git gcc make cmake nasm perl bison flex tar gzip rsync sgdisk debeos-aws jam zstd \
+for t in git gcc make cmake nasm perl bison flex tar gzip rsync sgdisk aws jam zstd \
 	zlib.h zstd.h python3 buildtools; do
 	grep -q "^$t	" "$T/a/home/manifest.txt" 2>/dev/null || missing="$missing $t"
 done
