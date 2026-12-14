@@ -59,6 +59,7 @@ LEGACY_REL = "graviton/go-arm64/provenance-legacy"
 PACKAGES = {
     "amazon_ssm_agent": "graviton/go-arm64/ssm-agent/package/amazon_ssm_agent.PackageInfo",
     "golang": "graviton/go-arm64/package/golang.PackageInfo",
+    "aws_cli": "graviton/go-arm64/aws-cli/package/aws_cli.PackageInfo",
 }
 
 REBUILD = {
@@ -83,6 +84,18 @@ To ship trunk's toolchain source (graviton/go-arm64/package/README.md):
   2. rebuild the native toolchain from a fork with EVERY patches/0*.patch applied,
      stage it with stage-goroot.sh (it stamps the source digest), and create the
      hpkg on a DeBeOS box with build-hpkg-golang.sh""",
+    "aws_cli": """\
+To ship trunk's aws_cli source (graviton/go-arm64/aws-cli/README.md):
+  1. bump the revision in graviton/go-arm64/aws-cli/package/aws_cli.PackageInfo
+  2. on a DeBeOS arm64 box, build the install tree from the pins in
+     graviton/go-arm64/aws-cli/SOURCE (it clones the aws-cli fork and the
+     aws-crt-python fork at their pinned commits, builds awscrt and the AWS CLI
+     v2 install tree, and writes $BINDIR/SOURCE-MANIFEST):
+       sh graviton/go-arm64/aws-cli/build-install-tree.sh $BINDIR
+  3. from a checkout of the same tree, on the box: sh package/build-hpkg.sh
+     (it stamps the source digest into the package)
+  4. REPLACE (not add) the file in s3://<work-bucket>/hpkg-pool/ of every bake
+     pool, then rerun check-pool against the merged tree.""",
 }
 
 
