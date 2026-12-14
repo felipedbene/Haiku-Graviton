@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""haiku-efi-physmap-selftest [--ref REF] [--mutate]
+
+Offline test that the arm64 EFI loader and kernel can address the RAM of every
+Graviton machine we boot on -- in particular AWS Graviton4 metal, whose RAM the
+loader used to refuse outright (issue 1161). No AWS, no network: it reads the
+committed headers and compiles the loader's real allocation routine on the host
+against a fake firmware.
+
+WHY IT EXISTS. `c8g.metal-24xl` has 192 GiB of RAM and 96 PEs, but its DRAM
+starts at 1 TiB physical (its loader heap sits at 0x100_14c0_0000). The kernel's
+physical map window was 512 GiB from address 0, and the loader enforced the same
+limit with `panic("Can't currently support more than 512GB of RAM!")` on the
+first allocation the firmware placed above it -- which on that machine is the
+first allocation, full stop. Its screen was cleared just before the panic, so
+the message never reached the serial console. The CPU cap (`SMP_MAX_CPUS` 64)
+was a second, independent ceiling: the loader skipped 32 of the 96 PEs.
+
+What is checked:
+  1. layout   -- KERNEL_PMAP_SIZE covers the highest RAM address of every
+                 machine in MACHINES, the window does not wrap or overlap the
+                 kernel image, and the loader's RAM bound is the window, not a
+                 separate constant.
+  2. cpus     -- SMP_MAX_CPUS (arm64) and GIC_ITS_MAX_COLLECTIONS hold every PE
+                 of every machine in MACHINES.
+  3. alloc    -- `mmu_allocate_reachable_pages()` from the loader's mmu.cpp,
+                 compiled on the host against a firmware that hands out the top
+                 of RAM first: allocations land below the window, the ones it
+                 had to retry are freed, and RAM wholly past the window is
+                 refused rather than returned.
+
+  --ref REF  check the tree at git REF instead of the working tree (e.g.
+             `--ref origin/graviton` to watch the pre-fix tree fail).
+  --mutate   remove the below-the-window retry from a scratch copy of mmu.cpp
+             and assert this test then FAILS. A check that has never been shown
+             to go red is not known to check anything. Exits 0 when the
+             mutation is detected. The tracked file is never touched.
+
+Exit status: 0 pass; 1 an assertion failed.
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+GiB = 1 << 30
+TiB = 1 << 40
+
+# Highest RAM address (exclusive) and PE count of the machines DeBeOS boots on.
+# c8g.metal-24xl: 192 GiB of DRAM at 0x100_0000_0000-0x130_0000_0000, 96
+# Neoverse-V2 PEs (EFI memory map captured on i-0fbc43471c9aecc08, issue 1161).
+MACHINES = {
+	"c7g.metal": (512 * GiB, 64),
+	"c8g.metal-24xl": (0x13000000000, 96),
+	"c8g.large (Nitro)": (512 * GiB, 2),
+}
+
+# Where the arm64 kernel image is linked (src/system/ldscripts/arm64/kernel.ld)
+# and how much room the loader leaves it (efi/mmu.cpp kMaxKernelSize).
+KERNEL_IMAGE = (0xffff000000000000, 0x2000000)
+
+PATHS = {
+	"arch_kernel": "headers/private/kernel/arch/arm64/arch_kernel.h",
+	"platform_args": "headers/private/kernel/boot/platform/efi/platform_kernel_args.h",
+	"its": "src/system/kernel/arch/arm64/gicv3_its.h",
+	"arch_mmu": "src/system/boot/platform/efi/arch/arm64/arch_mmu.cpp",
+	"mmu": "src/system/boot/platform/efi/mmu.cpp",
+}
+
+
+class Tree:
+	def __init__(self, ref):
+		self.ref = ref
+		self.overrides = {}
+
+	def read(self, key):
+		if key in self.overrides:
+			return self.overrides[key]
+		path = PATHS[key]
+		if self.ref is None:
+			with open(os.path.join(REPO, path)) as f:
+				return f.read()
+		return subprocess.run(["git", "-C", REPO, "show", f"{self.ref}:{path}"],
+			check=True, capture_output=True, text=True).stdout
+
+
+failures = []
+
+
+def check(cond, what):
+	print(("ok    " if cond else "FAIL  ") + what)
+	if not cond:
+		failures.append(what)
+
+
+def macros(source, defines=()):
+	"""The object-like macros a header defines, evaluated by the host
+	preprocessor with only its own conditionals -- no includes, so the header's
+	dependencies do not have to be satisfiable on the host."""
+	lines = [l for l in source.splitlines()
+		if re.match(r"\s*#\s*(define|undef|if|ifdef|ifndef|elif|else|endif)\b", l)]
+	text = "\n".join(lines) + "\n"
+	args = ["cpp", "-undef", "-nostdinc", "-dM", "-P"]
+	args += [f"-D{d}" for d in defines]
+	out = subprocess.run(args, input=text, check=True, capture_output=True,
+		text=True).stdout
+	result = {}
+	for line in out.splitlines():
+		m = re.match(r"#define (\w+) (.+)$", line)
+		if m:
+			result[m.group(1)] = m.group(2)
+	return result
+
+
+def number(expr):
+	expr = re.sub(r"(?<=[0-9a-fA-F])(ull|ul|u|ll|l)\b", "", expr, flags=re.I)
+	return int(eval(expr, {"__builtins__": {}}))
+
+
+def check_layout(tree):
+	m = macros(tree.read("arch_kernel"), ["__aarch64__"])
+	base = number(m["KERNEL_PMAP_BASE"])
+	size = number(m["KERNEL_PMAP_SIZE"])
+	print(f"      physical map window {base:#x} + {size:#x}")
+	check(base + size <= 1 << 64, "physical map window does not wrap past 2^64")
+	check(base >= KERNEL_IMAGE[0] + KERNEL_IMAGE[1]
+		or base + size <= KERNEL_IMAGE[0],
+		"physical map window does not overlap the kernel image")
+	for name, (top, _) in MACHINES.items():
+		check(top <= size, f"{name}: RAM up to {top:#x} is inside the "
+			f"{size:#x}-byte physical map window")
+
+	src = tree.read("arch_mmu")
+	m = re.search(r"#define\s+PHYSICAL_MEMORY_HIGH\s+(.+)", src)
+	check(m is not None and "KERNEL_PMAP_SIZE" in m.group(1),
+		"loader's RAM bound (arch_mmu.cpp PHYSICAL_MEMORY_HIGH) is the window "
+		"size, not a constant of its own")
+
+	src = tree.read("mmu")
+	check(re.search(r"512ull\s*\*\s*1024\s*\*\s*1024\s*\*\s*1024\)\)\s*\n\s*panic",
+		src) is None,
+		"loader does not panic on an allocation above a fixed 512 GB")
+	return size
+
+
+def check_cpus(tree):
+	m = macros(tree.read("platform_args"),
+		["__aarch64__", "KERNEL_BOOT_KERNEL_ARGS_H"])
+	cpus = number(m["SMP_MAX_CPUS"])
+	m = macros(tree.read("its"))
+	collections = number(m["GIC_ITS_MAX_COLLECTIONS"])
+	print(f"      SMP_MAX_CPUS {cpus}, GIC_ITS_MAX_COLLECTIONS {collections}")
+	check(collections >= cpus, "one ITS collection per CPU the kernel can run")
+	for name, (_, pes) in MACHINES.items():
+		check(pes <= cpus, f"{name}: all {pes} PEs fit SMP_MAX_CPUS")
+	m = macros(tree.read("platform_args"), ["__x86_64__",
+		"KERNEL_BOOT_KERNEL_ARGS_H"])
+	check(number(m["SMP_MAX_CPUS"]) == 64,
+		"non-arm64 EFI builds keep SMP_MAX_CPUS at 64")
+
+
+HARNESS = r"""
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <stddef.h>
+
+typedef uint64_t efi_physical_addr;
+typedef uint64_t phys_addr_t;
+typedef size_t efi_status;
+#define EFI_SUCCESS 0
+#define EFI_OUT_OF_RESOURCES 9
+#define B_PAGE_SIZE 4096
+enum { AllocateAnyPages, AllocateMaxAddress, AllocateAddress };
+enum { EfiLoaderData = 2 };
+
+// A firmware with one RAM range that hands out the highest free pages first,
+// as EDK2 does. Allocations never get freed back into the bump pointer; the
+// test only cares which ranges are outstanding.
+static uint64_t sRamStart, sRamEnd, sNextTop;
+static int sOutstanding;
+static uint64_t sFreedAbove;
+
+struct BootServices {
+	efi_status AllocatePages(int type, int memoryType, size_t pages,
+		efi_physical_addr* address)
+	{
+		uint64_t size = pages * B_PAGE_SIZE;
+		uint64_t top = sNextTop;
+		if (type == AllocateMaxAddress && top > *address + 1)
+			top = (*address + 1) & ~(uint64_t)(B_PAGE_SIZE - 1);
+		if (top < sRamStart + size)
+			return EFI_OUT_OF_RESOURCES;
+		*address = top - size;
+		if (type == AllocateMaxAddress || top == sNextTop)
+			sNextTop = top - size;
+		sOutstanding++;
+		return EFI_SUCCESS;
+	}
+	efi_status FreePages(efi_physical_addr address, size_t pages)
+	{
+		sOutstanding--;
+		sFreedAbove += pages;
+		return EFI_SUCCESS;
+	}
+};
+static BootServices sBootServices;
+static BootServices* kBootServices = &sBootServices;
+
+static const phys_addr_t kMaxPhysicalAddress = LIMIT;
+
+#define extern
+%FUNCTION%
+#undef extern
+
+static int sFailures;
+static void expect(bool cond, const char* what)
+{
+	printf("%s%s\n", cond ? "ok    " : "FAIL  ", what);
+	if (!cond)
+		sFailures++;
+}
+
+static void ram(uint64_t start, uint64_t end)
+{
+	sRamStart = start; sRamEnd = end; sNextTop = end;
+	sOutstanding = 0; sFreedAbove = 0;
+}
+
+int main()
+{
+	const uint64_t GiB = 1ull << 30, TiB = 1ull << 40;
+	efi_physical_addr addr;
+
+	// c8g.metal-24xl: 192 GiB of DRAM based at 1 TiB.
+	ram(1 * TiB, 1 * TiB + 192 * GiB);
+	efi_status s = mmu_allocate_reachable_pages(16, &addr);
+	expect(s == EFI_SUCCESS && addr >= 1 * TiB
+			&& addr + 16 * B_PAGE_SIZE <= kMaxPhysicalAddress,
+		"alloc: c8g.metal-24xl RAM at 1 TiB is allocated and reachable");
+
+	// RAM straddling the window: firmware's first answer is past it.
+	ram(kMaxPhysicalAddress - 1 * GiB, kMaxPhysicalAddress + 1 * GiB);
+	s = mmu_allocate_reachable_pages(4, &addr);
+	expect(s == EFI_SUCCESS && addr + 4 * B_PAGE_SIZE <= kMaxPhysicalAddress,
+		"alloc: RAM straddling the window yields pages below it");
+	expect(sOutstanding == 1 && sFreedAbove == 4,
+		"alloc: the out-of-reach first answer is given back");
+
+	// RAM wholly past the window: refuse, do not return what cannot be used.
+	ram(kMaxPhysicalAddress + 1 * GiB, kMaxPhysicalAddress + 2 * GiB);
+	s = mmu_allocate_reachable_pages(1, &addr);
+	expect(s != EFI_SUCCESS && sOutstanding == 0,
+		"alloc: RAM wholly past the window is refused and nothing leaks");
+
+	return sFailures ? 1 : 0;
+}
+"""
+
+
+def extract_function(source, name):
+	start = re.search(r"^[^\n]*\n" + re.escape(name) + r"\(", source, re.M)
+	if start is None:
+		return None
+	body = source.index("{", start.end())
+	depth = 0
+	for i in range(body, len(source)):
+		if source[i] == "{":
+			depth += 1
+		elif source[i] == "}":
+			depth -= 1
+			if depth == 0:
+				return source[start.start():i + 1]
+	return None
+
+
+def check_alloc(tree, window):
+	func = extract_function(tree.read("mmu"), "mmu_allocate_reachable_pages")
+	check(func is not None, "loader has mmu_allocate_reachable_pages() "
+		"(allocations bounded by the physical map window)")
+	if func is None:
+		return
+	func = func.replace('extern "C" ', "")
+	work = tempfile.mkdtemp(prefix="physmap-selftest-")
+	try:
+		src = os.path.join(work, "t.cpp")
+		with open(src, "w") as f:
+			f.write(HARNESS.replace("%FUNCTION%", func))
+		exe = os.path.join(work, "t")
+		cc = subprocess.run(["g++", "-std=gnu++17", "-Wall", "-Werror",
+			f"-DLIMIT={window:#x}ull", src, "-o", exe],
+			capture_output=True, text=True)
+		check(cc.returncode == 0, "alloc: harness compiles")
+		if cc.returncode != 0:
+			print(cc.stderr)
+			return
+		run = subprocess.run([exe], capture_output=True, text=True)
+		sys.stdout.write(run.stdout)
+		if run.returncode != 0:
+			failures.append("alloc scenarios")
+	finally:
+		shutil.rmtree(work)
+
+
+def run_all(tree):
+	window = check_layout(tree)
+	check_cpus(tree)
+	check_alloc(tree, window)
+
+
+def main():
+	ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+	ap.add_argument("--ref")
+	ap.add_argument("--mutate", action="store_true")
+	opts = ap.parse_args()
+
+	tree = Tree(opts.ref)
+	if opts.mutate:
+		src = tree.read("mmu")
+		mutated = src.replace(
+			"if (addr + pages * B_PAGE_SIZE <= kMaxPhysicalAddress) {",
+			"if (true) {", 1)
+		if mutated == src:
+			print("FAIL  mutation did not apply")
+			return 1
+		tree.overrides["mmu"] = mutated
+		run_all(tree)
+		if failures:
+			print("ok    mutation (no retry below the window) detected")
+			return 0
+		print("FAIL  mutation went unnoticed")
+		return 1
+
+	run_all(tree)
+	print(f"\n{'PASS' if not failures else 'FAIL'}: {len(failures)} failure(s)")
+	return 1 if failures else 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())
