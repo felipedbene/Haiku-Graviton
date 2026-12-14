@@ -55,6 +55,23 @@ ena_dma_alloc(void* dmadev, size_t size, ena_mem_handle_t* dma, int mapflags,
 	area_id area = create_area_etc(B_SYSTEM_TEAM, "ena dma buffer", size,
 		B_CONTIGUOUS, B_KERNEL_READ_AREA | B_KERNEL_WRITE_AREA, 0, 0,
 		&virtualRestrictions, &physicalRestrictions, &address);
+	if (area < B_OK && device != NULL && !device->dmaWidthKnown
+		&& physicalRestrictions.high_address != 0
+		&& physicalRestrictions.high_address
+			< ((phys_addr_t)1 << ENA_MAX_PHYS_ADDR_SIZE_BITS)) {
+		// Before the device has reported its width we assume the narrowest
+		// one (see ena_init_device()). Where no RAM lies below that bound,
+		// fall back to the widest width ENA defines, as Linux does for the
+		// whole pre-query window.
+		dprintf("ena: no DMA memory below %#" B_PRIxPHYSADDR " before the "
+			"device reported its width; retrying below 2^%d\n",
+			physicalRestrictions.high_address, ENA_MAX_PHYS_ADDR_SIZE_BITS);
+		physicalRestrictions.high_address
+			= (phys_addr_t)1 << ENA_MAX_PHYS_ADDR_SIZE_BITS;
+		area = create_area_etc(B_SYSTEM_TEAM, "ena dma buffer", size,
+			B_CONTIGUOUS, B_KERNEL_READ_AREA | B_KERNEL_WRITE_AREA, 0, 0,
+			&virtualRestrictions, &physicalRestrictions, &address);
+	}
 	if (area < B_OK) {
 		dprintf("ena: failed to allocate %" B_PRIuSIZE " bytes of DMA memory: "
 			"%s\n", size, strerror(area));
