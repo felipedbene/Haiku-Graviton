@@ -165,10 +165,11 @@ run_vector_selftest(void* _result, int cpu)
 	addr_t savedFaultHandler = *faultHandler;
 	bigtime_t start = system_time();
 
-	// A reserved, never mapped kernel page: it always takes a translation
-	// fault, whatever TTBR0 this CPU has. (Address 0 does not: an idle CPU can
-	// still run on the TTBR0 of a team that is gone, and a QEMU run took a
-	// synchronous external abort there, which the host does not recover.)
+	// A reserved, never mapped kernel page, translated through TTBR1: it always
+	// takes a translation fault, independent of whatever TTBR0 this CPU has.
+	// Address 0 does not: a kernel thread runs on sEmptyTable, which is not
+	// zeroed (#1167), and a QEMU run took an unrecoverable synchronous external
+	// abort there.
 	addr_t faultAddress = (addr_t)sSelftestFaultPage;
 	if (arm64_hyp_selftest_fault(faultHandler, faultAddress))
 		result->passed |= ARM64_HYP_TEST_HOST_FAULT;
