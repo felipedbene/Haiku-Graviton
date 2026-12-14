@@ -2,25 +2,19 @@
 #
 # haiku-aws-selftest -- offline test of graviton/scripts/haiku-aws (issue 1190).
 #
-# Proves the backend preference flip and the native-only flag stripping without
-# touching AWS. Two stub binaries, `aws` and `debeos-aws`, stand in for the real
-# clients: each one echoes "<name>|<args>" so the test can see which backend ran
-# and exactly what it was handed. The stubs live in an isolated bin dir that is
-# the whole PATH, so `command -v` resolves only what each case puts there.
+# Proves the thin `aws` passthrough without touching AWS. A single stub binary,
+# `aws`, stands in for the real client: it echoes "<name>|<args>" so the test
+# can see which backend ran and exactly what it was handed. The stub lives in an
+# isolated bin dir that is the whole PATH, so `command -v` resolves only what
+# each case puts there.
 #
-# What it proves:
-#   1. auto with only debeos-aws present -> native debeos-aws (today's Haiku box,
-#      behaviour unchanged until the aws hpkg lands);
-#   2. auto with BOTH present -> the real aws wins (the #1190 flip);
-#   3. auto with only aws present -> aws (the Linux builder, unchanged);
-#   4. HG_AWS_BACKEND=aws forces aws even when debeos-aws is present;
-#   5. HG_AWS_BACKEND=debeos forces native even when aws is present;
-#   6. HG_AWS=<path> still wins over HG_AWS_BACKEND and over PATH;
-#   7. no client at all -> loud error, exit 2;
-#   8. an unknown HG_AWS_BACKEND value -> loud error, exit 2;
-#   9. native backend STRIPS awscli-only flags and keeps the publish-path flags;
-#  10. aws backend forwards every argument VERBATIM (nothing stripped);
-#  11. `--recursive` is dropped for a native `s3 sync` but kept for real aws.
+# What it proves (after the #1190 retirement of the native Go backend):
+#   1. `aws` present -> resolves aws, `which` reports it;
+#   2. no client at all -> loud error, exit 2;
+#   3. HG_AWS=<path> wins over PATH;
+#   4. s3 forwards every argument VERBATIM (nothing stripped);
+#   5. cloudfront create-invalidation forwards every argument VERBATIM;
+#   6. an unsupported command -> loud error, exit 2.
 #
 # Usage: haiku-aws-selftest           (tests ./haiku-aws beside this script)
 #        HAIKU_AWS=/path/to/haiku-aws haiku-aws-selftest
@@ -32,8 +26,8 @@ HAIKU_AWS="${HAIKU_AWS:-$HERE/haiku-aws}"
 T="$(mktemp -d "${TMPDIR:-/tmp}/haiku-aws-selftest.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
 
-# Isolated PATH: only the coreutils haiku-aws needs, plus whichever stub clients
-# a case installs. Nothing else (no real aws) can leak in.
+# Isolated PATH: only the coreutils haiku-aws needs, plus the `aws` stub a case
+# installs. Nothing else (no real aws) can leak in.
 mkdir -p "$T/bin" "$T/stash"
 for tool in bash env basename cat printf chmod mkdir rm; do
 	p="$(command -v "$tool")" || { echo "selftest: missing host tool $tool" >&2; exit 2; }
@@ -49,7 +43,6 @@ EOF
 	chmod +x "$T/stash/$1"
 }
 make_stub aws
-make_stub debeos-aws
 
 have()    { ln -sf "$T/stash/$1" "$T/bin/$1"; }   # put a client on PATH
 nothave() { rm -f "$T/bin/$1"; }                   # take it off PATH
@@ -63,57 +56,42 @@ bad()  { FAIL=$((FAIL+1)); printf 'FAIL %s\n    rc=%s out=<%s>\n' "$1" "$RC" "$O
 expect_out() { case "$OUT" in *"$2"*) ok "$1" ;; *) bad "$1" ;; esac; }
 expect_rc()  { [ "$RC" = "$2" ] && ok "$1" || bad "$1"; }
 
-# ---- 1..3, 6: resolution via `which` --------------------------------------
+# ---- 1: resolution via `which` --------------------------------------------
 ARGS=(which)
-
-# BACKEND is the bare name a PATH lookup found, so `which` prints "<kind> <name>".
-have debeos-aws; nothave aws
-run env HG_AWS_BACKEND=auto; expect_out "1 auto+debeos-only -> native" "native debeos-aws"
-
-have debeos-aws; have aws
-run env HG_AWS_BACKEND=auto; expect_out "2 auto+both -> aws wins (flip)" "aws aws"
-
-nothave debeos-aws; have aws
-run env HG_AWS_BACKEND=auto; expect_out "3 auto+aws-only -> aws" "aws aws"
-
-have debeos-aws; have aws
-run env HG_AWS_BACKEND=aws;    expect_out "4 =aws forces aws over debeos" "aws aws"
-run env HG_AWS_BACKEND=debeos; expect_out "5 =debeos forces native over aws" "native debeos-aws"
-
-# HG_AWS explicit path wins even when PATH says otherwise.
-have debeos-aws; have aws
-run env HG_AWS="$T/stash/debeos-aws" HG_AWS_BACKEND=aws
-expect_out "6 HG_AWS path wins over knob+PATH" "native $T/stash/debeos-aws"
-
-# ---- 7..8: error paths -----------------------------------------------------
-nothave debeos-aws; nothave aws
-run env HG_AWS_BACKEND=auto; expect_rc  "7a no client -> exit 2" 2
-                             expect_out "7b no client -> message" "no S3 client found"
-
 have aws
-run env HG_AWS_BACKEND=bogus; expect_rc  "8a bad knob -> exit 2" 2
-                              expect_out "8b bad knob -> message" "not one of auto|aws|debeos"
+run env; expect_out "1 aws present -> which reports aws" "aws aws"
 
-# ---- 9: native strips awscli-only flags, keeps publish-path flags ----------
-have debeos-aws; have aws
+# ---- 2: no client -> loud error -------------------------------------------
+nothave aws
+run env; expect_rc  "2a no client -> exit 2" 2
+         expect_out "2b no client -> message" "no 'aws' found"
+
+# ---- 3: HG_AWS explicit path wins even when PATH has none -------------------
+nothave aws
+run env HG_AWS="$T/stash/aws"
+expect_out "3 HG_AWS path wins" "aws $T/stash/aws"
+
+# ---- 4: s3 forwards args verbatim -----------------------------------------
+have aws
 ARGS=(s3 sync src dst --region us-east-2 --delete --only-show-errors --query Q --exclude '*' --include 'foo-*')
-run env HG_AWS_BACKEND=debeos
+run env
 case "$OUT" in
-	"debeos-aws|s3 sync src dst --region us-east-2 --delete --exclude * --include foo-*") ok "9 native strips --only-show-errors/--query, keeps the rest" ;;
-	*) bad "9 native strips --only-show-errors/--query, keeps the rest" ;;
+	"aws|s3 sync src dst --region us-east-2 --delete --only-show-errors --query Q --exclude * --include foo-*") ok "4 s3 forwards args verbatim" ;;
+	*) bad "4 s3 forwards args verbatim" ;;
 esac
 
-# ---- 10: real aws gets every argument verbatim -----------------------------
-run env HG_AWS_BACKEND=aws
+# ---- 5: cloudfront forwards args verbatim ----------------------------------
+ARGS=(cloudfront create-invalidation --distribution-id ABC --paths /a /b)
+run env
 case "$OUT" in
-	"aws|s3 sync src dst --region us-east-2 --delete --only-show-errors --query Q --exclude * --include foo-*") ok "10 aws forwards args verbatim" ;;
-	*) bad "10 aws forwards args verbatim" ;;
+	"aws|cloudfront create-invalidation --distribution-id ABC --paths /a /b") ok "5 cloudfront forwards args verbatim" ;;
+	*) bad "5 cloudfront forwards args verbatim" ;;
 esac
 
-# ---- 11: --recursive dropped for native sync, kept for aws -----------------
-ARGS=(s3 sync src dst --recursive)
-run env HG_AWS_BACKEND=debeos; case "$OUT" in "debeos-aws|s3 sync src dst") ok "11a native drops --recursive on sync" ;; *) bad "11a native drops --recursive on sync" ;; esac
-run env HG_AWS_BACKEND=aws;    case "$OUT" in "aws|s3 sync src dst --recursive") ok "11b aws keeps --recursive" ;; *) bad "11b aws keeps --recursive" ;; esac
+# ---- 6: unsupported command -> loud error ----------------------------------
+ARGS=(sts get-caller-identity)
+run env; expect_rc  "6a unsupported command -> exit 2" 2
+         expect_out "6b unsupported command -> message" "unsupported command"
 
 echo "----"
 echo "haiku-aws-selftest: $PASS passed, $FAIL failed"
