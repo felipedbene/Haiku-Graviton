@@ -10,5 +10,6 @@ KernelAddon <pci>ecam :
 	ECAMPCIController.cpp
 	ECAMPCIControllerACPI.cpp
 	ECAMPCIControllerFDT.cpp
+	IORT.cpp
 	kernel_interface.cpp
 ;

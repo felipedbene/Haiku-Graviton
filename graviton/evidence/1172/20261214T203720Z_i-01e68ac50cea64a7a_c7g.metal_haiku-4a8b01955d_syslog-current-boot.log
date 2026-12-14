@@ -1,0 +1,2222 @@
+KERN: Welcome to kernel debugger output!
+KERN: DeBeOS -- ARM-first, descended from Haiku/BeOS
+KERN: Haiku revision: debeos-r70871-g4a8b01955d, debug level: 2
+KERN: kernel build roottable-guard-1, compiled Dec 14 2026 20:14:48
+KERN: PSCI conduit: smc
+KERN: arm64: VHE host, thread pointer in TPIDR_EL2 (702 kernel sites patched)
+KERN: arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x411fd401)
+KERN: arm64_pmu: overflow interrupt gsiv from madt = 23 (architected PPI 7)
+KERN: arm64_pmu: PMUv3 present (PMUVer 5), 32 bit event counters, enabled by boot setting
+KERN: arm64: cpu 0 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64_pmu: 5 of 6 event counters programmed on all CPUs (1 reserved for sampling)
+KERN: arm64_pmu:   [0] 0x0008 inst-retired
+KERN: arm64_pmu:   [1] 0x0023 stall_frontend
+KERN: arm64_pmu:   [2] 0x0024 stall_backend
+KERN: arm64_pmu:   [3] 0x0003 data-l1
+KERN: arm64_pmu:   [4] 0x0017 l2
+KERN: arm64_pmu:   [5] 0x0011 cpu-cycles -- sampling, period 10000000 cycles
+KERN: vm_page: ignoring 2048 MiB of memory from 0x8100000000 on: the 397312 MiB hole below it would cost 7760 MiB of vm_page
+KERN: early: pulling page 100002000
+KERN: early: pulling page 100203000
+KERN: early: pulling page 100404000
+KERN: early: pulling page 100605000
+KERN: kernel malloc: using slab_heap
+KERN: early: pulling page 100845000
+KERN: early: pulling page 100a46000
+KERN: early: pulling page 100c47000
+KERN: early: pulling page 100e48000
+KERN: early: pulling page 101049000
+KERN: early: pulling page 10124a000
+KERN: early: pulling page 10144b000
+KERN: early: pulling page 10164c000
+KERN: early: pulling page 10184d000
+KERN: early: pulling page 101a4e000
+KERN: early: pulling page 101c4f000
+KERN: early: pulling page 101e50000
+KERN: early: pulling page 102051000
+KERN: early: pulling page 102252000
+KERN: early: pulling page 102453000
+KERN: early: pulling page 102654000
+KERN: early: pulling page 102855000
+KERN: early: pulling page 102a56000
+KERN: early: pulling page 102c57000
+KERN: early: pulling page 102e58000
+KERN: early: pulling page 103059000
+KERN: early: pulling page 10325a000
+KERN: early: pulling page 10345b000
+KERN: early: pulling page 10365c000
+KERN: early: pulling page 10385d000
+KERN: early: pulling page 103a5e000
+KERN: early: pulling page 103c5f000
+KERN: early: pulling page 103e60000
+KERN: early: pulling page 104061000
+KERN: early: pulling page 104262000
+KERN: early: pulling page 104463000
+KERN: early: pulling page 104664000
+KERN: early: pulling page 104865000
+KERN: early: pulling page 104a66000
+KERN: early: pulling page 104c67000
+KERN: early: pulling page 104e68000
+KERN: early: pulling page 105069000
+KERN: early: pulling page 10526a000
+KERN: early: pulling page 10546b000
+KERN: early: pulling page 10566c000
+KERN: early: pulling page 10586d000
+KERN: early: pulling page 105a6e000
+KERN: early: pulling page 105c6f000
+KERN: early: pulling page 105e70000
+KERN: early: pulling page 106071000
+KERN: early: pulling page 106272000
+KERN: early: pulling page 106473000
+KERN: early: pulling page 106674000
+KERN: early: pulling page 106875000
+KERN: early: pulling page 106a76000
+KERN: early: pulling page 106c77000
+KERN: early: pulling page 106e78000
+KERN: early: pulling page 107079000
+KERN: early: pulling page 10727a000
+KERN: early: pulling page 10747b000
+KERN: early: pulling page 10767c000
+KERN: early: pulling page 10787d000
+KERN: early: pulling page 107a7e000
+KERN: early: pulling page 107c7f000
+KERN: early: pulling page 107e80000
+KERN: early: pulling page 108081000
+KERN: early: pulling page 108282000
+KERN: early: pulling page 108483000
+KERN: early: pulling page 108684000
+KERN: early: pulling page 108885000
+KERN: early: pulling page 108a86000
+KERN: early: pulling page 108c87000
+KERN: early: pulling page 108e88000
+KERN: early: pulling page 109089000
+KERN: early: pulling page 10928a000
+KERN: early: pulling page 10948b000
+KERN: early: pulling page 10968c000
+KERN: early: pulling page 10988d000
+KERN: early: pulling page 109a8e000
+KERN: early: pulling page 109c8f000
+KERN: early: pulling page 109e90000
+KERN: early: pulling page 10a091000
+KERN: early: pulling page 10a292000
+KERN: early: pulling page 10a493000
+KERN: early: pulling page 10a694000
+KERN: early: pulling page 10a895000
+KERN: early: pulling page 10aa96000
+KERN: early: pulling page 10ac97000
+KERN: early: pulling page 10ae98000
+KERN: early: pulling page 10b099000
+KERN: early: pulling page 10b29a000
+KERN: early: pulling page 10b49b000
+KERN: early: pulling page 10b69c000
+KERN: earlKERN: y: pulling page 10b89d000
+KERN: early: pulling page 10ba9e000
+KERN: early: pulling page 10bc9f000
+KERN: early: pulling page 10bea0000
+KERN: early: pulling page 10c0a1000
+KERN: early: pulling page 10c2a2000
+KERN: early: pulling page 10c4a3000
+KERN: early: pulling page 10c6a4000
+KERN: early: pulling page 10c8a5000
+KERN: early: pulling page 10caa6000
+KERN: early: pulling page 10cca7000
+KERN: early: pulling page 10cea8000
+KERN: early: pulling page 10d0a9000
+KERN: early: pulling page 10d2aa000
+KERN: early: pulling page 10d4ab000
+KERN: early: pulling page 10d6ac000
+KERN: early: pulling page 10d8ad000
+KERN: early: pulling page 10daae000
+KERN: early: pulling page 10dcaf000
+KERN: early: pulling page 10deb0000
+KERN: early: pulling page 10e0b1000
+KERN: early: pulling page 10e2b2000
+KERN: early: pulling page 10e4b3000
+KERN: early: pulling page 10e6b4000
+KERN: early: pulling page 10e8b5000
+KERN: early: pulling page 10eab6000
+KERN: early: pulling page 10ecb7000
+KERN: early: pulling page 10eeb8000
+KERN: early: pulling page 10f0b9000
+KERN: early: pulling page 10f2ba000
+KERN: early: pulling page 10f4bb000
+KERN: early: pulling page 10f6bc000
+KERN: early: pulling page 10f8bd000
+KERN: early: pulling page 10fabe000
+KERN: early: pulling page 10fcbf000
+KERN: early: pulling page 10fec0000
+KERN: early: pulling page 1100c1000
+KERN: early: pulling page 1102c2000
+KERN: early: pulling page 1104c3000
+KERN: early: pulling page 1106c4000
+KERN: early: pulling page 1108c5000
+KERN: early: pulling page 110ac6000
+KERN: early: pulling page 110cc7000
+KERN: early: pulling page 110ec8000
+KERN: early: pulling page 1110c9000
+KERN: early: pulling page 1112ca000
+KERN: early: pulling page 1114cb000
+KERN: early: pulling page 1116cc000
+KERN: early: pulling page 1118cd000
+KERN: early: pulling page 111ace000
+KERN: early: pulling page 111ccf000
+KERN: early: pulling page 111ed0000
+KERN: early: pulling page 1120d1000
+KERN: early: pulling page 1122d2000
+KERN: early: pulling page 1124d3000
+KERN: early: pulling page 1126d4000
+KERN: early: pulling page 1128d5000
+KERN: early: pulling page 112ad6000
+KERN: early: pulling page 112cd7000
+KERN: early: pulling page 112ed8000
+KERN: early: pulling page 1130d9000
+KERN: early: pulling page 1132da000
+KERN: early: pulling page 1134db000
+KERN: early: pulling page 1136dc000
+KERN: early: pulling page 1138dd000
+KERN: early: pulling page 113ade000
+KERN: early: pulling page 113cdf000
+KERN: early: pulling page 113ee0000
+KERN: early: pulling page 1140e1000
+KERN: early: pulling page 1142e2000
+KERN: early: pulling page 1144e3000
+KERN: early: pulling page 1146e4000
+KERN: early: pulling page 1148e5000
+KERN: early: pulling page 114ae6000
+KERN: early: pulling page 114ce7000
+KERN: early: pulling page 114ee8000
+KERN: early: pulling page 1150e9000
+KERN: early: pulling page 1152ea000
+KERN: early: pulling page 1154eb000
+KERN: early: pulling page 1156ec000
+KERN: early: pulling page 1158ed000
+KERN: early: pulling page 115aee000
+KERN: early: pulling page 115cef000
+KERN: early: pulling page 115ef0000
+KERN: early: pulling page 1160f1000
+KERN: early: pulling page 1162f2000
+KERN: early: pulling page 1164f3000
+KERN: early: pulling page 1166f4000
+KERN: early: pulling page 1168f5000
+KERN: early: pulling page 116af6000
+KERN: early: pulling page 116cf7000
+KERN: early: pulling page 116ef8000
+KERN: early: pulling page 1170f9000
+KERN: early: pulling page 1172fa000
+KERN: early: pulling page 1174fb000
+KERN: early: pulling page 1176fc000
+KERN: early: pulling page 1178fd000
+KERN: early: pulling page 117afe000
+KERN: early: pulling page 117cff000
+KERN: early: pulling page 117f00000
+KERN: early: pulling page 118101000
+KERN: early: pulling page 118302000
+KERN: early: pulling page 118503000
+KERN: early: pulling page 118704000
+KERN: early: pulling page 118905000
+KERN: early: pulling page 118b06000
+KERN: early: pulling page 118d07000
+KERN: early: pulling page 118f08000
+KERN: early: pulling page 119109000
+KERN: early: pulling page 11930a000
+KERN: early: pulling page 11950b000
+KERN: early: pulling page 11970c000
+KERN: early: pulling page 11990d000
+KERN: early: pulling page 119b0e000
+KERN: early: pulling page 119d0f000
+KERN: early: pulling page 119f10000
+KERN: early: pulling page 11a111000
+KERN: early: pulling page 11a312000
+KERN: early: pulling page 11a513000
+KERN: early: pulling page 11a714000
+KERN: early: pulling page 11a915000
+KERN: early: pulling page 11ab16000
+KERN: early: pulling page 11ad17000
+KERN: early: pulling page 11af18000
+KERN: early: pulling page 11b119000
+KERN: early: pulling page 11b31a000
+KERN: early: pulling page 11b51b000
+KERN: early: pulling page 11b71c000
+KERN: early: pulling page 11b91d000
+KERN: early: pulling page 11bb1e000
+KERN: early: pulling page 11bd1f000
+KERN: early: pulling page 11bf20000
+KERN: early: pulling page 11c121000
+KERN: early: pulling page 11c322000
+KERN: early: pulling page 11c523000
+KERN: early: pulling page 11c724000
+KERN: early: pulling page 11c925000
+KERN: early: pulling page 11cb26000
+KERN: early: pulling page 11cd27000
+KERN: early: pulling page 11cf28000
+KERN: early: pulling page 11d129000
+KERN: early: pulling page 11d32a000
+KERN: early: pulling page 11d52b000
+KERN: early: pulling page 11d72c000
+KERN: early: pulling page 11d92d000
+KERN: early: pulling page 11db2e000
+KERN: early: pulling page 11dd2f000
+KERN: early: pulling page 11df30000
+KERN: early: pulling page 11e131000
+KERN: early: pulling page 11e332000
+KERN: early: pulling page 11e533000
+KERN: early: pulling page 11e734000
+KERN: early: pulling page 11e935000
+KERN: early: pulling page 11eb36000
+KERN: early: pulling page 11ed37000
+KERN: early: pulling page 11ef38000
+KERN: early: pulling page 11f139000
+KERN: early: pulling page 11f33a000
+KERN: early: pulling page 11f53b000
+KERN: early: pulling page 11f73c000
+KERN: early: pulling page 11f93d000
+KERN: early: pulling page 11fb3e000
+KERN: early: pulling page 11fd3f000
+KERN: early: pulling page 11ff40000
+KERN: early: pulling page 120141000
+KERN: early: pulling page 120342000
+KERN: early: pulling page 120543000
+KERN: early: pulling page 120744000
+KERN: early: pulling page 120945000
+KERN: early: pulling page 120b46000
+KERN: early: pulling page 120d47000
+KERN: early: pulling page 120f48000
+KERN: early: pulling page 121149000
+KERN: early: pulling page 12134a000
+KERN: early: pulling page 12154b000
+KERN: early: pulling page 12174c000
+KERN: early: pulling page 12194d000
+KERN: early: pulling page 121b4e000
+KERN: early: pulling page 121d4f000
+KERN: early: pulling page 121f50000
+KERN: early: pulling page 122151000
+KERN: early: pulling page 122352000
+KERN: early: pulling page 122553000
+KERN: early: pulling page 122754000
+KERN: early: pulling page 122955000
+KERN: early: pulling page 122b56000
+KERN: early: pulling page 122d57000
+KERN: early: pulling page 122f58000
+KERN: early: pulling page 123159000
+KERN: early: pulling page 12335a000
+KERN: early: pulling page 12355b000
+KERN: early: pulling page 12375c000
+KERN: early: pulling page 12395d000
+KERN: early: pulling page 123b5e000
+KERN: early: pulling page 123d5f000
+KERN: early: pulling page 123f60000
+KERN: early: pulling page 124161000
+KERN: early: pulling page 124362000
+KERN: early: pulling page 124563000
+KERN: early: pulling page 124764000
+KERN: early: pulling page 124965000
+KERN: early: pulling page 124b66000
+KERN: early: pulling page 124d67000
+KERN: early: pulling page 124f68000
+KERN: early: pulling page 125169000
+KERN: early: pulling page 12536a000
+KERN: early: pulling page 12556b000
+KERN: early: pulling page 12576c000
+KERN: early: pulling page 12596d000
+KERN: early: pulling page 125b6e000
+KERN: early: pulling page 125d6f000
+KERN: early: pulling page 125f70000
+KERN: early: pulling page 126171000
+KERN: early: pulling page 126372000
+KERN: early: pulling page 126573000
+KERN: early: pulling page 126774000
+KERN: early: pulling page 126975000
+KERN: early: pulling page 126b76000
+KERN: early: pulling page 126d77000
+KERN: early: pulling page 126f78000
+KERN: early: pulling page 127179000
+KERN: early: pulling page 12737a000
+KERN: early: pulling page 12757b000
+KERN: early: pulling page 12777c000
+KERN: early: pulling page 12797d000
+KERN: early: pulling page 127b7e000
+KERN: early: pulling page 127d7f000
+KERN: early: pulling page 127f80000
+KERN: early: pulling page 128181000
+KERN: early: pulling page 128382000
+KERN: early: pulling page 128583000
+KERN: early: pulling page 128784000
+KERN: early: pulling page 128985000
+KERN: early: pulling page 128b86000
+KERN: early: pulling page 128d87000
+KERN: early: pulling page 128f88000
+KERN: early: pulling page 129189000
+KERN: early: pulling page 12938a000
+KERN: early: pulling page 12958b000
+KERN: early: pulling page 12978c000
+KERN: early: pulling page 12998d000
+KERN: early: pulling page 129b8e000
+KERN: early: pulling page 129d8f000
+KERN: early: pulling page 129f90000
+KERN: early: pulling page 12a191000
+KERN: early: pulling page 12a392000
+KERN: early: pulling page 12a593000
+KERN: early: pulling page 12a794000
+KERN: early: pulling page 12a995000
+KERN: early: pulling page 12ab96000
+KERN: early: pulling page 12ad97000
+KERN: early: pulling page 12af98000
+KERN: early: pulling page 12b199000
+KERN: early: pulling page 12b39a000
+KERN: early: pulling page 12b59b000
+KERN: early: pulling page 12b79c000
+KERN: early: pulling page 12b99d000
+KERN: early: pulling page 12bb9e000
+KERN: early: pulling page 12bd9f000
+KERN: early: pulling page 12bfa0000
+KERN: early: pulling page 12c1a1000
+KERN: early: pulling page 12c3a2000
+KERN: early: pulling page 12c5a3000
+KERN: early: pulling page 12c7a4000
+KERN: early: pulling page 12c9a5000
+KERN: early: pulling page 12cba6000
+KERN: early: pulling page 12cda7000
+KERN: early: pulling page 12cfa8000
+KERN: early: pulling page 12d1a9000
+KERN: early: pulling page 12d3aa000
+KERN: early: pulling page 12d5ab000
+KERN: early: pulKERN: ling page 12d7ac000
+KERN: early: pulling page 12d9ad000
+KERN: early: pulling page 12dbae000
+KERN: early: pulling page 12ddaf000
+KERN: early: pulling page 12dfb0000
+KERN: early: pulling page 12e1b1000
+KERN: early: pulling page 12e3b2000
+KERN: early: pulling page 12e5b3000
+KERN: early: pulling page 12e7b4000
+KERN: early: pulling page 12e9b5000
+KERN: early: pulling page 12ebb6000
+KERN: early: pulling page 12edb7000
+KERN: early: pulling page 12efb8000
+KERN: early: pulling page 12f1b9000
+KERN: early: pulling page 12f3ba000
+KERN: early: pulling page 12f5bb000
+KERN: early: pulling page 12f7bc000
+KERN: early: pulling page 12f9bd000
+KERN: early: pulling page 12fbbe000
+KERN: early: pulling page 12fdbf000
+KERN: early: pulling page 12ffc0000
+KERN: early: pulling page 1301c1000
+KERN: early: pulling page 1303c2000
+KERN: early: pulling page 1305c3000
+KERN: early: pulling page 1307c4000
+KERN: early: pulling page 1309c5000
+KERN: early: pulling page 130bc6000
+KERN: early: pulling page 130dc7000
+KERN: early: pulling page 130fc8000
+KERN: early: pulling page 1311c9000
+KERN: early: pulling page 1313ca000
+KERN: early: pulling page 1315cb000
+KERN: early: pulling page 1317cc000
+KERN: early: pulling page 1319cd000
+KERN: early: pulling page 131bce000
+KERN: early: pulling page 131dcf000
+KERN: early: pulling page 131fd0000
+KERN: early: pulling page 1321d1000
+KERN: early: pulling page 1323d2000
+KERN: early: pulling page 1325d3000
+KERN: early: pulling page 1327d4000
+KERN: early: pulling page 1329d5000
+KERN: early: pulling page 132bd6000
+KERN: early: pulling page 132dd7000
+KERN: early: pulling page 132fd8000
+KERN: early: pulling page 1331d9000
+KERN: early: pulling page 1333da000
+KERN: early: pulling page 1335db000
+KERN: early: pulling page 1337dc000
+KERN: early: pulling page 1339dd000
+KERN: early: pulling page 133bde000
+KERN: early: pulling page 133ddf000
+KERN: early: pulling page 133fe0000
+KERN: early: pulling page 1341e1000
+KERN: early: pulling page 1343e2000
+KERN: early: pulling page 1345e3000
+KERN: early: pulling page 1347e4000
+KERN: early: pulling page 1349e5000
+KERN: early: pulling page 134be6000
+KERN: early: pulling page 134de7000
+KERN: early: pulling page 134fe8000
+KERN: early: pulling page 1351e9000
+KERN: early: pulling page 1353ea000
+KERN: early: pulling page 1355eb000
+KERN: early: pulling page 1357ec000
+KERN: early: pulling page 1359ed000
+KERN: early: pulling page 135bee000
+KERN: early: pulling page 135def000
+KERN: early: pulling page 135ff0000
+KERN: early: pulling page 1361f1000
+KERN: early: pulling page 1363f2000
+KERN: early: pulling page 1365f3000
+KERN: early: pulling page 1367f4000
+KERN: early: pulling page 1369f5000
+KERN: early: pulling page 136bf6000
+KERN: early: pulling page 136df7000
+KERN: early: pulling page 136ff8000
+KERN: early: pulling page 1371f9000
+KERN: early: pulling page 1373fa000
+KERN: early: pulling page 1375fb000
+KERN: early: pulling page 1377fc000
+KERN: early: pulling page 1379fd000
+KERN: early: pulling page 137bfe000
+KERN: early: pulling page 137dff000
+KERN: early: pulling page 138000000
+KERN: early: pulling page 138201000
+KERN: early: pulling page 138402000
+KERN: early: pulling page 138603000
+KERN: early: pulling page 138804000
+KERN: early: pulling page 138a05000
+KERN: early: pulling page 138c06000
+KERN: early: pulling page 138e07000
+KERN: early: pulling page 139008000
+KERN: early: pulling page 139209000
+KERN: early: pulling page 13940a000
+KERN: early: pulling page 13960b000
+KERN: early: pulling page 13980c000
+KERN: early: pulling page 139a0d000
+KERN: early: pulling page 139c0e000
+KERN: early: pulling page 139e0f000
+KERN: early: pulling page 13a010000
+KERN: early: pulling page 13a211000
+KERN: early: pulling page 13a412000
+KERN: early: pulling page 13a613000
+KERN: early: pulling page 13a814000
+KERN: early: pulling page 13aa15000
+KERN: early: pulling page 13ac16000
+KERN: early: pulling page 13ae17000
+KERN: early: pulling page 13b018000
+KERN: early: pulling page 13b219000
+KERN: early: pulling page 13b41a000
+KERN: early: pulling page 13b61b000
+KERN: early: pulling page 13b81c000
+KERN: early: pulling page 13ba1d000
+KERN: early: pulling page 13bc1e000
+KERN: early: pulling page 13be1f000
+KERN: early: pulling page 13c020000
+KERN: early: pulling page 13c221000
+KERN: early: pulling page 13c422000
+KERN: early: pulling page 13c623000
+KERN: early: pulling page 13c824000
+KERN: early: pulling page 13ca25000
+KERN: early: pulling page 13cc26000
+KERN: early: pulling page 13ce27000
+KERN: early: pulling page 13d028000
+KERN: early: pulling page 13d229000
+KERN: early: pulling page 13d42a000
+KERN: early: pulling page 13d62b000
+KERN: early: pulling page 13d82c000
+KERN: early: pulling page 13da2d000
+KERN: early: pulling page 13dc2e000
+KERN: early: pulling page 13de2f000
+KERN: early: pulling page 13e030000
+KERN: early: pulling page 13e231000
+KERN: early: pulling page 13e232000
+KERN: early: pulling page 13e433000
+KERN: early: pulling page 13e634000
+KERN: early: pulling page 13e835000
+KERN: early: pulling page 13ea36000
+KERN: early: pulling page 13ec37000
+KERN: early: pulling page 13ee38000
+KERN: early: pulling page 13f039000
+KERN: early: pulling page 13f23a000
+KERN: early: pulling page 13f43b000
+KERN: early: pulling page 13f63c000
+KERN: early: pulling page 13f83d000
+KERN: early: pulling page 13fa3e000
+KERN: early: pulling page 13fc3f000
+KERN: early: pulling page 13fe40000
+KERN: early: pulling page 140041000
+KERN: early: pulling page 140242000
+KERN: early: pulling page 140443000
+KERN: early: pulling page 140644000
+KERN: early: pulling page 140845000
+KERN: early: pulling page 140a46000
+KERN: early: pulling page 140c47000
+KERN: early: pulling page 140e48000
+KERN: early: pulling page 141049000
+KERN: early: pulling page 14124a000
+KERN: early: pulling page 14144b000
+KERN: early: pulling page 14164c000
+KERN: early: pulling page 14184d000
+KERN: early: pulling page 141a4e000
+KERN: early: pulling page 141c4f000
+KERN: early: pulling page 141e50000
+KERN: early: pulling page 142051000
+KERN: early: pulling page 142252000
+KERN: early: pulling page 142453000
+KERN: early: pulling page 142654000
+KERN: early: pulling page 142855000
+KERN: early: pulling page 142a56000
+KERN: early: pulling page 142c57000
+KERN: early: pulling page 142e58000
+KERN: early: pulling page 143059000
+KERN: early: pulling page 14325a000
+KERN: early: pulling page 14345b000
+KERN: early: pulling page 14365c000
+KERN: early: pulling page 14385d000
+KERN: early: pulling page 143a5e000
+KERN: early: pulling page 143c5f000
+KERN: early: pulling page 143e60000
+KERN: early: pulling page 144061000
+KERN: early: pulling page 144262000
+KERN: early: pulling page 144463000
+KERN: early: pulling page 144664000
+KERN: early: pulling page 144865000
+KERN: early: pulling page 144a66000
+KERN: early: pulling page 144c67000
+KERN: early: pulling page 144e68000
+KERN: early: pulling page 145069000
+KERN: early: pulling page 14526a000
+KERN: early: pulling page 14546b000
+KERN: early: pulling page 14566c000
+KERN: early: pulling page 14586d000
+KERN: early: pulling page 145a6e000
+KERN: early: pulling page 145c6f000
+KERN: early: pulling page 145e70000
+KERN: early: pulling page 146071000
+KERN: early: pulling page 146272000
+KERN: early: pulling page 146473000
+KERN: early: pulling page 146674000
+KERN: early: pulling page 146875000
+KERN: early: pulling page 146a76000
+KERN: early: pulling page 146c77000
+KERN: early: pulling page 146e78000
+KERN: early: pulling page 147079000
+KERN: early: pulling page 14727a000
+KERN: early: pulling page 14747b000
+KERN: early: pulling page 14767c000
+KERN: early: pulling page 14787d000
+KERN: early: pulling page 147a7e000
+KERN: early: pulling page 147c7f000
+KERN: early: pulling page 147e80000
+KERN: early: pulling page 148081000
+KERN: early: pulling page 148282000
+KERN: early: pulling page 148483000
+KERN: early: pulling page 148684000
+KERN: early: pulling page 148885000
+KERN: early: pulling page 148a86000
+KERN: early: pulling page 148c87000
+KERN: early: pulling page 148e88000
+KERN: early: pulling page 149089000
+KERN: early: pulling page 14928a000
+KERN: early: pulling page 14948b000
+KERN: early: pulling page 14968c000
+KERN: early: pulling page 14988d000
+KERN: early: pulling page 149a8e000
+KERN: early: pulling page 149c8f000
+KERN: early: pulling page 149e90000
+KERN: early: pulling page 14a091000
+KERN: early: pulling page 14a292000
+KERN: early: pulling page 14a493000
+KERN: early: pulling page 14a694000
+KERN: early: pulling page 14a895000
+KERN: early: pulling page 14aa96000
+KERN: early: pulling page 14ac97000
+KERN: early: pulling page 14ae98000
+KERN: early: pulling page 14b099000
+KERN: early: pulling page 14b29a000
+KERN: early: pulling page 14b49b000
+KERN: early: pulling page 14b69c000
+KERN: early: pulling page 14b89d000
+KERN: early: pulling page 14ba9e000
+KERN: early: pulling page 14bc9f000
+KERN: early: pulling page 14bea0000
+KERN: early: pulling page 14c0a1000
+KERN: early: pulling page 14c2a2000
+KERN: early: pulling page 14c4a3000
+KERN: early: pulling page 14c6a4000
+KERN: early: pulling page 14c8a5000
+KERN: early: pulling page 14caa6000
+KERN: early: pulling page 14cca7000
+KERN: early: pulling page 14cea8000
+KERN: early: pulling page 14d0a9000
+KERN: early: pulling page 14d2aa000
+KERN: early: pulling page 14d4ab000
+KERN: early: pulling page 14d6ac000
+KERN: early: pulling page 14d8ad000
+KERN: early: pulling page 14daae000
+KERN: early: pulling page 14dcaf000
+KERN: early: pulling page 14deb0000
+KERN: early: pulling page 14e0b1000
+KERN: early: pulling page 14e2b2000
+KERN: early: pulling page 14e4b3000
+KERN: early: pulling page 14e6b4000
+KERN: early: pulling page 14e8b5000
+KERN: early: pulling page 14eab6000
+KERN: early: pulling page 14ecb7000
+KERN: early: pulling page 14eeb8000
+KERN: early: pulling page 14f0b9000
+KERN: early: pulling page 14f2ba000
+KERN: early: pulling pKERN: age 14f4bb000
+KERN: early: pulling page 14f6bc000
+KERN: early: pulling page 14f8bd000
+KERN: early: pulling page 14fabe000
+KERN: early: pulling page 14fcbf000
+KERN: early: pulling page 14fec0000
+KERN: early: pulling page 1500c1000
+KERN: early: pulling page 1502c2000
+KERN: early: pulling page 1504c3000
+KERN: early: pulling page 1506c4000
+KERN: early: pulling page 1508c5000
+KERN: early: pulling page 150ac6000
+KERN: early: pulling page 150cc7000
+KERN: early: pulling page 150ec8000
+KERN: early: pulling page 1510c9000
+KERN: early: pulling page 1512ca000
+KERN: early: pulling page 1514cb000
+KERN: early: pulling page 1516cc000
+KERN: early: pulling page 1518cd000
+KERN: early: pulling page 151ace000
+KERN: early: pulling page 151ccf000
+KERN: early: pulling page 151ed0000
+KERN: early: pulling page 1520d1000
+KERN: early: pulling page 1522d2000
+KERN: early: pulling page 1524d3000
+KERN: early: pulling page 1526d4000
+KERN: early: pulling page 1528d5000
+KERN: early: pulling page 152ad6000
+KERN: early: pulling page 152cd7000
+KERN: early: pulling page 152ed8000
+KERN: early: pulling page 1530d9000
+KERN: early: pulling page 1532da000
+KERN: early: pulling page 1534db000
+KERN: early: pulling page 1536dc000
+KERN: early: pulling page 1538dd000
+KERN: early: pulling page 153ade000
+KERN: early: pulling page 153cdf000
+KERN: early: pulling page 153ee0000
+KERN: early: pulling page 1540e1000
+KERN: early: pulling page 1542e2000
+KERN: early: pulling page 1544e3000
+KERN: early: pulling page 1546e4000
+KERN: early: pulling page 1548e5000
+KERN: early: pulling page 154ae6000
+KERN: early: pulling page 154ce7000
+KERN: early: pulling page 154ee8000
+KERN: early: pulling page 1550e9000
+KERN: early: pulling page 1552ea000
+KERN: early: pulling page 1554eb000
+KERN: early: pulling page 1556ec000
+KERN: early: pulling page 1558ed000
+KERN: early: pulling page 155aee000
+KERN: early: pulling page 155cef000
+KERN: early: pulling page 155ef0000
+KERN: early: pulling page 1560f1000
+KERN: early: pulling page 1562f2000
+KERN: early: pulling page 1564f3000
+KERN: early: pulling page 1566f4000
+KERN: early: pulling page 1568f5000
+KERN: early: pulling page 156af6000
+KERN: early: pulling page 156cf7000
+KERN: early: pulling page 156ef8000
+KERN: early: pulling page 1570f9000
+KERN: early: pulling page 1572fa000
+KERN: early: pulling page 1574fb000
+KERN: early: pulling page 1576fc000
+KERN: early: pulling page 1578fd000
+KERN: early: pulling page 157afe000
+KERN: early: pulling page 157cff000
+KERN: early: pulling page 157f00000
+KERN: early: pulling page 158101000
+KERN: early: pulling page 158302000
+KERN: early: pulling page 158503000
+KERN: early: pulling page 158704000
+KERN: early: pulling page 158905000
+KERN: early: pulling page 158b06000
+KERN: early: pulling page 158d07000
+KERN: early: pulling page 158f08000
+KERN: early: pulling page 159109000
+KERN: early: pulling page 15930a000
+KERN: early: pulling page 15950b000
+KERN: early: pulling page 15970c000
+KERN: early: pulling page 15990d000
+KERN: early: pulling page 159b0e000
+KERN: early: pulling page 159d0f000
+KERN: early: pulling page 159f10000
+KERN: early: pulling page 15a111000
+KERN: early: pulling page 15a312000
+KERN: early: pulling page 15a513000
+KERN: early: pulling page 15a714000
+KERN: early: pulling page 15a915000
+KERN: early: pulling page 15ab16000
+KERN: early: pulling page 15ad17000
+KERN: early: pulling page 15af18000
+KERN: early: pulling page 15b119000
+KERN: early: pulling page 15b31a000
+KERN: early: pulling page 15b51b000
+KERN: early: pulling page 15b71c000
+KERN: early: pulling page 15b91d000
+KERN: early: pulling page 15bb1e000
+KERN: early: pulling page 15bd1f000
+KERN: early: pulling page 15bf20000
+KERN: early: pulling page 15c121000
+KERN: early: pulling page 15c322000
+KERN: early: pulling page 15c523000
+KERN: early: pulling page 15c724000
+KERN: early: pulling page 15c925000
+KERN: early: pulling page 15cb26000
+KERN: early: pulling page 15cd27000
+KERN: early: pulling page 15cf28000
+KERN: early: pulling page 15d129000
+KERN: early: pulling page 15d32a000
+KERN: early: pulling page 15d52b000
+KERN: early: pulling page 15d72c000
+KERN: early: pulling page 15d92d000
+KERN: early: pulling page 15db2e000
+KERN: early: pulling page 15dd2f000
+KERN: early: pulling page 15df30000
+KERN: early: pulling page 15e131000
+KERN: early: pulling page 15e332000
+KERN: early: pulling page 15e533000
+KERN: early: pulling page 15e734000
+KERN: early: pulling page 15e935000
+KERN: early: pulling page 15eb36000
+KERN: early: pulling page 15ed37000
+KERN: early: pulling page 15ef38000
+KERN: early: pulling page 15f139000
+KERN: early: pulling page 15f33a000
+KERN: early: pulling page 15f53b000
+KERN: early: pulling page 15f73c000
+KERN: early: pulling page 15f93d000
+KERN: early: pulling page 15fb3e000
+KERN: early: pulling page 15fd3f000
+KERN: early: pulling page 15ff40000
+KERN: early: pulling page 160141000
+KERN: early: pulling page 160342000
+KERN: early: pulling page 160543000
+KERN: early: pulling page 160744000
+KERN: early: pulling page 160945000
+KERN: early: pulling page 160b46000
+KERN: early: pulling page 160d47000
+KERN: early: pulling page 160f48000
+KERN: early: pulling page 161149000
+KERN: early: pulling page 16134a000
+KERN: early: pulling page 16154b000
+KERN: early: pulling page 16174c000
+KERN: early: pulling page 16194d000
+KERN: early: pulling page 161b4e000
+KERN: early: pulling page 161d4f000
+KERN: early: pulling page 161f50000
+KERN: early: pulling page 162151000
+KERN: early: pulling page 162352000
+KERN: early: pulling page 162553000
+KERN: early: pulling page 162754000
+KERN: early: pulling page 162955000
+KERN: early: pulling page 162b56000
+KERN: early: pulling page 162d57000
+KERN: early: pulling page 162f58000
+KERN: early: pulling page 163159000
+KERN: early: pulling page 16335a000
+KERN: early: pulling page 16355b000
+KERN: early: pulling page 16375c000
+KERN: early: pulling page 16395d000
+KERN: early: pulling page 163b5e000
+KERN: early: pulling page 163d5f000
+KERN: early: pulling page 163f60000
+KERN: early: pulling page 164161000
+KERN: early: pulling page 164362000
+KERN: early: pulling page 164563000
+KERN: early: pulling page 164764000
+KERN: early: pulling page 164965000
+KERN: early: pulling page 164b66000
+KERN: early: pulling page 164d67000
+KERN: early: pulling page 164f68000
+KERN: early: pulling page 165169000
+KERN: early: pulling page 16536a000
+KERN: early: pulling page 16556b000
+KERN: early: pulling page 16576c000
+KERN: early: pulling page 16596d000
+KERN: early: pulling page 165b6e000
+KERN: early: pulling page 165d6f000
+KERN: early: pulling page 165f70000
+KERN: early: pulling page 166171000
+KERN: early: pulling page 166372000
+KERN: early: pulling page 166573000
+KERN: early: pulling page 166774000
+KERN: early: pulling page 166975000
+KERN: early: pulling page 166b76000
+KERN: early: pulling page 166d77000
+KERN: early: pulling page 166f78000
+KERN: early: pulling page 167179000
+KERN: early: pulling page 16737a000
+KERN: early: pulling page 16757b000
+KERN: early: pulling page 16777c000
+KERN: early: pulling page 16797d000
+KERN: early: pulling page 167b7e000
+KERN: early: pulling page 167d7f000
+KERN: early: pulling page 167f80000
+KERN: early: pulling page 168181000
+KERN: early: pulling page 168382000
+KERN: early: pulling page 168583000
+KERN: early: pulling page 168784000
+KERN: early: pulling page 168985000
+KERN: early: pulling page 168b86000
+KERN: early: pulling page 168d87000
+KERN: early: pulling page 168f88000
+KERN: early: pulling page 169189000
+KERN: early: pulling page 16938a000
+KERN: early: pulling page 16958b000
+KERN: early: pulling page 16978c000
+KERN: early: pulling page 16998d000
+KERN: early: pulling page 169b8e000
+KERN: early: pulling page 169d8f000
+KERN: early: pulling page 169f90000
+KERN: early: pulling page 16a191000
+KERN: early: pulling page 16a392000
+KERN: early: pulling page 16a593000
+KERN: early: pulling page 16a794000
+KERN: early: pulling page 16a995000
+KERN: early: pulling page 16ab96000
+KERN: early: pulling page 16ad97000
+KERN: early: pulling page 16af98000
+KERN: early: pulling page 16b199000
+KERN: early: pulling page 16b39a000
+KERN: early: pulling page 16b59b000
+KERN: early: pulling page 16b79c000
+KERN: early: pulling page 16b99d000
+KERN: early: pulling page 16bb9e000
+KERN: early: pulling page 16bd9f000
+KERN: early: pulling page 16bfa0000
+KERN: early: pulling page 16c1a1000
+KERN: early: pulling page 16c3a2000
+KERN: early: pulling page 16c5a3000
+KERN: early: pulling page 16c7a4000
+KERN: early: pulling page 16c9a5000
+KERN: early: pulling page 16cba6000
+KERN: early: pulling page 16cda7000
+KERN: early: pulling page 16cfa8000
+KERN: early: pulling page 16d1a9000
+KERN: early: pulling page 16d3aa000
+KERN: early: pulling page 16d5ab000
+KERN: early: pulling page 16d7ac000
+KERN: early: pulling page 16d9ad000
+KERN: early: pulling page 16dbae000
+KERN: early: pulling page 16ddaf000
+KERN: early: pulling page 16dfb0000
+KERN: early: pulling page 16e1b1000
+KERN: early: pulling page 16e3b2000
+KERN: early: pulling page 16e5b3000
+KERN: early: pulling page 16e7b4000
+KERN: early: pulling page 16e9b5000
+KERN: early: pulling page 16ebb6000
+KERN: early: pulling page 16edb7000
+KERN: early: pulling page 16efb8000
+KERN: early: pulling page 16f1b9000
+KERN: early: pulling page 16f3ba000
+KERN: early: pulling page 16f5bb000
+KERN: early: pulling page 16f7bc000
+KERN: early: pulling page 16f9bd000
+KERN: early: pulling page 16fbbe000
+KERN: early: pulling page 16fdbf000
+KERN: early: pulling page 16ffc0000
+KERN: early: pulling page 1701c1000
+KERN: early: pulling page 1703c2000
+KERN: early: pulling page 1705c3000
+KERN: early: pulling page 1707c4000
+KERN: early: pulling page 1709c5000
+KERN: early: pulling page 170bc6000
+KERN: early: pulling page 170dc7000
+KERN: early: pulling page 170fc8000
+KERN: early: pulling page 1711c9000
+KERN: early: pulling page 17KERN: 13ca000
+KERN: early: pulling page 1715cb000
+KERN: early: pulling page 1717cc000
+KERN: early: pulling page 1719cd000
+KERN: early: pulling page 171bce000
+KERN: early: pulling page 171dcf000
+KERN: early: pulling page 171fd0000
+KERN: early: pulling page 1721d1000
+KERN: early: pulling page 1723d2000
+KERN: early: pulling page 1725d3000
+KERN: early: pulling page 1727d4000
+KERN: early: pulling page 1729d5000
+KERN: early: pulling page 172bd6000
+KERN: early: pulling page 172dd7000
+KERN: early: pulling page 172fd8000
+KERN: early: pulling page 1731d9000
+KERN: early: pulling page 1733da000
+KERN: early: pulling page 1735db000
+KERN: early: pulling page 1737dc000
+KERN: early: pulling page 1739dd000
+KERN: early: pulling page 173bde000
+KERN: early: pulling page 173ddf000
+KERN: early: pulling page 173fe0000
+KERN: early: pulling page 1741e1000
+KERN: early: pulling page 1743e2000
+KERN: early: pulling page 1745e3000
+KERN: early: pulling page 1747e4000
+KERN: early: pulling page 1749e5000
+KERN: early: pulling page 174be6000
+KERN: early: pulling page 174de7000
+KERN: early: pulling page 174fe8000
+KERN: early: pulling page 1751e9000
+KERN: early: pulling page 1753ea000
+KERN: early: pulling page 1755eb000
+KERN: early: pulling page 1757ec000
+KERN: early: pulling page 1759ed000
+KERN: early: pulling page 175bee000
+KERN: early: pulling page 175def000
+KERN: early: pulling page 175ff0000
+KERN: early: pulling page 1761f1000
+KERN: early: pulling page 1763f2000
+KERN: early: pulling page 1765f3000
+KERN: early: pulling page 1767f4000
+KERN: early: pulling page 1769f5000
+KERN: early: pulling page 176bf6000
+KERN: early: pulling page 176df7000
+KERN: early: pulling page 176ff8000
+KERN: early: pulling page 1771f9000
+KERN: early: pulling page 1773fa000
+KERN: early: pulling page 1775fb000
+KERN: early: pulling page 1777fc000
+KERN: early: pulling page 1779fd000
+KERN: early: pulling page 177bfe000
+KERN: early: pulling page 177dff000
+KERN: early: pulling page 178000000
+KERN: early: pulling page 178201000
+KERN: early: pulling page 178402000
+KERN: early: pulling page 178603000
+KERN: early: pulling page 178804000
+KERN: early: pulling page 178a05000
+KERN: early: pulling page 178c06000
+KERN: early: pulling page 178e07000
+KERN: early: pulling page 179008000
+KERN: early: pulling page 179209000
+KERN: early: pulling page 17940a000
+KERN: early: pulling page 17960b000
+KERN: early: pulling page 17980c000
+KERN: early: pulling page 179a0d000
+KERN: early: pulling page 179c0e000
+KERN: early: pulling page 179e0f000
+KERN: early: pulling page 17a010000
+KERN: early: pulling page 17a211000
+KERN: early: pulling page 17a412000
+KERN: early: pulling page 17a613000
+KERN: early: pulling page 17a814000
+KERN: early: pulling page 17aa15000
+KERN: early: pulling page 17ac16000
+KERN: early: pulling page 17ae17000
+KERN: early: pulling page 17b018000
+KERN: early: pulling page 17b219000
+KERN: early: pulling page 17b41a000
+KERN: early: pulling page 17b61b000
+KERN: early: pulling page 17b81c000
+KERN: early: pulling page 17ba1d000
+KERN: early: pulling page 17bc1e000
+KERN: early: pulling page 17be1f000
+KERN: early: pulling page 17c020000
+KERN: early: pulling page 17c221000
+KERN: early: pulling page 17c422000
+KERN: early: pulling page 17c623000
+KERN: early: pulling page 17c824000
+KERN: early: pulling page 17ca25000
+KERN: early: pulling page 17cc26000
+KERN: early: pulling page 17ce27000
+KERN: early: pulling page 17d028000
+KERN: early: pulling page 17d229000
+KERN: early: pulling page 17d42a000
+KERN: early: pulling page 17d62b000
+KERN: early: pulling page 17d82c000
+KERN: early: pulling page 17da2d000
+KERN: early: pulling page 17dc2e000
+KERN: early: pulling page 17de2f000
+KERN: early: pulling page 17e030000
+KERN: early: pulling page 17e231000
+KERN: early: pulling page 17e432000
+KERN: early: pulling page 17e433000
+KERN: early: pulling page 17e634000
+KERN: early: pulling page 17e835000
+KERN: early: pulling page 17ea36000
+KERN: early: pulling page 17ec37000
+KERN: early: pulling page 17ee38000
+KERN: early: pulling page 17f039000
+KERN: early: pulling page 17f23a000
+KERN: early: pulling page 17f43b000
+KERN: early: pulling page 17f63c000
+KERN: early: pulling page 17f83d000
+KERN: early: pulling page 17fa3e000
+KERN: early: pulling page 17fc3f000
+KERN: early: pulling page 17fe40000
+KERN: early: pulling page 180041000
+KERN: early: pulling page 180242000
+KERN: early: pulling page 180443000
+KERN: early: pulling page 180644000
+KERN: early: pulling page 180845000
+KERN: early: pulling page 180a46000
+KERN: early: pulling page 180c47000
+KERN: early: pulling page 180e48000
+KERN: early: pulling page 181049000
+KERN: early: pulling page 18124a000
+KERN: early: pulling page 18144b000
+KERN: early: pulling page 18164c000
+KERN: early: pulling page 18184d000
+KERN: early: pulling page 181a4e000
+KERN: early: pulling page 181c4f000
+KERN: early: pulling page 181e50000
+KERN: early: pulling page 182051000
+KERN: early: pulling page 182252000
+KERN: early: pulling page 182453000
+KERN: early: pulling page 182654000
+KERN: early: pulling page 182855000
+KERN: early: pulling page 182a56000
+KERN: early: pulling page 182c57000
+KERN: early: pulling page 182e58000
+KERN: early: pulling page 183059000
+KERN: early: pulling page 18325a000
+KERN: early: pulling page 18345b000
+KERN: early: pulling page 18365c000
+KERN: early: pulling page 18385d000
+KERN: early: pulling page 183a5e000
+KERN: early: pulling page 183c5f000
+KERN: early: pulling page 183e60000
+KERN: early: pulling page 184061000
+KERN: early: pulling page 184262000
+KERN: early: pulling page 184463000
+KERN: early: pulling page 184664000
+KERN: early: pulling page 184865000
+KERN: early: pulling page 184a66000
+KERN: early: pulling page 184c67000
+KERN: early: pulling page 184e68000
+KERN: early: pulling page 185069000
+KERN: early: pulling page 18526a000
+KERN: early: pulling page 18546b000
+KERN: early: pulling page 18566c000
+KERN: early: pulling page 18586d000
+KERN: early: pulling page 185a6e000
+KERN: early: pulling page 185c6f000
+KERN: early: pulling page 185e70000
+KERN: early: pulling page 186071000
+KERN: early: pulling page 186272000
+KERN: early: pulling page 186473000
+KERN: early: pulling page 186674000
+KERN: early: pulling page 186875000
+KERN: early: pulling page 186a76000
+KERN: early: pulling page 186c77000
+KERN: early: pulling page 186e78000
+KERN: early: pulling page 187079000
+KERN: early: pulling page 18727a000
+KERN: early: pulling page 18747b000
+KERN: early: pulling page 18767c000
+KERN: early: pulling page 18787d000
+KERN: early: pulling page 187a7e000
+KERN: early: pulling page 187c7f000
+KERN: early: pulling page 187e80000
+KERN: early: pulling page 188081000
+KERN: early: pulling page 188282000
+KERN: early: pulling page 188483000
+KERN: early: pulling page 188684000
+KERN: early: pulling page 188885000
+KERN: early: pulling page 188a86000
+KERN: early: pulling page 188c87000
+KERN: early: pulling page 188e88000
+KERN: early: pulling page 189089000
+KERN: early: pulling page 18928a000
+KERN: early: pulling page 18948b000
+KERN: early: pulling page 18968c000
+KERN: early: pulling page 18988d000
+KERN: early: pulling page 189a8e000
+KERN: early: pulling page 189c8f000
+KERN: early: pulling page 189e90000
+KERN: early: pulling page 18a091000
+KERN: early: pulling page 18a292000
+KERN: early: pulling page 18a493000
+KERN: early: pulling page 18a694000
+KERN: early: pulling page 18a895000
+KERN: early: pulling page 18aa96000
+KERN: early: pulling page 18ac97000
+KERN: early: pulling page 18ae98000
+KERN: early: pulling page 18b099000
+KERN: early: pulling page 18b29a000
+KERN: early: pulling page 18b49b000
+KERN: early: pulling page 18b69c000
+KERN: early: pulling page 18b89d000
+KERN: early: pulling page 18ba9e000
+KERN: early: pulling page 18bc9f000
+KERN: early: pulling page 18bea0000
+KERN: early: pulling page 18c0a1000
+KERN: early: pulling page 18c2a2000
+KERN: early: pulling page 18c4a3000
+KERN: early: pulling page 18c6a4000
+KERN: early: pulling page 18c8a5000
+KERN: early: pulling page 18caa6000
+KERN: early: pulling page 18cca7000
+KERN: early: pulling page 18cea8000
+KERN: early: pulling page 18d0a9000
+KERN: early: pulling page 18d2aa000
+KERN: early: pulling page 18d4ab000
+KERN: early: pulling page 18d6ac000
+KERN: early: pulling page 18d8ad000
+KERN: early: pulling page 18daae000
+KERN: early: pulling page 18dcaf000
+KERN: early: pulling page 18deb0000
+KERN: early: pulling page 18e0b1000
+KERN: early: pulling page 18e2b2000
+KERN: early: pulling page 18e4b3000
+KERN: early: pulling page 18e6b4000
+KERN: early: pulling page 18e8b5000
+KERN: early: pulling page 18eab6000
+KERN: early: pulling page 18ecb7000
+KERN: early: pulling page 18eeb8000
+KERN: early: pulling page 18f0b9000
+KERN: early: pulling page 18f2ba000
+KERN: early: pulling page 18f4bb000
+KERN: early: pulling page 18f6bc000
+KERN: early: pulling page 18f8bd000
+KERN: early: pulling page 18fabe000
+KERN: early: pulling page 18fcbf000
+KERN: early: pulling page 18fec0000
+KERN: early: pulling page 1900c1000
+KERN: early: pulling page 1902c2000
+KERN: early: pulling page 1904c3000
+KERN: early: pulling page 1906c4000
+KERN: early: pulling page 1908c5000
+KERN: early: pulling page 190ac6000
+KERN: early: pulling page 190cc7000
+KERN: early: pulling page 190ec8000
+KERN: early: pulling page 1910c9000
+KERN: early: pulling page 1912ca000
+KERN: early: pulling page 1914cb000
+KERN: early: pulling page 1916cc000
+KERN: early: pulling page 1918cd000
+KERN: early: pulling page 191ace000
+KERN: early: pulling page 191ccf000
+KERN: early: pulling page 191ed0000
+KERN: early: pulling page 1920d1000
+KERN: early: pulling page 1922d2000
+KERN: early: pulling page 1924d3000
+KERN: early: pulling page 1926d4000
+KERN: early: pulling page 1928d5000
+KERN: early: pulling page 192ad6000
+KERN: early: pulling page 192cd7000
+KERN: early: pulling page 192ed8000
+KERN: early: pulling page 1930d900KERN: 0
+KERN: early: pulling page 1932da000
+KERN: early: pulling page 1934db000
+KERN: early: pulling page 1936dc000
+KERN: early: pulling page 1938dd000
+KERN: early: pulling page 193ade000
+KERN: early: pulling page 193cdf000
+KERN: early: pulling page 193ee0000
+KERN: early: pulling page 1940e1000
+KERN: early: pulling page 1942e2000
+KERN: early: pulling page 1944e3000
+KERN: early: pulling page 1946e4000
+KERN: early: pulling page 1948e5000
+KERN: early: pulling page 194ae6000
+KERN: early: pulling page 194ce7000
+KERN: early: pulling page 194ee8000
+KERN: early: pulling page 1950e9000
+KERN: early: pulling page 1952ea000
+KERN: early: pulling page 1954eb000
+KERN: early: pulling page 1956ec000
+KERN: early: pulling page 1958ed000
+KERN: early: pulling page 195aee000
+KERN: early: pulling page 195cef000
+KERN: early: pulling page 195ef0000
+KERN: early: pulling page 1960f1000
+KERN: early: pulling page 1962f2000
+KERN: early: pulling page 1964f3000
+KERN: early: pulling page 1966f4000
+KERN: early: pulling page 1968f5000
+KERN: early: pulling page 196af6000
+KERN: early: pulling page 196cf7000
+KERN: early: pulling page 196ef8000
+KERN: early: pulling page 1970f9000
+KERN: early: pulling page 1972fa000
+KERN: early: pulling page 1974fb000
+KERN: early: pulling page 1976fc000
+KERN: early: pulling page 1978fd000
+KERN: early: pulling page 197afe000
+KERN: early: pulling page 197cff000
+KERN: early: pulling page 197f00000
+KERN: early: pulling page 198101000
+KERN: early: pulling page 198302000
+KERN: early: pulling page 198503000
+KERN: early: pulling page 198704000
+KERN: early: pulling page 198905000
+KERN: early: pulling page 198b06000
+KERN: early: pulling page 198d07000
+KERN: early: pulling page 198f08000
+KERN: early: pulling page 199109000
+KERN: early: pulling page 19930a000
+KERN: early: pulling page 19950b000
+KERN: early: pulling page 19970c000
+KERN: early: pulling page 19990d000
+KERN: early: pulling page 199b0e000
+KERN: early: pulling page 199d0f000
+KERN: early: pulling page 199f10000
+KERN: early: pulling page 19a111000
+KERN: early: pulling page 19a312000
+KERN: early: pulling page 19a513000
+KERN: early: pulling page 19a714000
+KERN: early: pulling page 19a915000
+KERN: early: pulling page 19ab16000
+KERN: early: pulling page 19ad17000
+KERN: early: pulling page 19af18000
+KERN: early: pulling page 19b119000
+KERN: early: pulling page 19b31a000
+KERN: early: pulling page 19b51b000
+KERN: early: pulling page 19b71c000
+KERN: early: pulling page 19b91d000
+KERN: early: pulling page 19bb1e000
+KERN: early: pulling page 19bd1f000
+KERN: early: pulling page 19bf20000
+KERN: early: pulling page 19c121000
+KERN: early: pulling page 19c322000
+KERN: early: pulling page 19c523000
+KERN: early: pulling page 19c724000
+KERN: early: pulling page 19c925000
+KERN: early: pulling page 19cb26000
+KERN: early: pulling page 19cd27000
+KERN: early: pulling page 19cf28000
+KERN: early: pulling page 19d129000
+KERN: early: pulling page 19d32a000
+KERN: early: pulling page 19d52b000
+KERN: early: pulling page 19d72c000
+KERN: early: pulling page 19d92d000
+KERN: early: pulling page 19db2e000
+KERN: early: pulling page 19dd2f000
+KERN: early: pulling page 19df30000
+KERN: early: pulling page 19e131000
+KERN: early: pulling page 19e332000
+KERN: early: pulling page 19e533000
+KERN: early: pulling page 19e734000
+KERN: early: pulling page 19e935000
+KERN: early: pulling page 19eb36000
+KERN: early: pulling page 19ed37000
+KERN: early: pulling page 19ef38000
+KERN: early: pulling page 19f139000
+KERN: early: pulling page 19f33a000
+KERN: early: pulling page 19f53b000
+KERN: early: pulling page 19f73c000
+KERN: early: pulling page 19f93d000
+KERN: early: pulling page 19fb3e000
+KERN: early: pulling page 19fd3f000
+KERN: early: pulling page 19ff40000
+KERN: early: pulling page 1a0141000
+KERN: early: pulling page 1a0342000
+KERN: early: pulling page 1a0543000
+KERN: early: pulling page 1a0744000
+KERN: early: pulling page 1a0945000
+KERN: early: pulling page 1a0b46000
+KERN: mark_page_range_in_use(0x0, 0x500): start page is before free list
+KERN: arm64: cpu 0: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arch_vm_translation_map_init_post_area
+KERN: uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+KERN: Welcome to syslog debug output!
+KERN: Haiku revision: debeos-r70871-greserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+KERN: gicv3: gicd 0xb800000000 (size 0x10000), arch rev 4, typer 0x197f051e, fallback stride 0x40000
+KERN: gicv3: redistributor region 0: 0xb800140000 size 0x800000, stride 0x40000, 32 PEs, arch rev 4
+KERN: gicv3: redistributor region 1: 0xbc00140000 size 0x800000, stride 0x40000, 32 PEs, arch rev 4
+KERN: gicv3: 992 interrupt lines, 128 extended spis, gicd_ctlr 0x12
+KERN: gicv3: 64 redistributor(s) across 2 region(s) for 64 cpu(s); 64 report vlpis, 0 report last
+KERN: arm64: cpu 27: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 33: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 34: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 33 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 34 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 38: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 39: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 38 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 39 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 4: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 32: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 4 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 32 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 9: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 37: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 9 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 37 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 40: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 41: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 40 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 41 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 43: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 44: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 43 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 44 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 14: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 42: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 14 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 42 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 45: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 46: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 45 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 46 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 12: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 13: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 12 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 13 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 48: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 49: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 48 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 49 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu KERN: 19: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 47: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 19 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 47 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 50: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 51: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 50 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 51 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 10: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 11: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 10 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 11 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 17: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 18: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 17 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 18 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 53: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 54: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 53 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 54 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 24: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 52: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 24 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 52 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 55: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 56: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 55 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 56 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 22: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 23: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 22 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 23 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 35: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 36: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 35 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 36 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 58: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 59: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 58 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 59 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 7: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 8: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 7 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 8 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 2: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 3: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 2 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 3 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 5: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 6: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 5 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 6 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 29: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 57: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 29 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 57 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 60: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 15: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 61: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 15 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 61 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 1: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 62: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 1 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 62 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 16: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 60 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 16 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 63: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 20: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 63 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 20 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 21: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 31: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 21 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 31 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 27 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 28: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 25: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 28 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 25 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 26: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 30: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+KERN: arm64: cpu 26 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+KERN: arm64: cpu 30 SVE enabled, VL 32 bytes (256 bits), CPACKERN: R 0x330000
+KERN: arm64 CPU: MIDR_EL1 0x411fd401 -- ARM Neoverse-V1 r1p1
+KERN: arm64 CPU: core clock 2600059142 Hz (2600 MHz), measured against the generic timer
+KERN: arch_timer: generic timer at 1050000000 Hz (CNTFRQ_EL0), max interval 2045222 us, EL2 physical timer on INTID 26 (firmware)
+KERN: io-interrupt: vector 26 assigned to CPU 0
+KERN: allocate_commpage_entry(2, 8) -> 0x0000000000000200
+KERN: arch_rtc_init: firmware time 1797280429 s at 764100506 us uptime
+KERN: arch_vm_translation_map_init_post_sem
+KERN: scheduler_init: found 64 logical cpus and 0 cache levels
+KERN: scheduler switches: single core: false, cpu load tracking: true, core load tracking: true, cpu freq scaling: false
+KERN: scheduler: switching to low latency mode
+KERN: gicv3-its: typer 0xbf700022f33: itt entry size 4, 16 event id bits, 18 device id bits, pta 0, up to 256 collections
+KERN: gicv3-its: device table: two-level, 4096 bytes, 18 DeviceID bits (ITS has 18), entry 8 bytes, granule 4096
+KERN: gicv3-its: lpis enabled on 64 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 4096 KiB of pending tables, collection target 0x0
+KERN: allocate_io_interrupt_vectors: allocated 256 vectors starting from 1020
+KERN: gicv3-its: ready, 256 vectors from 1020, 64 collection(s), translater 0xbc00110040
+KERN: allocate_commpage_entry(3, 4) -> 0x0000000000000208
+KERN: slab memory manager: created area 0xffff0000ce001000 (289)
+KERN: allocate_commpage_entry(4, 72) -> 0x0000000000000210
+KERN: allocate_commpage_entry(5, 16) -> 0x0000000000000258
+KERN: slab memory manager: created area 0xffff0000ce801000 (290)
+KERN: PCI: pci_module_init
+KERN: ACPI: RSDP 0x0000000015E10018 000024 (v02 AMAZON)
+KERN: ACPI: XSDT 0x0000000015E1FE98 00008C (v01 AMAZON GRVTN003 00000000 AMZN 01000013)
+KERN: ACPI: FACP 0x0000000015E1FB98 000114 (v06 AMAZON GRVTN003 00000000 AMZN 20200601)
+KERN: ACPI: DSDT 0x0000000015E1E998 0009D2 (v02 AMAZON GRVTN003 00000000 ARMH 00010000)
+KERN: ACPI: HEST 0x0000000015E1FA98 0000A8 (v01 AMAZON GRVTN002 00000000 AMZN 20200422)
+KERN: ACPI: GTDT 0x0000000015E1FD18 000060 (v02 AMAZON GRVTN003 00000000 AMZN 20200601)
+KERN: ACPI: APIC 0x0000000015E17518 001458 (v05 AMAZON GRVTN003 00000000 AMZN 20200601)
+KERN: ACPI: SRAT 0x0000000015E1F418 000584 (v03 AMAZON GRVTN003 00000000 AMZN 20200601)
+KERN: ACPI: SLIT 0x0000000015E1FE18 00002D (v01 AMAZON GRVTN003 00000000 AMZN 20200601)
+KERN: ACPI: MCFG 0x0000000015E1D898 00003C (v01 AMAZON GRVTN003 00000000 AMZN 20200601)
+KERN: ACPI: PPTT 0x0000000015E19098 000CBE (v02 AMAZON GRVTN003 00000000 AMZN 20200601)
+KERN: ACPI: SDEI 0x0000000015E1E918 000024 (v01 AMAZON GRVTN003 00000000 AMZN 20200601)
+KERN: ACPI: IORT 0x0000000015E1E798 0000EC (v00 AMAZON GRVTN003 00000000 AMZN 20200601)
+KERN: ACPI: SSDT 0x0000000015E1CE18 0005DC (v02 AMAZON GRVTN003 00000000 ARMH 00010000)
+KERN: ACPI: SSDT 0x0000000015E1E718 00004A (v02 AMAZON GRVTN003 00000000 ARMH 00010000)
+KERN: ACPI: SPCR 0x0000000015E1FF98 000050 (v02 AMAZON GRVTN003 00000000 AMZN 20200601)
+KERN: ACPI: Forced DSDT copy: length 0x009D2 copied locally, original unmapped
+KERN: ACPI: 3 ACPI AML tables successfully acquired and loaded
+KERN: publish device: node 0xffff000000960460, path acpi/namespace, module bus_managers/acpi/namespace/device_v1
+KERN: publish device: node 0xffff000000960460, path acpi/call, module bus_managers/acpi/call/device_v1
+KERN: +ECAMPCIController::InitDriver()
+KERN: initialize PCI controller from ACPI
+KERN: PCI: range from ACPI [0(1),ff(1)] with length 100
+KERN: PCI: range from ACPI [e0000000(1),ffffffff(1)] with length 20000000
+KERN: PCI: range from ACPI [1e000000000(1),1ffffffffff(1)] with length 2000000000
+KERN: PCI: ecam region: addr e010000000, segment: 1, buses: 0-ff
+KERN: PCI: segment 1: IORT present, MSI DeviceIDs come from it
+KERN: PCI: ECAM at e010000000 (bus 0 base e010000000), segment 1, buses 0-ff from _CRS, 256 decoded, 256 MiB; 0 of 1 MCFG entries are other windows
+KERN: -ECAMPCIController::InitDriver()
+KERN: PCI: FixupDevices: checking bus 1 behind 1d0f:0200
+KERN: PCI: FixupDevices: checking bus 2 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 3 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 4 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 5 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 6 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 7 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 8 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 9 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 10 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 11 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 12 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 13 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 14 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 15 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 16 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 17 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 18 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 19 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 20 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 21 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 22 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 23 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 24 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 25 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 26 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 27 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 28 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 29 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 30 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 31 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 32 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 33 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 34 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 35 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 36 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 37 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 38 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 39 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 40 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 41 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 42 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 43 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 44 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 45 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 46 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 47 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 48 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 49 behind 1d0f:cec2
+KERN: PCI: FixupDevices: checking bus 50 behind 1d0f:cec2
+KERN: PCI: dom 0, bus 0, dev  0, func 0, changed PCI bridge control from 0x0002 to 0x0002
+KERN: PCI: dom 0, bus 1, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  0, func 4, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  0, func 5, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  0, func 6, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  0, func 7, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  1, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  1, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  1, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  1, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  1, func 4, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  1, func 5, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  1, func 6, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  1, func 7, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  2, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  2, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  2, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  2, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  2, funcKERN:  4, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  2, func 5, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  2, func 6, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  2, func 7, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  3, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  3, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  3, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  3, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  3, func 4, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  3, func 5, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  3, func 6, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  3, func 7, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  4, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  4, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  4, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  4, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  4, func 4, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  4, func 5, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  4, func 6, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  4, func 7, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  5, func 0, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  5, func 1, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  5, func 2, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  5, func 3, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  5, func 4, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  5, func 5, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  5, func 6, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: dom 0, bus 2, dev  5, func 7, changed PCI bridge control from 0x0000 to 0x0003
+KERN: PCI: Assigned BAR 0 of 24:00.0 address 0xe0e00000
+KERN: PCI: Assigned BAR 1 of 24:00.0 address 0xe0e02000
+KERN: PCI: Assigned BAR 2 of 24:00.0 address 0x1e001c00000
+KERN: finalize PCI controller from ACPI
+KERN: calculated irq routing entry: address 0xffff; pin 0; source 0xffff000000c74b10 0; pci 3:0 pin 1 func mask 1; bios irq: 0; gsi 0; config 0x00
+KERN: IRQ routing table with 2 entries
+KERN: address 0xffff; pin 1; source 0xffff000000c74c60 0; pci 0:0 pin 2 func mask 1; bios irq: 255; gsi 81; config 0x0a
+KERN: address 0xffff; pin 0; source 0xffff000000c74b10 0; pci 3:0 pin 1 func mask 1; bios irq: 0; gsi 80; config 0x0a
+KERN: PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.04.00 rev 01
+KERN: PCI: 0:01:00.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:00.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:03:00.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+KERN: PCI: 0:02:00.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:04:00.0 vendor 1d0f device 0061 class 01.08.02 rev 00
+KERN: PCI: 0:02:00.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:00.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:00.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:00.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:00.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:00.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:01.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:01.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:01.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:01.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:01.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:01.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:01.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:01.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:02.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:02.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:02.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:02.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:02.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:02.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:02.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:02.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:03.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:03.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:03.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:03.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:03.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:03.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:03.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:03.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:04.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:04.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:24:00.0 vendor 1d0f device ec20 class 02.00.00 rev 00
+KERN: PCI: 0:02:04.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:04.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:04.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:04.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:04.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:04.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:05.0 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:05.1 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:05.2 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:05.3 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:05.4 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:05.5 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:05.6 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 0:02:05.7 vendor 1d0f device cec2 class 06.04.00 rev 00
+KERN: PCI: 53 device(s)
+KERN: driver bus_managers/fdt/root/driver_v1 init failed: No such device
+KERN: get_boot_partitions(): boot volume message:
+KERN: KMessage: buffer: 0xffff000002401578 (size/capacity: 360/360), flags: 0xa
+KERN:   field: "partition offset"  (LLNG): 37748736 (0x2400000)
+KERN:   field: "packaged"          (BOOL): true
+KERN:   field: "boot method"       (LONG): 0 (0x0)
+KERN:   field: "disk identifier"   (RAWT): data at 0xffff000002401628, 79 bytes
+KERN:   field: "_boot_efi smbiosv2root" (LLNG): 466354176 (0x1bcc0000)
+KERN:   field: "_boot_efi smbiosv3root" (LLNG): 466223104 (0x1bca0000)
+KERN: get_boot_partitions(): boot method type: 0
+KERN: devfs: scanned "": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: publish device: node 0xffff0000009662c0, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+KERN: devfs: scanned "disk": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol04b7274678d11d4aa)"
+KERN: nvme_disk: 	maximum transfer size: 262144
+KERN: nvme_disk: 	qpair count: 2
+KERN: nvme_disk: 	io batch size: 8
+KERN: nvme_disk: namespace 0
+KERN: nvme_disk: 	block size: 512, stripe size: 0
+KERN: PCI: IORT: segment 1 rid 0x400 -> ITS DeviceID 0x400 (ITS group node 0x30)
+KERN: msix configured for 1 vectors
+KERN: msi-x enabled: 0x801f
+KERN: nvme_disk: using MSI-X
+KERN: io-interrupt: vector 1020 assigned to CPU 1
+KERN: DMAResource@0xffff0000008c0328: low/high 0/ffffffffffffffff, max segment count 126, align 4096, boundary 0, max transfer 262144, max segment size 18446744073709551615
+KERN: intel: Found GPT signature, ignoring.
+KERN: EFI header: EFI PART
+KERN: EFI revision: 10000
+KERN: header size: 92
+KERN: header CRC: 6f35434b
+KERN: absolute block: 1
+KERN: alternate block: 41943039
+KERN: first usable block: 34
+KERN: last usable block: 41943006
+KERN: disk GUID: b3e3b171-9937-4613-8ad1-0a727199c6d4
+KERN: entries block: 2
+KERN: entry size:  128
+KERN: entry count: 128
+KERN: entries CRC: 5e82c949
+KERN: EFI header: EFI PART
+KERN: EFI revKERN: ision: 10000
+KERN: header size: 92
+KERN: header CRC: 81b49fc5
+KERN: absolute block: 41943039
+KERN: alternate block: 1
+KERN: first usable block: 34
+KERN: last usable block: 41943006
+KERN: disk GUID: b3e3b171-9937-4613-8ad1-0a727199c6d4
+KERN: entries block: 41943007
+KERN: entry size:  128
+KERN: entry count: 128
+KERN: entries CRC: 5e82c949
+KERN: [  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+KERN:       unique id: f5ba86f0-5194-4abf-a37f-3a49d243b3d8
+KERN:       start block: 8192
+KERN:       end block: 73727
+KERN:       size: 31.999 MB
+KERN:       attributes: 0
+KERN:       name: EFI system partition
+KERN: [  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+KERN:       unique id: 6e8d841c-25b2-4b1e-8f33-9b4175016566
+KERN:       start block: 73728
+KERN:       end block: 41943006
+KERN:       size: 20443.983 MB
+KERN:       attributes: 0
+KERN:       name: Haiku BFS
+KERN: identify(0, 0xffff000000e77330)
+KERN: efi_gpt_scan_partition(cookie = 0xffff0000008b0380)
+KERN: identify(0, 0xffff000000e77258)
+KERN: identify(0, 0xffff000000c5ed68)
+KERN: device 0: /dev/disk/nvme/0/raw
+KERN:   media status:      No error
+KERN:   device flags:      2
+KERN:   offset:            0
+KERN:   size:              21474836480 (20480 MB)
+KERN:   content size:      21474836480
+KERN:   block size:        512
+KERN:   physical block size: 512
+KERN:   child count:       2
+KERN:   index:             -1
+KERN:   status:            0
+KERN:   flags:             5
+KERN:   volume:            -1
+KERN:   disk system:       partitioning_systems/efi_gpt/v1
+KERN:   name:              <NULL>
+KERN:   content name:      <NULL>
+KERN:   type:              <NULL>
+KERN:   content type:      GUID Partition Map
+KERN:   params:            <NULL>
+KERN:   content params:    <NULL>
+KERN:   partition 1: /dev/disk/nvme/0/0
+KERN:     offset:            4194304
+KERN:     size:              33554432 (32 MB)
+KERN:     content size:      33554432
+KERN:     block size:        512
+KERN:     physical block size: 512
+KERN:     child count:       0
+KERN:     index:             0
+KERN:     status:            0
+KERN:     flags:             2
+KERN:     volume:            -1
+KERN:     disk system:       file_systems/fat/v1
+KERN:     name:              EFI system partition
+KERN:     content name:      haiku boot
+KERN:     type:              EFI system data
+KERN:     content type:      FAT32 File System
+KERN:     params:            <NULL>
+KERN:     content params:    <NULL>
+KERN:   partition 2: /dev/disk/nvme/0/1
+KERN:     offset:            37748736
+KERN:     size:              21437070848 (20443.983 MB)
+KERN:     content size:      21437069312
+KERN:     block size:        2048
+KERN:     physical block size: 512
+KERN:     child count:       0
+KERN:     index:             1
+KERN:     status:            0
+KERN:     flags:             2
+KERN:     volume:            -1
+KERN:     disk system:       file_systems/bfs/v1
+KERN:     name:              Haiku BFS
+KERN:     content name:      Haiku
+KERN:     type:              Be File System
+KERN:     content type:      Be File System
+KERN:     params:            <NULL>
+KERN:     content params:    <NULL>
+KERN: Identified boot partition by partition offset.
+KERN: bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+KERN: Mounted boot partition: /dev/disk/nvme/0/1
+KERN: unknown: [764479379:    79] Adding packages from "/boot/system/packages"
+KERN: slab memory manager: created area 0xffff0000d0001000 (464)
+KERN: unknown: [766625813:    79] StringPool usage:
+KERN: unknown: [766626036:    79]   total unique strings:        6532,    71944 bytes, overhead: 104512 bytes + 131072 bytes
+KERN: unknown: [766626882:    79]   total strings with dups:    53871,   661428 bytes
+KERN: unknown: [766627487:    79]   unshared strings:             850
+KERN: unknown: [766627949:    79]   bytes saved:               353900
+KERN: unknown: [766631792:    79] Adding packages from "/boot/home/config/packages"
+KERN: unknown: [766632811:    79] Failed to open packages activation file: No such file or directory
+KERN: unknown: [766633369:    79] Loading packages from activation file failed. Loading all packages in packages directory.
+KERN: unknown: [766635938:    79] StringPool usage:
+KERN: unknown: [766636157:    79]   total unique strings:        6532,    71944 bytes, overhead: 104512 bytes + 131072 bytes
+KERN: unknown: [766637000:    79]   total strings with dups:    53882,   661493 bytes
+KERN: unknown: [766637606:    79]   unshared strings:             844
+KERN: unknown: [766638067:    79]   bytes saved:               353965
+KERN: module_init_post_boot_device() failed to normalize path of module image 0xffff000000813ea0, "fat"
+KERN: module: Search for file_cache/launch_speedup/v1 failed.
+KERN: publish device: node 0xffff000000968c00, path disk/virtual/ram/control, module drivers/disk/virtual/ram_disk/control/device_v1
+KERN: usb_modeswitch: init_hardware()
+KERN: usb_modeswitch: init_driver()
+KERN: usb_modeswitch: trying module bus_managers/usb/v3.1
+KERN: usb_modeswitch: publish_devices()
+KERN: usb_modeswitch: uninit_driver()
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/usb_modeswitch
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/pty
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/null
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/dprintf
+KERN: con_init: trying module console/frame_buffer/v1
+KERN: con_init: trying module console/vga_text/v1
+KERN: module: Search for bus_managers/isa/v1 failed.
+KERN: text module_init: no isa bus found..
+KERN: devfs: scanned "": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/virtual": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/virtual/ram": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: identify(5, 0xffff0000ced98b10)
+KERN: slab memory manager: created area 0xffff0000d0801000 (796)
+KERN: io-interrupt: vector 23 assigned to CPU 0
+KERN: arm64_pmu: sampling overflow interrupt on INTID 23 (madt gicc performance gsiv), counter [5] cpu-cycles, period 10000000 cycles
+KERN: no valid cpufreq module found
+KERN: no valid cpuidle module found
+KERN: kernel debugger extension "debugger/run_on_exit/v1": loaded
+KERN: kernel debugger extension "debugger/usb_keyboard/v1": loaded
+KERN: kernel debugger extension "debugger/invalidate_on_exit/v1": loaded
+KERN: kernel debugger extension "debugger/hangman/v1": loaded
+KERN: publish device: node 0xffff00000096ef60, path random, module bus_managers/random/device_v1
+KERN: publish device: node 0xffff00000096ef60, path urandom, module bus_managers/random/device_v1
+KERN: driver bus_managers/fdt/root/driver_v1 init failed: No such device
+KERN: pl061: pin 0 -> _E00 (edge triggered, active high)
+KERN: io-interrupt: vector 43 assigned to CPU 3
+KERN: pl061: \_SB_.GPO0: 1 event pin(s) armed on irq 43
+KERN: publish device: node 0xffff00000096eba0, path power/button/power, module drivers/power/acpi_button/device_v1
+KERN: slab memory manager: created area 0xffff0000d1001000 (6734)
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: bt: bluetooth_std_ops: Connection Thread error
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: register_domain(1, internet)
+KERN: slab memory manager: created area 0xffff0000d1801000 (6941)
+KERN: unregister_domain(0xffff00000092c180, 10, bluetooth)
+KERN: unregister_domain(0xffff00000092c100, 9, unix)
+KERN: unregister_domain(0xffff000000925980, 1, internet)
+KERN: unregister_domain(0xffff000000925200, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff00000092c500, 5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff00000092c580, 1, internet)
+KERN: slab memory manager: created area 0xffff0000d2001000 (7008)
+KERN: REG: Failed to open shadow passwd DB file "/etc/shadow": No such file or directory
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: register_domain(1, internet)
+KERN: Test: and [file_exists [/system/bin/FirstBootPrompt], or [not [file_exists [/boot/home/config/settings/Locale settings]], readonly ]] -> 1
+KERN: unregister_domain(0xffff00000092f100, 10, bluetooth)
+KERN: unregister_domain(0xffff00000092f180, 9, unix)
+KERN: unregister_domain(0xffff00000092f480, 1, internet)
+KERN: unregister_domain(0xffff00000092f400, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff00000092f780, 5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff00000092f900,KERN:  1, internet)
+KERN: package_daemon: [768746182:   109] root at "/boot" (device: 3, node: 524288) registered
+KERN: package_daemon: [768746765:   109] volume at "/boot/system" registered
+KERN: package_daemon: [768747403:   109] volume at "/boot/home/config" registered
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff0000d1f00e00, 10, bluetooth)
+KERN: unregister_domain(0xffff0000d1f00e80, 9, unix)
+KERN: unregister_domain(0xffff0000d1f00f80, 1, internet)
+KERN: unregister_domain(0xffff0000d1f00f00, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff0000d1f01080, 5, internet6)
+KERN: register_domain(4, link)
+KERN: unregister_domain(0xffff0000d1f01100, 4, link)
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff0000d1f01200, 10, bluetooth)
+KERN: unregister_domain(0xffff0000d1f01280, 9, unix)
+KERN: unregister_domain(0xffff0000d1f01380, 1, internet)
+KERN: unregister_domain(0xffff0000d1f01300, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff0000d1f01680, 5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff0000d1f01a80, 1, internet)
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff0000d1f01c80, 10, bluetooth)
+KERN: unregister_domain(0xffff0000d1f01d00, 9, unix)
+KERN: unregister_domain(0xffff0000d1f01e00, 1, internet)
+KERN: unregister_domain(0xffff0000d1f01d80, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff0000d1f01f00, 5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff0000d1f02080, 1, internet)
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: slab memory manager: created area 0xffff0000d2801000 (7795)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff0000d1f02180, 10, bluetooth)
+KERN: unregister_domain(0xffff0000d1f02200, 9, unix)
+KERN: unregister_domain(0xffff0000d1f02380, 1, internet)
+KERN: unregister_domain(0xffff0000d1f02300, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff0000d1f02700, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff0000d1f02800, 5, internet6)
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff0000d1f02980, 10, bluetooth)
+KERN: unregister_domain(0xffff0000d1f02a00, 9, unix)
+KERN: unregister_domain(0xffff0000d1f02b00, 1, internet)
+KERN: unregister_domain(0xffff0000d1f02a80, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff0000d1f02c00, 5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff0000d1f02c80, 1, internet)
+KERN: net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+KERN: network/stack: rxdiag-1 receive drop attribution active
+KERN: register_domain(10, bluetooth)
+KERN: register_domain(9, unix)
+KERN: register_domain(5, internet6)
+KERN: register_domain(1, internet)
+KERN: unregister_domain(0xffff0000d1f02e80, 10, bluetooth)
+KERN: unregister_domain(0xffff0000d1f02f00, 9, unix)
+KERN: unregister_domain(0xffff0000d1f03000, 1, internet)
+KERN: unregister_domain(0xffff0000d1f02f80, 5, internet6)
+KERN: register_domain(5, internet6)
+KERN: unregister_domain(0xffff0000d1f03100, 5, internet6)
+KERN: register_domain(1, internet)
+KERN: devfs: scanned "power": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: register_domain(5, internet6)
+KERN: devfs: scanned "power/button": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: ena: found an ENA device
+KERN: publish device: node 0xffff0000d20137b0, path net/ena/0, module drivers/network/ena/device_v1
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_rndis
+KERN: [33musb_davicom:[0m12.48.797:init_driver::ver.0.9.5
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_davicom
+KERN: etherpci: init_driver KERN: init_driver: etherpci not found
+KERN: devfs: scanned "net": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: ena: driver build rxbuf-1920, compiled Dec 14 2026 20:14:34 (debeos-r70871-g4a8b01955d)
+KERN: ena: ena_com_validate_version(): ENA device version: 0.10
+KERN: ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+KERN: ena: device drives 48 physical address bits
+KERN: ena: queue counts (ext v1): tx_sq 16 tx_cq 16 rx_sq 16 rx_cq 16, per-packet tx 17 rx 12, max_tx_header 96
+KERN: ena: supported_features 0x14205df6, capabilities 0x1f
+KERN: ena: device reports AENQ supported_groups 0xff
+KERN: ena: configuring AENQ groups 0x9f
+KERN: ena: MAC 0a:ff:f1:3c:99:e5, device MTU limit 9216
+KERN: ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+KERN: ena: LLQ negotiation: max_llq_num 16, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 4, entry_size_supported 0x5, accel_mode supported 0x3
+KERN: ena: LLQ configured: 256 byte entries, 16 descriptors per entry, max 2 per burst, transmit header limit 224
+KERN: ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+KERN: ena: transmit checksum offload: advertising 0x1
+KERN: ena: wide LLQ caps the transmit depth at 512 (was 1024)
+KERN: ena: ring sizes: 512 tx, 1024 rx (device limits: 512 tx, 8192 rx, queue-ext feature yes)
+KERN: ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+KERN: PCI: IORT: segment 1 rid 0x2400 -> ITS DeviceID 0x2400 (ITS group node 0x30)
+KERN: msix configured for 2 vectors
+KERN: msi-x enabled: 0x8083
+KERN: ena: using MSI-X, management irq 1021, io irq 1022
+KERN: io-interrupt: vector 1021 assigned to CPU 4
+KERN: io-interrupt: vector 1022 assigned to CPU 5
+KERN: ena: interrupt moderation feature not advertised
+KERN: ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+KERN: ena: first management interrupt delivered
+KERN: ena: link is up
+KERN: register_domain(9, unix)
+KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 224
+KERN: ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+KERN: ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+KERN: ena: attached [build Dec 14 2026 20:14:34]; interrupts so far: 13 management, 0 io
+KERN: /dev/net/ena/0: transmit checksum offload 0x1
+KERN: register_domain(4, link)
+DAEMON 'DHCP': /dev/net/ena/0: Send DHCP_DISCOVER to 255.255.255.255:67
+KERN: ena: first io interrupt delivered
+DAEMON 'DHCP': /dev/net/ena/0: Received DHCP_OFFER from 10.129.12.1
+DAEMON 'DHCP':   your_address: 10.129.14.216
+DAEMON 'DHCP':   server: 10.129.12.1
+DAEMON 'DHCP':   lease time: 3600 seconds
+DAEMON 'DHCP':   subnet: 255.255.252.0
+DAEMON 'DHCP':   gateway: 10.129.12.1
+DAEMON 'DHCP':   nameserver[0]: 10.129.0.2
+DAEMON 'DHCP':   broadcast: 10.129.15.255
+DAEMON 'DHCP':   domain name: "us-east-2.compute.internal"
+DAEMON 'DHCP': /dev/net/ena/0: Send DHCP_REQUEST for 10.129.14.216 to 255.255.255.255:67
+DAEMON 'DHCP': /dev/net/ena/0: Received DHCP_ACK from 10.129.12.1
+DAEMON 'DHCP':   server: 10.129.12.1
+DAEMON 'DHCP':   lease time: 3600 seconds
+DAEMON 'DHCP':   subnet: 255.255.252.0
+DAEMON 'DHCP':   gateway: 10.129.12.1
+DAEMON 'DHCP':   nameserver[0]: 10.129.0.2
+DAEMON 'DHCP':   broadcast: 10.129.15.255
+DAEMON 'DHCP':   domain name: "us-east-2.compute.internal"
+KERN: slab memory manager: created area 0xffff0000d3001000 (8364)
+DAEMON 'DHCP': /dev/net/ena/0: DHCP status = No error
+KERN: package_daemon: [768847605:   138] The latest volume state is also the currently active one
+KERN: package_daemon: [768848211:   138] KERN: Volume::InitialVerify((nil), (nil))
+KERN: package_daemon: [768860033:   138] Volume::InitialVerify(): volume at "/boot/system" has problems:
+KERN: package_daemon: [768860647:   138] KERN:   1: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zlib-1.3.2-1
+KERN: package_daemon: [768861848:   138]     solution 1:
+KERN: package_daemon: [768862227:   138] KERN:       - allow deinstallation of zlib-1.3.2-1
+KERN: package_daemon: [768862800:   138] KERN:   2: nothing provides haiku>=r1~beta6_hrev59996-1 needed by jasper-2.0.33-2
+KERN: package_daemon: [768863607:   138]     solution 1:
+KERN: package_daemon: [768863977:   138] KERN:       - allow deinstallation of jasper-2.0.33-2
+KERN: package_daemon: [768864579:   138] KERN:   3: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libjpeg_turbo-3.1.4.1-1
+KERN: package_daemon: [768865432:   138] KERN:     solution 1:
+KERN: package_daemon: [768865809:   138] KERN:       - allow deinstallation of libjpeg_turbo-3.1.4.1-1
+KERN: package_daemon: [768866460:   138] KERN:   4: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zstd-1.5.7-1
+KERN: package_daemon: [768867238:   138] KERN:     solution 1:
+KERN: package_daemon: [768867619:   138] KERN:       - allow deinstallation of zstd-1.5.7-1
+KERN: package_daemon: [768868183:   138] KERN:   5: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libpng16-1.6.53-1
+KERN: package_daemon: [768868989:   138]     solution 1:
+KERN: package_daemon: [768869378:   138] KERN:       - allow deinstallation of libpng16-1.6.53-1
+KERN: package_daemon: [768869976:   138] KERN:   6: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768870905:   138]     solution 1:
+KERN: package_daemon: [768871281:   138]       - allow deinstallation of haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768872053:   138] KERN:   7: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+KERN: package_daemon: [768872841:   138] KERN:     solution 1:
+KERN: package_daemon: [768873236:   138] KERN:       - allow deinstallation of ncurses6-6.6-1
+KERN: package_daemon: [768873812:   138] KERN:   8: nothing provides haiku>=r1~beta6_hrev59996-1 needed by openssl3-3.5.9-3
+KERN: package_daemon: [768874633:   138] KERN:     solution 1:
+KERN: package_daemon: [768875011:   138]       - allow deinstallation of openssl3-3.5.9-3
+KERN: package_daemon: [768875603:   138]   9: nothing provides haiku>=r1~beta6_hrev59996-1 needed by icu74-74.1-6
+KERN: package_daemon: [768876388:   138]     solution 1:
+KERN: package_daemon: [768876769:   138]       - allow deinstallation of icu74-74.1-6
+KERN: package_daemon: [768877336:   138]   10: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+KERN: package_daemon: [768878116:   138]     solution 1:
+KERN: package_daemon: [768878500:   138]       - allow deinstallation of tiff-4.7.0-1
+KERN: package_daemon: [768879074:   138]   11: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+KERN: package_daemon: [768879856:   138]     solution 1:
+KERN: package_daemon: [768880241:   138]       - allow deinstallation of haiku_datatranslators-r1~beta6_hrev59996-1
+KERN: package_daemon: [768881007:   138]   12: package openssl3_man-3.5.9-3 requires openssl3==3.5.9, but none of the providers can be installed
+KERN: package_daemon: [768882036:   138]     solution 1:
+KERN: package_daemon: [768882403:   138]       - allow deinstallation of openssl3_man-3.5.9-3
+KERN: package_daemon: [768883034:   138]   13: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+KERN: package_daemon: [768883836:   138]     solution 1:
+KERN: package_daemon: [768884214:   138]       - allow deinstallation of less-668_bootstrap-1
+KERN: package_daemon: [768884840:   138]   14: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+KERN: package_daemon: [768885644:   138]     solution 1:
+KERN: package_daemon: [768886018:   138]       - allow deinstallation of bash-5.3_bootstrap-1
+KERN: package_daemon: [768886651:   138]   15: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768887572:   138]     solution 1:
+KERN: package_daemon: [768887953:   138]       - allow deinstallation of freetype-2.6.3_bootstrap-1
+KERN: package_daemon: [768888604:   138]   16: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768889542:   138] KERN:     solution 1:
+KERN: package_daemon: [768889920:   138] KERN:       - allow deinstallation of coreutils-9.9_bootstrap-1
+KERN: package_daemon: [768890577:   138] KERN:   17: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768891512:   138] KERN:     solution 1:
+KERN: package_daemon: [768891887:   138] KERN:       - allow deinstallation of openssh_debeos-10.4p1-1
+KERN: package_daemon: [768892540:   138] KERN:   18: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768893463:   138] KERN:     solution 1:
+KERN: package_daemon: [768893838:   138] KERN:       - allow deinstallation of amazon_ssm_agent-3.3.3270.0-4
+KERN: package_daemon: [768894526:   138] KERN:   19: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768895449:   138] KERN:     solution 1:
+KERN: package_daemon: [768895830:   138] KERN:       - allow deinstallation of grep-3.11_bootstrap-1
+KERN: package_daemon: [768896455:   138] KERN:   20: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768897387:   138] KERN:     solution 1:
+KERN: package_daemon: [768897766:   138] KERN:       - allow deinstallation of debeos_aws-0.2.1-1
+KERN: package_daemon: [768898367:   138] KERN:   21: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768899303:   138] KERN:     solution 1:
+KERN: package_daemon: [768899685:   138] KERN:       - allow deinstallation of gcc_syslibs-13.3.0_2026_03_29_bootstrap-1
+KERN: package_daemon: [768900455:   138] KERN:   22: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768901379:   138] KERN:     solution 1:
+KERN: package_daemon: [768901763:   138] KERN:       - allow deinstallation of gawk-3.1.8_bootstrap-2
+KERN: package_daemon: [768902388:   138] KERN:   23: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768903328:   138] KERN:     solution 1:
+KERN: package_daemon: [768903705:   138] KERN:       - allow deinstallation of debeos_cloudwatch-0.1.0-1
+KERN: package_daemon: [768904357:   138] KERN:   24: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+KERN: package_daemon: [768905290:   138] KERN:     solution 1:
+KERN: package_daemon: [768905670:   138] KERN:       - allow deinstallation of findutils-4.9.0_bootstrap-1
+KERN: package_daemon: [768906545:   138] KERN: Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+KERN: package_daemon: [768907606:   138] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+KERN: package_daemon: [768908803:   138] KERN: The latest volume state is also the currently active one
+KERN: package_daemon: [768909480:   138] Volume::InitialVerify(0x9d1eac2200, (nil))
+KERN: package_daemon: [768910387:   138] Volume::InitialVerify(): volume at "/boot/home/config" is consistent
+KERN: slab memory manager: created area 0xffff0000d3801000 (9087)
+KERN: slab memory manager: created area 0xffff0000d4001000 (10573)
+AUTH 'sshd'[120]: Server listening on 0.0.0.0 port 22.
+KERN: framebuffer: init_hardware()
+KERN: devfs: scanned "graphics": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: RemoteHWInterface: session cookie for port 10900 published in /boot/system/settings/remote_desktop/session_cookie.10900
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/input/wacom
+KERN: loaded driver /boot/system/add-ons/kernel/drivers/dev/input/usb_hid
+KERN: ps2_hid: init_hardware
+KERN: ps2_hid: init_driver
+KERN: module: Search for bus_managers/ps2/v1 failed.
+KERN: devfs: scanned "input": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: AddOnManager::_RegisterAddOn(): InitCheck() in "/boot/system/add-ons/input_server/devices/virtio" returned No such file or directory
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 6 times
+DAEMON 'cloud_init_lite'[101]: no user data for i-01e68ac50cea64a7a
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 23 times
+KERN: Last message repeated 31 times.
+KERN: slab memory manager: created area 0xffff0000d4801000 (12647)
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 49 times
+KERN: Last message repeated 50 times.
+KERN: slab memory manager: created area 0xffff0000d5001000 (15221)
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 135 times
+KERN: Last message repeated 136 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 140 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 16 times
+KERN: Last message repeated 18 times.
+KERN: slab memory manager: created area 0xffff0000d5801000 (29344)
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 67 times
+KERN: Last message repeated 68 times.
+KERN: slab memory manager: created area 0xffff0000d6001000 (32991)
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 117 times
+KERN: Last message repeated 118 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 140 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 138 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 13 times
+KERN: Last message repeated 14 times.
+KERN: slab memory manager: created area 0xffff0000d6801000 (126345)
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+KERN: app_server: Failed to initialize virtual screen configuration: No such file or directory
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 122 times
+KERN: Last message repeated 122 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 141 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory
+Last message repeated 139 times
+KERN: Last message repeated 140 times.
+DAEMON 'app_server': Cannot initialize Desktop object: No such file or directory

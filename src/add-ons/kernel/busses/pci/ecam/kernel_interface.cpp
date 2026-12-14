@@ -58,6 +58,11 @@ pci_controller_module_info gPciControllerDriver = {
 	},
 	.get_bus_range = [](void* cookie, uint8* start, uint8* end) {
 		return static_cast<ECAMPCIController*>(cookie)->GetBusRange(*start, *end);
+	},
+	.get_msi_device_id = [](void* cookie, uint8 bus, uint8 device,
+		uint8 function, uint32* deviceID) {
+		return static_cast<ECAMPCIController*>(cookie)->GetMsiDeviceId(bus,
+			device, function, *deviceID);
 	}
 };
 

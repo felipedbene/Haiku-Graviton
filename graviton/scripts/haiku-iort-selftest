@@ -1,0 +1,407 @@
+#!/usr/bin/env python3
+"""Offline selftest for the IORT RID->DeviceID walk and the ITS device table plan (#1172).
+
+Compiles the real src/add-ons/kernel/busses/pci/ecam/IORT.cpp and
+src/system/kernel/arch/arm64/gicv3_its_table.h with the host g++ and runs them
+against IORT tables dumped from firmware on real instances (read-only, from
+Amazon Linux): c8g.metal-24xl (graviton/evidence/1161), c9g.large and
+c7g.large and c7g.metal (graviton/evidence/1172). No AWS access.
+
+  --mutate   replace the ID-mapping arithmetic with the bare RID and check
+             that the c8g.metal case notices
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+IORT_CPP = os.path.join(REPO, "src/add-ons/kernel/busses/pci/ecam/IORT.cpp")
+IORT_H_DIR = os.path.join(REPO, "src/add-ons/kernel/busses/pci/ecam")
+TABLE_H_DIR = os.path.join(REPO, "src/system/kernel/arch/arm64")
+
+EVIDENCE = {
+	"c8g.metal-24xl": ("graviton/evidence/1161", "c8g.metal-24xl_linux-reference_iort"),
+	"c9g.large": ("graviton/evidence/1172", "c9g.large_linux-reference_iort"),
+	"c7g.large": ("graviton/evidence/1172", "c7g.large_linux-reference_iort"),
+	"c7g.metal": ("graviton/evidence/1172", "c7g.metal_linux-reference_iort"),
+}
+
+
+def find_dump(machine):
+	directory, stem = EVIDENCE[machine]
+	path = os.path.join(REPO, directory)
+	for name in sorted(os.listdir(path)):
+		if stem in name:
+			return os.path.join(path, name)
+	raise SystemExit(f"no IORT dump for {machine} in {directory}")
+
+
+def iort_bytes(path):
+	"""The raw IORT from a dump: either `od -An -tx1` lines after '== IORT raw'
+	or iasl's 'Raw Table Data' hex block."""
+	text = open(path, errors="replace").read()
+	out = bytearray()
+	if "== IORT raw" in text:
+		block = text.split("== IORT raw", 1)[1].split("==", 1)[0]
+		for line in block.splitlines():
+			out += bytes(int(b, 16) for b in line.split())
+	else:
+		block = text.split("Raw Table Data", 1)[1]
+		for line in block.splitlines():
+			m = re.match(r"\s+[0-9A-F]{4}: ((?:[0-9A-F]{2} )+)", line)
+			if m:
+				out += bytes(int(b, 16) for b in m.group(1).split())
+	if out[:4] != b"IORT":
+		raise SystemExit(f"{path}: not an IORT")
+	length = int.from_bytes(out[4:8], "little")
+	if len(out) < length:
+		raise SystemExit(f"{path}: IORT truncated ({len(out)} of {length})")
+	return bytes(out[:length])
+
+
+def c_array(name, data):
+	body = ", ".join(f"0x{b:02x}" for b in data)
+	return f"static const uint8_t {name}[] = {{ {body} }};\n"
+
+
+def le32(v):
+	return list(v.to_bytes(4, "little"))
+
+
+def synthetic_smmu_skip():
+	"""RC (segment 7) -> SMMUv3 whose mapping 0 is its own MSI mapping (one
+	GSIV unwired, Device ID Mapping Index 0) and mapping 1 is the stream path.
+	A walk that does not skip mapping 0 lands on 0x9999 instead of 0x50000+rid."""
+	t = bytearray(b"IORT") + bytearray(32)
+	t += bytearray(le32(3) + le32(48) + le32(0))	# node count, offset, reserved
+	its = 48
+	t += bytes([0]) + (24).to_bytes(2, "little") + bytes([0]) + bytearray(le32(0) + le32(0) + le32(0))
+	t += bytearray(le32(1) + le32(0))
+	smmu = len(t)
+	smmu_len = 68 + 2 * 20
+	node = bytearray(smmu_len)
+	node[0] = 4
+	node[1:3] = smmu_len.to_bytes(2, "little")
+	node[3] = 2
+	node[8:12] = le32(2)
+	node[12:16] = le32(68)
+	node[44:48] = le32(0xc3)		# event
+	node[48:52] = le32(0)			# pri unwired -> SMMU MSIs exist
+	node[52:56] = le32(0xc6)
+	node[56:60] = le32(0xc4)
+	node[64:68] = le32(0)			# own mapping index 0
+	own = le32(0) + le32(0xffffffff) + le32(0x9999) + le32(its) + le32(0)
+	stream = le32(0x10000) + le32(0xffff) + le32(0x50000) + le32(its) + le32(0)
+	node[68:88] = bytes(own)
+	node[88:108] = bytes(stream)
+	t += node
+	rc = len(t)
+	rc_len = 36 + 20
+	node = bytearray(rc_len)
+	node[0] = 2
+	node[1:3] = rc_len.to_bytes(2, "little")
+	node[8:12] = le32(1)
+	node[12:16] = le32(36)
+	node[28:32] = le32(7)
+	node[36:56] = bytes(le32(0) + le32(0xffff) + le32(0x10000) + le32(smmu) + le32(0))
+	t += node
+	t[4:8] = le32(len(t))
+	return bytes(t)
+
+
+def synthetic_loop():
+	"""RC -> SMMUv3 -> itself, forever."""
+	t = bytearray(b"IORT") + bytearray(32)
+	t += bytearray(le32(2) + le32(48) + le32(0))
+	smmu = 48
+	node = bytearray(68 + 20)
+	node[0] = 4
+	node[1:3] = len(node).to_bytes(2, "little")
+	node[3] = 0
+	node[8:12] = le32(1)
+	node[12:16] = le32(68)
+	node[68:88] = bytes(le32(0) + le32(0xffffffff) + le32(0) + le32(smmu) + le32(0))
+	t += node
+	node = bytearray(56)
+	node[0] = 2
+	node[1:3] = (56).to_bytes(2, "little")
+	node[8:12] = le32(1)
+	node[12:16] = le32(36)
+	node[36:56] = bytes(le32(0) + le32(0xffff) + le32(0) + le32(smmu) + le32(0))
+	t += node
+	t[4:8] = le32(len(t))
+	return bytes(t)
+
+
+def patched_c8gm(single_on_smmu=True, rev5=False, deviceid_valid=False):
+	"""The reviewer's case: c8g.metal's SMMUv3 (node 0x48) mapping 0 made a
+	single mapping with output 0x9999. All four GSIVs are wired, so the legacy
+	own-index rule does not skip it; only the "single only on RC/NC" rule does.
+	rev5 sets node revision 5, deviceid_valid the SMMUv3 DEVICEID_VALID flag."""
+	t = bytearray(iort_bytes(find_dump("c8g.metal-24xl")))
+	smmu = 0x48
+	assert t[smmu] == 4
+	maps = smmu + int.from_bytes(t[smmu + 12:smmu + 16], "little")
+	if single_on_smmu:
+		t[maps + 8:maps + 12] = le32(0x9999)
+		t[maps + 16:maps + 20] = le32(1)
+	if rev5:
+		t[smmu + 3] = 5
+	if deviceid_valid:
+		flags = int.from_bytes(t[smmu + 24:smmu + 28], "little") | (1 << 4)
+		t[smmu + 24:smmu + 28] = le32(flags)
+	return bytes(t)
+
+
+def build(nodes):
+	"""nodes: list of (type, revision, data bytes after the 16-byte header,
+	[(input, count, output, target-index, flags)]). Returns the table; mapping
+	targets are node indices, turned into offsets."""
+	offsets = []
+	at = 48
+	for type_, rev, data, maps in nodes:
+		offsets.append(at)
+		at += 16 + len(data) + 20 * len(maps)
+	t = bytearray(b"IORT") + bytearray(32) + bytearray(le32(len(nodes)) + le32(48) + le32(0))
+	for type_, rev, data, maps in nodes:
+		length = 16 + len(data) + 20 * len(maps)
+		t += bytes([type_]) + length.to_bytes(2, "little") + bytes([rev])
+		t += bytes(le32(0) + le32(len(maps)) + le32(16 + len(data) if maps else 0))
+		t += data
+		for inp, cnt, out, target, flags in maps:
+			t += bytes(le32(inp) + le32(cnt) + le32(out) + le32(offsets[target]) + le32(flags))
+	t[4:8] = le32(len(t))
+	return bytes(t)
+
+
+ITS_NODE = (0, 0, bytes(le32(1) + le32(0)), [])
+
+
+def rc_data(segment):
+	d = bytearray(20)		# memory props 8, ATS 4, segment 4, size limit 1 + 3
+	d[12:16] = le32(segment)
+	return bytes(d)
+
+
+def synthetic_rc_single():
+	"""RC with a single mapping: every RID presents DeviceID 0x777."""
+	return build([ITS_NODE, (2, 0, rc_data(2), [(0, 0xffff, 0x777, 0, 1)])])
+
+
+def synthetic_overlap():
+	"""Sloppy firmware: "number of IDs" instead of minus one, so the ranges
+	[0x100, 0x200] and [0x200, 0x300] overlap at 0x200, which belongs to the
+	second. Non-zero RC input base too."""
+	return build([ITS_NODE, (2, 0, rc_data(4), [
+		(0x100, 0x100, 0x1000, 0, 0), (0x200, 0x100, 0x2000, 0, 0)])])
+
+
+def synthetic_smmu_v2():
+	"""RC -> SMMUv1/v2 -> ITS: the SMMU adds 0x40000."""
+	smmu_data = bytes(60)		# type-specific data, unused by the walk
+	return build([ITS_NODE,
+		(3, 0, smmu_data, [(0, 0xffff, 0x40000, 0, 0)]),
+		(2, 0, rc_data(5), [(0, 0xffff, 0, 1, 0)])])
+
+
+HARNESS = r"""
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include "IORT.h"
+#include "gicv3_its_table.h"
+
+%ARRAYS%
+
+static int fails;
+static void check(bool ok, const char* what)
+{
+	printf("%s  %s\n", ok ? "ok  " : "FAIL", what);
+	if (!ok)
+		fails++;
+}
+
+static void map(const char* name, const uint8_t* t, size_t n, uint32_t seg,
+	uint32_t rid, int wantStatus, uint32_t wantID)
+{
+	uint32_t id = 0xdeadbeef, its = 0;
+	int r = iort_map_pci_rid(t, n, seg, rid, &id, &its);
+	char what[200];
+	if (wantStatus == IORT_OK) {
+		snprintf(what, sizeof(what), "%s: segment %u rid %#06x -> DeviceID %#x "
+			"(got %#x, %s)", name, seg, rid, wantID, id, iort_strerror(r));
+		check(r == IORT_OK && id == wantID, what);
+	} else {
+		snprintf(what, sizeof(what), "%s: segment %u rid %#06x -> %s (got %s)",
+			name, seg, rid, iort_strerror(wantStatus), iort_strerror(r));
+		check(r == wantStatus, what);
+	}
+}
+
+static void plan(const char* what, uint32_t devbits, uint32_t esz, size_t granule,
+	bool indirect, bool wantIndirect, uint32_t wantBits, size_t wantBytes)
+{
+	its_device_table_plan p = its_plan_device_table(devbits, esz, granule, indirect);
+	char line[240];
+	snprintf(line, sizeof(line), "table: %s -> %s, %u bits, %zu bytes (got %s, %u, %zu)",
+		what, wantIndirect ? "two-level" : "flat", wantBits, wantBytes,
+		p.indirect ? "two-level" : "flat", p.bits, p.bytes);
+	check(p.indirect == wantIndirect && p.bits == wantBits && p.bytes == wantBytes
+		&& p.pages >= 1 && p.pages <= kItsMaxTablePages
+		&& p.bytes == (size_t)p.pages * granule, line);
+}
+
+int main()
+{
+	// c8g.metal-24xl: segment 3 -> SMMUv3 (output base 0x30000) -> ITS.
+	// Devices from the same box under Linux: NVMe 0003:04:00.0, ENA 0003:2c:00.0.
+	map("c8g.metal-24xl", c8gm, sizeof(c8gm), 3, 0x0000, IORT_OK, 0x30000);
+	map("c8g.metal-24xl", c8gm, sizeof(c8gm), 3, 0x0400, IORT_OK, 0x30400);
+	map("c8g.metal-24xl", c8gm, sizeof(c8gm), 3, 0x2c00, IORT_OK, 0x32c00);
+	map("c8g.metal-24xl", c8gm, sizeof(c8gm), 3, 0xffff, IORT_OK, 0x3ffff);
+	map("c8g.metal-24xl", c8gm, sizeof(c8gm), 0, 0x0400, IORT_NO_ROOT_COMPLEX, 0);
+	{
+		uint32_t id, its = 0;
+		iort_map_pci_rid(c8gm, sizeof(c8gm), 3, 0x2c00, &id, &its);
+		check(its == 0x30, "c8g.metal-24xl: path ends at the ITS group node (0x30)");
+	}
+
+	// Nitro (node array at 0x2c, no reserved word): identity on segment 0.
+	// ENA 0000:00:05.0 = rid 0x28, NVMe 0000:00:04.0 = rid 0x20.
+	map("c9g.large", c9g, sizeof(c9g), 0, 0x0028, IORT_OK, 0x0028);
+	map("c9g.large", c9g, sizeof(c9g), 0, 0x0020, IORT_OK, 0x0020);
+	map("c9g.large", c9g, sizeof(c9g), 0, 0xffff, IORT_OK, 0xffff);
+	map("c9g.large", c9g, sizeof(c9g), 1, 0x0028, IORT_NO_ROOT_COMPLEX, 0);
+	map("c7g.large", c7g, sizeof(c7g), 0, 0x0028, IORT_OK, 0x0028);
+	map("c7g.large", c7g, sizeof(c7g), 0, 0x0300, IORT_OK, 0x0300);
+	// c7g.metal: segment 1 -> SMMUv3 (rev 2, all four GSIVs wired, output
+	// base 0) -> ITS. The IORT maps to the bare BDF, which is what Haiku
+	// MAPDs today and what works there. Linux on the same box: NVMe
+	// 0001:04:00.0, ENA 0001:24:00.0.
+	map("c7g.metal", c7gm, sizeof(c7gm), 1, 0x0400, IORT_OK, 0x0400);
+	map("c7g.metal", c7gm, sizeof(c7gm), 1, 0x2400, IORT_OK, 0x2400);
+	map("c7g.metal", c7gm, sizeof(c7gm), 1, 0x0000, IORT_OK, 0x0000);
+	map("c7g.metal", c7gm, sizeof(c7gm), 1, 0xffff, IORT_OK, 0xffff);
+	map("c7g.metal", c7gm, sizeof(c7gm), 0, 0x0400, IORT_NO_ROOT_COMPLEX, 0);
+
+	// Synthetic: the SMMU's own MSI mapping is skipped; loops end; damage is
+	// reported rather than read past.
+	map("smmu-own-index", smmuskip, sizeof(smmuskip), 7, 0x0123, IORT_OK, 0x50123);
+	map("loop", loop, sizeof(loop), 0, 0x0001, IORT_TOO_DEEP, 0);
+	// A single mapping on an SMMU is never applied to streams (Linux
+	// iort_id_map()): every case must still give c8g.metal's 0x32c00.
+	map("c8gm, SMMU mapping 0 single 0x9999", c8gmSingle, sizeof(c8gmSingle), 3, 0x2c00, IORT_OK, 0x32c00);
+	map("c8gm, same, rev 5 + DEVICEID_VALID", c8gmRev5, sizeof(c8gmRev5), 3, 0x2c00, IORT_OK, 0x32c00);
+	map("c8gm, same, rev 5 without DEVICEID_VALID", c8gmRev5NoValid, sizeof(c8gmRev5NoValid), 3, 0x2c00, IORT_OK, 0x32c00);
+	map("c8gm, rev 5 + DEVICEID_VALID, plain map", c8gmRev5Plain, sizeof(c8gmRev5Plain), 3, 0x0400, IORT_OK, 0x30400);
+	map("rc-single", rcsingle, sizeof(rcsingle), 2, 0x0123, IORT_OK, 0x777);
+	map("overlap", overlap, sizeof(overlap), 4, 0x01ff, IORT_OK, 0x10ff);
+	map("overlap", overlap, sizeof(overlap), 4, 0x0200, IORT_OK, 0x2000);
+	map("overlap", overlap, sizeof(overlap), 4, 0x0300, IORT_OK, 0x2100);
+	map("overlap", overlap, sizeof(overlap), 4, 0x00ff, IORT_NO_MAPPING, 0);
+	map("smmu-v2", smmuv2, sizeof(smmuv2), 5, 0x0028, IORT_OK, 0x40028);
+	map("truncated", c8gm, 47, 3, 0, IORT_NO_TABLE, 0);
+	map("truncated", c8gm, 0xb4, 3, 0, IORT_NO_TABLE, 0);
+	map("null", NULL, 0, 0, 0, IORT_NO_TABLE, 0);
+	{
+		uint8_t bad[sizeof(c8gm)];
+		memcpy(bad, c8gm, sizeof(bad));
+		bad[0xe4] = 0xf0;	// RC mapping's output reference -> past the end
+		map("bad-reference", bad, sizeof(bad), 3, 0x2c00, IORT_BAD_REFERENCE, 0);
+	}
+
+	// Device table plans. Devbits 16 (the Nitro c7g/c8g/c9g.large) keep
+	// exactly the flat table they always had: 2^16 * 8 bytes.
+	plan("Devbits 16, esz 8, 64K", 16, 8, 65536, true, false, 16, 524288);
+	plan("Devbits 16, esz 8, 4K", 16, 8, 4096, true, false, 16, 524288);
+	// c7g.metal: Devbits 18 (GITS_TYPER 0xbf700022f33) -> two-level with one
+	// level-1 page (Linux: "8192 Devices ... indirect, esz 8, psz 64K"), or
+	// a 2 MiB flat table if the ITS refuses Indirect.
+	plan("Devbits 18, esz 8, 64K", 18, 8, 65536, true, true, 18, 65536);
+	plan("Devbits 18, esz 8, 64K, no indirect", 18, 8, 65536, false, false, 18, 2097152);
+	// c8g.metal-24xl: Devbits 20 -> two-level, 128 level-1 entries in one page.
+	plan("Devbits 20, esz 8, 64K", 20, 8, 65536, true, true, 20, 65536);
+	plan("Devbits 20, esz 8, 4K", 20, 8, 4096, true, true, 20, 16384);
+	// Without two-level support: 8 MiB flat at 64K fits the 256-granule limit;
+	// at 4K it clamps to 1 MiB = 17 bits, which the bounds check enforces.
+	plan("Devbits 20, esz 8, 64K, no indirect", 20, 8, 65536, false, false, 20, 8388608);
+	plan("Devbits 20, esz 8, 4K, no indirect", 20, 8, 4096, false, false, 17, 1048576);
+	// Devbits 32 is capped at 24.
+	plan("Devbits 32, esz 8, 64K", 32, 8, 65536, true, true, 24, 65536);
+	{
+		its_device_table_plan p = its_plan_device_table(20, 8, 65536, true);
+		check(p.level2Entries == 8192
+			&& (0x3ffffu / p.level2Entries) < p.bytes / kItsLevel1EntrySize,
+			"table: c8g.metal DeviceID 0x3ffff has a level-1 slot");
+	}
+
+	return fails ? 1 : 0;
+}
+"""
+
+
+def run(mutate):
+	src = open(IORT_CPP).read()
+	if mutate:
+		mutated = src.replace("*outID = outputBase + (id - inputBase);", "*outID = id;", 1)
+		if mutated == src:
+			print("FAIL  mutation did not apply")
+			return 2
+		src = mutated
+	arrays = (c_array("c8gm", iort_bytes(find_dump("c8g.metal-24xl")))
+		+ c_array("c9g", iort_bytes(find_dump("c9g.large")))
+		+ c_array("c7g", iort_bytes(find_dump("c7g.large")))
+		+ c_array("c7gm", iort_bytes(find_dump("c7g.metal")))
+		+ c_array("smmuskip", synthetic_smmu_skip())
+		+ c_array("loop", synthetic_loop())
+		+ c_array("c8gmSingle", patched_c8gm())
+		+ c_array("c8gmRev5", patched_c8gm(rev5=True, deviceid_valid=True))
+		+ c_array("c8gmRev5NoValid", patched_c8gm(rev5=True))
+		+ c_array("c8gmRev5Plain", patched_c8gm(single_on_smmu=False, rev5=True, deviceid_valid=True))
+		+ c_array("rcsingle", synthetic_rc_single())
+		+ c_array("overlap", synthetic_overlap())
+		+ c_array("smmuv2", synthetic_smmu_v2()))
+	work = tempfile.mkdtemp(prefix="iort-selftest-")
+	try:
+		with open(os.path.join(work, "IORT.cpp"), "w") as f:
+			f.write(src)
+		with open(os.path.join(work, "t.cpp"), "w") as f:
+			f.write(HARNESS.replace("%ARRAYS%", arrays))
+		exe = os.path.join(work, "t")
+		cc = subprocess.run(["g++", "-std=gnu++17", "-Wall", "-Wextra", "-Werror",
+			"-Wno-unused-const-variable", "-I", IORT_H_DIR, "-I", TABLE_H_DIR,
+			os.path.join(work, "IORT.cpp"), os.path.join(work, "t.cpp"), "-o", exe],
+			capture_output=True, text=True)
+		if cc.returncode != 0:
+			print("FAIL  harness does not compile\n" + cc.stderr)
+			return 3
+		r = subprocess.run([exe], capture_output=True, text=True)
+		sys.stdout.write(r.stdout)
+		return r.returncode
+	finally:
+		shutil.rmtree(work)
+
+
+def main():
+	ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+	ap.add_argument("--mutate", action="store_true")
+	opts = ap.parse_args()
+	if opts.mutate:
+		rc = run(True)
+		if rc == 1:
+			print("ok    mutation (bare RID instead of the IORT map) detected")
+			return 0
+		print("FAIL  mutation went unnoticed")
+		return 1
+	rc = run(False)
+	print(f"\n{'PASS' if rc == 0 else 'FAIL'}")
+	return rc
+
+
+if __name__ == "__main__":
+	sys.exit(main())

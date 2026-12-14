@@ -28,19 +28,15 @@
 #define GIC_ITS_MAX_COLLECTIONS		128
 
 // The DeviceID the ITS keys its device table on is the value the requester
-// (via the SMMU/root-complex RID->DeviceID translation described by the
+// (via the root-complex and SMMU RID->DeviceID translation described by the
 // platform IORT) presents at GITS_TRANSLATER -- it is NOT something software
 // chooses. The MAPD DeviceID we program therefore has to equal whatever the
-// fabric will present, and that value is bounded by GITS_TYPER.Devbits: the ITS
-// cannot decode a DeviceID wider than the bits it implements. On the Graviton
-// ITS that width is 16, so the presented DeviceID is the 16-bit PCI BDF and
-// nothing wider can be represented. We must not synthesise a DeviceID above
-// that width (e.g. by folding the PCI segment in above the BDF): such an ID
-// would neither match what the fabric presents nor index inside the device
-// table. A platform whose fabric really does fold a segment into the DeviceID
-// would advertise a wider Devbits and describe the exact fold in its IORT --
-// that case needs an IORT-driven mapping, not a hard-coded shift.
-#define GIC_ITS_DEVICE_ID_BITS		16
+// fabric presents. The PCI bus manager looks it up in the IORT (ECAM
+// controller, IORT.cpp) and falls back to the bare 16-bit BDF where there is no
+// map: Nitro and c7g.metal present the BDF, c8g.metal-24xl presents 0x30000 + BDF on
+// segment 3 (#1172). Never synthesise one with a fixed shift (#260: on c9g the
+// segment is not in the DeviceID and the ITS has only 16 bits). The device
+// table is sized from GITS_TYPER.Devbits; see gicv3_its_table.h.
 
 
 struct its_device {
@@ -100,6 +96,7 @@ private:
 									size_t gicrStride);
 
 			its_device*			_DeviceFor(uint32 requesterID);
+			status_t			_EnsureDeviceTableLevel2(uint32 deviceID);
 
 			status_t			_SubmitCommand(const uint64* command);
 			status_t			_Sync();
@@ -143,6 +140,14 @@ private:
 			// is rejected in _DeviceFor().
 			uint32				fDeviceTableBits;
 			bool				fPhysicalTargetAddress;
+
+			// The device table itself. With a two-level table fDeviceTable is
+			// the level-1 array and level-2 pages (fDeviceTableGranule bytes,
+			// fDeviceLevel2Entries devices each) are allocated on first use.
+			addr_t				fDeviceTable;
+			bool				fDeviceTableIndirect;
+			size_t				fDeviceTableGranule;
+			uint32				fDeviceLevel2Entries;
 
 			// One collection per CPU, each targeting that CPU's redistributor,
 			// so MSIs can be spread across cores. Collection id == cpu id.

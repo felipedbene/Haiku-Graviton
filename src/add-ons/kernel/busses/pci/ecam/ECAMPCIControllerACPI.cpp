@@ -10,6 +10,7 @@
 #include <AutoDeleterDrivers.h>
 
 #include "acpi_irq_routing_table.h"
+#include "IORT.h"
 
 #include <string.h>
 
@@ -183,6 +184,36 @@ ECAMPCIControllerACPI::ReadResourceInfo(device_node* parent)
 
 	fStartBusNumber = (uint8)startBus;
 	fEndBusNumber = (uint8)endBus;
+	// The IORT root complex is looked up by this segment. Linux uses
+	// pci_domain_nr(), i.e. the bridge's _SEG. Here it is the segment of the
+	// MCFG entry chosen above. That entry is matched on _SEG when the bridge
+	// has one, so the two agree. The fallback picks segment 0 or the first
+	// entry. On the metals there is a single host bridge, and Linux shows the
+	// same segment as the MCFG and the IORT RC node. c7g.metal: domain 0001,
+	// MCFG segment 1, IORT RC segment 1. c8g.metal-24xl: 0003 / 3 / 3. So
+	// either source gives the right RC there (graviton/evidence/1172).
+	fSegment = chosen->pci_segment;
+
+	// Keep a copy of the IORT for GetMsiDeviceId(). Its absence is normal (no
+	// SMMU or ITS described, or not an Arm system); MSI then uses the bare BDF.
+	{
+		void* iort = NULL;
+		if (fIort == NULL
+			&& acpiModule->get_table("IORT", 0, &iort) == B_OK && iort != NULL) {
+			uint32 length;
+			memcpy(&length, (uint8*)iort + 4, sizeof(length));
+			if (length >= 48 && length < 1024 * 1024) {
+				fIort = (uint8*)malloc(length);
+				if (fIort != NULL) {
+					memcpy(fIort, iort, length);
+					fIortLength = length;
+				}
+			}
+		}
+		dprintf("PCI: segment %" B_PRIu32 ": %s\n", fSegment, fIort != NULL
+			? "IORT present, MSI DeviceIDs come from it"
+			: "no IORT, MSI DeviceID is the bare BDF");
+	}
 
 	// The MCFG base is the address of bus 0 of the segment (PCI Firmware spec),
 	// not of the entry's start bus, so the mapping begins at the start bus's
@@ -216,6 +247,34 @@ ECAMPCIControllerACPI::ReadResourceInfo(device_node* parent)
 		endBus, fromCrs ? "_CRS" : "MCFG", decoded, fRegsLen >> 20,
 		otherWindows, count);
 
+	return B_OK;
+}
+
+
+status_t
+ECAMPCIControllerACPI::GetMsiDeviceId(uint8 bus, uint8 device,
+	uint8 function, uint32& deviceID)
+{
+	if (fIort == NULL)
+		return B_ENTRY_NOT_FOUND;
+
+	const uint32 requesterID = ((uint32)bus << 8) | ((uint32)device << 3)
+		| function;
+	uint32 id = 0;
+	uint32 itsGroup = 0;
+	const int result = iort_map_pci_rid(fIort, fIortLength, fSegment,
+		requesterID, &id, &itsGroup);
+	if (result != IORT_OK) {
+		dprintf("PCI: IORT: segment %" B_PRIu32 " rid %#" B_PRIx32 ": %s; "
+			"using the bare BDF\n", fSegment, requesterID,
+			iort_strerror(result));
+		return B_ENTRY_NOT_FOUND;
+	}
+
+	dprintf("PCI: IORT: segment %" B_PRIu32 " rid %#" B_PRIx32 " -> ITS "
+		"DeviceID %#" B_PRIx32 " (ITS group node %#" B_PRIx32 ")\n", fSegment,
+		requesterID, id, itsGroup);
+	deviceID = id;
 	return B_OK;
 }
 

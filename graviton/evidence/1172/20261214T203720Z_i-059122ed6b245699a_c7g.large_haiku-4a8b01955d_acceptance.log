@@ -1,0 +1,143 @@
+# #1172 acceptance, PR #1175 head 4a8b01955d, instance i-059122ed6b245699a c7g.large (swap box, after stop/start)
+== uname
+Haiku ip-10-129-5-198.us-east-2.compu R1~beta6+development debeos-r70871-g4a8b01955d Dec 1 arm64 other Haiku
+== cpus
+0
+== hpkg
+2d222b02c0fbe488294300eddae6b8d91e2c4d798383e544204c0360e15d9807  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+== kernel log (ITS / IORT / MSI / ENA / nvme)
+KERN: gicv3-its: typer 0x1ef71: itt entry size 8, 16 event id bits, 16 device id bits, pta 0, up to 65536 collections
+KERN: gicv3-its: lpis enabled on 2 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 128 KiB of pending tables, collection target 0x0
+KERN: gicv3-its: ready, 256 vectors from 1020, 2 collection(s), translater 0x10090040
+KERN: publish device: node 0xffff000000942ee0, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+KERN: devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol04de0102c68f5e3cc)"
+KERN: nvme_disk: 	maximum transfer size: 262144
+KERN: nvme_disk: 	qpair count: 2
+KERN: nvme_disk: 	io batch size: 8
+KERN: nvme_disk: namespace 0
+KERN: nvme_disk: 	block size: 512, stripe size: 0
+KERN: msix configured for 1 vectors
+KERN: msi-x enabled: 0x8002
+KERN: nvme_disk: using MSI-X
+KERN: device 0: /dev/disk/nvme/0/raw
+KERN:   partition 1: /dev/disk/nvme/0/0
+KERN:   partition 2: /dev/disk/nvme/0/1
+KERN: bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+KERN: Mounted boot partition: /dev/disk/nvme/0/1
+KERN: devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: ena: found an ENA device
+KERN: ena: driver build rxbuf-1920, compiled Dec 11 2026 16:52:26 (hrev59996)
+KERN: ena: ena_com_validate_version(): ENA device version: 0.10
+KERN: ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+KERN: ena: device drives 48 physical address bits
+KERN: ena: queue counts (ext v1): tx_sq 2 tx_cq 2 rx_sq 2 rx_cq 2, per-packet tx 17 rx 12, max_tx_header 96
+KERN: ena: supported_features 0x14205df6, capabilities 0x1f
+KERN: ena: device reports AENQ supported_groups 0xff
+KERN: ena: configuring AENQ groups 0x9f
+KERN: ena: MAC 02:ff:e7:3c:ef:db, device MTU limit 9216
+KERN: ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+KERN: ena: LLQ negotiation: max_llq_num 2, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 4, entry_size_supported 0x5, accel_mode supported 0x3
+KERN: ena: LLQ configured: 256 byte entries, 16 descriptors per entry, max 2 per burst, transmit header limit 224
+KERN: ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+KERN: ena: transmit checksum offload: advertising 0x1
+KERN: ena: wide LLQ caps the transmit depth at 512 (was 1024)
+KERN: ena: ring sizes: 512 tx, 1024 rx (device limits: 512 tx, 2048 rx, queue-ext feature yes)
+KERN: ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+KERN: msix configured for 2 vectors
+KERN: msi-x enabled: 0x8005
+KERN: ena: using MSI-X, management irq 1021, io irq 1022
+KERN: ena: interrupt moderation feature not advertised
+KERN: ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+KERN: ena: first management interrupt delivered
+KERN: ena: link is up
+KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 224
+KERN: ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+KERN: ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+KERN: ena: attached [build Dec 11 2026 16:52:26]; interrupts so far: 13 management, 0 io
+KERN: ena: first io interrupt delivered
+KERN: ena: rx offload observed after 1000 frames: l4_csum_checked 858, l4_csum_err 0, l3_proto==ipv4 999, l3_csum_err 0 (rx_supported 0x7, rx_enabled 0x0)
+KERN: gicv3-its: typer 0x1ef71: itt entry size 8, 16 event id bits, 16 device id bits, pta 0, up to 65536 collections
+KERN: gicv3-its: device table: flat, 524288 bytes, 16 DeviceID bits (ITS has 16), entry 8 bytes, granule 65536
+KERN: gicv3-its: lpis enabled on 2 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 128 KiB of pending tables, collection target 0x0
+KERN: gicv3-its: ready, 256 vectors from 1020, 2 collection(s), translater 0x10090040
+KERN: PCI: segment 0: IORT present, MSI DeviceIDs come from it
+KERN: publish device: node 0xffff000000942e40, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+KERN: devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+KERN: nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol04de0102c68f5e3cc)"
+KERN: nvme_disk: 	maximum transfer size: 262144
+KERN: nvme_disk: 	qpair count: 2
+KERN: nvme_disk: 	io batch size: 8
+KERN: nvme_disk: namespace 0
+KERN: nvme_disk: 	block size: 512, stripe size: 0
+KERN: PCI: IORT: segment 0 rid 0x20 -> ITS DeviceID 0x20 (ITS group node 0x2c)
+KERN: msix configured for 1 vectors
+KERN: msi-x enabled: 0x8002
+KERN: nvme_disk: using MSI-X
+KERN: device 0: /dev/disk/nvme/0/raw
+KERN:   partition 1: /dev/disk/nvme/0/0
+KERN:   partition 2: /dev/disk/nvme/0/1
+KERN: bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+KERN: Mounted boot partition: /dev/disk/nvme/0/1
+KERN: devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: package_daemon: [4913425:    64] ena: found an ENA device
+KERN: ena: driver build rxbuf-1920, compiled Dec 14 2026 20:14:34 (debeos-r70871-g4a8b01955d)
+KERN: ena: ena_com_validate_version(): ENA device version: 0.10
+KERN: package_daemon: [5374865:    64] KERN: ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+KERN: ena: device drives 48 physical address bits
+KERN: package_daemon: [5482834:    64] KERN: ena: queue counts (ext v1): tx_sq 2 tx_cq 2 rx_sq 2 rx_cq 2, per-packet tx 17 rx 12, max_tx_header 96
+KERN: ena: supported_features 0x14205df6, capabilities 0x1f
+KERN: ena: device reports AENQ supported_groups 0xff
+KERN: package_daemon: [5566033:    64] KERN: ena: configuring AENQ groups 0x9f
+KERN: ena: MAC 02:ff:e7:3c:ef:db, device MTU limit 9216
+KERN: package_daemon: [5656738:    64] KERN: ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+KERN: ena: LLQ negotiation: max_llq_num 2, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 4, entry_size_supported 0x5, accel_mode supported 0x3
+KERN: package_daemon: [5751203:    64] ena: LLQ configured: 256 byte entries, 16 descriptors per entry, max 2 per burst, transmit header limit 224
+KERN: ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+KERN: package_daemon: [5883583:    64] KERN: ena: transmit checksum offload: advertising 0x1
+KERN: ena: wide LLQ caps the transmit depth at 512 (was 1024)
+KERN: package_daemon: [6001799:    64] ena: ring sizes: 512 tx, 1024 rx (device limits: 512 tx, 2048 rx, queue-ext feature yes)
+KERN: ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+KERN: package_daemon: [6107507:    64] PCI: IORT: segment 0 rid 0x28 -> ITS DeviceID 0x28 (ITS group node 0x2c)
+KERN: msix configured for 2 vectors
+KERN: package_daemon: [6225500:    64] KERN: msi-x enabled: 0x8005
+KERN: ena: using MSI-X, management irq 1021, io irq 1022
+KERN: ena: interrupt moderation feature not advertised
+KERN: package_daemon: [6386140:    64] ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+KERN: ena: first management interrupt delivered
+KERN: ena: link is up
+KERN: package_daemon: [6456422:    64] KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 224
+KERN: ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+KERN: package_daemon: [6711303:    64] KERN: ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+KERN: package_daemon: [6769763:    64] KERN: ena: attached [build Dec 14 2026 20:14:34]; interrupts so far: 14 management, 0 io
+KERN: package_daemon: [6878425:    64] ena: first io interrupt delivered
+== ENA interrupts / ifconfig
+loop	Hardware type: Local Loopback, Address: none
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet6 addr: ::1, Prefix Length: 128
+	MTU: 65536, Metric: 0, up loopback link
+	Receive: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Transmit: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+/dev/net/ena/0
+	Hardware type: Ethernet, Address: 02:ff:e7:3c:ef:db
+	Media type: Auto-select
+	inet addr: 10.129.5.198, Bcast: 10.129.7.255, Mask: 255.255.252.0
+	MTU: 9001, Metric: 0, up broadcast link auto-configured
+	Receive: 459 packets, 0 errors, 126675 bytes, 0 mcasts, 0 dropped
+	Transmit: 576 packets, 0 errors, 108080 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+== listdev ENA
+device Network controller (Ethernet controller) [2|0|0]
+  vendor 1d0f: Amazon.com, Inc.
+  device ec20: Elastic Network Adapter (ENA)
+== uptime
+/tmp/run-1909798-ac8bf6.sh: line 8: uptime: command not found

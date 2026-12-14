@@ -1,0 +1,242 @@
+Warning: Permanently added 'serial-console.ec2-instance-connect.us-east-2.aws' (RSA) to the list of known hosts.
+6)
+unregister_domain(0xffff00000092e900, 5, internet6)
+register_domain(1, internet)
+REG: Failed to open shadow passwd DB file "/etc/shadow": No such file or directory
+unregister_domain(0xffff00000092f180, 1, internet)
+package_daemon: [4351355:    47] root at "/boot" (device: 3, node: 524288) registered
+package_daemon: [4404641:    47] volume at "/boot/system" registered
+package_daemon: [4434703:    47] net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+volume at "/boot/home/config" registered
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(10, bluetooth)
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092fd80, 10, bluetooth)
+Test: and [file_exists [/system/bin/FirstBootPrompt], or [not [file_exists [/boot/home/config/settings/Locale settings]], readonly ]] -> 1
+unregister_domain(0xffff00000092ff00, 9, unix)
+unregister_domain(0xffff0000de6f0580, 1, internet)
+unregister_domain(0xffff0000de6f0180, 5, internet6)
+slab memory manager: created area 0xffff00001a001000 (4381)
+register_domain(5, internet6)
+unregister_domain(0xffff0000de6f0680, 5, internet6)
+register_domain(4, link)
+register_domain(1, internet)
+register_domain(5, internet6)
+register_domain(9, unix)
+devfs: scanned "power": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "power/button": mode 2 -> 2, latched 2, probe No error, legacy No error
+package_daemon: [4913425:    64] ena: found an ENA device
+The latest volume state is also the currently active one
+publish device: node 0xffff0000de5f47e8, path net/ena/0, module drivers/network/ena/device_v1
+package_daemon: [4957433:    64] Volume::InitialVerify((nil), (nil))
+loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_rndis
+[33musb_davicom:[0m00.05.059:init_driver::ver.0.9.5
+package_daemon: [5071299:    64] loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_davicom
+Volume::InitialVerify(): volume at "/boot/system" has problems:
+etherpci: init_driver package_daemon: [5149700:    64] init_driver: etherpci not found
+devfs: scanned "net": mode 2 -> 2, latched 2, probe No error, legacy No error
+  1: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zlib-1.3.2-1
+package_daemon: [5248921:    64]     solution 1:
+package_daemon: [5270251:    64] devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+ena: driver build rxbuf-1920, compiled Dec 14 2026 20:14:34 (debeos-r70871-g4a8b01955d)
+      - allow deinstallation of zlib-1.3.2-1
+ena: ena_com_validate_version(): ENA device version: 0.10
+package_daemon: [5374865:    64] ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+  2: nothing provides haiku>=r1~beta6_hrev59996-1 needed by jasper-2.0.33-2
+ena: device drives 48 physical address bits
+package_daemon: [5482834:    64] ena: queue counts (ext v1): tx_sq 2 tx_cq 2 rx_sq 2 rx_cq 2, per-packet tx 17 rx 12, max_tx_header 96
+    solution 1:
+ena: supported_features 0x14205df6, capabilities 0x1f
+ena: device reports AENQ supported_groups 0xff
+package_daemon: [5566033:    64] ena: configuring AENQ groups 0x9f
+      - allow deinstallation of jasper-2.0.33-2
+ena: MAC 02:ff:e7:3c:ef:db, device MTU limit 9216
+package_daemon: [5656738:    64] ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+  3: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libjpeg_turbo-3.1.4.1-1
+ena: LLQ negotiation: max_llq_num 2, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 4, entry_size_supported 0x5, accel_mode supported 0x3
+package_daemon: [5751203:    64] ena: LLQ configured: 256 byte entries, 16 descriptors per entry, max 2 per burst, transmit header limit 224
+    solution 1:
+ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+package_daemon: [5883583:    64] ena: transmit checksum offload: advertising 0x1
+      - allow deinstallation of libjpeg_turbo-3.1.4.1-1
+ena: wide LLQ caps the transmit depth at 512 (was 1024)
+package_daemon: [6001799:    64] ena: ring sizes: 512 tx, 1024 rx (device limits: 512 tx, 2048 rx, queue-ext feature yes)
+  4: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zstd-1.5.7-1
+ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+package_daemon: [6107507:    64] PCI: IORT: segment 0 rid 0x28 -> ITS DeviceID 0x28 (ITS group node 0x2c)
+    solution 1:
+msix configured for 2 vectors
+package_daemon: [6225500:    64] msi-x enabled: 0x8005
+      - allow deinstallation of zstd-1.5.7-1
+ena: using MSI-X, management irq 1021, io irq 1022
+io-interrupt: vector 1021 assigned to CPU 0
+package_daemon: [6280450:    64] io-interrupt: vector 1022 assigned to CPU 1
+  5: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libpng16-1.6.53-1
+ena: interrupt moderation feature not advertised
+package_daemon: [6386140:    64] ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+    solution 1:
+ena: first management interrupt delivered
+ena: link is up
+package_daemon: [6456422:    64] ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 224
+      - allow deinstallation of libpng16-1.6.53-1
+interrupts: rebalanced vector 1021 from CPU 0 to CPU 1
+interrupts: rebalanced vector 1021 from CPU 1 to CPU 0
+ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+interrupts: rebalanced vector 1021 from CPU 0 to CPU 1
+package_daemon: [6563647:    64]   6: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [6711303:    64] ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+    solution 1:
+ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+package_daemon: [6769763:    64] ena: attached [build Dec 14 2026 20:14:34]; interrupts so far: 14 management, 0 io
+      - allow deinstallation of haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+/dev/net/ena/0: transmit checksum offload 0x1
+package_daemon: [6878425:    64] ena: first io interrupt delivered
+  7: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+package_daemon: [6957247:    64]     solution 1:
+package_daemon: [6979614:    64]       - allow deinstallation of ncurses6-6.6-1
+package_daemon: [7011667:    64]   8: nothing provides haiku>=r1~beta6_hrev59996-1 needed by openssl3-3.5.9-3
+package_daemon: [7058841:    64]     solution 1:
+package_daemon: [7080234:    64]       - allow deinstallation of openssl3-3.5.9-3
+package_daemon: [7114567:    64]   9: nothing provides haiku>=r1~beta6_hrev59996-1 needed by icu74-74.1-6
+package_daemon: [7159213:    64]     solution 1:
+package_daemon: [7180183:    64]       - allow deinstallation of icu74-74.1-6
+package_daemon: [7212768:    64]   10: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+package_daemon: [7257358:    64]     solution 1:
+package_daemon: [7279249:    64]       - allow deinstallation of tiff-4.7.0-1
+package_daemon: [7311852:    64]   11: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+package_daemon: [7356169:    64]     solution 1:
+package_daemon: [7377995:    64]       - allow deinstallation of haiku_datatranslators-r1~beta6_hrev59996-1
+package_daemon: [7422151:    64]   12: package openssl3_man-3.5.9-3 requires openssl3==3.5.9, but none of the providers can be installed
+package_daemon: [7481238:    64]     solution 1:
+package_daemon: [7501856:    64]       - allow deinstallation of openssl3_man-3.5.9-3
+package_daemon: [7537974:    64]   13: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+package_daemon: [7584231:    64]     solution 1:
+package_daemon: [7604891:    64]       - allow deinstallation of less-668_bootstrap-1
+package_daemon: [7641011:    64]   14: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+package_daemon: [7687328:    64]     solution 1:
+package_daemon: [7707974:    64]       - allow deinstallation of bash-5.3_bootstrap-1
+package_daemon: [7743754:    64]   15: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [7796908:    64]     solution 1:
+package_daemon: [7818316:    64]       - allow deinstallation of freetype-2.6.3_bootstrap-1
+package_daemon: [7855715:    64]   16: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [7909339:    64]     solution 1:
+package_daemon: [7930757:    64]       - allow deinstallation of coreutils-9.9_bootstrap-1
+package_daemon: [7968473:    64]   17: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [8021760:    64]     solution 1:
+package_daemon: [8043182:    64]       - allow deinstallation of openssh_debeos-10.4p1-1
+package_daemon: [8080651:    64]   18: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [8132927:    64]     solution 1:
+package_daemon: [8154463:    64]       - allow deinstallation of amazon_ssm_agent-3.3.3270.0-4
+package_daemon: [8193711:    64]   19: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [8247071:    64]     solution 1:
+package_daemon: [8268150:    64]       - allow deinstallation of grep-3.11_bootstrap-1
+package_daemon: [8304249:    64]   20: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [8357623:    64]     solution 1:
+package_daemon: [8378648:    64]       - allow deinstallation of debeos_aws-0.2.1-1
+package_daemon: [8413058:    64]   21: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [8466722:    64]     solution 1:
+package_daemon: [8487908:    64]       - allow deinstallation of gcc_syslibs-13.3.0_2026_03_29_bootstrap-1
+package_daemon: [8532155:    64]   22: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [8585643:    64]     solution 1:
+package_daemon: [8606713:    64]       - allow deinstallation of gawk-3.1.8_bootstrap-2
+package_daemon: [8642762:    64]   23: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [8696801:    64]     solution 1:
+package_daemon: [8718023:    64]       - allow deinstallation of debeos_cloudwatch-0.1.0-1
+package_daemon: [8755540:    64]   24: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70871_g4a8b01955d-1
+package_daemon: [8808859:    64]     solution 1:
+package_daemon: [8829928:    64]       - allow deinstallation of findutils-4.9.0_bootstrap-1
+package_daemon: [8869444:    64] Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+package_daemon: [8936425:    64] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+package_daemon: [9005841:    64] The latest volume state is also the currently active one
+package_daemon: [9043184:    64] Volume::InitialVerify(0x6242810200, (nil))
+package_daemon: [9074880:    64] Volume::InitialVerify(): volume at "/boot/home/config" is consistent
+framebuffer: init_hardware()
+devfs: scanned "graphics": mode 2 -> 2, latched 2, probe No error, legacy No error
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+RemoteHWInterface: session cookie for port 10900 published in /boot/system/settings/remote_desktop/session_cookie.10900
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+loaded driver /boot/system/add-ons/kernel/drivers/dev/input/wacom
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+loaded driver /boot/system/add-ons/kernel/drivers/dev/input/usb_hid
+ps2_hid: init_hardware
+ps2_hid: init_driver
+module: Search for bus_managers/ps2/v1 failed.
+devfs: scanned "input": mode 2 -> 2, latched 2, probe No error, legacy No error
+AddOnManager::_RegisterAddOn(): InitCheck() in "/boot/system/add-ons/input_server/devices/virtio" returned No such file or directory
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+Last message repeated 97 times.
+Last message repeated 124 times.
+Last message repeated 123 times.
+Last message repeated 122 times.
+Last message repeated 122 times.
+Last message repeated 123 times.
+Last message repeated 122 times.
+Last message repeated 123 times.
+Last message repeated 125 times.
+Last message repeated 123 times.
+Last message repeated 124 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 122 times.
+Last message repeated 121 times.
+Last message repeated 123 times.
+Last message repeated 122 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 123 times.
+Last message repeated 122 times.
+Last message repeated 122 times.
+Last message repeated 122 times.
+Last message repeated 123 times.
+Last message repeated 125 times.
+Last message repeated 125 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 125 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 123 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 123 times.
+Last message repeated 123 times.
+Last message repeated 124 times.
+Last message repeated 123 times.
+Last message repeated 124 times.
+Last message repeated 120 times.
+Last message repeated 123 times.
+Last message repeated 124 times.
+Last message repeated 123 times.
+Last message repeated 124 times.
+Last message repeated 122 times.
+Last message repeated 122 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 124 times.
+Last message repeated 46 times.
+pl061: pin 3 signalled; running _E03
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+Launching x-vnd.haiku-mount_server failed: General system error
+Connection to serial-console.ec2-instance-connect.us-east-2.aws closed by remote host.
+Connection to serial-console.ec2-instance-connect.us-east-2.aws closed.

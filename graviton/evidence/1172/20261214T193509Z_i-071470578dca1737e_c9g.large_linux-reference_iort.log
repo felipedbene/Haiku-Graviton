@@ -1,0 +1,110 @@
+6.18.65-133.195.amzn2023.aarch64
+2
+== IORT raw
+ 49 4f 52 54 78 00 00 00 01 0b 41 4d 41 5a 4f 4e
+ 41 4d 5a 4e 49 4f 52 54 01 00 00 00 41 4d 5a 4e
+ 01 00 00 00 02 00 00 00 2c 00 00 00 00 18 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00
+ 00 00 00 00 02 34 00 00 00 00 00 00 01 00 00 00
+ 20 00 00 00 01 00 00 00 00 00 00 03 00 00 00 00
+ 00 00 00 00 00 00 00 00 ff ff 00 00 00 00 00 00
+ 2c 00 00 00 00 00 00 00
+== IORT decoded
+[000h 0000   4]                    Signature : "IORT"    [IO Remapping Table]
+[004h 0004   4]                 Table Length : 00000078
+[008h 0008   1]                     Revision : 01
+[009h 0009   1]                     Checksum : 0B
+[00Ah 0010   6]                       Oem ID : "AMAZON"
+[010h 0016   8]                 Oem Table ID : "AMZNIORT"
+[018h 0024   4]                 Oem Revision : 00000001
+[01Ch 0028   4]              Asl Compiler ID : "AMZN"
+[020h 0032   4]        Asl Compiler Revision : 00000001
+[024h 0036   4]                   Node Count : 00000002
+[028h 0040   4]                  Node Offset : 0000002C
+[02Ch 0044   4]                     Reserved : 00001800
+**** Unsupported IORT revision 0x1
+== MCFG
+[02Ch 0044   8]                 Base Address : 0000000020000000
+[034h 0052   2]         Segment Group Number : 0000
+[036h 0054   1]             Start Bus Number : 00
+[037h 0055   1]               End Bus Number : 00
+[03Ch 0060   8]                 Base Address : 0000000020000000
+[044h 0068   2]         Segment Group Number : 0000
+[046h 0070   1]             Start Bus Number : 01
+[047h 0071   1]               End Bus Number : 23
+[04Ch 0076   8]                 Base Address : 0000000020000000
+[054h 0084   2]         Segment Group Number : 0000
+[056h 0086   1]             Start Bus Number : 24
+[057h 0087   1]               End Bus Number : 2A
+== lspci
+0000:00:00.0 Host bridge [0600]: Amazon.com, Inc. Device [1d0f:0200]
+0000:00:01.0 Serial controller [0700]: Amazon.com, Inc. Device [1d0f:8250]
+0000:00:04.0 Non-Volatile memory controller [0108]: Amazon.com, Inc. NVMe EBS Controller [1d0f:8061]
+0000:01:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:02:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:00.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:00.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:00.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:00.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:00.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:00.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:00.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:01.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:01.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:01.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:01.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:01.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:01.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:01.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:01.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:02.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:02.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:02.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:02.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:02.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:02.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:02.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:02.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:03.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:03.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:03.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:03.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:03.4 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:03.5 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:03.6 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:03:03.7 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:24:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:25:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:26:00.0 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:26:00.1 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:26:00.2 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:26:00.3 PCI bridge [0604]: Amazon.com, Inc. Device [1d0f:0200]
+0000:27:00.0 Ethernet controller [0200]: Amazon.com, Inc. Elastic Network Adapter (ENA) [1d0f:ec20]
+== dmesg its
+[    0.000000] ACPI: IORT 0x0000000078660000 000078 (v01 AMAZON AMZNIORT 00000001 AMZN 00000001)
+[    0.000000] ITS [mem 0x10080000-0x1009ffff]
+[    0.000000] ITS@0x0000000010080000: allocated 65536 Devices @400200000 (flat, esz 8, psz 64K, shr 1)
+[    0.000000] ITS@0x0000000010080000: allocated 8192 Interrupt Collections @4001d0000 (flat, esz 8, psz 64K, shr 1)
+[    0.000000] ITS: Using hypervisor restricted LPI range [256]
+[    0.000000] sched_clock: 61 bits at 1000MHz, resolution 1ns, wraps every 4398046511103ns
+[    0.105004] workingset: timestamp_bits=40 max_order=20 bucket_order=0
+[    0.272573] systemd[1]: Reached target paths.target - Path Units.
+[    0.272583] systemd[1]: Reached target slices.target - Slice Units.
+[    0.272596] systemd[1]: Reached target timers.target - Timer Units.
+[    0.272859] systemd[1]: Reached target sockets.target - Socket Units.
+[    1.677554] systemd[1]: Reached target paths.target - Path Units.
+[    1.677572] systemd[1]: Reached target slices.target - Slice Units.
+[    1.700625] systemd[1]: Starting systemd-network-generator.service - Generate network units from Kernel command line...
+[    1.709481] systemd[1]: Finished systemd-network-generator.service - Generate network units from Kernel command line.
+== msi
+51: PCIe PME, pciehp
+52: 0 Edge pciehp
+53: 0 Edge pciehp
+54: 0 Edge pciehp
+55: 0 Edge pciehp
+56: 0 Edge pciehp
+57: 0 Edge pciehp
+58: 0 Edge pciehp
+59: 0 Edge pciehp
+60: 0 Edge pciehp

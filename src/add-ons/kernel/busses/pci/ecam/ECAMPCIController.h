@@ -7,6 +7,8 @@
 #ifndef _ECAM_PCI_CONTROLLER_H_
 #define _ECAM_PCI_CONTROLLER_H_
 
+#include <stdlib.h>
+
 #include <bus/PCI.h>
 #include <bus/FDT.h>
 #include <ACPI.h>
@@ -116,6 +118,13 @@ public:
 
 	status_t GetRange(uint32 index, pci_resource_range* range);
 
+	// The DeviceID a requester presents to the MSI translation hardware (the
+	// GICv3 ITS), when the firmware describes it. B_ENTRY_NOT_FOUND means it
+	// does not, and the bus manager falls back to the bare BDF.
+	virtual status_t GetMsiDeviceId(uint8 bus, uint8 device, uint8 function,
+				uint32& deviceID)
+		{ return B_ENTRY_NOT_FOUND; }
+
 	virtual status_t Finalize() = 0;
 
 private:
@@ -163,9 +172,13 @@ protected:
 
 class ECAMPCIControllerACPI: public ECAMPCIController {
 public:
-	~ECAMPCIControllerACPI() = default;
+	~ECAMPCIControllerACPI() { free(fIort); }
 
 	status_t Finalize() final;
+
+	// Looks the requester up in the IORT, from this bridge's PCI segment.
+	status_t GetMsiDeviceId(uint8 bus, uint8 device, uint8 function,
+				uint32& deviceID) final;
 
 protected:
 	status_t ReadResourceInfo() final;
@@ -181,6 +194,13 @@ protected:
 	uint32 fCrsBusStart{};
 	uint32 fCrsBusEnd{};
 	bool fHaveCrsBusRange{};
+
+	// The PCI segment of the MCFG allocation this bridge uses, and a copy of
+	// the IORT (NULL if the firmware has none). Together they give the ITS
+	// DeviceID of each requester; see IORT.h.
+	uint32 fSegment{};
+	uint8* fIort{};
+	size_t fIortLength{};
 
 private:
 	friend class X86PCIControllerMethPcie;
