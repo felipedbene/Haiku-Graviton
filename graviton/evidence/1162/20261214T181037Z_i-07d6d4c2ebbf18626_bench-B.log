@@ -1,0 +1,42 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: bench-B
+# instance: i-07d6d4c2ebbf18626 (c7g.metal)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: after (branch): arm64_hyp_bench and ctxsw988, wall clock
+# log written: 20261214T181037Z
+# script sha256: 25548b5c4bf6df7f2b8399e4facf3f51ad7c3dffe09a494414ee9fc914e6eccb
+# ---- script ----
+# | # Identify the running kernel, then the before/after microbenchmarks.
+# | # arm64_hyp_bench: syscall (is_computer_on loop), semaphore ping-pong unpinned and
+# | # pinned to CPU 0; ctxsw988: ping-pong and sched_yield rate. Wall clock (system_time).
+# | uname -a
+# | sysinfo -cpu | head -2
+# | sha256sum /boot/system/kernel_arm64
+# | grep -a -E 'arm64: (thread pointer|VHE host)|erratum 4118414|refusing to load|PSCI conduit' /var/log/syslog | tail -n 6
+# | date -u
+# | cd /boot/home/m0
+# | for s in 1 2 3; do echo "--- arm64_hyp_bench series $s"; ./arm64_hyp_bench -r 7 | tail -n 1; done
+# | for s in 1 2 3; do echo "--- ctxsw988 series $s"; ./ctxsw988 -r 15 | tail -n 1; done
+# ---- output ----
+Haiku ip-10-129-12-166.us-east-2.comp R1~beta6+development hrev59996 Dec 14 2026 16:33:20 arm64 other Haiku
+64 ARM Neoverse-V1, revision 411fd401 running at 2600MHz
+
+41ce0df2fb547817d75a956f8dcf2f044d5dc4fb00ba3e71045e1978440c5a8c  /boot/system/kernel_arm64
+KERN: PSCI conduit: smc
+KERN: arm64: VHE host, thread pointer in TPIDR_EL2 (702 kernel sites patched)
+KERN: arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x411fd401)
+KERN: arm64: add-on "/boot/system/non-packaged/add-ons/kernel/file_systems/ramfs" has 3 thread pointer accesses not in its site table (first at 0xffff00000248a7a0); refusing to load it on a VHE host. Rebuild it with the arm64 kernel add-on glue.
+KERN: arm64: add-on "/boot/system/non-packaged/add-ons/kernel/file_systems/ramfs" has 3 thread pointer accesses not in its site table (first at 0xffff00000248a7a0); refusing to load it on a VHE host. Rebuild it with the arm64 kernel add-on glue.
+KERN: arm64: add-on "/boot/system/non-packaged/add-ons/kernel/file_systems/ramfs" has 3 thread pointer accesses not in its site table (first at 0xffff00000249e7a0); refusing to load it on a VHE host. Rebuild it with the arm64 kernel add-on glue.
+Mon Dec 14 18:07:05 GMT 2026
+--- arm64_hyp_bench series 1
+median: syscall 198.3 ns, pingpong 6938 ns/round trip, pingpong cpu0 2629 ns/round trip
+--- arm64_hyp_bench series 2
+median: syscall 198.3 ns, pingpong 7108 ns/round trip, pingpong cpu0 2629 ns/round trip
+--- arm64_hyp_bench series 3
+median: syscall 197.0 ns, pingpong 7262 ns/round trip, pingpong cpu0 2636 ns/round trip
+--- ctxsw988 series 1
+median: pingpong 6823 ns/round trip, yield 441860 /s
+--- ctxsw988 series 2
+median: pingpong 6988 ns/round trip, yield 569675 /s
+--- ctxsw988 series 3
+median: pingpong 6932 ns/round trip, yield 662552 /s

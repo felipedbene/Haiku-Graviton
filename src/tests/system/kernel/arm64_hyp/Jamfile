@@ -1,0 +1,9 @@
+SubDir HAIKU_TOP src tests system kernel arm64_hyp ;
+
+# Diagnostics for the arm64 EL2 host state (#1160, #1162). arm64_hyp_check
+# talks to the kernel through the "arm64_hyp" generic syscall; arm64_hyp_bench
+# times a syscall and a context switch for before/after comparisons.
+UsePrivateSystemHeaders ;
+
+SimpleTest arm64_hyp_check : arm64_hyp_check.cpp ;
+SimpleTest arm64_hyp_bench : arm64_hyp_bench.c ;

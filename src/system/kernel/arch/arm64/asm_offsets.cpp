@@ -49,9 +49,10 @@ dummy()
 	DEFINE_MACRO(FPU_fpsr, offsetof(struct aarch64_fpu_state, fpsr));
 	DEFINE_MACRO(FPU_fpcr, offsetof(struct aarch64_fpu_state, fpcr));
 
-	// Per-thread SVE register file, reached from TPIDR_EL1 (the current Thread)
-	// by _fp_save_el0/_fp_restore_el0. THREAD_sve is the byte offset of the
-	// buffer within Thread; the Z/P/FFR sub-offsets match the "MUL VL" layout.
+	// Per-thread SVE register file, reached from the current Thread (TPIDR_EL1,
+	// or TPIDR_EL2 on a VHE host) by _fp_save_el0/_fp_restore_el0. THREAD_sve
+	// is the byte offset of the buffer within Thread; the Z/P/FFR sub-offsets
+	// match the "MUL VL" layout.
 	DEFINE_MACRO(THREAD_sve, offsetof(Thread, arch_info.sve));
 	DEFINE_MACRO(SVE_z, offsetof(struct arm64_sve_state, z));
 	DEFINE_MACRO(SVE_p, offsetof(struct arm64_sve_state, p));

@@ -1,0 +1,36 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: soak
+# instance: i-0594277a16829c02c (c8g.large)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: ena + NVMe soak on the branch kernel: 5 x 1 GiB S3 download sha-checked, 4 GiB NVMe write/copy/read-back
+# log written: 20261214T182352Z
+# script sha256: 288375e9391ccc203608ce19a18e589ca69c267c55fdb900263cb93ba5ca86a0
+# ---- script ----
+# | # ena + NVMe soak: 5 x 1 GiB download over ena (wget from S3), each written to the
+# | # NVMe boot volume and sha256-checked, plus a 4 GiB NVMe write/read-back check.
+# | cd /boot/home/m0
+# | start=$(date +%s)
+# | for i in 1 2 3 4 5; do
+# | 	wget -q -O soak.bin 'https://haiku-graviton-<ACCOUNT_ID>-us-east-2.s3.us-east-2.amazonaws.com/m0-1162/soak.bin?<PRESIGNED>' || { echo "download $i failed"; exit 1; }
+# | 	echo "$(echo 2504eac6c4a0f1048c95e1a6040c8f3f5a8a0674eab393f1af0299a8bb759328 | cut -d' ' -f1)  soak.bin" | sha256sum -c | sed "s/^/round $i: /"
+# | 	rm -f soak.bin
+# | done
+# | dd if=/dev/urandom of=big.bin bs=1048576 count=4096 2>/dev/null; a=$(sha256sum big.bin | cut -d' ' -f1); sync
+# | cp big.bin big2.bin; sync; b=$(sha256sum big2.bin | cut -d' ' -f1)
+# | [ "$a" = "$b" ] && echo "nvme 4 GiB write/copy/read-back: OK $a" || echo "nvme MISMATCH $a $b"
+# | rm -f big.bin big2.bin
+# | echo "soak wall $(($(date +%s)-start)) s"
+# | grep -a -i -E 'ena.*(reset|timeout|error)|nvme.*(timeout|error|abort)|external abort|PANIC' /var/log/syslog | tail -n 5; echo "(driver error lines above; none = clean)"
+# ---- output ----
+round 1: soak.bin: OK
+round 2: soak.bin: OK
+round 3: soak.bin: OK
+round 4: soak.bin: OK
+round 5: soak.bin: OK
+nvme 4 GiB write/copy/read-back: OK b0884de5e412ec2ab60fade07e7ea4f3f8c565831140e30871cde5366af20195
+soak wall 1042 s
+KERN: devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+DAEMON 'DHCP': /dev/net/ena/0: DHCP status = No error
+(driver error lines above; none = clean)

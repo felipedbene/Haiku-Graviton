@@ -1,0 +1,25 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: yield-B
+# instance: i-07d6d4c2ebbf18626 (c7g.metal)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: after (branch): 6 extra ctxsw988 series, yield spread
+# log written: 20261214T182651Z
+# script sha256: a7c00c8979c9e878fc045fe4bb808122f1e7da51511360e75982ab371d561ed2
+# ---- script ----
+# | # Extra ctxsw988 series (yield spread on 64 CPUs), same binary and flags as bench.sh.
+# | sha256sum /boot/system/kernel_arm64
+# | cd /boot/home/m0
+# | for s in 1 2 3 4 5 6; do echo "--- ctxsw988 series $s"; ./ctxsw988 -r 15 | tail -n 1; done
+# ---- output ----
+41ce0df2fb547817d75a956f8dcf2f044d5dc4fb00ba3e71045e1978440c5a8c  /boot/system/kernel_arm64
+--- ctxsw988 series 1
+median: pingpong 6811 ns/round trip, yield 468412 /s
+--- ctxsw988 series 2
+median: pingpong 7037 ns/round trip, yield 524289 /s
+--- ctxsw988 series 3
+median: pingpong 7034 ns/round trip, yield 443958 /s
+--- ctxsw988 series 4
+median: pingpong 7056 ns/round trip, yield 512866 /s
+--- ctxsw988 series 5
+median: pingpong 7120 ns/round trip, yield 649548 /s
+--- ctxsw988 series 6
+median: pingpong 6984 ns/round trip, yield 471554 /s

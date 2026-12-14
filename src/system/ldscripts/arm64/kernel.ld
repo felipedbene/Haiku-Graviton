@@ -65,6 +65,16 @@ SECTIONS
   PROVIDE (etext = .);
   .rodata         : { *(.rodata .rodata.* .gnu.linkonce.r.*) }
   .rodata1        : { *(.rodata1) }
+  /* Thread pointer patch sites, see headers/private/kernel/arch/arm64/arch_tpidr.h.
+   * Named here, rather than left to the linker's __start_/__stop_ symbols, so
+   * that kernel.so does not export a definition that would clash with the
+   * one each add-on gets for its own table. */
+  arm64_tpidr_sites :
+  {
+    PROVIDE_HIDDEN (__arm64_kernel_tpidr_sites_begin = .);
+    KEEP (*(arm64_tpidr_sites))
+    PROVIDE_HIDDEN (__arm64_kernel_tpidr_sites_end = .);
+  }
   .sdata2         :
   {
     *(.sdata2 .sdata2.* .gnu.linkonce.s2.*)

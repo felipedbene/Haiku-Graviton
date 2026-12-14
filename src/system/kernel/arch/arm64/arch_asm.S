@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 #include <arch/arm/arch_cpu.h>
+#include <arch/arm64/arch_tpidr.h>
 #include <asm_defs.h>
 #include "asm_offsets.h"
 #include "syscall_numbers.h"
@@ -172,6 +173,9 @@ sub	sp, sp, \xt
 
 .align 11
 .globl _exception_vectors
+// Hidden, so the guest-exit table (arch_hyp_vectors.S) can branch into its
+// entries directly rather than through a PLT stub of the -shared kernel image.
+.hidden _exception_vectors
 _exception_vectors:
 	vempty             /* Synchronous EL1t */
 	vempty             /* IRQ EL1t */
@@ -278,7 +282,7 @@ FUNCTION_END(_fp_restore)
 // EL0 exception entry. Saves the NEON view (V0-31 + FPSR/FPCR, and scrubs
 // FPSR/FPCR) into the iframe exactly as the EL1 path does, then -- on SVE
 // hardware -- also spills the full Z0-31/P0-15/FFR into the current thread's
-// off-stack buffer (TPIDR_EL1 + THREAD_sve). Called with GP registers already
+// off-stack buffer (current Thread + THREAD_sve). Called with GP registers already
 // spilled to the iframe, so x1-x15 are free scratch. Keeping the wide state off
 // the kernel stack is what makes this safe against the stack overflow that held
 // the first attempt.
@@ -293,7 +297,7 @@ FUNCTION(_fp_save_el0):
 
 	// Current thread's off-stack SVE buffer. THREAD_sve can exceed the 12-bit
 	// add immediate, so materialise it in a register first.
-	mrs x8, TPIDR_EL1
+	GET_CURRENT_THREAD x8
 	mov x9, #(THREAD_sve & 0xffff)
 	movk x9, #((THREAD_sve >> 16) & 0xffff), lsl #16
 	add x8, x8, x9
@@ -378,7 +382,7 @@ FUNCTION(_fp_restore_el0):
 
 	mov x13, x0			// keep &iframe.fpu for the FPSR/FPCR reload below
 
-	mrs x8, TPIDR_EL1
+	GET_CURRENT_THREAD x8
 	mov x9, #(THREAD_sve & 0xffff)
 	movk x9, #((THREAD_sve >> 16) & 0xffff), lsl #16
 	add x8, x8, x9

@@ -1,0 +1,46 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: checkC
+# instance: i-0cc39f64e2161ec72 (c8g.large)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: merged head acceptance at EL1
+# log written: 20261214T185442Z
+# script sha256: d00bf419f82c24d3b173fde1b3a43c1af0f8c382612bc451840fb330535464e7
+# ---- script ----
+# | # Branch-only acceptance on the running kvm/m0-1162 kernel.
+# | cd /boot/home/m0
+# | sha256sum /boot/system/kernel_arm64
+# | grep -a -E 'arm64: (thread pointer|VHE host)|erratum 4118414|refusing to load|arm64 hyp' /var/log/syslog | head -n 20
+# | echo "=== arm64_hyp_check all"
+# | ./arm64_hyp_check all; echo "arm64_hyp_check exit $?"
+# | for i in 1 2 3 4 5 6 7 8; do ./arm64_hyp_check selftest > /tmp/st.$i 2>&1; echo "selftest repeat $i exit $? : $(grep -E 'PASS: vector|FAIL' /tmp/st.$i | tr '\n' ' ')"; done
+# | echo "=== add-on without a site table (non-packaged ramfs)"
+# | ls -l /boot/system/non-packaged/add-ons/kernel/file_systems/ramfs
+# | mkdir -p /tmp/m0rt; mount -t ramfs /tmp/m0rt; echo "ramfs mount rc $?"; unmount /tmp/m0rt
+# | grep -a 'refusing to load' /var/log/syslog | tail -n 3
+# | grep -a -i -E 'external abort|unhandled exception|PANIC' /var/log/syslog | tail -n 5; echo "abort/panic lines above (none = clean)"
+# ---- output ----
+45ad7fea5b6b7584dc8ec2c00af5e1457b0f7fba9f5d20a50d4c1ae44adf1eaf  /boot/system/kernel_arm64
+KERN: arm64: thread pointer in TPIDR_EL1
+KERN: arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x410fd4f1)
+=== arm64_hyp_check all
+cpu  0: EL1 midr 0x410fd4f1 thread 0xffff0000ddfb2a40 tpidr_el1 0xffff0000ddfb2a40 tpidr_el2 0 vbar 0xffff00000018a800
+        cnthctl_el2 0 cntvoff_el2 0 icc_sre_el2 0 icc_sre_el1 0x7 guest cntkctl 0x2 tlbi_erratum 1 ich_hcr_el2 0
+cpu  1: EL1 midr 0x410fd4f1 thread 0xffff000000250e30 tpidr_el1 0xffff000000250e30 tpidr_el2 0 vbar 0xffff00000018a800
+        cnthctl_el2 0 cntvoff_el2 0 icc_sre_el2 0 icc_sre_el1 0x7 guest cntkctl 0x2 tlbi_erratum 1 ich_hcr_el2 0
+2 CPUs at EL1
+PASS: TPIDR_EL1 holds the current thread on every CPU
+PASS: VBAR holds the host vector table on every CPU
+PASS: erratum 4118414 workaround active (affected core)
+SKIP: vector self-test (not running at EL2)
+arm64_hyp_check exit 0
+selftest repeat 1 exit 0 : 
+selftest repeat 2 exit 0 : 
+selftest repeat 3 exit 0 : 
+selftest repeat 4 exit 0 : 
+selftest repeat 5 exit 0 : 
+selftest repeat 6 exit 0 : 
+selftest repeat 7 exit 0 : 
+selftest repeat 8 exit 0 : 
+=== add-on without a site table (non-packaged ramfs)
+-rwxr-xr-x 1 baron root 279483 Dec 14 18:43 /boot/system/non-packaged/add-ons/kernel/file_systems/ramfs
+ramfs mount rc 0
+abort/panic lines above (none = clean)

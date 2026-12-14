@@ -51,6 +51,28 @@
 #define	CNTHCTL_EL1PCEN		(1 << 1) /* Allow EL0/1 physical timer access */
 #define	CNTHCTL_EL1PCTEN	(1 << 0) /*Allow EL0/1 physical counter access*/
 
+/* CNTHCTL_EL2 with HCR_EL2.E2H == 1 (ARM DDI 0487, D23.10.3) */
+#define	CNTHCTL_E2H_EL0PCTEN	(1 << 0)  /* EL0 physical counter access */
+#define	CNTHCTL_E2H_EL0VCTEN	(1 << 1)  /* EL0 virtual counter access */
+#define	CNTHCTL_E2H_EL0VTEN		(1 << 8)  /* EL0 virtual timer access */
+#define	CNTHCTL_E2H_EL0PTEN		(1 << 9)  /* EL0 physical timer access */
+#define	CNTHCTL_E2H_EL1PCTEN	(1 << 10) /* EL1 (guest) physical counter */
+#define	CNTHCTL_E2H_EL1PCEN		(1 << 11) /* EL1 (guest) physical timer */
+#define	CNTHCTL_E2H_EL0_MASK	(CNTHCTL_E2H_EL0PCTEN | CNTHCTL_E2H_EL0VCTEN \
+	| CNTHCTL_E2H_EL0VTEN | CNTHCTL_E2H_EL0PTEN)
+
+/*	The CNTHCTL_EL2 bits a VHE host keeps for its future guests (#1162): the
+	guest's EL1 physical counter and timer are not trapped, as Linux's
+	__init_el2_timers (arch/arm64/include/asm/el2_setup.h) and FreeBSD's
+	enter_kernel_el (sys/arm64/arm64/locore.S) leave them; a hypervisor sets
+	its own traps per guest. CNTVOFF_EL2 starts at zero, as in both. The EL0
+	bits are not part of this: they are the host's EL0 timer policy, which the
+	timer code owns (CNTKCTL_EL0VCTEN, arch_timer.cpp). */
+#define	ARM64_VHE_GUEST_CNTHCTL	(CNTHCTL_E2H_EL1PCTEN | CNTHCTL_E2H_EL1PCEN)
+
+/* ICH_HCR_EL2: GICv3 virtual CPU interface control, reset to 0 (vGIC off). */
+#define	ICH_HCR_EL2	S3_4_C12_C11_0
+
 /* CPACR_EL1 */
 #define	CPACR_FPEN_MASK		(0x3 << 20)
 #define	 CPACR_FPEN_TRAP_ALL1	(0x0 << 20) /* Traps from EL0 and EL1 */

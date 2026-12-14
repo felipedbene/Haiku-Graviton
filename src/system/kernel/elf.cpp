@@ -46,6 +46,9 @@
 
 #include <arch/cpu.h>
 #include <arch/elf.h>
+#if defined(__aarch64__) && !defined(ELF32_COMPAT)
+#	include <arch/arm64/arch_tpidr.h>
+#endif
 #include <elf_priv.h>
 #include <boot/elf.h>
 
@@ -1121,6 +1124,29 @@ elf_relocate(struct elf_image_info* image, struct elf_image_info* resolveImage)
 }
 
 
+#ifndef ELF32_COMPAT
+/*!	Applies the per-image code patches an architecture needs to a kernel add-on,
+	after relocation and while its text is still writable.
+*/
+static status_t
+elf_patch_kernel_add_on(struct elf_image_info* image)
+{
+#ifdef __aarch64__
+	// The thread pointer accessors (arch_tpidr.h). The labels come from the
+	// arm64 kernel add-on glue code, so every in-tree add-on has them.
+	elf_sym* begin = elf_find_symbol(image, "arm64_tpidr_sites_begin", NULL,
+		true);
+	elf_sym* end = elf_find_symbol(image, "arm64_tpidr_sites_end", NULL, true);
+	return arm64_tpidr_patch_image(image,
+		begin != NULL ? begin->st_value + image->text_region.delta : 0,
+		end != NULL ? end->st_value + image->text_region.delta : 0);
+#else
+	return B_OK;
+#endif
+}
+#endif	// !ELF32_COMPAT
+
+
 #ifndef ELF_MACHINE
 #	error ELF_MACHINE is not defined for this architecture (elf_private.h)
 #endif
@@ -1313,6 +1339,10 @@ insert_preloaded_image(preloaded_elf_image *preloadedImage, bool kernel)
 			goto error1;
 
 		status = elf_relocate(image, sKernelImage);
+		if (status != B_OK)
+			goto error1;
+
+		status = elf_patch_kernel_add_on(image);
 		if (status != B_OK)
 			goto error1;
 	} else
@@ -2366,6 +2396,10 @@ load_kernel_add_on(const char *path)
 		goto error5;
 
 	status = elf_relocate(image, sKernelImage);
+	if (status < B_OK)
+		goto error5;
+
+	status = elf_patch_kernel_add_on(image);
 	if (status < B_OK)
 		goto error5;
 

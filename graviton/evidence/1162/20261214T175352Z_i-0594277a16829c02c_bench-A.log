@@ -1,0 +1,38 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: bench-A
+# instance: i-0594277a16829c02c (c8g.large)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: before (trunk): arm64_hyp_bench and ctxsw988, wall clock
+# log written: 20261214T175352Z
+# script sha256: 25548b5c4bf6df7f2b8399e4facf3f51ad7c3dffe09a494414ee9fc914e6eccb
+# ---- script ----
+# | # Identify the running kernel, then the before/after microbenchmarks.
+# | # arm64_hyp_bench: syscall (is_computer_on loop), semaphore ping-pong unpinned and
+# | # pinned to CPU 0; ctxsw988: ping-pong and sched_yield rate. Wall clock (system_time).
+# | uname -a
+# | sysinfo -cpu | head -2
+# | sha256sum /boot/system/kernel_arm64
+# | grep -a -E 'arm64: (thread pointer|VHE host)|erratum 4118414|refusing to load|PSCI conduit' /var/log/syslog | tail -n 6
+# | date -u
+# | cd /boot/home/m0
+# | for s in 1 2 3; do echo "--- arm64_hyp_bench series $s"; ./arm64_hyp_bench -r 7 | tail -n 1; done
+# | for s in 1 2 3; do echo "--- ctxsw988 series $s"; ./ctxsw988 -r 15 | tail -n 1; done
+# ---- output ----
+Haiku ip-10-129-6-78.us-east-2.comput R1~beta6+development hrev59996 Dec 14 2026 17:06:16 arm64 other Haiku
+2 ARM Neoverse-V2, revision 410fd4f1 running at 2798MHz
+
+72f91178f0d003b9336963094b0915294ac306b97eadcb4ff39386e867e0246f  /boot/system/kernel_arm64
+KERN: PSCI conduit: hvc
+KERN: PSCI conduit: hvc
+Mon Dec 14 17:48:09 GMT 2026
+--- arm64_hyp_bench series 1
+median: syscall 174.3 ns, pingpong 15295 ns/round trip, pingpong cpu0 9277 ns/round trip
+--- arm64_hyp_bench series 2
+median: syscall 175.1 ns, pingpong 15231 ns/round trip, pingpong cpu0 9315 ns/round trip
+--- arm64_hyp_bench series 3
+median: syscall 175.2 ns, pingpong 15362 ns/round trip, pingpong cpu0 9254 ns/round trip
+--- ctxsw988 series 1
+median: pingpong 15098 ns/round trip, yield 1040798 /s
+--- ctxsw988 series 2
+median: pingpong 15251 ns/round trip, yield 1035546 /s
+--- ctxsw988 series 3
+median: pingpong 15229 ns/round trip, yield 1029276 /s

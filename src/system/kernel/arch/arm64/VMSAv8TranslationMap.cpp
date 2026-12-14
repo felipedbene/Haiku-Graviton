@@ -4,6 +4,8 @@
  */
 #include "VMSAv8TranslationMap.h"
 
+#include <arch/arm64/arch_errata.h>
+
 #include <algorithm>
 #include <slab/Slab.h>
 #include <smp.h>
@@ -68,7 +70,7 @@ flush_tlb_whole_asid(uint64_t asid)
 {
 	asm("dsb ishst");
 	asm("tlbi aside1is, %0" ::"r"(asid << 48));
-	asm("dsb ish");
+	arm64_tlbi_sync_is();
 	asm("isb");
 }
 
@@ -501,7 +503,7 @@ VMSAv8TranslationMap::SplitBlock(uint64_t* ptePtr, uint64_t blockPte, int level,
 	if ((blockPte & kAttrNG) == 0) {
 		// Global (kernel) entry: it can be cached under any ASID.
 		asm("tlbi vmalle1is");
-		asm("dsb ish");
+		arm64_tlbi_sync_is();
 		asm("isb");
 	} else {
 		// Non-global (user) entry: flush just this map's ASID. If it has none,
@@ -529,7 +531,7 @@ flush_va_if_accessed(uint64_t pte, addr_t va, int asid)
 		// Flush from all address spaces
 		asm("dsb ishst"); // Ensure PTE write completed
 		asm("tlbi vaae1is, %0" ::"r"(((va >> 12) & kTLBIMask)));
-		asm("dsb ish");
+		arm64_tlbi_sync_is();
 		asm("isb");
 		// The entry was accessed (checked above) -- report that to the caller,
 		// symmetric with the non-global branch. ClearAccessedAndModified()
@@ -541,7 +543,7 @@ flush_va_if_accessed(uint64_t pte, addr_t va, int asid)
 	} else if (asid != -1) {
 		asm("dsb ishst"); // Ensure PTE write completed
         asm("tlbi vae1is, %0" ::"r"(((va >> 12) & kTLBIMask) | (uint64_t(asid) << 48)));
-		asm("dsb ish"); // Wait for TLB flush to complete
+		arm64_tlbi_sync_is(); // Wait for TLB flush to complete
 		asm("isb");
 		return true;
 	}
@@ -1053,7 +1055,7 @@ VMSAv8TranslationMap::ReclaimEmptyTables(phys_addr_t ptPa, int level,
 					asm("tlbi vae1is, %0" :: "r"(((slotVa >> 12) & kTLBIMask)
 						| (uint64_t(fASID) << 48)));
 				}
-				asm("dsb ish");
+				arm64_tlbi_sync_is();
 				asm("isb");
 			}
 

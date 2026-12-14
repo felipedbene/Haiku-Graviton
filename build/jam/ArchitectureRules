@@ -775,6 +775,14 @@ rule KernelArchitectureSetup architecture
 	HAIKU_KERNEL_ADDON_BEGIN_GLUE_CODE = <$(architecture)>crtbeginS.o
 		<src!system!glue!$(architecture)>haiku_version_glue.o ;
 	HAIKU_KERNEL_ADDON_END_GLUE_CODE = <$(architecture)>crtendS.o ;
+	if $(cpu) = arm64 {
+		# The thread pointer site table (arch_tpidr.h) must be bracketed by the
+		# first and the last object of the link.
+		HAIKU_KERNEL_ADDON_BEGIN_GLUE_CODE
+			+= <src!system!glue!arch!arm64!$(architecture)>tpidr_sites_begin.o ;
+		HAIKU_KERNEL_ADDON_END_GLUE_CODE
+			+= <src!system!glue!arch!arm64!$(architecture)>tpidr_sites_end.o ;
+	}
 }
 
 

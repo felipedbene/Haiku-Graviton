@@ -1,0 +1,72 @@
+# redacted: AWS account ID -> <ACCOUNT_ID>, presigned URL query -> <PRESIGNED>
+# evidence: repack-A
+# instance: i-07d6d4c2ebbf18626 (c7g.metal)   region: us-east-2   transport: SSM send-command (graviton/scripts/ssm-run)
+# what: arm A: kernel_arm64 + all 107 kernel add-ons + ESP loader from trunk c9d830faaa, then reboot
+# log written: 20261214T173727Z
+# script sha256: 54c564204eaea0e76fa8b0197ab5a616ab9ed61e89f399bf11d796cb8135812c
+# ---- script ----
+# | # Repack arm A: the box's own haiku.hpkg (saved once as haiku.orig.hpkg) with
+# | # kernel_arm64 and every add-ons/kernel file replaced from bundle A.tgz
+# | # (A = trunk c9d830faaa build, B = kvm/m0-1162 build), and the ESP loader
+# | # EFI/BOOT/BOOTAA64.EFI replaced with that tree's haiku_loader.efi; then reboot.
+# | set -e
+# | command -v tar >/dev/null || pkgman install -y tar gzip
+# | cd /boot/home/m0
+# | P=$(ls /boot/system/packages/haiku-r1*-arm64.hpkg); echo "package: $P"
+# | [ -f haiku.orig.hpkg ] || cp "$P" haiku.orig.hpkg
+# | sha256sum haiku.orig.hpkg
+# | wget -q -O A.tgz 'https://haiku-graviton-<ACCOUNT_ID>-us-east-2.s3.us-east-2.amazonaws.com/m0-1162/A.tgz?<PRESIGNED>'
+# | wget -q -O tools.tgz 'https://haiku-graviton-<ACCOUNT_ID>-us-east-2.s3.us-east-2.amazonaws.com/m0-1162/tools.tgz?<PRESIGNED>'
+# | echo "ad829ecf3df36488b7121ad6f3b5d11e31f1dc327c82f5fb81a65ba00c2d4744  A.tgz" | sha256sum -c
+# | echo "4c6aed3965640019c6742cf0ae5185666ab5921c6348285ee5de10bb25abad52  tools.tgz" | sha256sum -c
+# | rm -rf x b t && mkdir x b t
+# | package extract -C x haiku.orig.hpkg
+# | tar xzf A.tgz -C b
+# | tar xzf tools.tgz -C t
+# | mv b/_loader . 
+# | n=0; for f in $(cd b && find . -type f); do
+# | 	[ -f "x/$f" ] || { echo "not in package: $f"; exit 1; }
+# | 	cat "b/$f" > "x/$f"; n=$((n+1))
+# | done
+# | echo "replaced $n files"
+# | left=$(cd x && find add-ons/kernel -type f | while read f; do [ -f "../b/$f" ] || echo "$f"; done)
+# | echo "kernel add-ons not replaced: ${left:-none}"
+# | sha256sum x/kernel_arm64 b/kernel_arm64
+# | package create -C x ../haiku-new.hpkg
+# | mkdir -p /esp; mount -t fat /dev/disk/nvme/0/0 /esp
+# | [ -f esp.orig.efi ] || cp /esp/EFI/BOOT/BOOTAA64.EFI esp.orig.efi
+# | sha256sum esp.orig.efi
+# | cp _loader/haiku_loader.efi /esp/EFI/BOOT/BOOTAA64.EFI; sync
+# | sha256sum /esp/EFI/BOOT/BOOTAA64.EFI _loader/haiku_loader.efi
+# | unmount /esp
+# | mv ../haiku-new.hpkg "$P"; sync
+# | cp t/arm64_hyp_check t/arm64_hyp_bench /boot/home/m0/
+# | mkdir -p /boot/system/non-packaged/add-ons/kernel/file_systems
+# | if [ "A" = B ]; then
+# | 	cp t/ramfs.noglue /boot/system/non-packaged/add-ons/kernel/file_systems/ramfs
+# | 	echo "installed ramfs without a site table in non-packaged add-ons"
+# | else
+# | 	rm -f /boot/system/non-packaged/add-ons/kernel/file_systems/ramfs
+# | fi
+# | rm -rf x b t _loader A.tgz tools.tgz; sync
+# | sha256sum "$P"
+# ---- output ----
+package: /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+0adb837b01a8b4f09f132b202271e1c66473c965bc3d68bd716f6c7fb6643546  haiku.orig.hpkg
+A.tgz: OK
+tools.tgz: OK
+replaced 108 files
+kernel add-ons not replaced: none
+72f91178f0d003b9336963094b0915294ac306b97eadcb4ff39386e867e0246f  x/kernel_arm64
+72f91178f0d003b9336963094b0915294ac306b97eadcb4ff39386e867e0246f  b/kernel_arm64
+----- Package Info ----------------
+header size:                     80
+heap size:                 20523033
+TOC size:                    324055
+package attributes size:       1100
+total size:                20523113
+-----------------------------------
+530d6d298322c138a38ab5b290279c3cf56f28e7708549ab280a7bea503ba5e6  esp.orig.efi
+530d6d298322c138a38ab5b290279c3cf56f28e7708549ab280a7bea503ba5e6  /esp/EFI/BOOT/BOOTAA64.EFI
+530d6d298322c138a38ab5b290279c3cf56f28e7708549ab280a7bea503ba5e6  _loader/haiku_loader.efi
+01be552172981ac498157d85fb6105b6f196b9c701e6c31b2a493bb04d894e93  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
