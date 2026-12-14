@@ -192,6 +192,8 @@ arch_cpu_init(kernel_args *args)
 			: sPsciConduit == PSCI_CONDUIT_HVC ? "hvc" : "none");
 
 	arm64_tpidr_report();
+	// Before vm_init() issues the first broadcast TLBI.
+	arm64_errata_wait_all_cpus(args->num_cpus);
 	arm64_errata_report();
 
 	for (uint32 i = 0; i < args->num_cpus; i++) {

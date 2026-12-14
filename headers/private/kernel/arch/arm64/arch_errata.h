@@ -23,6 +23,9 @@ extern bool gArm64RepeatTLBISync;
 /*! Checks this CPU's MIDR against the affected list. Every CPU, early. */
 void arm64_errata_init_percpu(int cpu);
 
+/*! Boot CPU: waits until all \a cpuCount CPUs ran arm64_errata_init_percpu(). */
+void arm64_errata_wait_all_cpus(int32 cpuCount);
+
 /*! Logs which workarounds are active, once dprintf() works. */
 void arm64_errata_report(void);
 

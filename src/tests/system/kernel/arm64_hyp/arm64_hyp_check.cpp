@@ -41,12 +41,19 @@ verdict(const char* what, bool ok)
 
 
 // The Graviton cores, all affected by erratum 4118414 (arch_errata.cpp has
-// Linux's full list). Any other part is reported, not judged, unless it is
-// not an Arm design at all, where the workaround must stay off.
+// Linux's full list). Any other Arm Ltd. part is reported, not judged. Of the
+// other implementers only NVIDIA Olympus and Microsoft Cobalt 100 are
+// affected; the workaround must stay off on the rest.
 static int
 tlbi_erratum_expected(uint64 midr)
 {
-	if (((midr >> 24) & 0xff) != 0x41)
+	uint32 implementer = (midr >> 24) & 0xff;
+	uint32 part = (midr >> 4) & 0xfff;
+	if ((implementer == 0x4e && part == 0x010)
+		|| (implementer == 0x6d && part == 0xd49)) {
+		return 1;
+	}
+	if (implementer != 0x41)
 		return 0;
 	switch ((midr >> 4) & 0xfff) {
 		case 0xd0c:		// Neoverse-N1, Graviton2
