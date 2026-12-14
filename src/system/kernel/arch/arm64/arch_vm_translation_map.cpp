@@ -150,8 +150,9 @@ arch_vm_translation_map_init(kernel_args* args, VMPhysicalPageMapper** _physical
 // the walk starts at level 0, and an all-zero level 0 table stops it there.
 // A fault at a deeper level means a stale table descriptor in the empty
 // table, a successful translation means a stale TLB entry or descriptor, and
-// an external abort on the walk is taken as a Data Abort at the AT itself. Either way the CPU stops here, at boot, instead of on
-// some kernel thread's NULL dereference later.
+// an external abort on the walk is taken as a Data Abort at the AT itself.
+// Either way the CPU stops here, at boot, instead of on some kernel thread's
+// NULL dereference later.
 // AT S1E1R may be answered from the TLB, so this is only meaningful after the
 // local TLB invalidate in arm64_install_empty_table_ttbr0_percpu(); with no
 // valid descriptor in the table, nothing can be cached for these addresses
