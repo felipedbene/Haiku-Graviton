@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Offline selftest for the IORT RID->DeviceID walk and the ITS device table plan (#1172).
+"""Offline selftest for the IORT RID->DeviceID walk, the ITS selection and the ITS device table plan (#1172, #1181).
 
-Compiles the real src/add-ons/kernel/busses/pci/ecam/IORT.cpp and
-src/system/kernel/arch/arm64/gicv3_its_table.h with the host g++ and runs them
-against IORT tables dumped from firmware on real instances (read-only, from
-Amazon Linux): c8g.metal-24xl (graviton/evidence/1161), c9g.large and
-c7g.large and c7g.metal (graviton/evidence/1172). No AWS access.
+Compiles the real src/add-ons/kernel/busses/pci/ecam/IORT.cpp,
+src/system/kernel/arch/arm64/gicv3_its_select.h and gicv3_its_table.h with the
+host g++ and runs them against IORT (and, for c9g.metal-48xl, MADT) tables
+dumped from firmware on real instances (read-only, from Amazon Linux):
+c8g.metal-24xl (graviton/evidence/1161), c9g.large and c7g.large and c7g.metal
+(graviton/evidence/1172), c9g.metal-48xl (graviton/evidence/1181). For every
+device the check is the pair the MSI is programmed with: the DeviceID and the
+ITS (its doorbell). No AWS access.
 
-  --mutate   replace the ID-mapping arithmetic with the bare RID and check
-             that the c8g.metal case notices
+  --mutate   run each mutation below and check that it is noticed:
+             deviceid   the ID-mapping arithmetic returns the bare RID
+             first-its  every device goes to the first ITS in the MADT (the
+                        #1181 bug)
+             no-its-id  the IORT walk forgets which ITS group it reached
 """
 
 import argparse
@@ -24,11 +30,15 @@ IORT_CPP = os.path.join(REPO, "src/add-ons/kernel/busses/pci/ecam/IORT.cpp")
 IORT_H_DIR = os.path.join(REPO, "src/add-ons/kernel/busses/pci/ecam")
 TABLE_H_DIR = os.path.join(REPO, "src/system/kernel/arch/arm64")
 
+SELECT_H = os.path.join(TABLE_H_DIR, "gicv3_its_select.h")
+
 EVIDENCE = {
 	"c8g.metal-24xl": ("graviton/evidence/1161", "c8g.metal-24xl_linux-reference_iort"),
 	"c9g.large": ("graviton/evidence/1172", "c9g.large_linux-reference_iort"),
 	"c7g.large": ("graviton/evidence/1172", "c7g.large_linux-reference_iort"),
 	"c7g.metal": ("graviton/evidence/1172", "c7g.metal_linux-reference_iort"),
+	"c9g.metal-48xl": ("graviton/evidence/1181", "c9g.metal-48xl_linux-reference_iort"),
+	"c9g.metal-48xl MADT": ("graviton/evidence/1181", "c9g.metal-48xl_linux-reference_madt.dsl"),
 }
 
 
@@ -38,16 +48,16 @@ def find_dump(machine):
 	for name in sorted(os.listdir(path)):
 		if stem in name:
 			return os.path.join(path, name)
-	raise SystemExit(f"no IORT dump for {machine} in {directory}")
+	raise SystemExit(f"no dump for {machine} in {directory}")
 
 
-def iort_bytes(path):
-	"""The raw IORT from a dump: either `od -An -tx1` lines after '== IORT raw'
-	or iasl's 'Raw Table Data' hex block."""
+def table_bytes(path, signature):
+	"""A raw ACPI table from a dump: either `od -An -tx1` lines after
+	'== IORT raw' or iasl's 'Raw Table Data' hex block."""
 	text = open(path, errors="replace").read()
 	out = bytearray()
-	if "== IORT raw" in text:
-		block = text.split("== IORT raw", 1)[1].split("==", 1)[0]
+	if f"== {signature} raw" in text:
+		block = text.split(f"== {signature} raw", 1)[1].split("==", 1)[0]
 		for line in block.splitlines():
 			out += bytes(int(b, 16) for b in line.split())
 	else:
@@ -56,12 +66,43 @@ def iort_bytes(path):
 			m = re.match(r"\s+[0-9A-F]{4}: ((?:[0-9A-F]{2} )+)", line)
 			if m:
 				out += bytes(int(b, 16) for b in m.group(1).split())
-	if out[:4] != b"IORT":
-		raise SystemExit(f"{path}: not an IORT")
+	if out[:4] != signature.encode():
+		raise SystemExit(f"{path}: not an {signature}")
 	length = int.from_bytes(out[4:8], "little")
 	if len(out) < length:
-		raise SystemExit(f"{path}: IORT truncated ({len(out)} of {length})")
+		raise SystemExit(f"{path}: {signature} truncated ({len(out)} of {length})")
 	return bytes(out[:length])
+
+
+def iort_bytes(path):
+	return table_bytes(path, "IORT")
+
+
+def madt_its(path):
+	"""The MADT's GIC ITS structures (type 0xf), in table order, as
+	(translation ID, base). The same walk as the boot loader's, which hands
+	the kernel this list in intc_info.its[]
+	(src/system/boot/platform/efi/arch/arm64/arch_acpi.cpp)."""
+	t = table_bytes(path, "APIC")
+	out = []
+	at = 44						# header 36 + local controller address + flags
+	while at + 2 <= len(t):
+		kind, length = t[at], t[at + 1]
+		if length == 0:
+			break
+		if kind == 0xf:
+			out.append((int.from_bytes(t[at + 4:at + 8], "little"),
+				int.from_bytes(t[at + 8:at + 16], "little")))
+		at += length
+	return out
+
+
+def c_u32_array(name, values):
+	return f"static const uint32_t {name}[] = {{ {', '.join(f'0x{v:x}u' for v in values)} }};\n"
+
+
+def c_u64_array(name, values):
+	return f"static const uint64_t {name}[] = {{ {', '.join(f'0x{v:x}ull' for v in values)} }};\n"
 
 
 def c_array(name, data):
@@ -201,6 +242,18 @@ def synthetic_overlap():
 		(0x100, 0x100, 0x1000, 0, 0), (0x200, 0x100, 0x2000, 0, 0)])])
 
 
+def synthetic_its_ids():
+	"""Two ITS groups, naming ITS 7 and ITS 9, and a third that names none
+	(ITS count 0). Segment 1 -> ITS 9, segment 2 -> ITS 7, segment 3 -> the
+	empty group."""
+	return build([(0, 0, bytes(le32(1) + le32(7)), []),
+		(0, 0, bytes(le32(1) + le32(9)), []),
+		(0, 0, bytes(le32(0) + le32(0)), []),
+		(2, 0, rc_data(1), [(0, 0xffff, 0, 1, 0)]),
+		(2, 0, rc_data(2), [(0, 0xffff, 0x100000, 0, 0)]),
+		(2, 0, rc_data(3), [(0, 0xffff, 0, 2, 0)])])
+
+
 def synthetic_smmu_v2():
 	"""RC -> SMMUv1/v2 -> ITS: the SMMU adds 0x40000."""
 	smmu_data = bytes(60)		# type-specific data, unused by the walk
@@ -214,6 +267,7 @@ HARNESS = r"""
 #include <cstdio>
 #include <cstring>
 #include "IORT.h"
+#include "gicv3_its_select.h"
 #include "gicv3_its_table.h"
 
 %ARRAYS%
@@ -230,7 +284,7 @@ static void map(const char* name, const uint8_t* t, size_t n, uint32_t seg,
 	uint32_t rid, int wantStatus, uint32_t wantID)
 {
 	uint32_t id = 0xdeadbeef, its = 0;
-	int r = iort_map_pci_rid(t, n, seg, rid, &id, &its);
+	int r = iort_map_pci_rid(t, n, seg, rid, &id, &its, NULL);
 	char what[200];
 	if (wantStatus == IORT_OK) {
 		snprintf(what, sizeof(what), "%s: segment %u rid %#06x -> DeviceID %#x "
@@ -241,6 +295,29 @@ static void map(const char* name, const uint8_t* t, size_t n, uint32_t seg,
 			name, seg, rid, iort_strerror(wantStatus), iort_strerror(r));
 		check(r == wantStatus, what);
 	}
+}
+
+// The pair the MSI is programmed with: the DeviceID (MAPD) and the ITS whose
+// GITS_TRANSLATER is the doorbell. ids/bases are the running ITSes in MADT
+// order, as GICv3ITS holds them; the ITS comes from the IORT walk and
+// its_select_unit(), exactly as pci_requester_id() and GICv3ITS::_UnitFor() do.
+static void route(const char* name, const uint8_t* t, size_t n, uint32_t seg,
+	uint32_t rid, const uint32_t* ids, const uint64_t* bases, uint32_t count,
+	uint32_t wantID, uint64_t wantBase)
+{
+	uint32_t id = 0xdeadbeef, group = 0, itsID = 0x12345678;
+	int r = iort_map_pci_rid(t, n, seg, rid, &id, &group, &itsID);
+	int32_t unit = r == IORT_OK
+		? its_select_unit(ids, count, itsID == IORT_ITS_ID_NONE
+			? kItsAnyTranslationID : itsID)
+		: -1;
+	uint64_t base = unit >= 0 ? bases[unit] : 0;
+	char what[240];
+	snprintf(what, sizeof(what), "%s: segment %u rid %#06x -> DeviceID %#x on "
+		"ITS %#llx (got %#x on ITS id %#x = %#llx, %s)", name, seg, rid, wantID,
+		(unsigned long long)wantBase, id, itsID, (unsigned long long)base,
+		iort_strerror(r));
+	check(r == IORT_OK && id == wantID && unit >= 0 && base == wantBase, what);
 }
 
 static void plan(const char* what, uint32_t devbits, uint32_t esz, size_t granule,
@@ -267,7 +344,7 @@ int main()
 	map("c8g.metal-24xl", c8gm, sizeof(c8gm), 0, 0x0400, IORT_NO_ROOT_COMPLEX, 0);
 	{
 		uint32_t id, its = 0;
-		iort_map_pci_rid(c8gm, sizeof(c8gm), 3, 0x2c00, &id, &its);
+		iort_map_pci_rid(c8gm, sizeof(c8gm), 3, 0x2c00, &id, &its, NULL);
 		check(its == 0x30, "c8g.metal-24xl: path ends at the ITS group node (0x30)");
 	}
 
@@ -288,6 +365,76 @@ int main()
 	map("c7g.metal", c7gm, sizeof(c7gm), 1, 0x0000, IORT_OK, 0x0000);
 	map("c7g.metal", c7gm, sizeof(c7gm), 1, 0xffff, IORT_OK, 0xffff);
 	map("c7g.metal", c7gm, sizeof(c7gm), 0, 0x0400, IORT_NO_ROOT_COMPLEX, 0);
+
+	// c9g.metal-48xl (#1181): six ITSes, and the IORT wires segment 2 (ENA
+	// 0002:04:00.0) to ITS 4 and segment 3 (NVMe 0003:05:00.0) to ITS 3, with
+	// DeviceIDs r and 0x10000 + r. No device reaches the first ITS (id 2), which
+	// is the only one DeBeOS programmed before.
+	check(c9gmItsCount == 6 && c9gmItsIds[0] == 2 && c9gmItsBases[0] == 0x9fc0c0000ull,
+		"c9g.metal-48xl: the MADT lists six ITSes, the first id 2 at 0x9fc0c0000");
+	route("c9g.metal-48xl ENA", c9gm, sizeof(c9gm), 2, 0x0400, c9gmItsIds,
+		c9gmItsBases, c9gmItsCount, 0x0400, 0xafc080000ull);
+	route("c9g.metal-48xl NVMe", c9gm, sizeof(c9gm), 3, 0x0500, c9gmItsIds,
+		c9gmItsBases, c9gmItsCount, 0x10500, 0xafc040000ull);
+	route("c9g.metal-48xl", c9gm, sizeof(c9gm), 2, 0x0000, c9gmItsIds,
+		c9gmItsBases, c9gmItsCount, 0x0000, 0xafc080000ull);
+	route("c9g.metal-48xl", c9gm, sizeof(c9gm), 2, 0xffff, c9gmItsIds,
+		c9gmItsBases, c9gmItsCount, 0xffff, 0xafc080000ull);
+	route("c9g.metal-48xl", c9gm, sizeof(c9gm), 3, 0x0000, c9gmItsIds,
+		c9gmItsBases, c9gmItsCount, 0x10000, 0xafc040000ull);
+	route("c9g.metal-48xl", c9gm, sizeof(c9gm), 3, 0xffff, c9gmItsIds,
+		c9gmItsBases, c9gmItsCount, 0x1ffff, 0xafc040000ull);
+	map("c9g.metal-48xl", c9gm, sizeof(c9gm), 0, 0x0400, IORT_NO_ROOT_COMPLEX, 0);
+	{
+		// If the ITS a device is wired to did not come up, there is no right
+		// answer: say so rather than quietly pick another.
+		const uint32_t ids[] = { 2, 4, 5 };
+		check(its_select_unit(ids, 3, 3) == -1,
+			"select: ITS 3 named but not running among {2, 4, 5} -> none");
+		check(its_select_unit(ids, 3, 5) == 2,
+			"select: ITS 5 among {2, 4, 5} -> index 2");
+		check(its_select_unit(ids, 3, kItsAnyTranslationID) == 0,
+			"select: no IORT answer -> the first ITS");
+		check(its_select_unit(ids, 0, 2) == -1, "select: no ITS at all -> none");
+	}
+
+	// Single-ITS machines keep the one ITS whatever the IORT names -- that is
+	// what they have always done, and what works there. No MADT was dumped on
+	// these, so the one running ITS is given both the IORT's own ID and a
+	// different one: the answer must not change.
+	{
+		const uint32_t same8[] = { 1 }, same7[] = { 1 }, same9[] = { 0 };
+		const uint32_t other[] = { 0x2a };
+		const uint64_t base[] = { 0x10080000ull };
+		route("c8g.metal-24xl NVMe", c8gm, sizeof(c8gm), 3, 0x0400, same8, base, 1, 0x30400, 0x10080000ull);
+		route("c8g.metal-24xl ENA", c8gm, sizeof(c8gm), 3, 0x2c00, same8, base, 1, 0x32c00, 0x10080000ull);
+		route("c8g.metal-24xl ENA, other ITS id", c8gm, sizeof(c8gm), 3, 0x2c00, other, base, 1, 0x32c00, 0x10080000ull);
+		route("c7g.metal NVMe", c7gm, sizeof(c7gm), 1, 0x0400, same7, base, 1, 0x0400, 0x10080000ull);
+		route("c7g.metal ENA", c7gm, sizeof(c7gm), 1, 0x2400, same7, base, 1, 0x2400, 0x10080000ull);
+		route("c7g.metal ENA, other ITS id", c7gm, sizeof(c7gm), 1, 0x2400, other, base, 1, 0x2400, 0x10080000ull);
+		route("c9g.large ENA", c9g, sizeof(c9g), 0, 0x0028, same9, base, 1, 0x0028, 0x10080000ull);
+		route("c9g.large ENA, other ITS id", c9g, sizeof(c9g), 0, 0x0028, other, base, 1, 0x0028, 0x10080000ull);
+		route("c7g.large ENA", c7g, sizeof(c7g), 0, 0x0028, same9, base, 1, 0x0028, 0x10080000ull);
+		uint32_t id, group, its;
+		iort_map_pci_rid(c8gm, sizeof(c8gm), 3, 0x2c00, &id, &group, &its);
+		check(its == 1, "c8g.metal-24xl: the ITS group names ITS 1");
+		iort_map_pci_rid(c7gm, sizeof(c7gm), 1, 0x2400, &id, &group, &its);
+		check(its == 1, "c7g.metal: the ITS group names ITS 1");
+		iort_map_pci_rid(c9g, sizeof(c9g), 0, 0x0028, &id, &group, &its);
+		check(its == 0, "c9g.large: the ITS group names ITS 0");
+	}
+
+	// Synthetic: ITS groups name the ITS; one that names none says so.
+	{
+		const uint32_t ids[] = { 7, 9 };
+		const uint64_t bases[] = { 0x7000000ull, 0x9000000ull };
+		route("its-ids", itsids, sizeof(itsids), 1, 0x0012, ids, bases, 2, 0x0012, 0x9000000ull);
+		route("its-ids", itsids, sizeof(itsids), 2, 0x0012, ids, bases, 2, 0x100012, 0x7000000ull);
+		uint32_t id, group, its = 0;
+		int r = iort_map_pci_rid(itsids, sizeof(itsids), 3, 0x0012, &id, &group, &its);
+		check(r == IORT_OK && id == 0x12 && its == IORT_ITS_ID_NONE,
+			"its-ids: an ITS group with no identifiers -> IORT_ITS_ID_NONE");
+	}
 
 	// Synthetic: the SMMU's own MSI mapping is skipped; loops end; damage is
 	// reported rather than read past.
@@ -345,18 +492,33 @@ int main()
 """
 
 
-def run(mutate):
-	src = open(IORT_CPP).read()
-	if mutate:
-		mutated = src.replace("*outID = outputBase + (id - inputBase);", "*outID = id;", 1)
-		if mutated == src:
-			print("FAIL  mutation did not apply")
+MUTATIONS = {
+	"deviceid": (IORT_CPP, "*outID = outputBase + (id - inputBase);", "*outID = id;"),
+	"first-its": (SELECT_H, "	if (count == 1 || wantedID == kItsAnyTranslationID)\n		return 0;",
+		"	return 0;"),
+	"no-its-id": (IORT_CPP, "	return read32(node + kItsGroupIdentifiers);",
+		"	return IORT_ITS_ID_NONE;"),
+}
+
+
+def run(mutation):
+	sources = {IORT_CPP: open(IORT_CPP).read(), SELECT_H: open(SELECT_H).read()}
+	if mutation is not None:
+		path, old, new = MUTATIONS[mutation]
+		mutated = sources[path].replace(old, new, 1)
+		if mutated == sources[path]:
+			print(f"FAIL  mutation {mutation} did not apply")
 			return 2
-		src = mutated
+		sources[path] = mutated
+	madt = madt_its(find_dump("c9g.metal-48xl MADT"))
 	arrays = (c_array("c8gm", iort_bytes(find_dump("c8g.metal-24xl")))
 		+ c_array("c9g", iort_bytes(find_dump("c9g.large")))
 		+ c_array("c7g", iort_bytes(find_dump("c7g.large")))
 		+ c_array("c7gm", iort_bytes(find_dump("c7g.metal")))
+		+ c_array("c9gm", iort_bytes(find_dump("c9g.metal-48xl")))
+		+ c_u32_array("c9gmItsIds", [i for i, _ in madt])
+		+ c_u64_array("c9gmItsBases", [b for _, b in madt])
+		+ f"static const uint32_t c9gmItsCount = {len(madt)};\n"
 		+ c_array("smmuskip", synthetic_smmu_skip())
 		+ c_array("loop", synthetic_loop())
 		+ c_array("c8gmSingle", patched_c8gm())
@@ -365,17 +527,23 @@ def run(mutate):
 		+ c_array("c8gmRev5Plain", patched_c8gm(single_on_smmu=False, rev5=True, deviceid_valid=True))
 		+ c_array("rcsingle", synthetic_rc_single())
 		+ c_array("overlap", synthetic_overlap())
+		+ c_array("itsids", synthetic_its_ids())
 		+ c_array("smmuv2", synthetic_smmu_v2()))
 	work = tempfile.mkdtemp(prefix="iort-selftest-")
 	try:
 		with open(os.path.join(work, "IORT.cpp"), "w") as f:
-			f.write(src)
+			f.write(sources[IORT_CPP])
+		with open(os.path.join(work, "gicv3_its_select.h"), "w") as f:
+			f.write(sources[SELECT_H])
 		with open(os.path.join(work, "t.cpp"), "w") as f:
 			f.write(HARNESS.replace("%ARRAYS%", arrays))
 		exe = os.path.join(work, "t")
+		# The work directory comes first so the (possibly mutated) copy of
+		# gicv3_its_select.h is the one the harness includes.
 		cc = subprocess.run(["g++", "-std=gnu++17", "-Wall", "-Wextra", "-Werror",
-			"-Wno-unused-const-variable", "-I", IORT_H_DIR, "-I", TABLE_H_DIR,
-			os.path.join(work, "IORT.cpp"), os.path.join(work, "t.cpp"), "-o", exe],
+			"-Wno-unused-const-variable", "-I", work, "-I", IORT_H_DIR,
+			"-I", TABLE_H_DIR, os.path.join(work, "IORT.cpp"),
+			os.path.join(work, "t.cpp"), "-o", exe],
 			capture_output=True, text=True)
 		if cc.returncode != 0:
 			print("FAIL  harness does not compile\n" + cc.stderr)
@@ -392,13 +560,17 @@ def main():
 	ap.add_argument("--mutate", action="store_true")
 	opts = ap.parse_args()
 	if opts.mutate:
-		rc = run(True)
-		if rc == 1:
-			print("ok    mutation (bare RID instead of the IORT map) detected")
-			return 0
-		print("FAIL  mutation went unnoticed")
-		return 1
-	rc = run(False)
+		missed = 0
+		for name in MUTATIONS:
+			print(f"== mutation {name}")
+			rc = run(name)
+			if rc == 1:
+				print(f"ok    mutation {name} detected")
+			else:
+				print(f"FAIL  mutation {name} went unnoticed (rc {rc})")
+				missed += 1
+		return 1 if missed else 0
+	rc = run(None)
 	print(f"\n{'PASS' if rc == 0 else 'FAIL'}")
 	return rc
 
