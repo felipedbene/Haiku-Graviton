@@ -1,0 +1,16 @@
+## haiku-repo-publish-ephemeral (green), key lines
+haiku-repo-publish-ephemeral: publisher i-028986d0323616f52 launched; waiting for it to answer SSM + finish bootstrap
+haiku-repo-publish-ephemeral: waiting for publisher i-028986d0323616f52 (SSM + /var/lib/haiku-publisher-ready, budget 1200s)
+   3297 package(s) currently published
+== 4b. coherence: every '==' requirement satisfiable within the union ==
+== repo coherence: 3298 package(s) from /tmp/tmp.XP5X2uHQHp/repo-out/repo
+== 6. invalidate CloudFront /arm64/repo* on E531VGN7VDNBL ==
+PUBLISHED 1 new package(s); skipped 0; repo now has 3298 (was 3297).
+publish-lock: acquiring s3://haiku-graviton-hpkg-668984504585-us-east-2/debeos-repo-green/arm64/.publish.lock (holder=ip-10-129-10-136-1878-0277877dce1c, ttl=300s, mode=wait)
+publish-lock: acquired (holder=ip-10-129-10-136-1878-0277877dce1c)
+publish-lock: released (holder=ip-10-129-10-136-1878-0277877dce1c)
+haiku-repo-publish-ephemeral: terminating ephemeral publisher i-028986d0323616f52
+## green after (S3)
+2026-12-14 19:54:48   36861630 amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg
+repo.sha256 S3 = served (packages.debene.dev) = fb84264055c55ddd8d8f03cfa6433c9f07b4480df4b55c33b15a5a94ab92732b
+prod invalidation EZBGMRSQZAMKW /arm64/repo* I2OJIAKBKG14BE50NVGJTZMNB2

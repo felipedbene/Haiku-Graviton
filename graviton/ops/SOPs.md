@@ -788,6 +788,18 @@ named per entry.
   nothing left to converge. Cap native build parallelism at **~`-j16`**, or wrap large
   `ninja`/`jam` builds in a resume loop. Every builder-side tool MUST exec its
   interpreter by **absolute path** (`#!/boot/system/bin/python3`, not `env`).
+- **Rule (#1169).** Launch any box that runs a **long build** with
+  `haiku-launch --no-patch-group`. By default `haiku-launch` tags every box
+  `Patch Group=AccountGuardian-PatchGroup-DO-NOT-DELETE`. That tag enrols the box in two
+  AccountGuardian objects: the hourly PVRE inventory association, and the nightly
+  (00:00 UTC) patch maintenance window `mw-04e63d42bf459f5cb`, which runs
+  `AWS-RunPatchBaseline` `Install` + `RebootIfNeeded`. On DeBeOS that run is measured to
+  be a no-op (`graviton/evidence/1169/`): with `amazon_ssm_agent` -8 all three platform
+  steps are skipped, so the run reports Success with no package change and no reboot.
+  With an older agent the Linux step exits 13/16 at its python/package-manager check
+  before doing anything. A build box still does not need to report to PVRE, or to take a
+  nightly SSM command mid-build. Do not change the window or its role: both belong to
+  AccountGuardian.
 - **Check.** After launch, a healthy builder registers as an SSM Online node within
   **~1–4 min** — poll until that horizon before concluding anything. On 2026-10-14
   `i-0a9c668e1e721fe3f` (canonical, default disk) was *not* yet a node at launch+2 min

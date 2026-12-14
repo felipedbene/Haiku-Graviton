@@ -1,0 +1,71 @@
+{
+    "CommandInvocations": [
+        {
+            "CommandId": "194a2e0f-1dce-4eea-9cae-c26f35518a9c",
+            "InstanceId": "i-03eed198875c257de",
+            "InstanceName": "ip-10-129-11-86.us-east-2.compute.internal",
+            "Comment": "issue 1169 review point 1",
+            "DocumentName": "AWS-RunPatchBaseline",
+            "DocumentVersion": "$DEFAULT",
+            "RequestedDateTime": "2026-12-14T21:02:09.340000+00:00",
+            "Status": "Success",
+            "StatusDetails": "Success",
+            "StandardOutputUrl": "",
+            "StandardErrorUrl": "",
+            "CommandPlugins": [
+                {
+                    "Name": "PatchLinux",
+                    "Status": "Success",
+                    "StatusDetails": "Success",
+                    "ResponseCode": 0,
+                    "ResponseStartDateTime": "2026-12-14T21:02:08.577000+00:00",
+                    "ResponseFinishDateTime": "2026-12-14T21:02:08.577000+00:00",
+                    "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Linux]'. Step name: PatchLinux",
+                    "StandardOutputUrl": "",
+                    "StandardErrorUrl": "",
+                    "OutputS3Region": "us-east-2",
+                    "OutputS3BucketName": "",
+                    "OutputS3KeyPrefix": ""
+                },
+                {
+                    "Name": "PatchMacOS",
+                    "Status": "Success",
+                    "StatusDetails": "Success",
+                    "ResponseCode": 0,
+                    "ResponseStartDateTime": "2026-12-14T21:02:08.577000+00:00",
+                    "ResponseFinishDateTime": "2026-12-14T21:02:08.577000+00:00",
+                    "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: PatchMacOS",
+                    "StandardOutputUrl": "",
+                    "StandardErrorUrl": "",
+                    "OutputS3Region": "us-east-2",
+                    "OutputS3BucketName": "",
+                    "OutputS3KeyPrefix": ""
+                },
+                {
+                    "Name": "PatchWindows",
+                    "Status": "Success",
+                    "StatusDetails": "Success",
+                    "ResponseCode": 0,
+                    "ResponseStartDateTime": "2026-12-14T21:02:08.577000+00:00",
+                    "ResponseFinishDateTime": "2026-12-14T21:02:08.577000+00:00",
+                    "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: PatchWindows",
+                    "StandardOutputUrl": "",
+                    "StandardErrorUrl": "",
+                    "OutputS3Region": "us-east-2",
+                    "OutputS3BucketName": "",
+                    "OutputS3KeyPrefix": ""
+                }
+            ],
+            "ServiceRole": "",
+            "NotificationConfig": {
+                "NotificationArn": "",
+                "NotificationEvents": [],
+                "NotificationType": ""
+            },
+            "CloudWatchOutputConfig": {
+                "CloudWatchLogGroupName": "",
+                "CloudWatchOutputEnabled": false
+            }
+        }
+    ]
+}

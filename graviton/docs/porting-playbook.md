@@ -1769,7 +1769,7 @@ of these can no longer escalate a working port to `needs_human`.
 
 **Two things this class does not cover.** A 20 GiB root is not enough for
 `app-text/texlive` at all (issue 702) — that port needs a differently-sized builder, not a
-retry, and `haiku-launch --disk <GiB>` is now the way to get one (the §13.6 / #254
+retry, and `haiku-launch --disk <GiB> --no-patch-group` is now the way to get one (the §13.6 / #254
 prohibition on a disk override was lifted on 2026-10-17 once verification plan T4 passed;
 see `develop/bfs-auto-grow-design.md`). And a volume that fills *completely* can take the
 whole instance off both SSH and SSM (issue 770), in which case there is no log to classify.
@@ -2451,8 +2451,9 @@ Two distinct states, and conflating them is a recurring error:
   errors**. `-j16` built the full 6633-target project clean in one pass. Cap
   parallelism or wrap big builds in a resume loop; don't misread the race as a
   build defect.
-- **Disk: `haiku-launch --disk <GiB>` is the way to get a big root (#254, fixed
-  2026-10-17).** It used to be a trap: a builder launched with a disk override
+- **Disk: `haiku-launch --disk <GiB> --no-patch-group` is the way to get a big root (#254, fixed
+  2026-10-17; `--no-patch-group` keeps a build box out of the nightly AccountGuardian
+  patch window, SOP §13.6).** It used to be a trap: a builder launched with a disk override
   booted healthy but was **unreachable**, because the first-boot userland
   `partition_grow` raced the network-gated `sshd`/SSM `launch_daemon` jobs. The grow
   is now sequenced before the network jobs by construction — it happens in the EFI

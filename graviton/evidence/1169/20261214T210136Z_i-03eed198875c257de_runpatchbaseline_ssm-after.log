@@ -1,0 +1,14 @@
+## describe-instance-information after (+120s)
+{
+    "Ping": "Online",
+    "Agent": "3.3.0.0",
+    "LastPing": "2026-12-14T21:01:51.362000+00:00"
+}
+## ec2 instance state / launch time
+running	2026-12-14T21:01:35+00:00
+## console output (last lines; a reboot would print a second boot)
+devfs: scanned "input": mode 2 -> 2, latched 2, probe No error, legacy No error
+AddOnManager::_RegisterAddOn(): InitCheck() in "/boot/system/add-ons/input_server/devices/virtio" returned No such file or directory
+runtime_loader: Cannot open file libscreensaver.so (needed by /boot/system/add-ons/input_server/filters/screen_saver): No such file or directory
+load addon /boot/system/add-ons/input_server/filters/screen_saver failed
+

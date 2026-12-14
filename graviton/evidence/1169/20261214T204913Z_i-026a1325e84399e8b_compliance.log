@@ -1,0 +1,24 @@
+## list-compliance-items Association 2026-12-14T20:53:10Z
+[
+    {
+        "Id": "bdd14515-575f-463a-b45a-aa74ce828157",
+        "Status": "COMPLIANT",
+        "Exec": "2026-12-14T20:52:35+00:00",
+        "Doc": "AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE"
+    },
+    {
+        "Id": "16d79f59-3367-4c02-b920-45405a8608d7",
+        "Status": "COMPLIANT",
+        "Exec": "2026-12-14T20:52:35+00:00",
+        "Doc": "EpoxyChronicleInstallationDocument"
+    }
+]
+## list-resource-compliance-summaries
+[
+    {
+        "Type": "Association",
+        "Status": "COMPLIANT",
+        "C": 2,
+        "NC": 0
+    }
+]

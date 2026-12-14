@@ -1,0 +1,23 @@
+## uname
+Haiku ip-10-129-12-199.us-east-2.comp R1~beta6+development hrev59996 Dec 14 2026 20:10:19 arm64 other Haiku
+## ls /boot/system/packages | grep -i ssm
+-rw-r--r-- 1 baron root 36861620 Dec 14 20:18 amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg
+## sha256 of the baked agent hpkg
+88f73a5d5e42784e0090dacb0ce21f28e72b9434234293f41af0e17ed3909257  /boot/system/packages/amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg
+## pkgman search --installed-only ssm
+Repository  Name              Version       Arch 
+-------------------------------------------------
+<system>    amazon_ssm_agent  3.3.3270.0-8  arm64
+## source-manifest digest
+d7e988f0ec13fafeb46079fafb1f0a3ca371b6879425ca97337ef92168ad41c8  /boot/system/data/amazon_ssm_agent/source-manifest
+## launch_roster
+                         Name  Type     State    Enabled
+--------------------------------------------------------
+x-vnd.debeos-amazon-ssm-agent  service  running  yes    
+
+Details: BMessage(0x0) {
+        name = string("x-vnd.debeos-amazon-ssm-agent", 30 bytes)
+        team = int32(0x22 or 34)
+        enabled = bool(true)
+        running = bool(true)
+        launched = bool(true)

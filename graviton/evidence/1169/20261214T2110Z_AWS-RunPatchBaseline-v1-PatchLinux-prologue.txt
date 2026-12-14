@@ -1,0 +1,90 @@
+## AWS-RunPatchBaseline document version 1 (aws ssm get-document, read 2026-12-14T21:06:15Z): step preconditions
+PatchWindows aws:runPowerShellScript precondition StringEquals [platformType, Windows]
+PatchLinux   aws:runShellScript    precondition StringEquals [platformType, Linux]
+PatchMacOS   aws:runShellScript    precondition StringEquals [platformType, MacOS]
+
+## PatchLinux runCommand, lines 1-55 and 160-181 (the prologue that runs before any download, patch or reboot)
+     1	#!/bin/bash
+     2	PYTHON_CMD=''
+     3	
+     4	ERROR_CODE_PYTHON_MISSING=13
+     5	ERROR_CODE_PYTHON_VERSION=16
+     6	
+     7	check_binary() {
+     8	    HAS_VAR_NAME=HAS_$2
+     9	    CMD_VAR_NAME=$2_CMD
+    10	    if [ "$(eval echo \${${HAS_VAR_NAME}})" = "0" ]; then return; fi
+    11	    command -v $1 2>/dev/null
+    12	    RET_CODE=$?
+    13	    eval "${HAS_VAR_NAME}=${RET_CODE}"
+    14	    if [ ${RET_CODE} -eq 0 ]; then eval "${CMD_VAR_NAME}=$1"; fi
+    15	}
+    16	
+    17	check_binary python3 PYTHON3
+    18	check_binary python2.6 PYTHON2_6
+    19	check_binary python26 PYTHON26
+    20	check_binary python2.7 PYTHON2_7
+    21	check_binary python27 PYTHON27
+    22	check_binary python2 PYTHON2
+    23	
+    24	command -v python 2>/dev/null
+    25	if [ $? -eq 0 ]; then
+    26	  PYTHON_VERSION=$(python --version 2>&1 | grep -Po '(?<=Python )[\d]')
+    27	  eval "HAS_PYTHON${PYTHON_VERSION}=0"
+    28	  eval "PYTHON${PYTHON_VERSION}_CMD='python'"
+    29	fi
+    30	
+    31	check_binary apt-get APT
+    32	check_binary yum YUM
+    33	check_binary dnf DNF
+    34	check_binary zypper ZYPP
+    35	
+    36	check_install_code() {
+    37	    if [ $1 -ne 0 ]
+    38	    then
+    39	        echo "WARNING: Could not install the $2, this may cause the patching operation to fail." >&2
+    40	    fi
+    41	}
+    42	
+    43	CANDIDATES=( $HAS_PYTHON2_6 $HAS_PYTHON26 $HAS_PYTHON2_7 $HAS_PYTHON27 $HAS_PYTHON2 )
+    44	HAS_ANY_PYTHON2=1
+    45	for CANDIDATE in "${CANDIDATES[@]}"
+    46	do
+    47	    if [ $CANDIDATE -eq 0 ]
+    48	    then
+    49	        HAS_ANY_PYTHON2=0
+    50	    fi
+    51	done
+    52	
+    53	if [ $HAS_PYTHON3 -eq 1 -a $HAS_ANY_PYTHON2 -eq 1 ]; then
+    54	    echo "Unable to find python." 1>&2
+    55	    exit $ERROR_CODE_PYTHON_MISSING
+   ...
+   160	then
+   161	    PYTHON_CMD=${PYTHON2_CMD}
+   162	else
+   163	    echo "An unsupported package manager and python version combination was found." 1>&2
+   164	    if [ $HAS_DNF -eq 0 ]
+   165	    then
+   166	        echo "Dnf requires Python2 or Python3 to be installed." 1>&2
+   167	    elif [ $HAS_YUM -eq 0 ]
+   168	    then
+   169	        echo "Yum requires Python2 to be installed." 1>&2
+   170	    elif [ $HAS_APT -eq 0 ]
+   171	    then
+   172	        echo "Apt requires Python3 to be installed." 1>&2
+   173	    elif [ $HAS_ZYPP -eq 0 ]
+   174	    then
+   175	        echo "ZYpp requires Python2 or Python3 to be installed." 1>&2
+   176	    fi
+   177	    echo "Python3=$HAS_PYTHON3, Python2=$HAS_ANY_PYTHON2, Yum=$HAS_YUM, Apt=$HAS_APT, Zypper=$HAS_ZYPP, Dnf=$HAS_DNF" 1>&2
+   178	    echo "Exiting..." 1>&2
+   179	    exit $ERROR_CODE_PYTHON_VERSION
+   180	fi
+   181	
+   182	echo "Using python binary: '${PYTHON_CMD}'"
+   183	PYTHON_VERSION=$(${PYTHON_CMD} --version  2>&1)
+   184	PYTHON_DECIMAL_VERSION=$(${PYTHON_CMD} --version  2>&1 | grep -Po '(?<=Python )[\d].[\d]+')
+   185	export PYTHON_MAJOR_VERSION=$(echo $PYTHON_DECIMAL_VERSION | cut -d. -f1)
+   186	export PYTHON_MINOR_VERSION=$(echo $PYTHON_DECIMAL_VERSION | cut -d. -f2)
+   187	echo "Using Python Version: $PYTHON_VERSION"

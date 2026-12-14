@@ -1,0 +1,8 @@
+send-command AWS-RunPatchBaseline Operation=Install RebootOption=RebootIfNeeded -> 194a2e0f-1dce-4eea-9cae-c26f35518a9c at 2026-12-14T21:02:09Z
+invocation Success Success requested 2026-12-14T21:02:09.340000+00:00
+ plugin PatchLinux     status=Success  rc=0 start=2026-12-14T21:02:08.577000+00:00 end=2026-12-14T21:02:08.577000+00:00
+   output: Step execution skipped due to unsatisfied preconditions: '"StringEquals": [platformType, Linux]'. Step name: PatchLinux
+ plugin PatchMacOS     status=Success  rc=0 start=2026-12-14T21:02:08.577000+00:00 end=2026-12-14T21:02:08.577000+00:00
+   output: Step execution skipped due to unsatisfied preconditions: '"StringEquals": [platformType, MacOS]'. Step name: PatchMacOS
+ plugin PatchWindows   status=Success  rc=0 start=2026-12-14T21:02:08.577000+00:00 end=2026-12-14T21:02:08.577000+00:00
+   output: Step execution skipped due to unsatisfied preconditions: '"StringEquals": [platformType, Windows]'. Step name: PatchWindows

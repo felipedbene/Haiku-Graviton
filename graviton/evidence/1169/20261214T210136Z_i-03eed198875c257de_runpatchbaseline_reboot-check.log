@@ -1,0 +1,31 @@
+## date
+2026-12-14T21:05:11Z
+## boots recorded in syslog (one 'Welcome to kernel debugger' banner per boot)
+3
+## first syslog line (this boot's start)
+DAEMON 'DHCP': /dev/net/ena/0: Send DHCP_DISCOVER to 255.255.255.255:67
+## sysinfo uptime / kernel
+Kernel name: kernel_arm64 built on: Dec 14 2026 20:10:19 version 0xa01
+## agent team (launch_roster)
+x-vnd.debeos-amazon-ssm-agent  service  running  yes    
+        team = int32(0x22 or 34)
+        running = bool(true)
+        launched = bool(true)
+## agent log: reboot / RunPatchBaseline lines
+2026-12-14 21:02:08.5425 INFO [ssm-agent-worker] [MessageService] [CommandProcessorWrapper] [Idempotency] writing command in the idempotency directory for command 194a2e0f-1dce-4eea-9cae-c26f35518a9c
+2026-12-14 21:02:08.5594 INFO [ssm-agent-worker] [MessageService] [EngineProcessor] [BasicExecuter] [194a2e0f-1dce-4eea-9cae-c26f35518a9c] inter process communication started at /var/lib/amazon/ssm/i-03eed198875c257de/channels/194a2e0f-1dce-4eea-9cae-c26f35518a9c
+2026-12-14 21:02:08.6491 INFO [ssm-agent-worker] [MessageService] [MGSInteractor] received reply for RunCommandResult aws.ssm.194a2e0f-1dce-4eea-9cae-c26f35518a9c.i-03eed198875c257de with message id bd9e73b7-938f-4f02-9418-c93867125953
+2026-12-14 21:02:08.6496 INFO [ssm-agent-worker] [MessageService] [CommandProcessorWrapper] received plugin: PatchLinux result from Processor
+2026-12-14 21:02:08.6499 INFO [ssm-agent-worker] [MessageService] [EngineProcessor] [BasicExecuter] [194a2e0f-1dce-4eea-9cae-c26f35518a9c] requested terminate messaging worker, destroying the channel
+2026-12-14 21:02:08.6499 INFO [ssm-agent-worker] [MessageService] [EngineProcessor] sending document: 194a2e0f-1dce-4eea-9cae-c26f35518a9c complete response
+2026-12-14 21:02:08.6499 INFO [ssm-agent-worker] [MessageService] [EngineProcessor] [BasicExecuter] [194a2e0f-1dce-4eea-9cae-c26f35518a9c] master listener stopped on path: /var/lib/amazon/ssm/i-03eed198875c257de/channels/194a2e0f-1dce-4eea-9cae-c26f35518a9c
+2026-12-14 21:02:08.6499 INFO [ssm-agent-worker] [MessageService] [MGSInteractor] received reply for RunCommandResult aws.ssm.194a2e0f-1dce-4eea-9cae-c26f35518a9c.i-03eed198875c257de with message id bfe8798a-48a5-4cba-ab98-7b0e8724b62c
+2026-12-14 21:02:08.6500 INFO [ssm-agent-worker] [MessageService] [MGSInteractor] received reply for RunCommandResult aws.ssm.194a2e0f-1dce-4eea-9cae-c26f35518a9c.i-03eed198875c257de with message id 79ceb85d-69ac-4ffd-b31c-d885c2d65dc6
+    "PatchLinux": {
+      "output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Linux]'. Step name: PatchLinux",
+2026-12-14 21:02:08.6501 INFO [ssm-agent-worker] [MessageService] [CommandProcessorWrapper] command: aws.ssm.194a2e0f-1dce-4eea-9cae-c26f35518a9c.i-03eed198875c257de complete
+2026-12-14 21:02:08.6504 INFO [ssm-agent-worker] [MessageService] [MGSInteractor] received reply for RunCommandResult aws.ssm.194a2e0f-1dce-4eea-9cae-c26f35518a9c.i-03eed198875c257de with message id feda8135-d03d-4d4d-b39d-37aeaf81ad25
+2026-12-14 21:02:08.6531 INFO [ssm-agent-worker] [MessageService] [EngineProcessor] execution of aws.ssm.194a2e0f-1dce-4eea-9cae-c26f35518a9c.i-03eed198875c257de is over. Removing interimState from current folder
+2026-12-14 21:02:11.5821 INFO [ssm-document-worker] [194a2e0f-1dce-4eea-9cae-c26f35518a9c] Stop the cloudwatchlogs publisher
+amazon-ssm-agent.log
+audits

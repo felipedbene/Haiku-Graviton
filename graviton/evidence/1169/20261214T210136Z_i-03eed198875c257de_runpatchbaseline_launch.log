@@ -1,0 +1,11 @@
+haiku-launch: using AMI ami-0883fe98dbcfd649d
+haiku-launch: subnet subnet-0df64575553052055 in vpc vpc-0470f42b90f4f19d1 (c8g.large)
+haiku-launch: sg sg-005169c338d6cb51b
+haiku-launch: --no-patch-group: no Patch Group tag; PVRE will not inventory this box
+haiku-launch: launched i-03eed198875c257de (c8g.large, ami ami-0883fe98dbcfd649d) in subnet-0df64575553052055
+  ssh:      haiku-ssh -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-03eed198875c257de --instance-connect-endpoint-id eice-07a0621be2821f6eb' baron@i-03eed198875c257de
+  or:       aws ec2-instance-connect open-tunnel --region us-east-2 \
+              --instance-connect-endpoint-id eice-07a0621be2821f6eb --instance-id i-03eed198875c257de \
+              --remote-port 22 --local-port 2222 &
+            haiku-ssh -p 2222 baron@127.0.0.1
+  cleanup:  aws ec2 terminate-instances --region us-east-2 --instance-ids i-03eed198875c257de

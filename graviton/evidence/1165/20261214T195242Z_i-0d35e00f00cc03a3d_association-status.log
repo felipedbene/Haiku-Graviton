@@ -1,0 +1,17 @@
+## aws ssm describe-instance-associations-status --instance-id i-0d35e00f00cc03a3d (read-only, captured 20261214T195242Z for #1169 item 3)
+[
+    {
+        "Id": "bdd14515-575f-463a-b45a-aa74ce828157",
+        "Name": "AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE",
+        "Status": "Success",
+        "Exec": "2026-12-14T19:17:03.114000+00:00",
+        "Summary": "2 out of 2 plugins processed, 2 success, 0 failed, 0 timedout, 0 skipped. "
+    },
+    {
+        "Id": "16d79f59-3367-4c02-b920-45405a8608d7",
+        "Name": "EpoxyChronicleInstallationDocument",
+        "Status": "Success",
+        "Exec": "2026-12-14T18:17:00.978000+00:00",
+        "Summary": null
+    }
+]

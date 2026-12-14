@@ -1,0 +1,8 @@
+## tags (applied by haiku-launch from branch fix/1169-launch-patch-group)
+Name	ssm8-candidate-test-1169
+Patch Group	AccountGuardian-PatchGroup-DO-NOT-DELETE
+Project	haiku-graviton
+auto-stop	no
+ephemeral	true
+## instance
+ami-0883fe98dbcfd649d	c8g.large	arn:aws:iam::668984504585:instance-profile/ssm-instance-profile	2026-12-14T20:49:13+00:00

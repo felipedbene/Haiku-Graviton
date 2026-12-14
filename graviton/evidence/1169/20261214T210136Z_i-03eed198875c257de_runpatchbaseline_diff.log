@@ -1,0 +1,5 @@
+## diff before -> after (date/uptime lines excluded)
+92c92
+< /tmp/run-2046282-76848e.sh: line 2: uptime: command not found
+---
+> /tmp/run-2055571-9b8cc3.sh: line 2: uptime: command not found
