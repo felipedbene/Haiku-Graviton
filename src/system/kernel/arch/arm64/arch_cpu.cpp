@@ -9,6 +9,7 @@
 #include <sys/auxv.h>
 
 #include <arch/arm64/arch_pmu.h>
+#include <arch/arm64/arch_tpidr.h>
 #include <arch/cpu.h>
 #include <boot/kernel_args.h>
 #include <commpage.h>
@@ -136,6 +137,9 @@ psci_call_hvc(uint32 function)
 status_t
 arch_cpu_preboot_init_percpu(kernel_args *args, int curr_cpu)
 {
+	// Must come before thread_preboot_init_percpu() sets the thread pointer.
+	arm64_tpidr_patch_kernel(curr_cpu);
+
 	WRITE_SPECIALREG(VBAR_EL1, _exception_vectors);
 	return B_OK;
 }
@@ -180,6 +184,8 @@ arch_cpu_init(kernel_args *args)
 	dprintf("PSCI conduit: %s\n",
 		sPsciConduit == PSCI_CONDUIT_SMC ? "smc"
 			: sPsciConduit == PSCI_CONDUIT_HVC ? "hvc" : "none");
+
+	arm64_tpidr_report();
 
 	for (uint32 i = 0; i < args->num_cpus; i++) {
 		cpu_ent* cpu = &gCPU[i];

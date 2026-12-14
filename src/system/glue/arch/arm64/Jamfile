@@ -13,6 +13,10 @@ for architectureObject in [ MultiArchSubDirSetup arm64 ] {
 			;
 		MergeObject <$(architecture)>glue_arch_$(TARGET_ARCH).o : $(sources) ;
 
+		# Bracket the thread pointer site table of every kernel add-on; see
+		# HAIKU_KERNEL_ADDON_BEGIN_GLUE_CODE in build/jam/ArchitectureRules.
+		Objects tpidr_sites_begin.S tpidr_sites_end.S ;
+
 		if $(HAIKU_BUILD_TYPE) = bootstrap {
 			# build a version for stage0 of the bootstrap process
 			BootstrapStage0PlatformObjects [ FGristFiles $(sources) ] : true ;

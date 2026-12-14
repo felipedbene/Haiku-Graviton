@@ -12,6 +12,7 @@ KernelMergeObject kernel_arch_arm64.o :
 	arch_int.cpp
 	arch_commpage.cpp
 	arch_thread.cpp
+	arch_tpidr.cpp
 	arch_cpu.cpp
 	arch_pmu.cpp
 	arch_debug_console.cpp

@@ -8,6 +8,7 @@
 
 
 #include <arch/cpu.h>
+#include <arch/arm64/arch_tpidr.h>
 
 
 #ifdef __cplusplus
@@ -17,15 +18,29 @@ extern "C" {
 void arm64_push_iframe(struct iframe_stack *stack, struct iframe *frame);
 void arm64_pop_iframe(struct iframe_stack *stack);
 
+/*!	The current Thread* lives in TPIDR_EL1 at EL1 and in TPIDR_EL2 on a VHE
+	host. Both accessors are a single MRS/MSR that is written for TPIDR_EL1 and
+	recorded as a patch site; arch_tpidr.cpp rewrites the sites once per image
+	on a VHE host (see arch_tpidr.h). "asm inline" keeps GCC from costing the
+	site record as extra instructions when it decides what to inline.
+*/
 static inline Thread * arch_thread_get_current_thread(void)
 {
-	return (Thread *)READ_SPECIALREG(tpidr_el1);
+	Thread *t;
+	__asm__ __volatile__ __inline__(
+		"1:	mrs	%0, tpidr_el1\n"
+		ARM64_TPIDR_SITE_RECORD("1b")
+		: "=&r" (t));
+	return t;
 }
 
 
 static inline void arch_thread_set_current_thread(Thread *t)
 {
-	WRITE_SPECIALREG(tpidr_el1, t);
+	__asm__ __volatile__ __inline__(
+		"1:	msr	tpidr_el1, %0\n"
+		ARM64_TPIDR_SITE_RECORD("1b")
+		: : "r" (t));
 }
 
 
