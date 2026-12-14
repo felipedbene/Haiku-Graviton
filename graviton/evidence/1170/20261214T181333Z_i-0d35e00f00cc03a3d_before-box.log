@@ -1,0 +1,14 @@
+Repository  Name              Version       Arch 
+-------------------------------------------------
+<system>    amazon_ssm_agent  3.3.3270.0-7  arm64
+-rw-r--r-- 1 baron root 36861526 Dec 14 17:22 /boot/system/packages/amazon_ssm_agent-3.3.3270.0-7-arm64.hpkg
+
+/boot/home/ssm-1165/:
+total 36022
+-rw-r--r-- 1 baron root 36861526 Dec 14 17:22 amazon_ssm_agent-3.3.3270.0-7-arm64.hpkg
+-rw-r--r-- 1 baron root     4320 Dec 14 17:24 pkgs-after.txt
+-rw-r--r-- 1 baron root     4320 Dec 14 17:22 pkgs-before.txt
+drwxr-xr-x 1 baron root     2048 Dec 14 17:22 rollback
+/boot/system/bin/amazon-ssm-agent                  23083        8    0    0 
+/boot/system/bin/ssm-agent-worker                  23099       12    0    0 
+/bin/bash -c pkgman search --installed-only -D amazon_ssm_agent 23791        1    0    0 

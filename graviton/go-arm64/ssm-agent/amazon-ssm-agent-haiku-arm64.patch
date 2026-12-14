@@ -355,6 +355,284 @@ index 19c49d0..a9885db 100644
  
  package plugin
  
+diff --git a/agent/framework/runpluginutil/precondition_platform.go b/agent/framework/runpluginutil/precondition_platform.go
+new file mode 100644
+index 0000000..d7cd0ba
+--- /dev/null
++++ b/agent/framework/runpluginutil/precondition_platform.go
+@@ -0,0 +1,48 @@
++// Copyright 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
++//
++// Licensed under the Apache License, Version 2.0 (the "License"). You may not
++// use this file except in compliance with the License. A copy of the
++// License is located at
++//
++// http://aws.amazon.com/apache2.0/
++//
++// or in the "license" file accompanying this file. This file is distributed
++// on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
++// either express or implied. See the License for the specific language governing
++// permissions and limitations under the License.
++
++// Package runpluginutil run plugin utility functions without referencing the actually plugin impl packages
++package runpluginutil
++
++import (
++	"runtime"
++
++	"github.com/aws/amazon-ssm-agent/agent/log"
++	"github.com/aws/amazon-ssm-agent/agent/platform"
++)
++
++// haikuPreconditionPlatformType is the platformType that step preconditions
++// see on Haiku (DeBeOS).
++const haikuPreconditionPlatformType = "haiku"
++
++// preconditionGOOS is runtime.GOOS. It is a var so tests can exercise the
++// Haiku branch on any host.
++var preconditionGOOS = runtime.GOOS
++
++// preconditionPlatformType returns the value that a step's
++// "StringEquals": ["platformType", X] precondition is compared with.
++//
++// On Haiku, platform.PlatformType is "linux": the Haiku port reuses the unix
++// code paths, Session Manager's control channel sends it, and SSM's
++// PlatformType enum has no Haiku value (ssm/service.go reports Linux). Only
++// this check uses "haiku". Steps gated on Linux, Windows or MacOS are therefore
++// skipped rather than run, since their scripts (python3, apt/yum, the patch
++// baseline) cannot work on Haiku. A run whose steps are all skipped counts as
++// Success, so AWS-RunPatchBaseline shows green (skipped) instead of failing
++// until there is a Haiku patch path. Steps without preconditions still run.
++func preconditionPlatformType(log log.T) string {
++	if preconditionGOOS == "haiku" {
++		return haikuPreconditionPlatformType
++	}
++	return platform.PlatformType(log)
++}
+diff --git a/agent/framework/runpluginutil/precondition_platform_test.go b/agent/framework/runpluginutil/precondition_platform_test.go
+new file mode 100644
+index 0000000..8c73a4b
+--- /dev/null
++++ b/agent/framework/runpluginutil/precondition_platform_test.go
+@@ -0,0 +1,197 @@
++// Copyright 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
++//
++// Licensed under the Apache License, Version 2.0 (the "License"). You may not
++// use this file except in compliance with the License. A copy of the
++// License is located at
++//
++// http://aws.amazon.com/apache2.0/
++//
++// or in the "license" file accompanying this file. This file is distributed
++// on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
++// either express or implied. See the License for the specific language governing
++// permissions and limitations under the License.
++
++//go:build freebsd || linux || netbsd || openbsd || haiku
++// +build freebsd linux netbsd openbsd haiku
++
++package runpluginutil
++
++import (
++	"runtime"
++	"testing"
++
++	"github.com/aws/amazon-ssm-agent/agent/appconfig"
++	"github.com/aws/amazon-ssm-agent/agent/contracts"
++	"github.com/aws/amazon-ssm-agent/agent/log"
++	contextmocks "github.com/aws/amazon-ssm-agent/agent/mocks/context"
++	logmocks "github.com/aws/amazon-ssm-agent/agent/mocks/log"
++	"github.com/aws/amazon-ssm-agent/agent/platform"
++	"github.com/aws/amazon-ssm-agent/agent/task"
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/mock"
++)
++
++// withPreconditionGOOS runs the test as if the agent ran on goos.
++func withPreconditionGOOS(t *testing.T, goos string) {
++	orig := preconditionGOOS
++	preconditionGOOS = goos
++	t.Cleanup(func() { preconditionGOOS = orig })
++}
++
++func platformTypePrecondition(platformFirst bool, value string) map[string][]contracts.PreconditionArgument {
++	v := contracts.PreconditionArgument{InitialArgumentValue: "platformType", ResolvedArgumentValue: "platformType"}
++	c := contracts.PreconditionArgument{InitialArgumentValue: value, ResolvedArgumentValue: value}
++	if platformFirst {
++		return map[string][]contracts.PreconditionArgument{"StringEquals": {v, c}}
++	}
++	return map[string][]contracts.PreconditionArgument{"StringEquals": {c, v}}
++}
++
++func TestPreconditionPlatformType(t *testing.T) {
++	logger := logmocks.NewMockLog()
++
++	withPreconditionGOOS(t, "haiku")
++	assert.Equal(t, "haiku", preconditionPlatformType(logger))
++
++	withPreconditionGOOS(t, "linux")
++	assert.Equal(t, platform.PlatformType(logger), preconditionPlatformType(logger))
++}
++
++// On a real Haiku build the precondition value is "haiku" while the value
++// shared with Session Manager and the rest of the agent stays "linux".
++func TestPreconditionPlatformTypeOnThisHost(t *testing.T) {
++	logger := logmocks.NewMockLog()
++	if runtime.GOOS == "haiku" {
++		assert.Equal(t, "haiku", preconditionPlatformType(logger))
++		assert.Equal(t, "linux", platform.PlatformType(logger))
++	} else {
++		assert.Equal(t, platform.PlatformType(logger), preconditionPlatformType(logger))
++	}
++}
++
++func TestEvaluatePreconditionsPlatformTypeOnHaiku(t *testing.T) {
++	withPreconditionGOOS(t, "haiku")
++	logger := logmocks.NewMockLog()
++	for _, tc := range []struct {
++		value   string
++		allowed bool
++	}{
++		{"Linux", false},
++		{"linux", false},
++		{"Windows", false},
++		{"MacOS", false},
++		{"haiku", true},
++		{"Haiku", true},
++	} {
++		for _, platformFirst := range []bool{true, false} {
++			allowed, unrecognized := evaluatePreconditions(logger, platformTypePrecondition(platformFirst, tc.value))
++			assert.Equal(t, tc.allowed, allowed, "platformType == %s (platformFirst=%v)", tc.value, platformFirst)
++			if tc.allowed {
++				assert.Empty(t, unrecognized, tc.value)
++			} else {
++				assert.Len(t, unrecognized, 1, tc.value)
++			}
++		}
++	}
++
++	// Steps without preconditions are always allowed.
++	allowed, unrecognized := evaluatePreconditions(logger, map[string][]contracts.PreconditionArgument{})
++	assert.True(t, allowed)
++	assert.Empty(t, unrecognized)
++}
++
++// Upstream behaviour is unchanged off Haiku: a Linux-gated step runs on Linux.
++func TestEvaluatePreconditionsPlatformTypeOnLinux(t *testing.T) {
++	withPreconditionGOOS(t, "linux")
++	logger := logmocks.NewMockLog()
++	if pt := platform.PlatformType(logger); pt != "linux" {
++		t.Skipf("platform.PlatformType is %q on this host", pt)
++	}
++	allowed, _ := evaluatePreconditions(logger, platformTypePrecondition(true, "Linux"))
++	assert.True(t, allowed)
++	allowed, _ = evaluatePreconditions(logger, platformTypePrecondition(true, "Windows"))
++	assert.False(t, allowed)
++}
++
++// A document shaped like EpoxyChronicleInstallationDocument / AWS-RunPatchBaseline
++// (platformType-gated steps) plus an ungated step like the PVRE inventory
++// document's aws:runShellScript: on Haiku the gated steps are skipped and the
++// ungated step still runs.
++func TestRunPluginsOnHaikuSkipsPlatformGatedSteps(t *testing.T) {
++	withPreconditionGOOS(t, "haiku")
++
++	origIsSupportedPlugin := isSupportedPlugin
++	isSupportedPlugin = func(log.T, string) (bool, bool, string) { return true, true, "" }
++	t.Cleanup(func() { isSupportedPlugin = origIsSupportedPlugin })
++	origDeleteDirectory := deleteDirectoryRef
++	deleteDirectoryRef = func(string) error { return nil }
++	t.Cleanup(func() { deleteDirectoryRef = origDeleteDirectory })
++
++	steps := []struct {
++		name          string
++		preconditions map[string][]contracts.PreconditionArgument
++		runs          bool
++	}{
++		{"InstallOnLinux", platformTypePrecondition(true, "Linux"), false},
++		{"InstallOnWindows", platformTypePrecondition(true, "Windows"), false},
++		{"PatchMacOS", platformTypePrecondition(false, "MacOS"), false},
++		{"runShellScript", map[string][]contracts.PreconditionArgument{}, true},
++	}
++
++	config := appconfig.SsmagentConfig{}
++	config.Ssm.OrchestrationDirectoryCleanup = appconfig.OrchestrationDirCleanupForSuccessFailedCommand
++	ctx := contextmocks.NewMockDefaultWithConfig(config)
++	cancelFlag := task.NewChanneledCancelFlag()
++	registry := PluginRegistry{}
++	plugins := map[string]*PluginMock{}
++	states := make([]contracts.PluginState, 0, len(steps))
++	for _, s := range steps {
++		cfg := contracts.Configuration{
++			PluginID:              s.name,
++			PluginName:            s.name,
++			IsPreconditionEnabled: true,
++			Preconditions:         s.preconditions,
++			UpstreamServiceName:   contracts.MessageGatewayService,
++		}
++		p := new(PluginMock)
++		if s.runs {
++			p.On("Execute", cfg, cancelFlag, mock.Anything).Return()
++		}
++		plugins[s.name] = p
++		factory := new(PluginFactoryMock)
++		factory.On("Create", mock.Anything).Return(p, nil)
++		registry[s.name] = factory
++		states = append(states, contracts.PluginState{Name: s.name, Id: s.name, Configuration: cfg})
++	}
++
++	ch := make(chan contracts.PluginResult)
++	done := make(chan struct{})
++	go func() {
++		for range ch {
++		}
++		close(done)
++	}()
++	outputs := RunPlugins(ctx, states, contracts.IOConfiguration{OrchestrationDirectory: "test"},
++		contracts.MessageGatewayService, registry, ch, cancelFlag)
++	close(ch)
++	<-done
++
++	for _, s := range steps {
++		res := outputs[s.name]
++		if !assert.NotNil(t, res, s.name) {
++			continue
++		}
++		if s.runs {
++			assert.NotEqual(t, contracts.ResultStatusSkipped, res.Status, s.name)
++		} else {
++			assert.Equal(t, contracts.ResultStatusSkipped, res.Status, s.name)
++			assert.Contains(t, res.Output, "Step execution skipped due to unsatisfied preconditions", s.name)
++		}
++		plugins[s.name].AssertExpectations(t)
++	}
++	for _, s := range steps {
++		if !s.runs {
++			plugins[s.name].AssertNotCalled(t, "Execute", mock.Anything, mock.Anything, mock.Anything)
++		}
++	}
++}
+diff --git a/agent/framework/runpluginutil/runpluginutil.go b/agent/framework/runpluginutil/runpluginutil.go
+index bfc6962..4d13b52 100644
+--- a/agent/framework/runpluginutil/runpluginutil.go
++++ b/agent/framework/runpluginutil/runpluginutil.go
+@@ -28,7 +28,6 @@ import (
+ 	"github.com/aws/amazon-ssm-agent/agent/framework/processor/executer/iohandler"
+ 	"github.com/aws/amazon-ssm-agent/agent/jsonutil"
+ 	"github.com/aws/amazon-ssm-agent/agent/log"
+-	"github.com/aws/amazon-ssm-agent/agent/platform"
+ 	"github.com/aws/amazon-ssm-agent/agent/plugins/pluginutil"
+ 	"github.com/aws/amazon-ssm-agent/agent/ssm/ssmparameterresolver"
+ 	"github.com/aws/amazon-ssm-agent/agent/task"
+@@ -548,7 +547,7 @@ func evaluatePreconditions(
+ 				} else if strings.Compare(value[0].InitialArgumentValue, "platformType") == 0 || strings.Compare(value[1].InitialArgumentValue, "platformType") == 0 {
+ 					// keep original logic for platformType variable
+ 					// Platform type of OS on the instance
+-					instancePlatformType := platform.PlatformType(log)
++					instancePlatformType := preconditionPlatformType(log)
+ 					log.Debugf("OS platform type of this instance = %s", instancePlatformType)
+ 
+ 					// Variable and value can be in any order, i.e. both "StringEquals": ["platformType", "Windows"]
 diff --git a/agent/framework/runpluginutil/runpluginutil_unix.go b/agent/framework/runpluginutil/runpluginutil_unix.go
 index 1122de5..51e4e72 100644
 --- a/agent/framework/runpluginutil/runpluginutil_unix.go
@@ -1984,6 +2262,62 @@ index e80edb8..99cdb49 100644
  
  // Package rebooter provides utilities used to reboot a machine.
  package rebooter
+diff --git a/agent/session/controlchannel/controlchannel_platformtype_test.go b/agent/session/controlchannel/controlchannel_platformtype_test.go
+new file mode 100644
+index 0000000..81cc5db
+--- /dev/null
++++ b/agent/session/controlchannel/controlchannel_platformtype_test.go
+@@ -0,0 +1,50 @@
++// Copyright 2026 Amazon.com, Inc. or its affiliates. All Rights Reserved.
++//
++// Licensed under the Apache License, Version 2.0 (the "License"). You may not
++// use this file except in compliance with the License. A copy of the
++// License is located at
++//
++// http://aws.amazon.com/apache2.0/
++//
++// or in the "license" file accompanying this file. This file is distributed
++// on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
++// either express or implied. See the License for the specific language governing
++// permissions and limitations under the License.
++
++//go:build freebsd || linux || netbsd || openbsd || haiku
++// +build freebsd linux netbsd openbsd haiku
++
++package controlchannel
++
++import (
++	"encoding/json"
++	"testing"
++
++	"github.com/aws/amazon-ssm-agent/agent/session/service"
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/mock"
++)
++
++// The Haiku port checks step preconditions as platformType "haiku"
++// (runpluginutil.preconditionPlatformType), but Session Manager must still be
++// told "linux" in OpenControlChannel, on Haiku as on Linux.
++func TestOpenSendsLinuxPlatformType(t *testing.T) {
++	initializeMocks()
++	controlChannel := getControlChannel()
++
++	var sent []byte
++	mockWsChannel.On("Open", mock.Anything, mock.Anything).Return(nil)
++	mockWsChannel.On("GetChannelToken").Return(token)
++	mockWsChannel.On("SendMessage", mock.Anything, mock.Anything, mock.Anything).
++		Run(func(args mock.Arguments) { sent = args.Get(1).([]byte) }).Return(nil)
++	mockEventLog.On("SendAuditMessage")
++
++	var ableToOpenMGSConnection uint32
++	assert.Nil(t, controlChannel.Open(mockContext, &ableToOpenMGSConnection))
++
++	var input service.OpenControlChannelInput
++	assert.Nil(t, json.Unmarshal(sent, &input))
++	if assert.NotNil(t, input.PlatformType) {
++		assert.Equal(t, "linux", *input.PlatformType)
++	}
++}
 diff --git a/agent/session/logging/console/console_unix.go b/agent/session/logging/console/console_unix.go
 index cf1f8ac..64a8371 100644
 --- a/agent/session/logging/console/console_unix.go

@@ -43,16 +43,22 @@ Run Command work** with the real agent on DeBeOS/arm64.
 
 ## The package
 
-Current: `amazon_ssm_agent-3.3.3270.0-7-arm64.hpkg`, **zlib-compressed**
-(36,861,526 bytes; `package create -z zlib`, sha256
-`892604e25a15873936fdef2ade2c92f72d31a1f3371a8cb6ee70ddf7384fd5c1`, stamped
-`DeBeOS-Source-Digest: sha256:cbd5efc219fb63e3b0553fd19eb8ce424d07803b865f9792db4cf09ce6854d92`).
+Current: `amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg`, **zlib-compressed**
+(36,861,620 bytes; `package create -z zlib`, sha256
+`88f73a5d5e42784e0090dacb0ce21f28e72b9434234293f41af0e17ed3909257`, stamped
+`DeBeOS-Source-Digest: sha256:d7e988f0ec13fafeb46079fafb1f0a3ca371b6879425ca97337ef92168ad41c8`).
 Staged at `s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/`,
-with its `SOURCE-MANIFEST`. `-7` adds a native hpkg provider to the
-`AWS:Application` gatherer (#1165), so the agent reports the installed
-packages that PVRE reads (see "Application inventory" in `../README.md`). `-5`
-and `-6` were review iterations and were never merged or pooled. `-4` was a
-rebuild of `-3` from trunk's source (#894).
+with its `SOURCE-MANIFEST`. `-8` checks step preconditions as `platformType`
+`haiku`, so Linux/Windows/MacOS-gated document steps are skipped instead of
+failing (#1170; see "Step preconditions" in `../README.md`).
+
+`-7` (36,861,526 bytes, sha256
+`892604e25a15873936fdef2ade2c92f72d31a1f3371a8cb6ee70ddf7384fd5c1`, stamped
+`DeBeOS-Source-Digest: sha256:cbd5efc219fb63e3b0553fd19eb8ce424d07803b865f9792db4cf09ce6854d92`)
+adds a native hpkg provider to the `AWS:Application` gatherer (#1165), so the
+agent reports the installed packages that PVRE reads (see "Application
+inventory" in `../README.md`). `-5` and `-6` were review iterations and were
+never merged or pooled. `-4` was a rebuild of `-3` from trunk's source (#894).
 
 `-3` (36,848,167 bytes, sha256
 `25eaabcb443f7a6b152220d5a79b9e56b0d1c11d6836db9eb5573ff69a6026cf`, stamped
