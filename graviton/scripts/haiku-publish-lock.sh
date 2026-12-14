@@ -22,13 +22,15 @@
 # ------------------------------
 # An S3 object is the lock: `${HG_REPO_S3%/}/.publish.lock`, so every publisher --
 # whichever host it runs on -- contends on one key beside the repo it protects.
-# Acquisition is deliberately built from ONLY `s3 cp` and `s3 rm`, the two verbs
-# that BOTH back ends understand: the stock `aws` CLI (Linux builders, the
-# pipeline) and the native `debeos-aws` client (a Haiku Graviton box, via
-# `haiku-aws`). A single uniform mechanism is required for correctness -- you
-# cannot mix an atomic conditional-PutObject publisher with an advisory one on the
-# same key without reintroducing the clobber -- and `debeos-aws` has no `s3api`,
-# so the lowest common denominator (cp/rm) is what all publishers must speak.
+# Acquisition is deliberately built from ONLY `s3 cp` and `s3 rm`: an advisory
+# lock every publisher contends on the same way, on Linux builders / the pipeline
+# and on a Haiku Graviton box (where the publish path reaches `aws`, the aws-cli
+# v2 from the #1190 aws_cli hpkg, through `haiku-aws`). A single uniform mechanism
+# is required for correctness -- you cannot mix an atomic conditional-PutObject
+# publisher with an advisory one on the same key without reintroducing the
+# clobber -- so cp/rm is what all publishers speak. (The native Go client this
+# path used before #1190 had no `s3api` at all, which is how cp/rm became the
+# shared floor.)
 #
 # Acquire = check-then-write-then-read-back-verify, with jitter:
 #   1. cp the lock object down. Missing (cp fails) -> free, or STALE (its epoch is
@@ -51,9 +53,9 @@
 #
 # This is an ADVISORY lock: it protects cooperating publishers (all of ours), not
 # an adversary. S3 conditional writes (If-None-Match) are the stronger primitive
-# and would make step 2/3 atomic; once `debeos-aws` grows that verb this file can
-# switch acquisition to it wholesale (one mechanism for all back ends -- never a
-# mix). Until then, the read-back-verify + generous settle closes the
+# and would make step 2/3 atomic; now that every publisher uses aws-cli v2 (which
+# supports If-None-Match), this file could switch acquisition to it wholesale (one
+# mechanism everywhere -- never a mix). Until then, the read-back-verify + generous settle closes the
 # simultaneous-write window for the operational reality here (publishes are
 # minutes apart, human/wave-driven).
 #

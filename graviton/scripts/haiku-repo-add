@@ -95,12 +95,10 @@ have_tool "${PACKAGE_REPO_TOOL:-}" || die "no 'package_repo' tool (set PACKAGE_R
 # ---- resolve the S3 / CloudFront client (#68) -----------------------------
 # Bulk S3 + CloudFront used to force this whole script onto an Ubuntu peer with
 # awscli. It now runs natively on Haiku by routing every `aws s3`/`aws cloudfront`
-# call through `haiku-aws`, which prefers the real `aws` (aws-cli v2) and falls
-# back to the native `debeos-aws` client when `aws` is absent -- today's boxes
-# carry only debeos-aws, so this stays native until the #1190 aws hpkg lands. The
-# publish host ships haiku-aws beside this script; a Linux builder without it
-# falls straight through to the stock `aws`. (Pin the aws-vs-debeos-aws backend
-# via HG_AWS or HG_AWS_BACKEND=auto|aws|debeos, which haiku-aws itself honours.)
+# call through `haiku-aws`, which resolves the real `aws` (aws-cli v2, the #1190
+# aws_cli hpkg that retired the native Go client). The publish host ships
+# haiku-aws beside this script; a Linux builder without it falls straight through
+# to the stock `aws`. (Override the aws binary with HG_AWS, which haiku-aws honours.)
 HERE_RA="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo .)"
 if [ -x "$HERE_RA/haiku-aws" ]; then
 	AWS=("$HERE_RA/haiku-aws")
@@ -190,7 +188,7 @@ mkdir -p "$RO/packages" "$WORK/incoming"
 # for the whole section so a second publisher waits (or aborts) instead. The lock
 # lib installs its own EXIT trap; fold the WORK cleanup back into a combined trap
 # so both run on exit. Sourced from beside this script; it uses the same ${AWS[@]}
-# client, so it works on a Haiku box (debeos-aws) and a Linux builder (aws) alike.
+# client (aws, via haiku-aws), so it works on a Haiku box and a Linux builder alike.
 HERE_LOCK="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo .)"
 if [ -f "$HERE_LOCK/haiku-publish-lock.sh" ]; then
 	. "$HERE_LOCK/haiku-publish-lock.sh"
