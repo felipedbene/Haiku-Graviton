@@ -246,7 +246,7 @@
 #
 # AND IT RUNS. The same project reconfigured with the link flags a real lld
 # build on this platform uses -- "-fuse-ld=lld -Wl,-z,max-page-size=4096", which
-# is already what graviton/ladybird/patches/ladybird-haiku.patch passes -- builds
+# is already what ladybird-haiku:recipe/patches/ladybird-haiku.patch passes -- builds
 # and executes:
 #
 #     app CXX_FLAGS = -O3 -DNDEBUG -fPIC

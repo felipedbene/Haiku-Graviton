@@ -421,7 +421,7 @@ pkgman install rust_bin haiku_devel
 That one line is the whole contract (`graviton/docs/crate-to-hpkg.md:23-39`), repeated
 by every consumer — `graviton/scripts/haiku-crate-to-hpkg:10-17` and its hard
 precondition at `:150`, `graviton/uutils/build-uutils-hpkg.sh:23-25`,
-`graviton/ports/ladybird/provision-deps.sh:6-8`,
+`provision-deps.sh:6-8` in [`felipedbene/ladybird-haiku`](https://github.com/felipedbene/ladybird-haiku),
 `graviton/patches/uv-0.12.18-arm64/README.md:104-106`.
 
 Nothing in this tree builds rustc, cargo or std:
@@ -444,7 +444,7 @@ Nothing in this tree builds rustc, cargo or std:
   "as prebuilt package files (not build features), so this needs no in-tree recipe or
   big build."
 - Tree-wide there is no `rustup`, no `-Zbuild-std`, no `rust-src`, no `x.py`, no
-  `bootstrap.toml`. `graviton/ladybird/README.md:36` notes the Ladybird
+  `bootstrap.toml`. `ladybird-haiku:recipe/README.md:85` notes the Ladybird
   `rust-toolchain.toml` channel is simply ignored because there is **no rustup**.
 
 A patch to `library/std/src/sys/fs/unix.rs` changes the *compiled* sysroot `libstd`
@@ -543,10 +543,12 @@ If you suspect a torn artifact, a `cargo clean` (or deleting the specific
 rustc will keep ICEing on it. Re-running with `--jobs 1` does **not** repair an
 already-corrupt rlib; it only avoids writing a new one.
 
-## Interim mitigation landed in this tree
+## Interim mitigation landed in the cargo drivers
 
 Every cargo driver on a builder could overlap. All four now take an advisory lock
-themselves, keyed on `$CARGO_HOME`, so they queue or abort instead of racing:
+themselves, keyed on `$CARGO_HOME`, so they queue or abort instead of racing. Two
+live in this tree and two in [`felipedbene/ladybird-haiku`](https://github.com/felipedbene/ladybird-haiku); they share the
+builder, so they share `$CARGO_HOME` and the same lock:
 
 - `graviton/scripts/haiku-crate-to-hpkg` — the crate→hpkg packager. Its `cargo install`
   uses a fresh per-invocation `--root`, so two runs do not share a *target* dir, but
@@ -555,11 +557,11 @@ themselves, keyed on `$CARGO_HOME`, so they queue or abort instead of racing:
   fixed log and builds into a fixed `~/uv/target`, with no lock and no pidfile. A
   55-90 minute detached build that looks stalled is routinely re-launched, which put
   two cargos on one target dir. This was the sharpest live exposure in the repo.
-- `graviton/ladybird/scripts/run-build.sh` — `ninja WebContent WebDriver -j32` in the
+- `ladybird-haiku:recipe/scripts/run-build.sh` — `ninja WebContent WebDriver -j32` in the
   fixed `~/lb/build-wave2`. Ladybird's depth-1 `cargo` job pool makes this safe
   *within* one ninja, but a job pool binds only inside one ninja process, so a
   re-launched "stalled" build is the same hazard as `apply.sh`.
-- `graviton/ladybird/scripts/run-craneliftB.sh` — the track-B driver. Its own build dir
+- `ladybird-haiku:recipe/scripts/run-craneliftB.sh` — the track-B driver. Its own build dir
   gives it a distinct target dir, but it shares `$CARGO_HOME` with `run-build.sh`, so
   the two must not overlap either.
 
