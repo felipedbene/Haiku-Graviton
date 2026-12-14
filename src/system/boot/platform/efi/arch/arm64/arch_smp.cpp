@@ -75,7 +75,55 @@ arch_smp_register_cpu(platform_cpu_info** cpu)
 		return;
 	}
 	*cpu = &sCpus[sCpuCount];
+	memset(*cpu, 0, sizeof(platform_cpu_info));
+	(*cpu)->id = sCpuCount;
 	sCpuCount = newCount;
+}
+
+
+// The affinity fields of an MPIDR: what identifies a PE, without the U and MT
+// flags and the RES1 bit.
+static inline uint64
+mpidr_affinity(uint64 mpidr)
+{
+	return mpidr & 0xff00ffffffull;
+}
+
+
+// Every table index must be the kernel CPU number and the boot stack slot of
+// the same CPU, and the CPU running this code must be index 0, which is the
+// one arch_enter_kernel() is called for and which gets the boot stack. Firmware
+// does not promise to list the boot CPU first, so move it there, then renumber.
+static void
+arch_smp_order_cpus(void)
+{
+	uint64 self;
+	asm volatile("mrs %0, MPIDR_EL1" : "=r" (self));
+	self = mpidr_affinity(self);
+
+	for (uint32 i = 1; i < sCpuCount; i++) {
+		if (mpidr_affinity(sCpus[i].mpidr) != self)
+			continue;
+		platform_cpu_info boot = sCpus[i];
+		memmove(&sCpus[1], &sCpus[0], i * sizeof(platform_cpu_info));
+		sCpus[0] = boot;
+		break;
+	}
+
+	for (uint32 i = 0; i < sCpuCount; i++)
+		sCpus[i].id = i;
+
+	if (mpidr_affinity(sCpus[0].mpidr) != self) {
+		dprintf("smp: the boot cpu (mpidr %#" B_PRIx64 ") is not among the "
+			"%" B_PRIu32 " cpus firmware described\n", self, sCpuCount);
+	}
+
+	dprintf("smp: %" B_PRIu32 " cpus:\n", sCpuCount);
+	for (uint32 i = 0; i < sCpuCount; i++) {
+		dprintf("  cpu %" B_PRIu32 ": mpidr %#" B_PRIx64 ", gicc interface "
+			"%" B_PRIu32 "\n", sCpus[i].id, sCpus[i].mpidr,
+			sCpus[i].interfaceNumber);
+	}
 }
 
 
@@ -101,6 +149,9 @@ arch_smp_get_current_cpu(void)
 void
 arch_smp_init_other_cpus(void)
 {
+	// Before any clamp to one CPU below, so that the one kept is this one.
+	arch_smp_order_cpus();
+
 	if (sCpuEnableMethod == CpuEnableMethod::Unknown)
 		sCpuCount = 1;
 
@@ -225,7 +276,8 @@ arch_smp_boot_other_cpus(addr_t ttbr1, uint64 kernelEntry, addr_t virtKernelArgs
 	for (uint32 i = 0; i < gKernelArgs.num_cpus; i++) {
 		platform_cpu_info* cpu = &sCpus[i];
 
-		if (cpu->id == 0)
+		// Index 0 is the CPU running this (arch_smp_order_cpus()).
+		if (i == 0)
 			continue;
 
 		switch (sCpuEnableMethod) {
@@ -365,7 +417,6 @@ arm64_handle_fdt_cpu_node(const void *fdt, int node)
 	arch_smp_register_cpu(&info);
 	if (info == NULL)
 		return;
-	info->id = sCpuCount - 1;
 	info->mpidr = mpidr;
 	info->releaseAddr = releaseAddr;
 
