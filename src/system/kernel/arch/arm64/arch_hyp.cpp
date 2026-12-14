@@ -167,9 +167,10 @@ run_vector_selftest(void* _result, int cpu)
 
 	// A reserved, never mapped kernel page, translated through TTBR1: it always
 	// takes a translation fault, independent of whatever TTBR0 this CPU has.
-	// Address 0 does not: a kernel thread runs on sEmptyTable, which is not
-	// zeroed (#1167), and a QEMU run took an unrecoverable synchronous external
-	// abort there.
+	// Address 0 goes through TTBR0, and a kernel thread's TTBR0 has not always
+	// been a clean empty table: before #1168 sEmptyTable was not zeroed
+	// (#1167), and a QEMU run took an unrecoverable synchronous external abort
+	// there.
 	addr_t faultAddress = (addr_t)sSelftestFaultPage;
 	if (arm64_hyp_selftest_fault(faultHandler, faultAddress))
 		result->passed |= ARM64_HYP_TEST_HOST_FAULT;
