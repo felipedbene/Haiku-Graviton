@@ -81,6 +81,10 @@ public:
 		| UpperAttributes::BLOCK_PXN
 		| UpperAttributes::BLOCK_UXN;
 
+	// Kernel text stays writable (no AP bits): on a VHE host the kernel patches
+	// its own thread pointer accesses before it sets up VBAR
+	// (arm64_tpidr_patch_kernel(), #1162) and write-protects later, in
+	// elf_init().
 	static constexpr uint64 DefaultCodeAttribute = LowerAttributes::BLOCK_AF
 		| LowerAttributes::BLOCK_INNER_SHARE;
 

@@ -20,6 +20,7 @@
 
 #include <arch/cpu.h>
 #include <elf.h>
+#include <elf_priv.h>
 
 
 //#define TRACE_ARM64_TPIDR
@@ -139,8 +140,13 @@ arm64_thread_pointer_in_el2(void)
 /*!	Runs on every CPU from arch_cpu_preboot_init_percpu(), before
 	thread_preboot_init_percpu() writes the first thread pointer. The boot CPU
 	patches the kernel image while the others wait, so no CPU executes a site
-	in the middle of the rewrite. The loader maps the kernel image writable;
-	insert_preloaded_image() only write-protects it later, in elf_init().
+	in the middle of the rewrite.
+
+	This depends on the boot loader mapping kernel text writable
+	(DefaultCodeAttribute in src/system/boot/platform/efi/arch/arm64/arch_mmu.h
+	has no AP bits); elf_init() write-protects it only later. If the loader
+	ever maps it read-only, the first store in patch_sites() faults here, before
+	VBAR or dprintf() are set up: a silent hang on VHE hosts only.
 */
 void
 arm64_tpidr_patch_kernel(int cpu)
@@ -181,31 +187,60 @@ arm64_tpidr_patch_kernel(int cpu)
 }
 
 
+/*!	Counts the MRS/MSR of TPIDR_EL1 left in [start, start + size). Kernel add-on
+	text and read-only data share one segment and are only scanned for these
+	two exact encodings, which constant data is very unlikely to contain.
+*/
+static int32
+count_el1_accesses(addr_t start, size_t size, uint32** _first)
+{
+	int32 count = 0;
+	const uint32* end = (const uint32*)(start + (size & ~(size_t)3));
+	for (const uint32* word = (const uint32*)start; word < end; word++) {
+		uint32 masked = *word & ~kRtMask;
+		if (masked != kMrsTpidrEl1 && masked != kMsrTpidrEl1)
+			continue;
+		if (count++ == 0)
+			*_first = (uint32*)word;
+	}
+	return count;
+}
+
+
 status_t
 arm64_tpidr_patch_image(struct elf_image_info* image, addr_t begin, addr_t end)
 {
 	if (!sInEL2)
 		return B_OK;
 
-	if (begin == 0 || end == 0) {
-		// Built without the arm64 kernel add-on glue (before #1162): there is no
-		// table, so any inlined thread pointer access in it still names
-		// TPIDR_EL1 and would read zero here. Nothing can be patched.
-		dprintf("arm64: add-on \"%s\" has no thread pointer site table; it must "
-			"not use arch_thread_get_current_thread()\n", image->name);
-		return B_OK;
+	if (begin != 0 && end != 0) {
+		uint32* badSite = NULL;
+		int32 count = patch_sites((const int32*)begin, (const int32*)end,
+			&badSite);
+		if (count < 0) {
+			dprintf("arm64: add-on \"%s\": thread pointer site %p is not an "
+				"MRS/MSR of TPIDR_EL1 (%#" B_PRIx32 "), refusing to load it\n",
+				image->name, badSite, *badSite);
+			return B_BAD_DATA;
+		}
+		TRACE("%s: %" B_PRId32 " sites\n", image->name, count);
 	}
 
-	uint32* badSite = NULL;
-	int32 count = patch_sites((const int32*)begin, (const int32*)end, &badSite);
-	if (count < 0) {
-		dprintf("arm64: add-on \"%s\": thread pointer site %p is not an MRS/MSR "
-			"of TPIDR_EL1 (%#" B_PRIx32 "), refusing to load it\n", image->name,
-			badSite, *badSite);
+	// Whatever still names TPIDR_EL1 now was not recorded: an add-on built
+	// without the arm64 kernel add-on glue (before #1162, or out of tree), or
+	// an access that bypasses arch_thread.h. At EL2 it would read zero and the
+	// first use would fault, so refuse the image instead.
+	uint32* first = NULL;
+	int32 left = count_el1_accesses(image->text_region.start,
+		image->text_region.size, &first);
+	if (left > 0) {
+		dprintf("arm64: add-on \"%s\" has %" B_PRId32 " thread pointer "
+			"access%s not in its site table (first at %p); refusing to load it "
+			"on a VHE host. Rebuild it with the arm64 kernel add-on glue.\n",
+			image->name, left, left == 1 ? "" : "es", first);
 		return B_BAD_DATA;
 	}
 
-	TRACE("%s: %" B_PRId32 " sites\n", image->name, count);
 	return B_OK;
 }
 

@@ -75,7 +75,9 @@ void arm64_tpidr_patch_kernel(int cpu);
 
 /*! Rewrites the sites of an add-on image whose text is still writable.
 	\a begin and \a end are the run-time addresses of the image's
-	arm64_tpidr_sites_begin/_end labels, or 0 if it has none.
+	arm64_tpidr_sites_begin/_end labels, or 0 if it has none. At EL2 the image
+	is refused (B_BAD_DATA) if any MRS/MSR of TPIDR_EL1 is left in its text
+	afterwards, i.e. it has a thread pointer access that is not recorded.
 */
 status_t arm64_tpidr_patch_image(struct elf_image_info* image, addr_t begin,
 	addr_t end);
