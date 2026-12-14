@@ -21,6 +21,7 @@
 #endif
 
 #include "pci_fixup.h"
+#include "pci_msi_route.h"
 #include "pci_info.h"
 #include "pci_private.h"
 #include "pci.h"
@@ -2227,25 +2228,23 @@ pci_bdf(PCIDev *device)
 // wires ENA (segment 2) to ITS 4 and NVMe (segment 3) to ITS 3 (#1181).
 // *controllerID gets that ITS's MADT GIC ITS ID, or MSI_ANY_CONTROLLER when the
 // firmware does not say.
+// The decision itself is pci_msi_route() (pci_msi_route.h), which the host
+// selftest runs.
 static uint32
 pci_requester_id(PCIDev *device, uint32 *controllerID)
 {
-	*controllerID = MSI_ANY_CONTROLLER;
+	STATIC_ASSERT(kPciMsiAnyController == MSI_ANY_CONTROLLER);
+	STATIC_ASSERT(B_OK == 0);
 
 	domain_data* data = gPCI->_GetDomainData(device->domain);
-	if (data != NULL && data->controller != NULL
-		&& data->controller->get_msi_device_id != NULL) {
-		uint32 deviceID;
-		uint32 controller = MSI_ANY_CONTROLLER;
-		if (data->controller->get_msi_device_id(data->controller_cookie,
-				device->bus, device->device, device->function, &deviceID,
-				&controller) == B_OK) {
-			*controllerID = controller;
-			return deviceID;
-		}
+	if (data == NULL || data->controller == NULL) {
+		*controllerID = MSI_ANY_CONTROLLER;
+		return pci_bdf(device);
 	}
 
-	return pci_bdf(device);
+	return pci_msi_route(data->controller->get_msi_device_id,
+		data->controller_cookie, device->bus, device->device, device->function,
+		controllerID);
 }
 
 
