@@ -54,18 +54,27 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 GiB = 1 << 30
 TiB = 1 << 40
 
-# Highest RAM address (exclusive) and PE count of the machines DeBeOS boots on.
-#
-# MEASURED: c8g.metal-24xl -- 192 GiB of DRAM at 0x100_0000_0000-0x130_0000_0000,
-#   96 Neoverse-V2 PEs (EFI memory map captured on i-0fbc43471c9aecc08, #1161).
-# ASSUMED, TO BE MEASURED in the #1164 acceptance boots (replace with the top of
-#   the loader's "phys memory ranges"): c7g.metal and c8g.large. 512 GiB is the
-#   old window, which both demonstrably boot inside, so it is an upper bound,
-#   not a measurement. The c8g.large loader heap was seen at 0x784xxxxx.
+# Highest RAM address (exclusive) and PE count of the machines DeBeOS boots on,
+# all MEASURED from the loader's "System provided memory map" on serial:
+#   c7g.metal      -- 126 GiB below 0x20_0000_0000 plus 2 GiB at
+#                     0x81_0000_0000-0x81_8000_0000, 64 PEs (i-0f86e0de38426aab0,
+#                     #1164 acceptance). The 2 GiB tail is above the old 512 GiB
+#                     window: the old loader silently dropped it.
+#   c8g.metal-24xl -- 192 GiB at 0x100_0000_0000-0x130_0000_0000, 96 PEs
+#                     (i-0fbc43471c9aecc08, #1161; again i-0501f8e399e5930ef).
+#   c8g.large      -- top 0x4_ba00_0000, 2 PEs (i-0d9fb33888b05f545).
 MACHINES = {
-	"c7g.metal": (512 * GiB, 64),             # assumed upper bound
-	"c8g.metal-24xl": (0x13000000000, 96),    # measured
-	"c8g.large (Nitro)": (512 * GiB, 2),      # assumed upper bound
+	"c7g.metal": (0x8180000000, 64),
+	"c8g.metal-24xl": (0x13000000000, 96),
+	"c8g.large (Nitro)": (0x4ba000000, 2),
+}
+
+# The RAM ranges themselves (start, end), for the kernel's vm_page sizing.
+MEMORY_MAPS = {
+	"c7g.metal": [(0x1300000, 0x80000000), (0x100000000, 0x2000000000),
+		(0x8100000000, 0x8180000000)],
+	"c8g.metal-24xl": [(0x10000000000, 0x13000000000)],
+	"c8g.large (Nitro)": [(0x40000000, 0x7f290000), (0x400000000, 0x4ba000000)],
 }
 
 # Where the arm64 kernel image is linked (src/system/ldscripts/arm64/kernel.ld)
@@ -82,6 +91,8 @@ PATHS = {
 	"smp": "src/system/boot/platform/efi/arch/arm64/arch_smp.cpp",
 	"kmain": "src/system/kernel/main.cpp",
 	"loader": "src/system/boot/loader/loader.cpp",
+	"vm_init": "src/system/kernel/vm/vm_init.cpp",
+	"vm_page": "src/system/kernel/vm/vm_page.cpp",
 }
 
 
@@ -338,11 +349,121 @@ def check_alloc(tree, window):
 		shutil.rmtree(work)
 
 
+EARLY_HARNESS = r"""
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <cstddef>
+#include <vector>
+typedef uint64_t addr_t; typedef uint64_t phys_addr_t; typedef uint64_t phys_size_t;
+typedef uint64_t page_num_t; typedef uint32_t uint32; typedef uint8_t uint8;
+typedef uint64_t uint64; typedef int32_t status_t;
+#define B_OK 0
+#define B_PAGE_SIZE 4096
+#define HOWMANY(a, b) (((a) + ((b) - 1)) / (b))
+#define B_PRIu64 "llu"
+#define B_PRIxPHYSADDR "llx"
+struct addr_range { uint64 start; uint64 size; };
+struct kernel_args {
+	uint32 num_physical_memory_ranges; addr_range physical_memory_range[32];
+	uint32 num_physical_allocated_ranges; addr_range physical_allocated_range[32];
+	uint64 ignored_physical_memory;
+};
+struct vm_page { char bytes[VM_PAGE_SIZE]; };
+static int fails;
+static void panic(const char* m, ...) { printf("FAIL  panic: %s", m); fails++; }
+#define dprintf(...) printf("      " __VA_ARGS__)
+static page_num_t sNext = 0x100000;
+static page_num_t vm_allocate_early_physical_page(kernel_args*, phys_addr_t = 0)
+	{ return sNext++; }
+static addr_t allocate_early_virtual(kernel_args*, size_t, addr_t)
+	{ return 0xffff000002800000ull; }
+static addr_t sTop; static uint64 sMapped;
+static status_t arch_vm_translation_map_early_map(kernel_args*, addr_t va,
+	phys_addr_t, uint8) { if (va + B_PAGE_SIZE > sTop) sTop = va + B_PAGE_SIZE;
+	sMapped++; return B_OK; }
+%EARLY%
+%TAIL%
+int main() {
+	kernel_args args = {};
+	// vm_allocate_early: the c7g.metal vm_page array (10.9 GiB)
+	size_t size = 0x8180000000ull / B_PAGE_SIZE * VM_PAGE_SIZE;
+	addr_t base = vm_allocate_early(&args, size, ~(size_t)0, 0, 0);
+	bool ok = sTop == base + HOWMANY(size, B_PAGE_SIZE) * B_PAGE_SIZE;
+	printf("%s  early: %#zx byte allocation maps up to its end (top %#llx)\n",
+		ok ? "ok  " : "FAIL", size, (unsigned long long)(sTop - base));
+	if (!ok) fails++;
+	struct Case { const char* name; std::vector<std::pair<uint64, uint64>> map;
+		uint64 allocatedAt; uint32 keep; };
+	Case cases[] = { MAPS };
+	for (const Case& c : cases) {
+		kernel_args a = {};
+		for (auto& r : c.map) {
+			a.physical_memory_range[a.num_physical_memory_ranges++]
+				= { r.first, r.second - r.first };
+		}
+		a.physical_allocated_range[a.num_physical_allocated_ranges++]
+			= { 0x1514c000, 0x1000000 };
+		if (c.allocatedAt != 0) {
+			a.physical_allocated_range[a.num_physical_allocated_ranges++]
+				= { c.allocatedAt, 0x1000 };
+		}
+		drop_expensive_tail_ranges(&a);
+		ok = a.num_physical_memory_ranges == c.keep;
+		printf("%s  tail: %s keeps %u of %zu ranges (ignored %llu MiB)\n",
+			ok ? "ok  " : "FAIL", c.name, a.num_physical_memory_ranges,
+			c.map.size(), (unsigned long long)(a.ignored_physical_memory >> 20));
+		if (!ok) fails++;
+	}
+	return fails ? 1 : 0;
+}
+"""
+
+
+def check_early(tree):
+	early = extract_function(tree.read("vm_init"), "vm_allocate_early")
+	tail = extract_function(tree.read("vm_page"), "drop_expensive_tail_ranges")
+	check(early is not None, "kernel has vm_allocate_early()")
+	check(tail is not None, "kernel has drop_expensive_tail_ranges() "
+		"(a far, small tail range is not worth its vm_page hole)")
+	if early is None or tail is None:
+		return
+	cases = []
+	for name, ranges in MEMORY_MAPS.items():
+		pairs = ", ".join(f"{{{a:#x}ull, {b:#x}ull}}" for a, b in ranges)
+		keep = len(ranges) - 1 if name == "c7g.metal" else len(ranges)
+		cases.append(f'{{"{name}", {{{pairs}}}, 0, {keep}}}')
+		if name == "c7g.metal":
+			cases.append(f'{{"{name} + loader data in the tail", {{{pairs}}}, '
+				f'0x817ff00000ull, {len(ranges)}}}')
+	source = (EARLY_HARNESS.replace("%EARLY%", early)
+		.replace("%TAIL%", tail).replace("MAPS", ", ".join(cases)))
+	work = tempfile.mkdtemp(prefix="physmap-selftest-")
+	try:
+		src = os.path.join(work, "e.cpp")
+		with open(src, "w") as f:
+			f.write(source)
+		exe = os.path.join(work, "e")
+		cc = subprocess.run(["g++", "-std=gnu++17", "-w", "-DVM_PAGE_SIZE=80",
+			src, "-o", exe], capture_output=True, text=True)
+		check(cc.returncode == 0, "early: harness compiles")
+		if cc.returncode != 0:
+			print(cc.stderr[-3000:])
+			return
+		run = subprocess.run([exe], capture_output=True, text=True)
+		sys.stdout.write(run.stdout)
+		if run.returncode != 0:
+			failures.append("early allocation scenarios")
+	finally:
+		shutil.rmtree(work)
+
+
 def run_all(tree):
 	window = check_layout(tree)
 	check_cpus(tree)
 	check_pairing(tree)
 	check_alloc(tree, window)
+	check_early(tree)
 
 
 def main():
