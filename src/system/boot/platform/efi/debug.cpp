@@ -67,6 +67,16 @@ panic(const char *format, ...)
 {
 	va_list args;
 
+	// Say it on the serial port first. Switching to text mode clears the
+	// screen, and on a headless machine -- every EC2 instance -- the console
+	// output after that is all anyone gets to see; the message used to be
+	// lost there, which is how #1161 went undiagnosed.
+	dprintf("*** PANIC ***\n");
+	va_start(args, format);
+	dprintf_args(format, args);
+	va_end(args);
+	dprintf("\n");
+
 	platform_switch_to_text_mode();
 
 	puts("*** PANIC ***");
