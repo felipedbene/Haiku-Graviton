@@ -105,7 +105,13 @@ scan_md() {
 		# through a symlink (/home vs /local/home), the full scan a relative one.
 		if [ -n "$top" ] && [ "$(realpath -- "$rf" 2>/dev/null)" = "$top" ] \
 			&& [ -x "$script_dir/haiku-readme-volatile-check" ]; then
-			vol=$("$script_dir/haiku-readme-volatile-check" "$rf" 2>&1 | head -10)
+			local all n
+			all=$("$script_dir/haiku-readme-volatile-check" "$rf" 2>&1)
+			n=$(printf '%s\n' "$all" | grep -c . || true)
+			vol=$(printf '%s\n' "$all" | head -10)
+			if [ "$n" -gt 10 ]; then
+				vol+=$'\n'"(first 10 of $n hits; run graviton/scripts/haiku-readme-volatile-check for all)"
+			fi
 			break
 		fi
 	done <<<"$flist"

@@ -29,8 +29,8 @@ This README does not record state that changes. Look it up live instead. Region:
 
 ## What DeBeOS does on EC2
 
-Hardware families: Graviton Nitro instances (c7g, c8g and c9g sizes) and bare-metal Graviton
-(`.metal` types). See [hardware-support.md](graviton/docs/hardware-support.md) for per-type results.
+DeBeOS targets Graviton Nitro instances and bare-metal Graviton. Per-type results are in
+[hardware-support.md](graviton/docs/hardware-support.md).
 
 - **Kernel:** SMP (PSCI), GICv3 with ITS and MSI-X, MSI DeviceIDs from the ACPI IORT (`src/system/kernel/arch/arm64/`, `src/add-ons/kernel/busses/pci/ecam/IORT.cpp`).
 - **Devices:** ENA network driver with jumbo frames (`src/add-ons/kernel/drivers/network/ether/ena/`), NVMe EBS root, ACPI power button for a clean EC2 stop, and a root filesystem that grows to the EBS volume on first boot.

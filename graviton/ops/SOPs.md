@@ -370,7 +370,7 @@ skepticism everywhere:
 - **New hardware evidence updates the hardware record.** A PR that commits hardware
   acceptance evidence under `graviton/evidence/<issue>/` also updates that instance type's
   row in [`graviton/docs/hardware-support.md`](../docs/hardware-support.md) (result, tested
-  build, evidence link, last verified). The top-level `README.md` keeps no per-type state;
+  build, evidence link, last verified), or adds a row for a type not yet listed. The top-level `README.md` keeps no per-type state;
   `graviton/scripts/haiku-readme-volatile-check` fails on AMI ids, shas, ISO dates and hpkg
   revisions in it.
 
