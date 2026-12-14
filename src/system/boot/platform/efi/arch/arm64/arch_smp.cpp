@@ -113,9 +113,17 @@ arch_smp_order_cpus(void)
 	for (uint32 i = 0; i < sCpuCount; i++)
 		sCpus[i].id = i;
 
-	if (mpidr_affinity(sCpus[0].mpidr) != self) {
-		dprintf("smp: the boot cpu (mpidr %#" B_PRIx64 ") is not among the "
-			"%" B_PRIu32 " cpus firmware described\n", self, sCpuCount);
+	if (sCpuCount == 0 || mpidr_affinity(sCpus[0].mpidr) != self) {
+		// Starting the others would hand one of them this CPU's stack and
+		// kernel CPU number 0. Boot on this CPU alone instead.
+		if (sCpuCount != 0) {
+			dprintf("smp: WARNING: the boot cpu (mpidr %#" B_PRIx64 ") is not "
+				"among the %" B_PRIu32 " cpus firmware described; booting "
+				"single-CPU\n", self, sCpuCount);
+		}
+		memset(&sCpus[0], 0, sizeof(platform_cpu_info));
+		sCpus[0].mpidr = self;
+		sCpuCount = 1;
 	}
 
 	dprintf("smp: %" B_PRIu32 " cpus:\n", sCpuCount);
