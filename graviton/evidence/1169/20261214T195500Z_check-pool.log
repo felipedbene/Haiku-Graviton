@@ -1,0 +1,8 @@
+== haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw (9b60e470ce)
+ok: amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg was built from this tree's source (sha256:d7e988f0ec13fafeb46079fafb1f0a3ca371b6879425ca97337ef92168ad41c8)
+rc=0
+88f73a5d5e42784e0090dacb0ce21f28e72b9434234293f41af0e17ed3909257  haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw/amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg
+== haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw (9b60e470ce)
+ok: amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg was built from this tree's source (sha256:d7e988f0ec13fafeb46079fafb1f0a3ca371b6879425ca97337ef92168ad41c8)
+rc=0
+88f73a5d5e42784e0090dacb0ce21f28e72b9434234293f41af0e17ed3909257  haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/amazon_ssm_agent-3.3.3270.0-8-arm64.hpkg

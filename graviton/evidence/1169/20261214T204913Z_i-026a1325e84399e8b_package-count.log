@@ -1,0 +1,4 @@
+## active packages (administrative/activated-packages)
+## hpkg files in /boot/system/packages
+27
+/tmp/run-2026091-f3e8c2.sh: line 1: /boot/system/packages/administrative/activated-packages: No such file or directory
