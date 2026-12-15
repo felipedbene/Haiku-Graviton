@@ -122,6 +122,15 @@ struct pl061_info {
 	spinlock		lock;
 	pl061_gate		gate;
 
+	// Calls the gate asked for -- queue_dpc(), add_timer() -- that have been
+	// decided under the lock but not made yet. Each path takes one in the
+	// same critical section as the gate's answer and drops it as its last
+	// touch of the controller. Uninit waits for zero after closing the gate:
+	// cancel_timer() does not remove a timer its own hook re-adds, and
+	// nothing stops a hook's queue_dpc() from reaching a queue that
+	// delete_dpc_queue() has freed (#1221).
+	int32			inFlight;
+
 	pl061_event		events[PL061_PIN_COUNT];
 	uint32			eventCount;
 };
@@ -287,8 +296,10 @@ static int32 pl061_rearm(timer* rearmTimer);
 
 
 /*!	Queues the dispatch the gate asked for. Called without bus->lock, from
-	interrupt context or the timer hook. On failure the gate sets the re-arm
-	timer, whose hook tries again, so the pins cannot stay masked for good.
+	interrupt context or the timer hook, holding the bus->inFlight count the
+	caller took with the gate's answer; drops it. On failure the gate sets the
+	re-arm timer, whose hook tries again, so the pins cannot stay masked for
+	good.
 */
 static void
 pl061_queue_dispatch(pl061_info* bus)
@@ -296,19 +307,21 @@ pl061_queue_dispatch(pl061_info* bus)
 	// queue_dpc() is documented to be callable from an interrupt handler.
 	// The gate never has more than one dispatch queued, so the queue cannot
 	// fill; what is left is B_CANCELED during uninit, which the gate ignores.
-	if (sDPC->queue_dpc(bus->dpcQueue, pl061_dispatch_events, bus) == B_OK)
-		return;
+	if (sDPC->queue_dpc(bus->dpcQueue, pl061_dispatch_events, bus) != B_OK) {
+		acquire_spinlock(&bus->lock);
+		const bool schedule = pl061_gate_queue_failed(&bus->gate);
+		release_spinlock(&bus->lock);
 
-	acquire_spinlock(&bus->lock);
-	const bool schedule = pl061_gate_queue_failed(&bus->gate);
-	release_spinlock(&bus->lock);
-
-	if (schedule) {
-		ERROR("could not queue the event dispatch; retrying in %d ms\n",
-			PL061_REARM_DELAY / 1000);
-		add_timer(&bus->rearmTimer, pl061_rearm, PL061_REARM_DELAY,
-			B_ONE_SHOT_RELATIVE_TIMER);
+		if (schedule) {
+			ERROR("could not queue the event dispatch; retrying in %d ms\n",
+				PL061_REARM_DELAY / 1000);
+			add_timer(&bus->rearmTimer, pl061_rearm, PL061_REARM_DELAY,
+				B_ONE_SHOT_RELATIVE_TIMER);
+		}
 	}
+
+	// The last touch of bus on this path: uninit may free it from here on.
+	atomic_add(&bus->inFlight, -1);
 }
 
 
@@ -323,6 +336,8 @@ pl061_rearm(timer* rearmTimer)
 	const uint8 rearm = pl061_gate_rearm(&bus->gate, &queue);
 	if (rearm != 0)
 		pl061_set_bit(bus, PL061_GPIOIE, rearm, true);
+	if (queue)
+		atomic_add(&bus->inFlight, 1);
 	release_spinlock(&bus->lock);
 
 	if (queue)
@@ -366,12 +381,15 @@ pl061_dispatch_events(void* data)
 	state = disable_interrupts();
 	acquire_spinlock(&bus->lock);
 	const bool schedule = pl061_gate_dispatched(&bus->gate);
+	if (schedule)
+		atomic_add(&bus->inFlight, 1);
 	release_spinlock(&bus->lock);
 	restore_interrupts(state);
 
 	if (schedule) {
 		add_timer(&bus->rearmTimer, pl061_rearm, PL061_REARM_DELAY,
 			B_ONE_SHOT_RELATIVE_TIMER);
+		atomic_add(&bus->inFlight, -1);
 	}
 }
 
@@ -399,6 +417,8 @@ pl061_interrupt_handler(void* data)
 	const bool queue = pl061_gate_interrupt(&bus->gate, status, &mask);
 	pl061_set_bit(bus, PL061_GPIOIE, mask, false);
 	pl061_write(bus, PL061_GPIOIC, mask);
+	if (queue)
+		atomic_add(&bus->inFlight, 1);
 
 	release_spinlock(&bus->lock);
 
@@ -645,6 +665,15 @@ pl061_uninit_driver(void* cookie)
 	release_spinlock(&bus->lock);
 	restore_interrupts(state);
 
+	// A queue_dpc() or add_timer() decided before the gate closed may still be
+	// on its way, on another CPU, from the handler, the dispatch or the re-arm
+	// hook. Let each land before tearing down what it touches: once the count
+	// is zero, no path can queue a dispatch or set the timer again, so the
+	// delete_dpc_queue() and cancel_timer() below are the last word (#1221).
+	// The paths are a few instructions long and never block.
+	while (atomic_get(&bus->inFlight) != 0)
+		spin(1);
+
 	if (bus->irqInstalled) {
 		remove_io_interrupt_handler(bus->irq, pl061_interrupt_handler, bus);
 	}
@@ -657,6 +686,8 @@ pl061_uninit_driver(void* cookie)
 		sDPC->delete_dpc_queue(bus->dpcQueue);
 
 	// Last, after the only thing that sets it; waits for a hook that runs.
+	// With the gate closed and nothing in flight that hook enables, queues and
+	// sets nothing, so it cannot re-add the timer behind this cancel.
 	cancel_timer(&bus->rearmTimer);
 
 	if (bus->registersArea >= 0)
