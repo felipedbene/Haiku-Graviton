@@ -40,7 +40,7 @@ and OpenSSH packages here.
 ## Build it
 
 1. **Cross-build the native toolchain** on a Linux host, from a korli/go
-   checkout with the DeBeOS patchset (`../patches/0001..0005`) applied and a
+   checkout with the DeBeOS patchset (`../patches/0001..0006`) applied and a
    working host `bin/go`:
 
    ```sh
