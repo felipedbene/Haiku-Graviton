@@ -1,0 +1,77 @@
+== uname
+Haiku ip-10-129-7-91.us-east-2.comput R1~beta6+development hrev59996 Dec 14 2026 22:55:23 arm64 other Haiku
+== cpus
+192 ARM Neoverse-V3, revision 410fd841 running at 3300MHz
+== hpkg
+36516505ff781016d907b4c5b3eed73999c95aaa64cfbacd954faab7e6510412  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+== kernel log
+KERN: ena: found an ENA device
+KERN: ena: driver build rxbuf-1920, compiled Dec 14 2026 23:00:36 (hrev59996)
+KERN: ena: no DMA memory below 0x100000000 before the device reported its width; retrying below 2^48
+KERN: ena: ena_com_validate_version(): ENA device version: 0.10
+KERN: ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+KERN: ena: device drives 48 physical address bits
+KERN: ena: queue counts (ext v1): tx_sq 32 tx_cq 32 rx_sq 32 rx_cq 32, per-packet tx 17 rx 12, max_tx_header 96
+KERN: ena: supported_features 0xd4205df6, capabilities 0x1f
+KERN: ena: device reports AENQ supported_groups 0xff
+KERN: ena: configuring AENQ groups 0x9f
+KERN: ena: MAC 02:ff:e7:04:8c:1d, device MTU limit 9216
+KERN: ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+KERN: ena: LLQ negotiation: max_llq_num 32, max_llq_depth 1024, max_wide_llq_depth 1024, entry_size_recommended 1, entry_size_supported 0x5, accel_mode supported 0x3
+KERN: ena: LLQ configured: 128 byte entries, 8 descriptors per entry, max 8 per burst, transmit header limit 96
+KERN: ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+KERN: ena: transmit checksum offload: advertising 0x1
+KERN: ena: ring sizes: 512 tx, 1024 rx (device limits: 1024 tx, 8192 rx, queue-ext feature yes)
+KERN: ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+KERN: PCI: IORT: segment 2 rid 0x400 -> ITS DeviceID 0x400 on ITS id 4 (ITS group node 0x60)
+KERN: gicv3-its: ITS id 4: mapped DeviceID 0x400, doorbell 0xafc090040
+KERN: ena: using MSI-X, management irq 1021, io irq 1022
+KERN: ena: interrupt moderation feature not advertised
+KERN: ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+KERN: ena: first management interrupt delivered
+KERN: ena: link is up
+KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+KERN: ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+KERN: ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+KERN: ena: attached [build Dec 14 2026 23:00:36]; interrupts so far: 13 management, 0 io
+KERN: ena: first io interrupt delivered
+== counts
+pulling: 0 timeouts: 0
+== ifconfig
+loop	Hardware type: Local Loopback, Address: none
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet6 addr: ::1, Prefix Length: 128
+	MTU: 65536, Metric: 0, up loopback link
+	Receive: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Transmit: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+/dev/net/ena/0
+	Hardware type: Ethernet, Address: 02:ff:e7:04:8c:1d
+	Media type: Auto-select
+	inet addr: 10.129.7.91, Bcast: 10.129.7.255, Mask: 255.255.252.0
+	MTU: 9001, Metric: 0, up broadcast link auto-configured
+	Receive: 521 packets, 0 errors, 183921 bytes, 0 mcasts, 0 dropped
+	Transmit: 648 packets, 0 errors, 119648 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+== uptime
+/tmp/run-2290016-5d8ee8.sh: line 10: uptime: command not found
+round 1 done at +2s
+KERN: interrupts: rebalanced vector 1022 from CPU 5 to CPU 130
+round 2 done at +5s
+KERN: interrupts: rebalanced vector 1022 from CPU 5 to CPU 130
+round 3 done at +7s
+KERN: interrupts: rebalanced vector 1022 from CPU 5 to CPU 130
+round 4 done at +10s
+KERN: interrupts: rebalanced vector 1022 from CPU 5 to CPU 130
+round 5 done at +12s
+KERN: interrupts: rebalanced vector 1022 from CPU 5 to CPU 130
+round 6 done at +15s
+KERN: interrupts: rebalanced vector 1022 from CPU 5 to CPU 130
+== rebalances
+KERN: interrupts: rebalanced vector 1022 from CPU 5 to CPU 130
+== ena after
+	Receive: 209954 packets, 0 errors, 1581029593 bytes, 0 mcasts, 0 dropped
+	Transmit: 135026 packets, 0 errors, 11306319 bytes, 0 mcasts, 0 dropped

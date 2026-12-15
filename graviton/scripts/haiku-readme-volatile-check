@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+#
+# haiku-readme-volatile-check [file ...]
+#
+# Fail if the top-level README.md (or the files given) contains facts that go
+# stale as soon as they are written. The README keeps durable facts only (what
+# DeBeOS is, how to find the current state, how to do things, where things
+# live); current state is looked up live (see its "Finding the current state"
+# section) or kept in a maintained record such as
+# graviton/docs/hardware-support.md.
+#
+# Flags, per line:
+#   ami       an AMI id                         ami-0123456789abcdef0
+#   ami-name  a baked AMI name                  haiku-oven-1797280645, haiku-graviton-1797000000
+#   date      an ISO date or timestamp          2026-12-14, 2026-12-14T20:50:05Z
+#   stamp     a compact timestamp               20261214T203720Z
+#   sha       a 7..40-hex commit sha, any case  9b60e470ce, -g9b60e470ce, haiku-4a8b01955d
+#             (needs a digit and a hex letter; never the hex part of an ami- id)
+#   rev       a Haiku or DeBeOS build revision  hrev59996, debeos-r70868
+#   hpkg      an hpkg version-revision          3.3.3270.0-8, foo-1.2-3-arm64.hpkg,
+#                                               "revision `-9`"
+#
+# Not flagged: issue/PR numbers, all-digit ids, a-f words, a `-1` flag, a
+# two-part version range such as 3.10-3.
+#
+# Allow marker: a line containing <!-- volatile-ok --> is skipped. Use it only
+# for a deliberate durable fact that looks volatile (an API version date such as
+# 2016-11-15, a fixed historical commit), and keep the reason on the same line.
+#
+# Exit status: 0 clean; 1 volatile facts found (one "file:line: kind: match" per
+# hit on stdout); 2 usage error. Run from anywhere; default file is the repo's
+# README.md. Called by haiku-drift-check's Markdown scan (so the SessionStart
+# and Markdown-edit hooks report it) and tested by haiku-readme-volatile-check-selftest.
+import os
+import re
+import sys
+
+ALLOW_MARKER = "<!-- volatile-ok -->"
+
+PATTERNS = [
+	("ami", re.compile(r"\bami-[0-9a-fA-F]{8,17}\b")),
+	("ami-name", re.compile(r"\bhaiku(?:-[a-z][a-z0-9]*)+-\d{9,}(?!\d)")),
+	("date", re.compile(r"(?<!\d)(?:19|20)\d\d-[01]\d-[0-3]\d(?!\d)")),
+	("stamp", re.compile(r"(?<!\d)(?:19|20)\d{6}T\d{4,6}Z?(?![0-9])")),
+	("sha", re.compile(r"(?:(?<=-g)|(?<![0-9A-Za-z]))(?<!ami-)[0-9a-fA-F]{7,40}(?![0-9A-Za-z])")),
+	("rev", re.compile(r"\bhrev\d{4,}\b|\bdebeos-r\d+")),
+	("hpkg", re.compile(r"\b\d+(?:\.\d+){2,}-\d+\b|\b[\w.]+-\d+-(?:arm64|any|x86_64)\.hpkg\b|(?i:revision)\s+`?-\d+`?")),
+]
+
+
+def is_sha(tok):
+	# A sha has both a digit and a hex letter; pure numbers (issue-comment ids)
+	# and plain words made of a-f are not shas.
+	return any(c.isdigit() for c in tok) and any(c in "abcdefABCDEF" for c in tok)
+
+
+def scan(path):
+	hits = []
+	with open(path, encoding="utf-8", errors="replace") as f:
+		for n, line in enumerate(f, 1):
+			if ALLOW_MARKER in line:
+				continue
+			for kind, rx in PATTERNS:
+				for m in rx.finditer(line):
+					tok = m.group(0)
+					if kind == "sha" and not is_sha(tok):
+						continue
+					hits.append(f"{path}:{n}: {kind}: {tok}")
+	return hits
+
+
+def main(argv):
+	if argv and argv[0] in ("-h", "--help"):
+		print(open(__file__).read().split("import os")[0])
+		return 0
+	files = argv
+	if not files:
+		root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+		files = [os.path.join(root, "README.md")]
+	hits = []
+	for p in files:
+		if not os.path.isfile(p):
+			print(f"haiku-readme-volatile-check: no such file: {p}", file=sys.stderr)
+			return 2
+		hits += scan(p)
+	for h in hits:
+		print(h)
+	return 1 if hits else 0
+
+
+if __name__ == "__main__":
+	sys.exit(main(sys.argv[1:]))

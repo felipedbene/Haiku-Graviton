@@ -8,6 +8,11 @@
 #include <SupportDefs.h>
 
 
+// "Whichever MSI controller the platform would pick": no firmware description
+// of which controller a requester is wired to.
+#define MSI_ANY_CONTROLLER	0xffffffffu
+
+
 #ifdef __cplusplus
 
 class MSIInterface {
@@ -25,6 +30,15 @@ public:
 	{
 		return AllocateVectors(count, startVector, address, data);
 	}
+
+	// And on a machine with several of them, which one: the firmware wires
+	// each requester to one (ACPI IORT -> MADT GIC ITS ID), and only that one
+	// translates its writes. controllerID is that ID, or MSI_ANY_CONTROLLER.
+	virtual status_t AllocateVectors(uint32 controllerID, uint32 requesterID,
+		uint32 count, uint32& startVector, uint64& address, uint32& data)
+	{
+		return AllocateVectors(requesterID, count, startVector, address, data);
+	}
 };
 
 
@@ -37,6 +51,9 @@ status_t	msi_allocate_vectors(uint32 count, uint32 *startVector,
 				uint64 *address, uint32 *data);
 status_t	msi_allocate_vectors_for_device(uint32 requesterID, uint32 count,
 				uint32 *startVector, uint64 *address, uint32 *data);
+status_t	msi_allocate_vectors_for_device_on(uint32 controllerID,
+				uint32 requesterID, uint32 count, uint32 *startVector,
+				uint64 *address, uint32 *data);
 void		msi_free_vectors(uint32 count, uint32 startVector);
 
 #ifdef __cplusplus

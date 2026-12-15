@@ -1,0 +1,43 @@
+/*
+ * Intel ACPI Component Architecture
+ * AML/ASL+ Disassembler version 20210604 (64-bit version)
+ * Copyright (c) 2000 - 2021 Intel Corporation
+ * 
+ * Disassembly of MCFG.dat, Mon Dec 14 21:05:36 2026
+ *
+ * ACPI Data Table [MCFG]
+ *
+ * Format: [HexOffset DecimalOffset ByteLength]  FieldName : FieldValue
+ */
+
+[000h 0000   4]                    Signature : "MCFG"    [Memory Mapped Configuration Table]
+[004h 0004   4]                 Table Length : 0000004C
+[008h 0008   1]                     Revision : 01
+[009h 0009   1]                     Checksum : 6A
+[00Ah 0010   6]                       Oem ID : "AMAZON"
+[010h 0016   8]                 Oem Table ID : "GRVTN005"
+[018h 0024   4]                 Oem Revision : 00000000
+[01Ch 0028   4]              Asl Compiler ID : "AMZN"
+[020h 0032   4]        Asl Compiler Revision : 20200601
+
+[024h 0036   8]                     Reserved : 0000000000000000
+
+[02Ch 0044   8]                 Base Address : 0000001040000000
+[034h 0052   2]         Segment Group Number : 0002
+[036h 0054   1]             Start Bus Number : 00
+[037h 0055   1]               End Bus Number : FF
+[038h 0056   4]                     Reserved : 00000000
+
+[03Ch 0060   8]                 Base Address : 0000001060000000
+[044h 0068   2]         Segment Group Number : 0003
+[046h 0070   1]             Start Bus Number : 00
+[047h 0071   1]               End Bus Number : FF
+[048h 0072   4]                     Reserved : 00000000
+
+Raw Table Data: Length 76 (0x4C)
+
+    0000: 4D 43 46 47 4C 00 00 00 01 6A 41 4D 41 5A 4F 4E  // MCFGL....jAMAZON
+    0010: 47 52 56 54 4E 30 30 35 00 00 00 00 41 4D 5A 4E  // GRVTN005....AMZN
+    0020: 01 06 20 20 00 00 00 00 00 00 00 00 00 00 00 40  // ..  ...........@
+    0030: 10 00 00 00 02 00 00 FF 00 00 00 00 00 00 00 60  // ...............`
+    0040: 10 00 00 00 03 00 00 FF 00 00 00 00              // ............

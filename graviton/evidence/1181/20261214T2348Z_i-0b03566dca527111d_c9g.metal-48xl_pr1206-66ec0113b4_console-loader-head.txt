@@ -1,0 +1,16 @@
+Tianocore/EDK2 firmware version RELEASE 5.7.12
+Press ESCAPE for boot options ....discovered uart from acpi: base=b5000000, irq=856, clock=0, reg_shift=0
+acpi: searching 13 entries for table 'APIC'
+acpi: Looking for 'APIC'. Skipping 'FACP'
+acpi: Looking for 'APIC'. Skipping 'HEST'
+acpi: Looking for 'APIC'. Skipping 'GTDT'
+acpi: Found 'APIC' @ 0x0000040015578f54
+discovered gic its from acpi: id 2 at 9fc0c0000
+discovered gic its from acpi: id 3 at afc040000
+discovered gic its from acpi: id 4 at afc080000
+discovered gic its from acpi: id 5 at afc0c0000
+discovered gic its from acpi: id 8 at bfc0c0000
+discovered gic its from acpi: id 11 at cfc0c0000
+discovered gic from acpi: version=4, gicd=9fc000000, gicr=9fc100000 (size 0), its=9fc0c0000, 192 pes
+acpi: pmu overflow gsiv (madt gicc performance interrupt) = 23
+

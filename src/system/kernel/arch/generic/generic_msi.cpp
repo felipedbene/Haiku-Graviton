@@ -40,6 +40,15 @@ msi_allocate_vectors_for_device(uint32 requesterID, uint32 count,
 }
 
 
+status_t
+msi_allocate_vectors_for_device_on(uint32 controllerID, uint32 requesterID,
+	uint32 count, uint32 *startVector, uint64 *address, uint32 *data)
+{
+	return sMSIInterface->AllocateVectors(controllerID, requesterID, count,
+		*startVector, *address, *data);
+}
+
+
 void
 msi_free_vectors(uint32 count, uint32 startVector)
 {

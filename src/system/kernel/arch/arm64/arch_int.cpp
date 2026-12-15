@@ -119,8 +119,7 @@ arch_int_init_io(kernel_args* args)
 	if (ic != NULL && strcmp(args->arch_args.interrupt_controller.kind,
 			INTC_KIND_GICV3) == 0) {
 		status_t status = static_cast<GICv3InterruptController*>(ic)->InitITS(
-			args->arch_args.interrupt_controller.regs3.start,
-			args->arch_args.interrupt_controller.regs3.size);
+			args->arch_args.interrupt_controller);
 		if (status != B_OK && status != B_NAME_NOT_FOUND)
 			dprintf("gicv3: ITS init failed: %s\n", strerror(status));
 	}

@@ -1,0 +1,2054 @@
+/*
+ * Intel ACPI Component Architecture
+ * AML/ASL+ Disassembler version 20210604 (64-bit version)
+ * Copyright (c) 2000 - 2021 Intel Corporation
+ * 
+ * Disassembly of SRAT.dat, Mon Dec 14 21:05:36 2026
+ *
+ * ACPI Data Table [SRAT]
+ *
+ * Format: [HexOffset DecimalOffset ByteLength]  FieldName : FieldValue
+ */
+
+[000h 0000   4]                    Signature : "SRAT"    [System Resource Affinity Table]
+[004h 0004   4]                 Table Length : 00000E48
+[008h 0008   1]                     Revision : 03
+[009h 0009   1]                     Checksum : 41
+[00Ah 0010   6]                       Oem ID : "AMAZON"
+[010h 0016   8]                 Oem Table ID : "GRVTN005"
+[018h 0024   4]                 Oem Revision : 00000000
+[01Ch 0028   4]              Asl Compiler ID : "AMZN"
+[020h 0032   4]        Asl Compiler Revision : 20200601
+
+[024h 0036   4]               Table Revision : 00000001
+[028h 0040   8]                     Reserved : 0000000000000000
+
+[030h 0048   1]                Subtable Type : 01 [Memory Affinity]
+[031h 0049   1]                       Length : 28
+
+[032h 0050   4]             Proximity Domain : 00000000
+[036h 0054   2]                    Reserved1 : 0000
+[038h 0056   8]                 Base Address : 0000040000000000
+[040h 0064   8]               Address Length : 0000003000000000
+[048h 0072   4]                    Reserved2 : 00000000
+[04Ch 0076   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+                               Hot Pluggable : 0
+                                Non-Volatile : 0
+[050h 0080   8]                    Reserved3 : 0000000000000000
+
+[058h 0088   1]                Subtable Type : 01 [Memory Affinity]
+[059h 0089   1]                       Length : 28
+
+[05Ah 0090   4]             Proximity Domain : 00000001
+[05Eh 0094   2]                    Reserved1 : 0000
+[060h 0096   8]                 Base Address : 0000060000000000
+[068h 0104   8]               Address Length : 0000003000000000
+[070h 0112   4]                    Reserved2 : 00000000
+[074h 0116   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+                               Hot Pluggable : 0
+                                Non-Volatile : 0
+[078h 0120   8]                    Reserved3 : 0000000000000000
+
+[080h 0128   1]                Subtable Type : 03 [GICC Affinity]
+[081h 0129   1]                       Length : 12
+
+[082h 0130   4]             Proximity Domain : 00000000
+[086h 0134   4]           Acpi Processor UID : 00000000
+[08Ah 0138   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[08Eh 0142   4]                 Clock Domain : 00000000
+
+[092h 0146   1]                Subtable Type : 03 [GICC Affinity]
+[093h 0147   1]                       Length : 12
+
+[094h 0148   4]             Proximity Domain : 00000000
+[098h 0152   4]           Acpi Processor UID : 00000001
+[09Ch 0156   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[0A0h 0160   4]                 Clock Domain : 00000000
+
+[0A4h 0164   1]                Subtable Type : 03 [GICC Affinity]
+[0A5h 0165   1]                       Length : 12
+
+[0A6h 0166   4]             Proximity Domain : 00000000
+[0AAh 0170   4]           Acpi Processor UID : 00000002
+[0AEh 0174   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[0B2h 0178   4]                 Clock Domain : 00000000
+
+[0B6h 0182   1]                Subtable Type : 03 [GICC Affinity]
+[0B7h 0183   1]                       Length : 12
+
+[0B8h 0184   4]             Proximity Domain : 00000000
+[0BCh 0188   4]           Acpi Processor UID : 00000003
+[0C0h 0192   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[0C4h 0196   4]                 Clock Domain : 00000000
+
+[0C8h 0200   1]                Subtable Type : 03 [GICC Affinity]
+[0C9h 0201   1]                       Length : 12
+
+[0CAh 0202   4]             Proximity Domain : 00000000
+[0CEh 0206   4]           Acpi Processor UID : 00000004
+[0D2h 0210   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[0D6h 0214   4]                 Clock Domain : 00000000
+
+[0DAh 0218   1]                Subtable Type : 03 [GICC Affinity]
+[0DBh 0219   1]                       Length : 12
+
+[0DCh 0220   4]             Proximity Domain : 00000000
+[0E0h 0224   4]           Acpi Processor UID : 00000005
+[0E4h 0228   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[0E8h 0232   4]                 Clock Domain : 00000000
+
+[0ECh 0236   1]                Subtable Type : 03 [GICC Affinity]
+[0EDh 0237   1]                       Length : 12
+
+[0EEh 0238   4]             Proximity Domain : 00000000
+[0F2h 0242   4]           Acpi Processor UID : 00000006
+[0F6h 0246   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[0FAh 0250   4]                 Clock Domain : 00000000
+
+[0FEh 0254   1]                Subtable Type : 03 [GICC Affinity]
+[0FFh 0255   1]                       Length : 12
+
+[100h 0256   4]             Proximity Domain : 00000000
+[104h 0260   4]           Acpi Processor UID : 00000007
+[108h 0264   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[10Ch 0268   4]                 Clock Domain : 00000000
+
+[110h 0272   1]                Subtable Type : 03 [GICC Affinity]
+[111h 0273   1]                       Length : 12
+
+[112h 0274   4]             Proximity Domain : 00000000
+[116h 0278   4]           Acpi Processor UID : 00000008
+[11Ah 0282   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[11Eh 0286   4]                 Clock Domain : 00000000
+
+[122h 0290   1]                Subtable Type : 03 [GICC Affinity]
+[123h 0291   1]                       Length : 12
+
+[124h 0292   4]             Proximity Domain : 00000000
+[128h 0296   4]           Acpi Processor UID : 00000009
+[12Ch 0300   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[130h 0304   4]                 Clock Domain : 00000000
+
+[134h 0308   1]                Subtable Type : 03 [GICC Affinity]
+[135h 0309   1]                       Length : 12
+
+[136h 0310   4]             Proximity Domain : 00000000
+[13Ah 0314   4]           Acpi Processor UID : 0000000A
+[13Eh 0318   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[142h 0322   4]                 Clock Domain : 00000000
+
+[146h 0326   1]                Subtable Type : 03 [GICC Affinity]
+[147h 0327   1]                       Length : 12
+
+[148h 0328   4]             Proximity Domain : 00000000
+[14Ch 0332   4]           Acpi Processor UID : 0000000B
+[150h 0336   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[154h 0340   4]                 Clock Domain : 00000000
+
+[158h 0344   1]                Subtable Type : 03 [GICC Affinity]
+[159h 0345   1]                       Length : 12
+
+[15Ah 0346   4]             Proximity Domain : 00000000
+[15Eh 0350   4]           Acpi Processor UID : 0000000C
+[162h 0354   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[166h 0358   4]                 Clock Domain : 00000000
+
+[16Ah 0362   1]                Subtable Type : 03 [GICC Affinity]
+[16Bh 0363   1]                       Length : 12
+
+[16Ch 0364   4]             Proximity Domain : 00000000
+[170h 0368   4]           Acpi Processor UID : 0000000D
+[174h 0372   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[178h 0376   4]                 Clock Domain : 00000000
+
+[17Ch 0380   1]                Subtable Type : 03 [GICC Affinity]
+[17Dh 0381   1]                       Length : 12
+
+[17Eh 0382   4]             Proximity Domain : 00000000
+[182h 0386   4]           Acpi Processor UID : 0000000E
+[186h 0390   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[18Ah 0394   4]                 Clock Domain : 00000000
+
+[18Eh 0398   1]                Subtable Type : 03 [GICC Affinity]
+[18Fh 0399   1]                       Length : 12
+
+[190h 0400   4]             Proximity Domain : 00000000
+[194h 0404   4]           Acpi Processor UID : 0000000F
+[198h 0408   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[19Ch 0412   4]                 Clock Domain : 00000000
+
+[1A0h 0416   1]                Subtable Type : 03 [GICC Affinity]
+[1A1h 0417   1]                       Length : 12
+
+[1A2h 0418   4]             Proximity Domain : 00000000
+[1A6h 0422   4]           Acpi Processor UID : 00000010
+[1AAh 0426   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[1AEh 0430   4]                 Clock Domain : 00000000
+
+[1B2h 0434   1]                Subtable Type : 03 [GICC Affinity]
+[1B3h 0435   1]                       Length : 12
+
+[1B4h 0436   4]             Proximity Domain : 00000000
+[1B8h 0440   4]           Acpi Processor UID : 00000011
+[1BCh 0444   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[1C0h 0448   4]                 Clock Domain : 00000000
+
+[1C4h 0452   1]                Subtable Type : 03 [GICC Affinity]
+[1C5h 0453   1]                       Length : 12
+
+[1C6h 0454   4]             Proximity Domain : 00000000
+[1CAh 0458   4]           Acpi Processor UID : 00000012
+[1CEh 0462   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[1D2h 0466   4]                 Clock Domain : 00000000
+
+[1D6h 0470   1]                Subtable Type : 03 [GICC Affinity]
+[1D7h 0471   1]                       Length : 12
+
+[1D8h 0472   4]             Proximity Domain : 00000000
+[1DCh 0476   4]           Acpi Processor UID : 00000013
+[1E0h 0480   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[1E4h 0484   4]                 Clock Domain : 00000000
+
+[1E8h 0488   1]                Subtable Type : 03 [GICC Affinity]
+[1E9h 0489   1]                       Length : 12
+
+[1EAh 0490   4]             Proximity Domain : 00000000
+[1EEh 0494   4]           Acpi Processor UID : 00000014
+[1F2h 0498   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[1F6h 0502   4]                 Clock Domain : 00000000
+
+[1FAh 0506   1]                Subtable Type : 03 [GICC Affinity]
+[1FBh 0507   1]                       Length : 12
+
+[1FCh 0508   4]             Proximity Domain : 00000000
+[200h 0512   4]           Acpi Processor UID : 00000015
+[204h 0516   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[208h 0520   4]                 Clock Domain : 00000000
+
+[20Ch 0524   1]                Subtable Type : 03 [GICC Affinity]
+[20Dh 0525   1]                       Length : 12
+
+[20Eh 0526   4]             Proximity Domain : 00000000
+[212h 0530   4]           Acpi Processor UID : 00000016
+[216h 0534   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[21Ah 0538   4]                 Clock Domain : 00000000
+
+[21Eh 0542   1]                Subtable Type : 03 [GICC Affinity]
+[21Fh 0543   1]                       Length : 12
+
+[220h 0544   4]             Proximity Domain : 00000000
+[224h 0548   4]           Acpi Processor UID : 00000017
+[228h 0552   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[22Ch 0556   4]                 Clock Domain : 00000000
+
+[230h 0560   1]                Subtable Type : 03 [GICC Affinity]
+[231h 0561   1]                       Length : 12
+
+[232h 0562   4]             Proximity Domain : 00000000
+[236h 0566   4]           Acpi Processor UID : 00000018
+[23Ah 0570   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[23Eh 0574   4]                 Clock Domain : 00000000
+
+[242h 0578   1]                Subtable Type : 03 [GICC Affinity]
+[243h 0579   1]                       Length : 12
+
+[244h 0580   4]             Proximity Domain : 00000000
+[248h 0584   4]           Acpi Processor UID : 00000019
+[24Ch 0588   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[250h 0592   4]                 Clock Domain : 00000000
+
+[254h 0596   1]                Subtable Type : 03 [GICC Affinity]
+[255h 0597   1]                       Length : 12
+
+[256h 0598   4]             Proximity Domain : 00000000
+[25Ah 0602   4]           Acpi Processor UID : 0000001A
+[25Eh 0606   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[262h 0610   4]                 Clock Domain : 00000000
+
+[266h 0614   1]                Subtable Type : 03 [GICC Affinity]
+[267h 0615   1]                       Length : 12
+
+[268h 0616   4]             Proximity Domain : 00000000
+[26Ch 0620   4]           Acpi Processor UID : 0000001B
+[270h 0624   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[274h 0628   4]                 Clock Domain : 00000000
+
+[278h 0632   1]                Subtable Type : 03 [GICC Affinity]
+[279h 0633   1]                       Length : 12
+
+[27Ah 0634   4]             Proximity Domain : 00000000
+[27Eh 0638   4]           Acpi Processor UID : 0000001C
+[282h 0642   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[286h 0646   4]                 Clock Domain : 00000000
+
+[28Ah 0650   1]                Subtable Type : 03 [GICC Affinity]
+[28Bh 0651   1]                       Length : 12
+
+[28Ch 0652   4]             Proximity Domain : 00000000
+[290h 0656   4]           Acpi Processor UID : 0000001D
+[294h 0660   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[298h 0664   4]                 Clock Domain : 00000000
+
+[29Ch 0668   1]                Subtable Type : 03 [GICC Affinity]
+[29Dh 0669   1]                       Length : 12
+
+[29Eh 0670   4]             Proximity Domain : 00000000
+[2A2h 0674   4]           Acpi Processor UID : 0000001E
+[2A6h 0678   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[2AAh 0682   4]                 Clock Domain : 00000000
+
+[2AEh 0686   1]                Subtable Type : 03 [GICC Affinity]
+[2AFh 0687   1]                       Length : 12
+
+[2B0h 0688   4]             Proximity Domain : 00000000
+[2B4h 0692   4]           Acpi Processor UID : 0000001F
+[2B8h 0696   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[2BCh 0700   4]                 Clock Domain : 00000000
+
+[2C0h 0704   1]                Subtable Type : 03 [GICC Affinity]
+[2C1h 0705   1]                       Length : 12
+
+[2C2h 0706   4]             Proximity Domain : 00000000
+[2C6h 0710   4]           Acpi Processor UID : 00000020
+[2CAh 0714   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[2CEh 0718   4]                 Clock Domain : 00000000
+
+[2D2h 0722   1]                Subtable Type : 03 [GICC Affinity]
+[2D3h 0723   1]                       Length : 12
+
+[2D4h 0724   4]             Proximity Domain : 00000000
+[2D8h 0728   4]           Acpi Processor UID : 00000021
+[2DCh 0732   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[2E0h 0736   4]                 Clock Domain : 00000000
+
+[2E4h 0740   1]                Subtable Type : 03 [GICC Affinity]
+[2E5h 0741   1]                       Length : 12
+
+[2E6h 0742   4]             Proximity Domain : 00000000
+[2EAh 0746   4]           Acpi Processor UID : 00000022
+[2EEh 0750   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[2F2h 0754   4]                 Clock Domain : 00000000
+
+[2F6h 0758   1]                Subtable Type : 03 [GICC Affinity]
+[2F7h 0759   1]                       Length : 12
+
+[2F8h 0760   4]             Proximity Domain : 00000000
+[2FCh 0764   4]           Acpi Processor UID : 00000023
+[300h 0768   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[304h 0772   4]                 Clock Domain : 00000000
+
+[308h 0776   1]                Subtable Type : 03 [GICC Affinity]
+[309h 0777   1]                       Length : 12
+
+[30Ah 0778   4]             Proximity Domain : 00000000
+[30Eh 0782   4]           Acpi Processor UID : 00000024
+[312h 0786   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[316h 0790   4]                 Clock Domain : 00000000
+
+[31Ah 0794   1]                Subtable Type : 03 [GICC Affinity]
+[31Bh 0795   1]                       Length : 12
+
+[31Ch 0796   4]             Proximity Domain : 00000000
+[320h 0800   4]           Acpi Processor UID : 00000025
+[324h 0804   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[328h 0808   4]                 Clock Domain : 00000000
+
+[32Ch 0812   1]                Subtable Type : 03 [GICC Affinity]
+[32Dh 0813   1]                       Length : 12
+
+[32Eh 0814   4]             Proximity Domain : 00000000
+[332h 0818   4]           Acpi Processor UID : 00000026
+[336h 0822   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[33Ah 0826   4]                 Clock Domain : 00000000
+
+[33Eh 0830   1]                Subtable Type : 03 [GICC Affinity]
+[33Fh 0831   1]                       Length : 12
+
+[340h 0832   4]             Proximity Domain : 00000000
+[344h 0836   4]           Acpi Processor UID : 00000027
+[348h 0840   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[34Ch 0844   4]                 Clock Domain : 00000000
+
+[350h 0848   1]                Subtable Type : 03 [GICC Affinity]
+[351h 0849   1]                       Length : 12
+
+[352h 0850   4]             Proximity Domain : 00000000
+[356h 0854   4]           Acpi Processor UID : 00000028
+[35Ah 0858   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[35Eh 0862   4]                 Clock Domain : 00000000
+
+[362h 0866   1]                Subtable Type : 03 [GICC Affinity]
+[363h 0867   1]                       Length : 12
+
+[364h 0868   4]             Proximity Domain : 00000000
+[368h 0872   4]           Acpi Processor UID : 00000029
+[36Ch 0876   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[370h 0880   4]                 Clock Domain : 00000000
+
+[374h 0884   1]                Subtable Type : 03 [GICC Affinity]
+[375h 0885   1]                       Length : 12
+
+[376h 0886   4]             Proximity Domain : 00000000
+[37Ah 0890   4]           Acpi Processor UID : 0000002A
+[37Eh 0894   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[382h 0898   4]                 Clock Domain : 00000000
+
+[386h 0902   1]                Subtable Type : 03 [GICC Affinity]
+[387h 0903   1]                       Length : 12
+
+[388h 0904   4]             Proximity Domain : 00000000
+[38Ch 0908   4]           Acpi Processor UID : 0000002B
+[390h 0912   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[394h 0916   4]                 Clock Domain : 00000000
+
+[398h 0920   1]                Subtable Type : 03 [GICC Affinity]
+[399h 0921   1]                       Length : 12
+
+[39Ah 0922   4]             Proximity Domain : 00000000
+[39Eh 0926   4]           Acpi Processor UID : 0000002C
+[3A2h 0930   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[3A6h 0934   4]                 Clock Domain : 00000000
+
+[3AAh 0938   1]                Subtable Type : 03 [GICC Affinity]
+[3ABh 0939   1]                       Length : 12
+
+[3ACh 0940   4]             Proximity Domain : 00000000
+[3B0h 0944   4]           Acpi Processor UID : 0000002D
+[3B4h 0948   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[3B8h 0952   4]                 Clock Domain : 00000000
+
+[3BCh 0956   1]                Subtable Type : 03 [GICC Affinity]
+[3BDh 0957   1]                       Length : 12
+
+[3BEh 0958   4]             Proximity Domain : 00000000
+[3C2h 0962   4]           Acpi Processor UID : 0000002E
+[3C6h 0966   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[3CAh 0970   4]                 Clock Domain : 00000000
+
+[3CEh 0974   1]                Subtable Type : 03 [GICC Affinity]
+[3CFh 0975   1]                       Length : 12
+
+[3D0h 0976   4]             Proximity Domain : 00000000
+[3D4h 0980   4]           Acpi Processor UID : 0000002F
+[3D8h 0984   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[3DCh 0988   4]                 Clock Domain : 00000000
+
+[3E0h 0992   1]                Subtable Type : 03 [GICC Affinity]
+[3E1h 0993   1]                       Length : 12
+
+[3E2h 0994   4]             Proximity Domain : 00000000
+[3E6h 0998   4]           Acpi Processor UID : 00000030
+[3EAh 1002   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[3EEh 1006   4]                 Clock Domain : 00000000
+
+[3F2h 1010   1]                Subtable Type : 03 [GICC Affinity]
+[3F3h 1011   1]                       Length : 12
+
+[3F4h 1012   4]             Proximity Domain : 00000000
+[3F8h 1016   4]           Acpi Processor UID : 00000031
+[3FCh 1020   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[400h 1024   4]                 Clock Domain : 00000000
+
+[404h 1028   1]                Subtable Type : 03 [GICC Affinity]
+[405h 1029   1]                       Length : 12
+
+[406h 1030   4]             Proximity Domain : 00000000
+[40Ah 1034   4]           Acpi Processor UID : 00000032
+[40Eh 1038   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[412h 1042   4]                 Clock Domain : 00000000
+
+[416h 1046   1]                Subtable Type : 03 [GICC Affinity]
+[417h 1047   1]                       Length : 12
+
+[418h 1048   4]             Proximity Domain : 00000000
+[41Ch 1052   4]           Acpi Processor UID : 00000033
+[420h 1056   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[424h 1060   4]                 Clock Domain : 00000000
+
+[428h 1064   1]                Subtable Type : 03 [GICC Affinity]
+[429h 1065   1]                       Length : 12
+
+[42Ah 1066   4]             Proximity Domain : 00000000
+[42Eh 1070   4]           Acpi Processor UID : 00000034
+[432h 1074   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[436h 1078   4]                 Clock Domain : 00000000
+
+[43Ah 1082   1]                Subtable Type : 03 [GICC Affinity]
+[43Bh 1083   1]                       Length : 12
+
+[43Ch 1084   4]             Proximity Domain : 00000000
+[440h 1088   4]           Acpi Processor UID : 00000035
+[444h 1092   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[448h 1096   4]                 Clock Domain : 00000000
+
+[44Ch 1100   1]                Subtable Type : 03 [GICC Affinity]
+[44Dh 1101   1]                       Length : 12
+
+[44Eh 1102   4]             Proximity Domain : 00000000
+[452h 1106   4]           Acpi Processor UID : 00000036
+[456h 1110   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[45Ah 1114   4]                 Clock Domain : 00000000
+
+[45Eh 1118   1]                Subtable Type : 03 [GICC Affinity]
+[45Fh 1119   1]                       Length : 12
+
+[460h 1120   4]             Proximity Domain : 00000000
+[464h 1124   4]           Acpi Processor UID : 00000037
+[468h 1128   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[46Ch 1132   4]                 Clock Domain : 00000000
+
+[470h 1136   1]                Subtable Type : 03 [GICC Affinity]
+[471h 1137   1]                       Length : 12
+
+[472h 1138   4]             Proximity Domain : 00000000
+[476h 1142   4]           Acpi Processor UID : 00000038
+[47Ah 1146   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[47Eh 1150   4]                 Clock Domain : 00000000
+
+[482h 1154   1]                Subtable Type : 03 [GICC Affinity]
+[483h 1155   1]                       Length : 12
+
+[484h 1156   4]             Proximity Domain : 00000000
+[488h 1160   4]           Acpi Processor UID : 00000039
+[48Ch 1164   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[490h 1168   4]                 Clock Domain : 00000000
+
+[494h 1172   1]                Subtable Type : 03 [GICC Affinity]
+[495h 1173   1]                       Length : 12
+
+[496h 1174   4]             Proximity Domain : 00000000
+[49Ah 1178   4]           Acpi Processor UID : 0000003A
+[49Eh 1182   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[4A2h 1186   4]                 Clock Domain : 00000000
+
+[4A6h 1190   1]                Subtable Type : 03 [GICC Affinity]
+[4A7h 1191   1]                       Length : 12
+
+[4A8h 1192   4]             Proximity Domain : 00000000
+[4ACh 1196   4]           Acpi Processor UID : 0000003B
+[4B0h 1200   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[4B4h 1204   4]                 Clock Domain : 00000000
+
+[4B8h 1208   1]                Subtable Type : 03 [GICC Affinity]
+[4B9h 1209   1]                       Length : 12
+
+[4BAh 1210   4]             Proximity Domain : 00000000
+[4BEh 1214   4]           Acpi Processor UID : 0000003C
+[4C2h 1218   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[4C6h 1222   4]                 Clock Domain : 00000000
+
+[4CAh 1226   1]                Subtable Type : 03 [GICC Affinity]
+[4CBh 1227   1]                       Length : 12
+
+[4CCh 1228   4]             Proximity Domain : 00000000
+[4D0h 1232   4]           Acpi Processor UID : 0000003D
+[4D4h 1236   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[4D8h 1240   4]                 Clock Domain : 00000000
+
+[4DCh 1244   1]                Subtable Type : 03 [GICC Affinity]
+[4DDh 1245   1]                       Length : 12
+
+[4DEh 1246   4]             Proximity Domain : 00000000
+[4E2h 1250   4]           Acpi Processor UID : 0000003E
+[4E6h 1254   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[4EAh 1258   4]                 Clock Domain : 00000000
+
+[4EEh 1262   1]                Subtable Type : 03 [GICC Affinity]
+[4EFh 1263   1]                       Length : 12
+
+[4F0h 1264   4]             Proximity Domain : 00000000
+[4F4h 1268   4]           Acpi Processor UID : 0000003F
+[4F8h 1272   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[4FCh 1276   4]                 Clock Domain : 00000000
+
+[500h 1280   1]                Subtable Type : 03 [GICC Affinity]
+[501h 1281   1]                       Length : 12
+
+[502h 1282   4]             Proximity Domain : 00000000
+[506h 1286   4]           Acpi Processor UID : 00000040
+[50Ah 1290   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[50Eh 1294   4]                 Clock Domain : 00000000
+
+[512h 1298   1]                Subtable Type : 03 [GICC Affinity]
+[513h 1299   1]                       Length : 12
+
+[514h 1300   4]             Proximity Domain : 00000000
+[518h 1304   4]           Acpi Processor UID : 00000041
+[51Ch 1308   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[520h 1312   4]                 Clock Domain : 00000000
+
+[524h 1316   1]                Subtable Type : 03 [GICC Affinity]
+[525h 1317   1]                       Length : 12
+
+[526h 1318   4]             Proximity Domain : 00000000
+[52Ah 1322   4]           Acpi Processor UID : 00000042
+[52Eh 1326   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[532h 1330   4]                 Clock Domain : 00000000
+
+[536h 1334   1]                Subtable Type : 03 [GICC Affinity]
+[537h 1335   1]                       Length : 12
+
+[538h 1336   4]             Proximity Domain : 00000000
+[53Ch 1340   4]           Acpi Processor UID : 00000043
+[540h 1344   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[544h 1348   4]                 Clock Domain : 00000000
+
+[548h 1352   1]                Subtable Type : 03 [GICC Affinity]
+[549h 1353   1]                       Length : 12
+
+[54Ah 1354   4]             Proximity Domain : 00000000
+[54Eh 1358   4]           Acpi Processor UID : 00000044
+[552h 1362   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[556h 1366   4]                 Clock Domain : 00000000
+
+[55Ah 1370   1]                Subtable Type : 03 [GICC Affinity]
+[55Bh 1371   1]                       Length : 12
+
+[55Ch 1372   4]             Proximity Domain : 00000000
+[560h 1376   4]           Acpi Processor UID : 00000045
+[564h 1380   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[568h 1384   4]                 Clock Domain : 00000000
+
+[56Ch 1388   1]                Subtable Type : 03 [GICC Affinity]
+[56Dh 1389   1]                       Length : 12
+
+[56Eh 1390   4]             Proximity Domain : 00000000
+[572h 1394   4]           Acpi Processor UID : 00000046
+[576h 1398   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[57Ah 1402   4]                 Clock Domain : 00000000
+
+[57Eh 1406   1]                Subtable Type : 03 [GICC Affinity]
+[57Fh 1407   1]                       Length : 12
+
+[580h 1408   4]             Proximity Domain : 00000000
+[584h 1412   4]           Acpi Processor UID : 00000047
+[588h 1416   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[58Ch 1420   4]                 Clock Domain : 00000000
+
+[590h 1424   1]                Subtable Type : 03 [GICC Affinity]
+[591h 1425   1]                       Length : 12
+
+[592h 1426   4]             Proximity Domain : 00000000
+[596h 1430   4]           Acpi Processor UID : 00000048
+[59Ah 1434   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[59Eh 1438   4]                 Clock Domain : 00000000
+
+[5A2h 1442   1]                Subtable Type : 03 [GICC Affinity]
+[5A3h 1443   1]                       Length : 12
+
+[5A4h 1444   4]             Proximity Domain : 00000000
+[5A8h 1448   4]           Acpi Processor UID : 00000049
+[5ACh 1452   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[5B0h 1456   4]                 Clock Domain : 00000000
+
+[5B4h 1460   1]                Subtable Type : 03 [GICC Affinity]
+[5B5h 1461   1]                       Length : 12
+
+[5B6h 1462   4]             Proximity Domain : 00000000
+[5BAh 1466   4]           Acpi Processor UID : 0000004A
+[5BEh 1470   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[5C2h 1474   4]                 Clock Domain : 00000000
+
+[5C6h 1478   1]                Subtable Type : 03 [GICC Affinity]
+[5C7h 1479   1]                       Length : 12
+
+[5C8h 1480   4]             Proximity Domain : 00000000
+[5CCh 1484   4]           Acpi Processor UID : 0000004B
+[5D0h 1488   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[5D4h 1492   4]                 Clock Domain : 00000000
+
+[5D8h 1496   1]                Subtable Type : 03 [GICC Affinity]
+[5D9h 1497   1]                       Length : 12
+
+[5DAh 1498   4]             Proximity Domain : 00000000
+[5DEh 1502   4]           Acpi Processor UID : 0000004C
+[5E2h 1506   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[5E6h 1510   4]                 Clock Domain : 00000000
+
+[5EAh 1514   1]                Subtable Type : 03 [GICC Affinity]
+[5EBh 1515   1]                       Length : 12
+
+[5ECh 1516   4]             Proximity Domain : 00000000
+[5F0h 1520   4]           Acpi Processor UID : 0000004D
+[5F4h 1524   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[5F8h 1528   4]                 Clock Domain : 00000000
+
+[5FCh 1532   1]                Subtable Type : 03 [GICC Affinity]
+[5FDh 1533   1]                       Length : 12
+
+[5FEh 1534   4]             Proximity Domain : 00000000
+[602h 1538   4]           Acpi Processor UID : 0000004E
+[606h 1542   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[60Ah 1546   4]                 Clock Domain : 00000000
+
+[60Eh 1550   1]                Subtable Type : 03 [GICC Affinity]
+[60Fh 1551   1]                       Length : 12
+
+[610h 1552   4]             Proximity Domain : 00000000
+[614h 1556   4]           Acpi Processor UID : 0000004F
+[618h 1560   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[61Ch 1564   4]                 Clock Domain : 00000000
+
+[620h 1568   1]                Subtable Type : 03 [GICC Affinity]
+[621h 1569   1]                       Length : 12
+
+[622h 1570   4]             Proximity Domain : 00000000
+[626h 1574   4]           Acpi Processor UID : 00000050
+[62Ah 1578   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[62Eh 1582   4]                 Clock Domain : 00000000
+
+[632h 1586   1]                Subtable Type : 03 [GICC Affinity]
+[633h 1587   1]                       Length : 12
+
+[634h 1588   4]             Proximity Domain : 00000000
+[638h 1592   4]           Acpi Processor UID : 00000051
+[63Ch 1596   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[640h 1600   4]                 Clock Domain : 00000000
+
+[644h 1604   1]                Subtable Type : 03 [GICC Affinity]
+[645h 1605   1]                       Length : 12
+
+[646h 1606   4]             Proximity Domain : 00000000
+[64Ah 1610   4]           Acpi Processor UID : 00000052
+[64Eh 1614   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[652h 1618   4]                 Clock Domain : 00000000
+
+[656h 1622   1]                Subtable Type : 03 [GICC Affinity]
+[657h 1623   1]                       Length : 12
+
+[658h 1624   4]             Proximity Domain : 00000000
+[65Ch 1628   4]           Acpi Processor UID : 00000053
+[660h 1632   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[664h 1636   4]                 Clock Domain : 00000000
+
+[668h 1640   1]                Subtable Type : 03 [GICC Affinity]
+[669h 1641   1]                       Length : 12
+
+[66Ah 1642   4]             Proximity Domain : 00000000
+[66Eh 1646   4]           Acpi Processor UID : 00000054
+[672h 1650   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[676h 1654   4]                 Clock Domain : 00000000
+
+[67Ah 1658   1]                Subtable Type : 03 [GICC Affinity]
+[67Bh 1659   1]                       Length : 12
+
+[67Ch 1660   4]             Proximity Domain : 00000000
+[680h 1664   4]           Acpi Processor UID : 00000055
+[684h 1668   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[688h 1672   4]                 Clock Domain : 00000000
+
+[68Ch 1676   1]                Subtable Type : 03 [GICC Affinity]
+[68Dh 1677   1]                       Length : 12
+
+[68Eh 1678   4]             Proximity Domain : 00000000
+[692h 1682   4]           Acpi Processor UID : 00000056
+[696h 1686   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[69Ah 1690   4]                 Clock Domain : 00000000
+
+[69Eh 1694   1]                Subtable Type : 03 [GICC Affinity]
+[69Fh 1695   1]                       Length : 12
+
+[6A0h 1696   4]             Proximity Domain : 00000000
+[6A4h 1700   4]           Acpi Processor UID : 00000057
+[6A8h 1704   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[6ACh 1708   4]                 Clock Domain : 00000000
+
+[6B0h 1712   1]                Subtable Type : 03 [GICC Affinity]
+[6B1h 1713   1]                       Length : 12
+
+[6B2h 1714   4]             Proximity Domain : 00000000
+[6B6h 1718   4]           Acpi Processor UID : 00000058
+[6BAh 1722   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[6BEh 1726   4]                 Clock Domain : 00000000
+
+[6C2h 1730   1]                Subtable Type : 03 [GICC Affinity]
+[6C3h 1731   1]                       Length : 12
+
+[6C4h 1732   4]             Proximity Domain : 00000000
+[6C8h 1736   4]           Acpi Processor UID : 00000059
+[6CCh 1740   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[6D0h 1744   4]                 Clock Domain : 00000000
+
+[6D4h 1748   1]                Subtable Type : 03 [GICC Affinity]
+[6D5h 1749   1]                       Length : 12
+
+[6D6h 1750   4]             Proximity Domain : 00000000
+[6DAh 1754   4]           Acpi Processor UID : 0000005A
+[6DEh 1758   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[6E2h 1762   4]                 Clock Domain : 00000000
+
+[6E6h 1766   1]                Subtable Type : 03 [GICC Affinity]
+[6E7h 1767   1]                       Length : 12
+
+[6E8h 1768   4]             Proximity Domain : 00000000
+[6ECh 1772   4]           Acpi Processor UID : 0000005B
+[6F0h 1776   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[6F4h 1780   4]                 Clock Domain : 00000000
+
+[6F8h 1784   1]                Subtable Type : 03 [GICC Affinity]
+[6F9h 1785   1]                       Length : 12
+
+[6FAh 1786   4]             Proximity Domain : 00000000
+[6FEh 1790   4]           Acpi Processor UID : 0000005C
+[702h 1794   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[706h 1798   4]                 Clock Domain : 00000000
+
+[70Ah 1802   1]                Subtable Type : 03 [GICC Affinity]
+[70Bh 1803   1]                       Length : 12
+
+[70Ch 1804   4]             Proximity Domain : 00000000
+[710h 1808   4]           Acpi Processor UID : 0000005D
+[714h 1812   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[718h 1816   4]                 Clock Domain : 00000000
+
+[71Ch 1820   1]                Subtable Type : 03 [GICC Affinity]
+[71Dh 1821   1]                       Length : 12
+
+[71Eh 1822   4]             Proximity Domain : 00000000
+[722h 1826   4]           Acpi Processor UID : 0000005E
+[726h 1830   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[72Ah 1834   4]                 Clock Domain : 00000000
+
+[72Eh 1838   1]                Subtable Type : 03 [GICC Affinity]
+[72Fh 1839   1]                       Length : 12
+
+[730h 1840   4]             Proximity Domain : 00000000
+[734h 1844   4]           Acpi Processor UID : 0000005F
+[738h 1848   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[73Ch 1852   4]                 Clock Domain : 00000000
+
+[740h 1856   1]                Subtable Type : 03 [GICC Affinity]
+[741h 1857   1]                       Length : 12
+
+[742h 1858   4]             Proximity Domain : 00000001
+[746h 1862   4]           Acpi Processor UID : 00000060
+[74Ah 1866   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[74Eh 1870   4]                 Clock Domain : 00000000
+
+[752h 1874   1]                Subtable Type : 03 [GICC Affinity]
+[753h 1875   1]                       Length : 12
+
+[754h 1876   4]             Proximity Domain : 00000001
+[758h 1880   4]           Acpi Processor UID : 00000061
+[75Ch 1884   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[760h 1888   4]                 Clock Domain : 00000000
+
+[764h 1892   1]                Subtable Type : 03 [GICC Affinity]
+[765h 1893   1]                       Length : 12
+
+[766h 1894   4]             Proximity Domain : 00000001
+[76Ah 1898   4]           Acpi Processor UID : 00000062
+[76Eh 1902   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[772h 1906   4]                 Clock Domain : 00000000
+
+[776h 1910   1]                Subtable Type : 03 [GICC Affinity]
+[777h 1911   1]                       Length : 12
+
+[778h 1912   4]             Proximity Domain : 00000001
+[77Ch 1916   4]           Acpi Processor UID : 00000063
+[780h 1920   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[784h 1924   4]                 Clock Domain : 00000000
+
+[788h 1928   1]                Subtable Type : 03 [GICC Affinity]
+[789h 1929   1]                       Length : 12
+
+[78Ah 1930   4]             Proximity Domain : 00000001
+[78Eh 1934   4]           Acpi Processor UID : 00000064
+[792h 1938   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[796h 1942   4]                 Clock Domain : 00000000
+
+[79Ah 1946   1]                Subtable Type : 03 [GICC Affinity]
+[79Bh 1947   1]                       Length : 12
+
+[79Ch 1948   4]             Proximity Domain : 00000001
+[7A0h 1952   4]           Acpi Processor UID : 00000065
+[7A4h 1956   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[7A8h 1960   4]                 Clock Domain : 00000000
+
+[7ACh 1964   1]                Subtable Type : 03 [GICC Affinity]
+[7ADh 1965   1]                       Length : 12
+
+[7AEh 1966   4]             Proximity Domain : 00000001
+[7B2h 1970   4]           Acpi Processor UID : 00000066
+[7B6h 1974   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[7BAh 1978   4]                 Clock Domain : 00000000
+
+[7BEh 1982   1]                Subtable Type : 03 [GICC Affinity]
+[7BFh 1983   1]                       Length : 12
+
+[7C0h 1984   4]             Proximity Domain : 00000001
+[7C4h 1988   4]           Acpi Processor UID : 00000067
+[7C8h 1992   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[7CCh 1996   4]                 Clock Domain : 00000000
+
+[7D0h 2000   1]                Subtable Type : 03 [GICC Affinity]
+[7D1h 2001   1]                       Length : 12
+
+[7D2h 2002   4]             Proximity Domain : 00000001
+[7D6h 2006   4]           Acpi Processor UID : 00000068
+[7DAh 2010   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[7DEh 2014   4]                 Clock Domain : 00000000
+
+[7E2h 2018   1]                Subtable Type : 03 [GICC Affinity]
+[7E3h 2019   1]                       Length : 12
+
+[7E4h 2020   4]             Proximity Domain : 00000001
+[7E8h 2024   4]           Acpi Processor UID : 00000069
+[7ECh 2028   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[7F0h 2032   4]                 Clock Domain : 00000000
+
+[7F4h 2036   1]                Subtable Type : 03 [GICC Affinity]
+[7F5h 2037   1]                       Length : 12
+
+[7F6h 2038   4]             Proximity Domain : 00000001
+[7FAh 2042   4]           Acpi Processor UID : 0000006A
+[7FEh 2046   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[802h 2050   4]                 Clock Domain : 00000000
+
+[806h 2054   1]                Subtable Type : 03 [GICC Affinity]
+[807h 2055   1]                       Length : 12
+
+[808h 2056   4]             Proximity Domain : 00000001
+[80Ch 2060   4]           Acpi Processor UID : 0000006B
+[810h 2064   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[814h 2068   4]                 Clock Domain : 00000000
+
+[818h 2072   1]                Subtable Type : 03 [GICC Affinity]
+[819h 2073   1]                       Length : 12
+
+[81Ah 2074   4]             Proximity Domain : 00000001
+[81Eh 2078   4]           Acpi Processor UID : 0000006C
+[822h 2082   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[826h 2086   4]                 Clock Domain : 00000000
+
+[82Ah 2090   1]                Subtable Type : 03 [GICC Affinity]
+[82Bh 2091   1]                       Length : 12
+
+[82Ch 2092   4]             Proximity Domain : 00000001
+[830h 2096   4]           Acpi Processor UID : 0000006D
+[834h 2100   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[838h 2104   4]                 Clock Domain : 00000000
+
+[83Ch 2108   1]                Subtable Type : 03 [GICC Affinity]
+[83Dh 2109   1]                       Length : 12
+
+[83Eh 2110   4]             Proximity Domain : 00000001
+[842h 2114   4]           Acpi Processor UID : 0000006E
+[846h 2118   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[84Ah 2122   4]                 Clock Domain : 00000000
+
+[84Eh 2126   1]                Subtable Type : 03 [GICC Affinity]
+[84Fh 2127   1]                       Length : 12
+
+[850h 2128   4]             Proximity Domain : 00000001
+[854h 2132   4]           Acpi Processor UID : 0000006F
+[858h 2136   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[85Ch 2140   4]                 Clock Domain : 00000000
+
+[860h 2144   1]                Subtable Type : 03 [GICC Affinity]
+[861h 2145   1]                       Length : 12
+
+[862h 2146   4]             Proximity Domain : 00000001
+[866h 2150   4]           Acpi Processor UID : 00000070
+[86Ah 2154   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[86Eh 2158   4]                 Clock Domain : 00000000
+
+[872h 2162   1]                Subtable Type : 03 [GICC Affinity]
+[873h 2163   1]                       Length : 12
+
+[874h 2164   4]             Proximity Domain : 00000001
+[878h 2168   4]           Acpi Processor UID : 00000071
+[87Ch 2172   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[880h 2176   4]                 Clock Domain : 00000000
+
+[884h 2180   1]                Subtable Type : 03 [GICC Affinity]
+[885h 2181   1]                       Length : 12
+
+[886h 2182   4]             Proximity Domain : 00000001
+[88Ah 2186   4]           Acpi Processor UID : 00000072
+[88Eh 2190   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[892h 2194   4]                 Clock Domain : 00000000
+
+[896h 2198   1]                Subtable Type : 03 [GICC Affinity]
+[897h 2199   1]                       Length : 12
+
+[898h 2200   4]             Proximity Domain : 00000001
+[89Ch 2204   4]           Acpi Processor UID : 00000073
+[8A0h 2208   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[8A4h 2212   4]                 Clock Domain : 00000000
+
+[8A8h 2216   1]                Subtable Type : 03 [GICC Affinity]
+[8A9h 2217   1]                       Length : 12
+
+[8AAh 2218   4]             Proximity Domain : 00000001
+[8AEh 2222   4]           Acpi Processor UID : 00000074
+[8B2h 2226   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[8B6h 2230   4]                 Clock Domain : 00000000
+
+[8BAh 2234   1]                Subtable Type : 03 [GICC Affinity]
+[8BBh 2235   1]                       Length : 12
+
+[8BCh 2236   4]             Proximity Domain : 00000001
+[8C0h 2240   4]           Acpi Processor UID : 00000075
+[8C4h 2244   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[8C8h 2248   4]                 Clock Domain : 00000000
+
+[8CCh 2252   1]                Subtable Type : 03 [GICC Affinity]
+[8CDh 2253   1]                       Length : 12
+
+[8CEh 2254   4]             Proximity Domain : 00000001
+[8D2h 2258   4]           Acpi Processor UID : 00000076
+[8D6h 2262   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[8DAh 2266   4]                 Clock Domain : 00000000
+
+[8DEh 2270   1]                Subtable Type : 03 [GICC Affinity]
+[8DFh 2271   1]                       Length : 12
+
+[8E0h 2272   4]             Proximity Domain : 00000001
+[8E4h 2276   4]           Acpi Processor UID : 00000077
+[8E8h 2280   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[8ECh 2284   4]                 Clock Domain : 00000000
+
+[8F0h 2288   1]                Subtable Type : 03 [GICC Affinity]
+[8F1h 2289   1]                       Length : 12
+
+[8F2h 2290   4]             Proximity Domain : 00000001
+[8F6h 2294   4]           Acpi Processor UID : 00000078
+[8FAh 2298   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[8FEh 2302   4]                 Clock Domain : 00000000
+
+[902h 2306   1]                Subtable Type : 03 [GICC Affinity]
+[903h 2307   1]                       Length : 12
+
+[904h 2308   4]             Proximity Domain : 00000001
+[908h 2312   4]           Acpi Processor UID : 00000079
+[90Ch 2316   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[910h 2320   4]                 Clock Domain : 00000000
+
+[914h 2324   1]                Subtable Type : 03 [GICC Affinity]
+[915h 2325   1]                       Length : 12
+
+[916h 2326   4]             Proximity Domain : 00000001
+[91Ah 2330   4]           Acpi Processor UID : 0000007A
+[91Eh 2334   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[922h 2338   4]                 Clock Domain : 00000000
+
+[926h 2342   1]                Subtable Type : 03 [GICC Affinity]
+[927h 2343   1]                       Length : 12
+
+[928h 2344   4]             Proximity Domain : 00000001
+[92Ch 2348   4]           Acpi Processor UID : 0000007B
+[930h 2352   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[934h 2356   4]                 Clock Domain : 00000000
+
+[938h 2360   1]                Subtable Type : 03 [GICC Affinity]
+[939h 2361   1]                       Length : 12
+
+[93Ah 2362   4]             Proximity Domain : 00000001
+[93Eh 2366   4]           Acpi Processor UID : 0000007C
+[942h 2370   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[946h 2374   4]                 Clock Domain : 00000000
+
+[94Ah 2378   1]                Subtable Type : 03 [GICC Affinity]
+[94Bh 2379   1]                       Length : 12
+
+[94Ch 2380   4]             Proximity Domain : 00000001
+[950h 2384   4]           Acpi Processor UID : 0000007D
+[954h 2388   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[958h 2392   4]                 Clock Domain : 00000000
+
+[95Ch 2396   1]                Subtable Type : 03 [GICC Affinity]
+[95Dh 2397   1]                       Length : 12
+
+[95Eh 2398   4]             Proximity Domain : 00000001
+[962h 2402   4]           Acpi Processor UID : 0000007E
+[966h 2406   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[96Ah 2410   4]                 Clock Domain : 00000000
+
+[96Eh 2414   1]                Subtable Type : 03 [GICC Affinity]
+[96Fh 2415   1]                       Length : 12
+
+[970h 2416   4]             Proximity Domain : 00000001
+[974h 2420   4]           Acpi Processor UID : 0000007F
+[978h 2424   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[97Ch 2428   4]                 Clock Domain : 00000000
+
+[980h 2432   1]                Subtable Type : 03 [GICC Affinity]
+[981h 2433   1]                       Length : 12
+
+[982h 2434   4]             Proximity Domain : 00000001
+[986h 2438   4]           Acpi Processor UID : 00000080
+[98Ah 2442   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[98Eh 2446   4]                 Clock Domain : 00000000
+
+[992h 2450   1]                Subtable Type : 03 [GICC Affinity]
+[993h 2451   1]                       Length : 12
+
+[994h 2452   4]             Proximity Domain : 00000001
+[998h 2456   4]           Acpi Processor UID : 00000081
+[99Ch 2460   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[9A0h 2464   4]                 Clock Domain : 00000000
+
+[9A4h 2468   1]                Subtable Type : 03 [GICC Affinity]
+[9A5h 2469   1]                       Length : 12
+
+[9A6h 2470   4]             Proximity Domain : 00000001
+[9AAh 2474   4]           Acpi Processor UID : 00000082
+[9AEh 2478   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[9B2h 2482   4]                 Clock Domain : 00000000
+
+[9B6h 2486   1]                Subtable Type : 03 [GICC Affinity]
+[9B7h 2487   1]                       Length : 12
+
+[9B8h 2488   4]             Proximity Domain : 00000001
+[9BCh 2492   4]           Acpi Processor UID : 00000083
+[9C0h 2496   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[9C4h 2500   4]                 Clock Domain : 00000000
+
+[9C8h 2504   1]                Subtable Type : 03 [GICC Affinity]
+[9C9h 2505   1]                       Length : 12
+
+[9CAh 2506   4]             Proximity Domain : 00000001
+[9CEh 2510   4]           Acpi Processor UID : 00000084
+[9D2h 2514   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[9D6h 2518   4]                 Clock Domain : 00000000
+
+[9DAh 2522   1]                Subtable Type : 03 [GICC Affinity]
+[9DBh 2523   1]                       Length : 12
+
+[9DCh 2524   4]             Proximity Domain : 00000001
+[9E0h 2528   4]           Acpi Processor UID : 00000085
+[9E4h 2532   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[9E8h 2536   4]                 Clock Domain : 00000000
+
+[9ECh 2540   1]                Subtable Type : 03 [GICC Affinity]
+[9EDh 2541   1]                       Length : 12
+
+[9EEh 2542   4]             Proximity Domain : 00000001
+[9F2h 2546   4]           Acpi Processor UID : 00000086
+[9F6h 2550   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[9FAh 2554   4]                 Clock Domain : 00000000
+
+[9FEh 2558   1]                Subtable Type : 03 [GICC Affinity]
+[9FFh 2559   1]                       Length : 12
+
+[A00h 2560   4]             Proximity Domain : 00000001
+[A04h 2564   4]           Acpi Processor UID : 00000087
+[A08h 2568   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[A0Ch 2572   4]                 Clock Domain : 00000000
+
+[A10h 2576   1]                Subtable Type : 03 [GICC Affinity]
+[A11h 2577   1]                       Length : 12
+
+[A12h 2578   4]             Proximity Domain : 00000001
+[A16h 2582   4]           Acpi Processor UID : 00000088
+[A1Ah 2586   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[A1Eh 2590   4]                 Clock Domain : 00000000
+
+[A22h 2594   1]                Subtable Type : 03 [GICC Affinity]
+[A23h 2595   1]                       Length : 12
+
+[A24h 2596   4]             Proximity Domain : 00000001
+[A28h 2600   4]           Acpi Processor UID : 00000089
+[A2Ch 2604   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[A30h 2608   4]                 Clock Domain : 00000000
+
+[A34h 2612   1]                Subtable Type : 03 [GICC Affinity]
+[A35h 2613   1]                       Length : 12
+
+[A36h 2614   4]             Proximity Domain : 00000001
+[A3Ah 2618   4]           Acpi Processor UID : 0000008A
+[A3Eh 2622   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[A42h 2626   4]                 Clock Domain : 00000000
+
+[A46h 2630   1]                Subtable Type : 03 [GICC Affinity]
+[A47h 2631   1]                       Length : 12
+
+[A48h 2632   4]             Proximity Domain : 00000001
+[A4Ch 2636   4]           Acpi Processor UID : 0000008B
+[A50h 2640   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[A54h 2644   4]                 Clock Domain : 00000000
+
+[A58h 2648   1]                Subtable Type : 03 [GICC Affinity]
+[A59h 2649   1]                       Length : 12
+
+[A5Ah 2650   4]             Proximity Domain : 00000001
+[A5Eh 2654   4]           Acpi Processor UID : 0000008C
+[A62h 2658   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[A66h 2662   4]                 Clock Domain : 00000000
+
+[A6Ah 2666   1]                Subtable Type : 03 [GICC Affinity]
+[A6Bh 2667   1]                       Length : 12
+
+[A6Ch 2668   4]             Proximity Domain : 00000001
+[A70h 2672   4]           Acpi Processor UID : 0000008D
+[A74h 2676   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[A78h 2680   4]                 Clock Domain : 00000000
+
+[A7Ch 2684   1]                Subtable Type : 03 [GICC Affinity]
+[A7Dh 2685   1]                       Length : 12
+
+[A7Eh 2686   4]             Proximity Domain : 00000001
+[A82h 2690   4]           Acpi Processor UID : 0000008E
+[A86h 2694   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[A8Ah 2698   4]                 Clock Domain : 00000000
+
+[A8Eh 2702   1]                Subtable Type : 03 [GICC Affinity]
+[A8Fh 2703   1]                       Length : 12
+
+[A90h 2704   4]             Proximity Domain : 00000001
+[A94h 2708   4]           Acpi Processor UID : 0000008F
+[A98h 2712   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[A9Ch 2716   4]                 Clock Domain : 00000000
+
+[AA0h 2720   1]                Subtable Type : 03 [GICC Affinity]
+[AA1h 2721   1]                       Length : 12
+
+[AA2h 2722   4]             Proximity Domain : 00000001
+[AA6h 2726   4]           Acpi Processor UID : 00000090
+[AAAh 2730   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[AAEh 2734   4]                 Clock Domain : 00000000
+
+[AB2h 2738   1]                Subtable Type : 03 [GICC Affinity]
+[AB3h 2739   1]                       Length : 12
+
+[AB4h 2740   4]             Proximity Domain : 00000001
+[AB8h 2744   4]           Acpi Processor UID : 00000091
+[ABCh 2748   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[AC0h 2752   4]                 Clock Domain : 00000000
+
+[AC4h 2756   1]                Subtable Type : 03 [GICC Affinity]
+[AC5h 2757   1]                       Length : 12
+
+[AC6h 2758   4]             Proximity Domain : 00000001
+[ACAh 2762   4]           Acpi Processor UID : 00000092
+[ACEh 2766   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[AD2h 2770   4]                 Clock Domain : 00000000
+
+[AD6h 2774   1]                Subtable Type : 03 [GICC Affinity]
+[AD7h 2775   1]                       Length : 12
+
+[AD8h 2776   4]             Proximity Domain : 00000001
+[ADCh 2780   4]           Acpi Processor UID : 00000093
+[AE0h 2784   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[AE4h 2788   4]                 Clock Domain : 00000000
+
+[AE8h 2792   1]                Subtable Type : 03 [GICC Affinity]
+[AE9h 2793   1]                       Length : 12
+
+[AEAh 2794   4]             Proximity Domain : 00000001
+[AEEh 2798   4]           Acpi Processor UID : 00000094
+[AF2h 2802   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[AF6h 2806   4]                 Clock Domain : 00000000
+
+[AFAh 2810   1]                Subtable Type : 03 [GICC Affinity]
+[AFBh 2811   1]                       Length : 12
+
+[AFCh 2812   4]             Proximity Domain : 00000001
+[B00h 2816   4]           Acpi Processor UID : 00000095
+[B04h 2820   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[B08h 2824   4]                 Clock Domain : 00000000
+
+[B0Ch 2828   1]                Subtable Type : 03 [GICC Affinity]
+[B0Dh 2829   1]                       Length : 12
+
+[B0Eh 2830   4]             Proximity Domain : 00000001
+[B12h 2834   4]           Acpi Processor UID : 00000096
+[B16h 2838   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[B1Ah 2842   4]                 Clock Domain : 00000000
+
+[B1Eh 2846   1]                Subtable Type : 03 [GICC Affinity]
+[B1Fh 2847   1]                       Length : 12
+
+[B20h 2848   4]             Proximity Domain : 00000001
+[B24h 2852   4]           Acpi Processor UID : 00000097
+[B28h 2856   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[B2Ch 2860   4]                 Clock Domain : 00000000
+
+[B30h 2864   1]                Subtable Type : 03 [GICC Affinity]
+[B31h 2865   1]                       Length : 12
+
+[B32h 2866   4]             Proximity Domain : 00000001
+[B36h 2870   4]           Acpi Processor UID : 00000098
+[B3Ah 2874   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[B3Eh 2878   4]                 Clock Domain : 00000000
+
+[B42h 2882   1]                Subtable Type : 03 [GICC Affinity]
+[B43h 2883   1]                       Length : 12
+
+[B44h 2884   4]             Proximity Domain : 00000001
+[B48h 2888   4]           Acpi Processor UID : 00000099
+[B4Ch 2892   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[B50h 2896   4]                 Clock Domain : 00000000
+
+[B54h 2900   1]                Subtable Type : 03 [GICC Affinity]
+[B55h 2901   1]                       Length : 12
+
+[B56h 2902   4]             Proximity Domain : 00000001
+[B5Ah 2906   4]           Acpi Processor UID : 0000009A
+[B5Eh 2910   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[B62h 2914   4]                 Clock Domain : 00000000
+
+[B66h 2918   1]                Subtable Type : 03 [GICC Affinity]
+[B67h 2919   1]                       Length : 12
+
+[B68h 2920   4]             Proximity Domain : 00000001
+[B6Ch 2924   4]           Acpi Processor UID : 0000009B
+[B70h 2928   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[B74h 2932   4]                 Clock Domain : 00000000
+
+[B78h 2936   1]                Subtable Type : 03 [GICC Affinity]
+[B79h 2937   1]                       Length : 12
+
+[B7Ah 2938   4]             Proximity Domain : 00000001
+[B7Eh 2942   4]           Acpi Processor UID : 0000009C
+[B82h 2946   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[B86h 2950   4]                 Clock Domain : 00000000
+
+[B8Ah 2954   1]                Subtable Type : 03 [GICC Affinity]
+[B8Bh 2955   1]                       Length : 12
+
+[B8Ch 2956   4]             Proximity Domain : 00000001
+[B90h 2960   4]           Acpi Processor UID : 0000009D
+[B94h 2964   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[B98h 2968   4]                 Clock Domain : 00000000
+
+[B9Ch 2972   1]                Subtable Type : 03 [GICC Affinity]
+[B9Dh 2973   1]                       Length : 12
+
+[B9Eh 2974   4]             Proximity Domain : 00000001
+[BA2h 2978   4]           Acpi Processor UID : 0000009E
+[BA6h 2982   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[BAAh 2986   4]                 Clock Domain : 00000000
+
+[BAEh 2990   1]                Subtable Type : 03 [GICC Affinity]
+[BAFh 2991   1]                       Length : 12
+
+[BB0h 2992   4]             Proximity Domain : 00000001
+[BB4h 2996   4]           Acpi Processor UID : 0000009F
+[BB8h 3000   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[BBCh 3004   4]                 Clock Domain : 00000000
+
+[BC0h 3008   1]                Subtable Type : 03 [GICC Affinity]
+[BC1h 3009   1]                       Length : 12
+
+[BC2h 3010   4]             Proximity Domain : 00000001
+[BC6h 3014   4]           Acpi Processor UID : 000000A0
+[BCAh 3018   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[BCEh 3022   4]                 Clock Domain : 00000000
+
+[BD2h 3026   1]                Subtable Type : 03 [GICC Affinity]
+[BD3h 3027   1]                       Length : 12
+
+[BD4h 3028   4]             Proximity Domain : 00000001
+[BD8h 3032   4]           Acpi Processor UID : 000000A1
+[BDCh 3036   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[BE0h 3040   4]                 Clock Domain : 00000000
+
+[BE4h 3044   1]                Subtable Type : 03 [GICC Affinity]
+[BE5h 3045   1]                       Length : 12
+
+[BE6h 3046   4]             Proximity Domain : 00000001
+[BEAh 3050   4]           Acpi Processor UID : 000000A2
+[BEEh 3054   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[BF2h 3058   4]                 Clock Domain : 00000000
+
+[BF6h 3062   1]                Subtable Type : 03 [GICC Affinity]
+[BF7h 3063   1]                       Length : 12
+
+[BF8h 3064   4]             Proximity Domain : 00000001
+[BFCh 3068   4]           Acpi Processor UID : 000000A3
+[C00h 3072   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[C04h 3076   4]                 Clock Domain : 00000000
+
+[C08h 3080   1]                Subtable Type : 03 [GICC Affinity]
+[C09h 3081   1]                       Length : 12
+
+[C0Ah 3082   4]             Proximity Domain : 00000001
+[C0Eh 3086   4]           Acpi Processor UID : 000000A4
+[C12h 3090   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[C16h 3094   4]                 Clock Domain : 00000000
+
+[C1Ah 3098   1]                Subtable Type : 03 [GICC Affinity]
+[C1Bh 3099   1]                       Length : 12
+
+[C1Ch 3100   4]             Proximity Domain : 00000001
+[C20h 3104   4]           Acpi Processor UID : 000000A5
+[C24h 3108   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[C28h 3112   4]                 Clock Domain : 00000000
+
+[C2Ch 3116   1]                Subtable Type : 03 [GICC Affinity]
+[C2Dh 3117   1]                       Length : 12
+
+[C2Eh 3118   4]             Proximity Domain : 00000001
+[C32h 3122   4]           Acpi Processor UID : 000000A6
+[C36h 3126   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[C3Ah 3130   4]                 Clock Domain : 00000000
+
+[C3Eh 3134   1]                Subtable Type : 03 [GICC Affinity]
+[C3Fh 3135   1]                       Length : 12
+
+[C40h 3136   4]             Proximity Domain : 00000001
+[C44h 3140   4]           Acpi Processor UID : 000000A7
+[C48h 3144   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[C4Ch 3148   4]                 Clock Domain : 00000000
+
+[C50h 3152   1]                Subtable Type : 03 [GICC Affinity]
+[C51h 3153   1]                       Length : 12
+
+[C52h 3154   4]             Proximity Domain : 00000001
+[C56h 3158   4]           Acpi Processor UID : 000000A8
+[C5Ah 3162   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[C5Eh 3166   4]                 Clock Domain : 00000000
+
+[C62h 3170   1]                Subtable Type : 03 [GICC Affinity]
+[C63h 3171   1]                       Length : 12
+
+[C64h 3172   4]             Proximity Domain : 00000001
+[C68h 3176   4]           Acpi Processor UID : 000000A9
+[C6Ch 3180   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[C70h 3184   4]                 Clock Domain : 00000000
+
+[C74h 3188   1]                Subtable Type : 03 [GICC Affinity]
+[C75h 3189   1]                       Length : 12
+
+[C76h 3190   4]             Proximity Domain : 00000001
+[C7Ah 3194   4]           Acpi Processor UID : 000000AA
+[C7Eh 3198   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[C82h 3202   4]                 Clock Domain : 00000000
+
+[C86h 3206   1]                Subtable Type : 03 [GICC Affinity]
+[C87h 3207   1]                       Length : 12
+
+[C88h 3208   4]             Proximity Domain : 00000001
+[C8Ch 3212   4]           Acpi Processor UID : 000000AB
+[C90h 3216   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[C94h 3220   4]                 Clock Domain : 00000000
+
+[C98h 3224   1]                Subtable Type : 03 [GICC Affinity]
+[C99h 3225   1]                       Length : 12
+
+[C9Ah 3226   4]             Proximity Domain : 00000001
+[C9Eh 3230   4]           Acpi Processor UID : 000000AC
+[CA2h 3234   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[CA6h 3238   4]                 Clock Domain : 00000000
+
+[CAAh 3242   1]                Subtable Type : 03 [GICC Affinity]
+[CABh 3243   1]                       Length : 12
+
+[CACh 3244   4]             Proximity Domain : 00000001
+[CB0h 3248   4]           Acpi Processor UID : 000000AD
+[CB4h 3252   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[CB8h 3256   4]                 Clock Domain : 00000000
+
+[CBCh 3260   1]                Subtable Type : 03 [GICC Affinity]
+[CBDh 3261   1]                       Length : 12
+
+[CBEh 3262   4]             Proximity Domain : 00000001
+[CC2h 3266   4]           Acpi Processor UID : 000000AE
+[CC6h 3270   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[CCAh 3274   4]                 Clock Domain : 00000000
+
+[CCEh 3278   1]                Subtable Type : 03 [GICC Affinity]
+[CCFh 3279   1]                       Length : 12
+
+[CD0h 3280   4]             Proximity Domain : 00000001
+[CD4h 3284   4]           Acpi Processor UID : 000000AF
+[CD8h 3288   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[CDCh 3292   4]                 Clock Domain : 00000000
+
+[CE0h 3296   1]                Subtable Type : 03 [GICC Affinity]
+[CE1h 3297   1]                       Length : 12
+
+[CE2h 3298   4]             Proximity Domain : 00000001
+[CE6h 3302   4]           Acpi Processor UID : 000000B0
+[CEAh 3306   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[CEEh 3310   4]                 Clock Domain : 00000000
+
+[CF2h 3314   1]                Subtable Type : 03 [GICC Affinity]
+[CF3h 3315   1]                       Length : 12
+
+[CF4h 3316   4]             Proximity Domain : 00000001
+[CF8h 3320   4]           Acpi Processor UID : 000000B1
+[CFCh 3324   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[D00h 3328   4]                 Clock Domain : 00000000
+
+[D04h 3332   1]                Subtable Type : 03 [GICC Affinity]
+[D05h 3333   1]                       Length : 12
+
+[D06h 3334   4]             Proximity Domain : 00000001
+[D0Ah 3338   4]           Acpi Processor UID : 000000B2
+[D0Eh 3342   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[D12h 3346   4]                 Clock Domain : 00000000
+
+[D16h 3350   1]                Subtable Type : 03 [GICC Affinity]
+[D17h 3351   1]                       Length : 12
+
+[D18h 3352   4]             Proximity Domain : 00000001
+[D1Ch 3356   4]           Acpi Processor UID : 000000B3
+[D20h 3360   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[D24h 3364   4]                 Clock Domain : 00000000
+
+[D28h 3368   1]                Subtable Type : 03 [GICC Affinity]
+[D29h 3369   1]                       Length : 12
+
+[D2Ah 3370   4]             Proximity Domain : 00000001
+[D2Eh 3374   4]           Acpi Processor UID : 000000B4
+[D32h 3378   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[D36h 3382   4]                 Clock Domain : 00000000
+
+[D3Ah 3386   1]                Subtable Type : 03 [GICC Affinity]
+[D3Bh 3387   1]                       Length : 12
+
+[D3Ch 3388   4]             Proximity Domain : 00000001
+[D40h 3392   4]           Acpi Processor UID : 000000B5
+[D44h 3396   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[D48h 3400   4]                 Clock Domain : 00000000
+
+[D4Ch 3404   1]                Subtable Type : 03 [GICC Affinity]
+[D4Dh 3405   1]                       Length : 12
+
+[D4Eh 3406   4]             Proximity Domain : 00000001
+[D52h 3410   4]           Acpi Processor UID : 000000B6
+[D56h 3414   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[D5Ah 3418   4]                 Clock Domain : 00000000
+
+[D5Eh 3422   1]                Subtable Type : 03 [GICC Affinity]
+[D5Fh 3423   1]                       Length : 12
+
+[D60h 3424   4]             Proximity Domain : 00000001
+[D64h 3428   4]           Acpi Processor UID : 000000B7
+[D68h 3432   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[D6Ch 3436   4]                 Clock Domain : 00000000
+
+[D70h 3440   1]                Subtable Type : 03 [GICC Affinity]
+[D71h 3441   1]                       Length : 12
+
+[D72h 3442   4]             Proximity Domain : 00000001
+[D76h 3446   4]           Acpi Processor UID : 000000B8
+[D7Ah 3450   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[D7Eh 3454   4]                 Clock Domain : 00000000
+
+[D82h 3458   1]                Subtable Type : 03 [GICC Affinity]
+[D83h 3459   1]                       Length : 12
+
+[D84h 3460   4]             Proximity Domain : 00000001
+[D88h 3464   4]           Acpi Processor UID : 000000B9
+[D8Ch 3468   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[D90h 3472   4]                 Clock Domain : 00000000
+
+[D94h 3476   1]                Subtable Type : 03 [GICC Affinity]
+[D95h 3477   1]                       Length : 12
+
+[D96h 3478   4]             Proximity Domain : 00000001
+[D9Ah 3482   4]           Acpi Processor UID : 000000BA
+[D9Eh 3486   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[DA2h 3490   4]                 Clock Domain : 00000000
+
+[DA6h 3494   1]                Subtable Type : 03 [GICC Affinity]
+[DA7h 3495   1]                       Length : 12
+
+[DA8h 3496   4]             Proximity Domain : 00000001
+[DACh 3500   4]           Acpi Processor UID : 000000BB
+[DB0h 3504   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[DB4h 3508   4]                 Clock Domain : 00000000
+
+[DB8h 3512   1]                Subtable Type : 03 [GICC Affinity]
+[DB9h 3513   1]                       Length : 12
+
+[DBAh 3514   4]             Proximity Domain : 00000001
+[DBEh 3518   4]           Acpi Processor UID : 000000BC
+[DC2h 3522   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[DC6h 3526   4]                 Clock Domain : 00000000
+
+[DCAh 3530   1]                Subtable Type : 03 [GICC Affinity]
+[DCBh 3531   1]                       Length : 12
+
+[DCCh 3532   4]             Proximity Domain : 00000001
+[DD0h 3536   4]           Acpi Processor UID : 000000BD
+[DD4h 3540   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[DD8h 3544   4]                 Clock Domain : 00000000
+
+[DDCh 3548   1]                Subtable Type : 03 [GICC Affinity]
+[DDDh 3549   1]                       Length : 12
+
+[DDEh 3550   4]             Proximity Domain : 00000001
+[DE2h 3554   4]           Acpi Processor UID : 000000BE
+[DE6h 3558   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[DEAh 3562   4]                 Clock Domain : 00000000
+
+[DEEh 3566   1]                Subtable Type : 03 [GICC Affinity]
+[DEFh 3567   1]                       Length : 12
+
+[DF0h 3568   4]             Proximity Domain : 00000001
+[DF4h 3572   4]           Acpi Processor UID : 000000BF
+[DF8h 3576   4]        Flags (decoded below) : 00000001
+                                     Enabled : 1
+[DFCh 3580   4]                 Clock Domain : 00000000
+
+[E00h 3584   1]                Subtable Type : 04 [GIC ITS Affinity]
+[E01h 3585   1]                       Length : 0C
+
+[E02h 3586   4]             Proximity Domain : 00000000
+[E06h 3590   2]                     Reserved : 0000
+[E08h 3592   4]                       ITS ID : 00000002
+
+[E0Ch 3596   1]                Subtable Type : 04 [GIC ITS Affinity]
+[E0Dh 3597   1]                       Length : 0C
+
+[E0Eh 3598   4]             Proximity Domain : 00000000
+[E12h 3602   2]                     Reserved : 0000
+[E14h 3604   4]                       ITS ID : 00000003
+
+[E18h 3608   1]                Subtable Type : 04 [GIC ITS Affinity]
+[E19h 3609   1]                       Length : 0C
+
+[E1Ah 3610   4]             Proximity Domain : 00000000
+[E1Eh 3614   2]                     Reserved : 0000
+[E20h 3616   4]                       ITS ID : 00000004
+
+[E24h 3620   1]                Subtable Type : 04 [GIC ITS Affinity]
+[E25h 3621   1]                       Length : 0C
+
+[E26h 3622   4]             Proximity Domain : 00000000
+[E2Ah 3626   2]                     Reserved : 0000
+[E2Ch 3628   4]                       ITS ID : 00000005
+
+[E30h 3632   1]                Subtable Type : 04 [GIC ITS Affinity]
+[E31h 3633   1]                       Length : 0C
+
+[E32h 3634   4]             Proximity Domain : 00000001
+[E36h 3638   2]                     Reserved : 0000
+[E38h 3640   4]                       ITS ID : 00000008
+
+[E3Ch 3644   1]                Subtable Type : 04 [GIC ITS Affinity]
+[E3Dh 3645   1]                       Length : 0C
+
+[E3Eh 3646   4]             Proximity Domain : 00000001
+[E42h 3650   2]                     Reserved : 0000
+[E44h 3652   4]                       ITS ID : 0000000B
+
+Raw Table Data: Length 3656 (0xE48)
+
+    0000: 53 52 41 54 48 0E 00 00 03 41 41 4D 41 5A 4F 4E  // SRATH....AAMAZON
+    0010: 47 52 56 54 4E 30 30 35 00 00 00 00 41 4D 5A 4E  // GRVTN005....AMZN
+    0020: 01 06 20 20 01 00 00 00 00 00 00 00 00 00 00 00  // ..  ............
+    0030: 01 28 00 00 00 00 00 00 00 00 00 00 00 04 00 00  // .(..............
+    0040: 00 00 00 00 30 00 00 00 00 00 00 00 01 00 00 00  // ....0...........
+    0050: 00 00 00 00 00 00 00 00 01 28 01 00 00 00 00 00  // .........(......
+    0060: 00 00 00 00 00 06 00 00 00 00 00 00 30 00 00 00  // ............0...
+    0070: 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00  // ................
+    0080: 03 12 00 00 00 00 00 00 00 00 01 00 00 00 00 00  // ................
+    0090: 00 00 03 12 00 00 00 00 01 00 00 00 01 00 00 00  // ................
+    00A0: 00 00 00 00 03 12 00 00 00 00 02 00 00 00 01 00  // ................
+    00B0: 00 00 00 00 00 00 03 12 00 00 00 00 03 00 00 00  // ................
+    00C0: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 04 00  // ................
+    00D0: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    00E0: 05 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // ................
+    00F0: 00 00 06 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0100: 00 00 00 00 07 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0110: 03 12 00 00 00 00 08 00 00 00 01 00 00 00 00 00  // ................
+    0120: 00 00 03 12 00 00 00 00 09 00 00 00 01 00 00 00  // ................
+    0130: 00 00 00 00 03 12 00 00 00 00 0A 00 00 00 01 00  // ................
+    0140: 00 00 00 00 00 00 03 12 00 00 00 00 0B 00 00 00  // ................
+    0150: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 0C 00  // ................
+    0160: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    0170: 0D 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // ................
+    0180: 00 00 0E 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0190: 00 00 00 00 0F 00 00 00 01 00 00 00 00 00 00 00  // ................
+    01A0: 03 12 00 00 00 00 10 00 00 00 01 00 00 00 00 00  // ................
+    01B0: 00 00 03 12 00 00 00 00 11 00 00 00 01 00 00 00  // ................
+    01C0: 00 00 00 00 03 12 00 00 00 00 12 00 00 00 01 00  // ................
+    01D0: 00 00 00 00 00 00 03 12 00 00 00 00 13 00 00 00  // ................
+    01E0: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 14 00  // ................
+    01F0: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    0200: 15 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // ................
+    0210: 00 00 16 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0220: 00 00 00 00 17 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0230: 03 12 00 00 00 00 18 00 00 00 01 00 00 00 00 00  // ................
+    0240: 00 00 03 12 00 00 00 00 19 00 00 00 01 00 00 00  // ................
+    0250: 00 00 00 00 03 12 00 00 00 00 1A 00 00 00 01 00  // ................
+    0260: 00 00 00 00 00 00 03 12 00 00 00 00 1B 00 00 00  // ................
+    0270: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 1C 00  // ................
+    0280: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    0290: 1D 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // ................
+    02A0: 00 00 1E 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    02B0: 00 00 00 00 1F 00 00 00 01 00 00 00 00 00 00 00  // ................
+    02C0: 03 12 00 00 00 00 20 00 00 00 01 00 00 00 00 00  // ...... .........
+    02D0: 00 00 03 12 00 00 00 00 21 00 00 00 01 00 00 00  // ........!.......
+    02E0: 00 00 00 00 03 12 00 00 00 00 22 00 00 00 01 00  // ..........".....
+    02F0: 00 00 00 00 00 00 03 12 00 00 00 00 23 00 00 00  // ............#...
+    0300: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 24 00  // ..............$.
+    0310: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    0320: 25 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // %...............
+    0330: 00 00 26 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..&.............
+    0340: 00 00 00 00 27 00 00 00 01 00 00 00 00 00 00 00  // ....'...........
+    0350: 03 12 00 00 00 00 28 00 00 00 01 00 00 00 00 00  // ......(.........
+    0360: 00 00 03 12 00 00 00 00 29 00 00 00 01 00 00 00  // ........).......
+    0370: 00 00 00 00 03 12 00 00 00 00 2A 00 00 00 01 00  // ..........*.....
+    0380: 00 00 00 00 00 00 03 12 00 00 00 00 2B 00 00 00  // ............+...
+    0390: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 2C 00  // ..............,.
+    03A0: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    03B0: 2D 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // -...............
+    03C0: 00 00 2E 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    03D0: 00 00 00 00 2F 00 00 00 01 00 00 00 00 00 00 00  // ..../...........
+    03E0: 03 12 00 00 00 00 30 00 00 00 01 00 00 00 00 00  // ......0.........
+    03F0: 00 00 03 12 00 00 00 00 31 00 00 00 01 00 00 00  // ........1.......
+    0400: 00 00 00 00 03 12 00 00 00 00 32 00 00 00 01 00  // ..........2.....
+    0410: 00 00 00 00 00 00 03 12 00 00 00 00 33 00 00 00  // ............3...
+    0420: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 34 00  // ..............4.
+    0430: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    0440: 35 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // 5...............
+    0450: 00 00 36 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..6.............
+    0460: 00 00 00 00 37 00 00 00 01 00 00 00 00 00 00 00  // ....7...........
+    0470: 03 12 00 00 00 00 38 00 00 00 01 00 00 00 00 00  // ......8.........
+    0480: 00 00 03 12 00 00 00 00 39 00 00 00 01 00 00 00  // ........9.......
+    0490: 00 00 00 00 03 12 00 00 00 00 3A 00 00 00 01 00  // ..........:.....
+    04A0: 00 00 00 00 00 00 03 12 00 00 00 00 3B 00 00 00  // ............;...
+    04B0: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 3C 00  // ..............<.
+    04C0: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    04D0: 3D 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // =...............
+    04E0: 00 00 3E 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..>.............
+    04F0: 00 00 00 00 3F 00 00 00 01 00 00 00 00 00 00 00  // ....?...........
+    0500: 03 12 00 00 00 00 40 00 00 00 01 00 00 00 00 00  // ......@.........
+    0510: 00 00 03 12 00 00 00 00 41 00 00 00 01 00 00 00  // ........A.......
+    0520: 00 00 00 00 03 12 00 00 00 00 42 00 00 00 01 00  // ..........B.....
+    0530: 00 00 00 00 00 00 03 12 00 00 00 00 43 00 00 00  // ............C...
+    0540: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 44 00  // ..............D.
+    0550: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    0560: 45 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // E...............
+    0570: 00 00 46 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..F.............
+    0580: 00 00 00 00 47 00 00 00 01 00 00 00 00 00 00 00  // ....G...........
+    0590: 03 12 00 00 00 00 48 00 00 00 01 00 00 00 00 00  // ......H.........
+    05A0: 00 00 03 12 00 00 00 00 49 00 00 00 01 00 00 00  // ........I.......
+    05B0: 00 00 00 00 03 12 00 00 00 00 4A 00 00 00 01 00  // ..........J.....
+    05C0: 00 00 00 00 00 00 03 12 00 00 00 00 4B 00 00 00  // ............K...
+    05D0: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 4C 00  // ..............L.
+    05E0: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    05F0: 4D 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // M...............
+    0600: 00 00 4E 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..N.............
+    0610: 00 00 00 00 4F 00 00 00 01 00 00 00 00 00 00 00  // ....O...........
+    0620: 03 12 00 00 00 00 50 00 00 00 01 00 00 00 00 00  // ......P.........
+    0630: 00 00 03 12 00 00 00 00 51 00 00 00 01 00 00 00  // ........Q.......
+    0640: 00 00 00 00 03 12 00 00 00 00 52 00 00 00 01 00  // ..........R.....
+    0650: 00 00 00 00 00 00 03 12 00 00 00 00 53 00 00 00  // ............S...
+    0660: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 54 00  // ..............T.
+    0670: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    0680: 55 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // U...............
+    0690: 00 00 56 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..V.............
+    06A0: 00 00 00 00 57 00 00 00 01 00 00 00 00 00 00 00  // ....W...........
+    06B0: 03 12 00 00 00 00 58 00 00 00 01 00 00 00 00 00  // ......X.........
+    06C0: 00 00 03 12 00 00 00 00 59 00 00 00 01 00 00 00  // ........Y.......
+    06D0: 00 00 00 00 03 12 00 00 00 00 5A 00 00 00 01 00  // ..........Z.....
+    06E0: 00 00 00 00 00 00 03 12 00 00 00 00 5B 00 00 00  // ............[...
+    06F0: 01 00 00 00 00 00 00 00 03 12 00 00 00 00 5C 00  // ..............\.
+    0700: 00 00 01 00 00 00 00 00 00 00 03 12 00 00 00 00  // ................
+    0710: 5D 00 00 00 01 00 00 00 00 00 00 00 03 12 00 00  // ]...............
+    0720: 00 00 5E 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..^.............
+    0730: 00 00 00 00 5F 00 00 00 01 00 00 00 00 00 00 00  // ...._...........
+    0740: 03 12 01 00 00 00 60 00 00 00 01 00 00 00 00 00  // ......`.........
+    0750: 00 00 03 12 01 00 00 00 61 00 00 00 01 00 00 00  // ........a.......
+    0760: 00 00 00 00 03 12 01 00 00 00 62 00 00 00 01 00  // ..........b.....
+    0770: 00 00 00 00 00 00 03 12 01 00 00 00 63 00 00 00  // ............c...
+    0780: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 64 00  // ..............d.
+    0790: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    07A0: 65 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // e...............
+    07B0: 00 00 66 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..f.............
+    07C0: 01 00 00 00 67 00 00 00 01 00 00 00 00 00 00 00  // ....g...........
+    07D0: 03 12 01 00 00 00 68 00 00 00 01 00 00 00 00 00  // ......h.........
+    07E0: 00 00 03 12 01 00 00 00 69 00 00 00 01 00 00 00  // ........i.......
+    07F0: 00 00 00 00 03 12 01 00 00 00 6A 00 00 00 01 00  // ..........j.....
+    0800: 00 00 00 00 00 00 03 12 01 00 00 00 6B 00 00 00  // ............k...
+    0810: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 6C 00  // ..............l.
+    0820: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    0830: 6D 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // m...............
+    0840: 00 00 6E 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..n.............
+    0850: 01 00 00 00 6F 00 00 00 01 00 00 00 00 00 00 00  // ....o...........
+    0860: 03 12 01 00 00 00 70 00 00 00 01 00 00 00 00 00  // ......p.........
+    0870: 00 00 03 12 01 00 00 00 71 00 00 00 01 00 00 00  // ........q.......
+    0880: 00 00 00 00 03 12 01 00 00 00 72 00 00 00 01 00  // ..........r.....
+    0890: 00 00 00 00 00 00 03 12 01 00 00 00 73 00 00 00  // ............s...
+    08A0: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 74 00  // ..............t.
+    08B0: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    08C0: 75 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // u...............
+    08D0: 00 00 76 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..v.............
+    08E0: 01 00 00 00 77 00 00 00 01 00 00 00 00 00 00 00  // ....w...........
+    08F0: 03 12 01 00 00 00 78 00 00 00 01 00 00 00 00 00  // ......x.........
+    0900: 00 00 03 12 01 00 00 00 79 00 00 00 01 00 00 00  // ........y.......
+    0910: 00 00 00 00 03 12 01 00 00 00 7A 00 00 00 01 00  // ..........z.....
+    0920: 00 00 00 00 00 00 03 12 01 00 00 00 7B 00 00 00  // ............{...
+    0930: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 7C 00  // ..............|.
+    0940: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    0950: 7D 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // }...............
+    0960: 00 00 7E 00 00 00 01 00 00 00 00 00 00 00 03 12  // ..~.............
+    0970: 01 00 00 00 7F 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0980: 03 12 01 00 00 00 80 00 00 00 01 00 00 00 00 00  // ................
+    0990: 00 00 03 12 01 00 00 00 81 00 00 00 01 00 00 00  // ................
+    09A0: 00 00 00 00 03 12 01 00 00 00 82 00 00 00 01 00  // ................
+    09B0: 00 00 00 00 00 00 03 12 01 00 00 00 83 00 00 00  // ................
+    09C0: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 84 00  // ................
+    09D0: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    09E0: 85 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // ................
+    09F0: 00 00 86 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0A00: 01 00 00 00 87 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0A10: 03 12 01 00 00 00 88 00 00 00 01 00 00 00 00 00  // ................
+    0A20: 00 00 03 12 01 00 00 00 89 00 00 00 01 00 00 00  // ................
+    0A30: 00 00 00 00 03 12 01 00 00 00 8A 00 00 00 01 00  // ................
+    0A40: 00 00 00 00 00 00 03 12 01 00 00 00 8B 00 00 00  // ................
+    0A50: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 8C 00  // ................
+    0A60: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    0A70: 8D 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // ................
+    0A80: 00 00 8E 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0A90: 01 00 00 00 8F 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0AA0: 03 12 01 00 00 00 90 00 00 00 01 00 00 00 00 00  // ................
+    0AB0: 00 00 03 12 01 00 00 00 91 00 00 00 01 00 00 00  // ................
+    0AC0: 00 00 00 00 03 12 01 00 00 00 92 00 00 00 01 00  // ................
+    0AD0: 00 00 00 00 00 00 03 12 01 00 00 00 93 00 00 00  // ................
+    0AE0: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 94 00  // ................
+    0AF0: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    0B00: 95 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // ................
+    0B10: 00 00 96 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0B20: 01 00 00 00 97 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0B30: 03 12 01 00 00 00 98 00 00 00 01 00 00 00 00 00  // ................
+    0B40: 00 00 03 12 01 00 00 00 99 00 00 00 01 00 00 00  // ................
+    0B50: 00 00 00 00 03 12 01 00 00 00 9A 00 00 00 01 00  // ................
+    0B60: 00 00 00 00 00 00 03 12 01 00 00 00 9B 00 00 00  // ................
+    0B70: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 9C 00  // ................
+    0B80: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    0B90: 9D 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // ................
+    0BA0: 00 00 9E 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0BB0: 01 00 00 00 9F 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0BC0: 03 12 01 00 00 00 A0 00 00 00 01 00 00 00 00 00  // ................
+    0BD0: 00 00 03 12 01 00 00 00 A1 00 00 00 01 00 00 00  // ................
+    0BE0: 00 00 00 00 03 12 01 00 00 00 A2 00 00 00 01 00  // ................
+    0BF0: 00 00 00 00 00 00 03 12 01 00 00 00 A3 00 00 00  // ................
+    0C00: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 A4 00  // ................
+    0C10: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    0C20: A5 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // ................
+    0C30: 00 00 A6 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0C40: 01 00 00 00 A7 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0C50: 03 12 01 00 00 00 A8 00 00 00 01 00 00 00 00 00  // ................
+    0C60: 00 00 03 12 01 00 00 00 A9 00 00 00 01 00 00 00  // ................
+    0C70: 00 00 00 00 03 12 01 00 00 00 AA 00 00 00 01 00  // ................
+    0C80: 00 00 00 00 00 00 03 12 01 00 00 00 AB 00 00 00  // ................
+    0C90: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 AC 00  // ................
+    0CA0: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    0CB0: AD 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // ................
+    0CC0: 00 00 AE 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0CD0: 01 00 00 00 AF 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0CE0: 03 12 01 00 00 00 B0 00 00 00 01 00 00 00 00 00  // ................
+    0CF0: 00 00 03 12 01 00 00 00 B1 00 00 00 01 00 00 00  // ................
+    0D00: 00 00 00 00 03 12 01 00 00 00 B2 00 00 00 01 00  // ................
+    0D10: 00 00 00 00 00 00 03 12 01 00 00 00 B3 00 00 00  // ................
+    0D20: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 B4 00  // ................
+    0D30: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    0D40: B5 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // ................
+    0D50: 00 00 B6 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0D60: 01 00 00 00 B7 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0D70: 03 12 01 00 00 00 B8 00 00 00 01 00 00 00 00 00  // ................
+    0D80: 00 00 03 12 01 00 00 00 B9 00 00 00 01 00 00 00  // ................
+    0D90: 00 00 00 00 03 12 01 00 00 00 BA 00 00 00 01 00  // ................
+    0DA0: 00 00 00 00 00 00 03 12 01 00 00 00 BB 00 00 00  // ................
+    0DB0: 01 00 00 00 00 00 00 00 03 12 01 00 00 00 BC 00  // ................
+    0DC0: 00 00 01 00 00 00 00 00 00 00 03 12 01 00 00 00  // ................
+    0DD0: BD 00 00 00 01 00 00 00 00 00 00 00 03 12 01 00  // ................
+    0DE0: 00 00 BE 00 00 00 01 00 00 00 00 00 00 00 03 12  // ................
+    0DF0: 01 00 00 00 BF 00 00 00 01 00 00 00 00 00 00 00  // ................
+    0E00: 04 0C 00 00 00 00 00 00 02 00 00 00 04 0C 00 00  // ................
+    0E10: 00 00 00 00 03 00 00 00 04 0C 00 00 00 00 00 00  // ................
+    0E20: 04 00 00 00 04 0C 00 00 00 00 00 00 05 00 00 00  // ................
+    0E30: 04 0C 01 00 00 00 00 00 08 00 00 00 04 0C 01 00  // ................
+    0E40: 00 00 00 00 0B 00 00 00                          // ........

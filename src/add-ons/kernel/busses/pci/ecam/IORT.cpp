@@ -39,6 +39,10 @@ enum {
 	kNodePmcg = 5,
 };
 
+// ITS group node data
+static const size_t kItsGroupCount = 16;		// uint32 number of ITSes
+static const size_t kItsGroupIdentifiers = 20;	// uint32[count]
+
 // Root complex node data
 static const size_t kRcSegment = 28;			// uint32 PCI Segment Number
 static const size_t kRcMinLength = 36;
@@ -201,9 +205,25 @@ map_through(const uint8_t* node, uint32_t id, uint32_t* outID,
 }
 
 
+// The first GIC ITS Identifier of an ITS group node, which is what Linux uses
+// (iort_dev_find_its_id(), index 0), or IORT_ITS_ID_NONE. node_at() has already
+// checked that the node's claimed length fits the table.
+static uint32_t
+its_group_first_id(const uint8_t* node)
+{
+	const uint16_t nodeLength = read16(node + kNodeLength);
+	if (nodeLength < kItsGroupIdentifiers + 4
+		|| read32(node + kItsGroupCount) == 0) {
+		return IORT_ITS_ID_NONE;
+	}
+	return read32(node + kItsGroupIdentifiers);
+}
+
+
 int
 iort_map_pci_rid(const uint8_t* table, size_t length, uint32_t segment,
-	uint32_t requesterID, uint32_t* deviceID, uint32_t* itsGroupOffset)
+	uint32_t requesterID, uint32_t* deviceID, uint32_t* itsGroupOffset,
+	uint32_t* itsID)
 {
 	if (table == NULL || length < kMinTableSize
 		|| memcmp(table, "IORT", 4) != 0) {
@@ -250,6 +270,8 @@ iort_map_pci_rid(const uint8_t* table, size_t length, uint32_t segment,
 				*deviceID = id;
 				if (itsGroupOffset != NULL)
 					*itsGroupOffset = reference;
+				if (itsID != NULL)
+					*itsID = its_group_first_id(next);
 				return IORT_OK;
 			case kNodeSmmuV1V2:
 			case kNodeSmmuV3:
