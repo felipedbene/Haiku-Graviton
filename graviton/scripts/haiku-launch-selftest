@@ -36,7 +36,8 @@ not grepped, and mutation-tested.
   --mutate   strip `${NOSTOP_TAG}` (and, separately, `${PATCH_GROUP_TAG}`)
              from haiku-launch's tag specification in a scratch copy, and
              separately add a later `create-tags` of Patch Group to a
-             builder launcher, and assert this test then FAILS for each. A check that has
+             builder launcher, and make the capacity walk stop at the first
+             AZ (issue 1184), and assert this test then FAILS for each. A check that has
              never been shown to go red is not known to check anything. Exits 0
              when the mutation is detected. The tracked file is never touched.
 
@@ -258,6 +259,30 @@ def main():
               "the opt-out is reachable from the command line")
 
     print()
+    print("== haiku-launch walks AZs on a capacity error, executed (issue 1184)")
+    walk = extract_branch(launch, 'LAUNCH_ERR=""', end="\nlaunch_cleanup() {")
+    clean = extract_branch(launch, "launch_cleanup() {", end="\n}\n")
+    walk = walk and clean and walk[:-len("launch_cleanup() {")] + clean
+    check(walk is not None, "the launch_in_subnets walk is still recognisable")
+    if walk:
+        for name, script, want_rc, want_id, want_calls, want_msg in WALK_CASES:
+            rc, out, err = run_walk(walk, script)
+            got_id, got_calls, left, traps = (out.split("|", 3) + ["", "", ""])[:4]
+            check(left == "none" and traps == "",
+                  "%s: the walk removed its temp file and cleared its traps "
+                  "(left %r, traps %r)" % (name, left, traps))
+            if want_msg:
+                check(want_msg in err, "%s: says %r" % (name, want_msg))
+            check(rc == want_rc and got_id == want_id
+                  and got_calls == want_calls,
+                  "%s -> rc %d, INSTANCE=%r, subnets tried %r (got rc %d, "
+                  "%r, %r)" % (name, want_rc, want_id, want_calls, rc,
+                               got_id, got_calls))
+        check("launch_in_subnets || exit 1" in
+              open(launch, encoding="utf-8").read(),
+              "haiku-launch calls the walk and fails when it does")
+
+    print()
     print("== haiku-launch --help prints the whole header")
     hdr = []
     for i, line in enumerate(open(launch, encoding="utf-8")):
@@ -302,6 +327,87 @@ def main():
     return 0
 
 
+ICE = ("An error occurred (InsufficientInstanceCapacity) when calling the "
+       "RunInstances operation: We currently do not have sufficient c8g.large "
+       "capacity in the Availability Zone you requested (us-east-2b).")
+UNSUP = ("An error occurred (Unsupported) when calling the RunInstances "
+         "operation: The requested configuration is currently not supported.")
+AUTH = ("An error occurred (UnauthorizedOperation) when calling the "
+        "RunInstances operation: You are not authorized to perform this "
+        "operation.")
+
+# (name, {subnet: error-or-None}, rc, INSTANCE, subnets the fake saw, a
+# message stderr must carry or "").
+# The fake `aws` answers by subnet; None means "launch succeeds".
+WALK_CASES = [
+    ("first AZ has capacity", {"subnet-a": None, "subnet-b": None},
+     0, "i-subnet-a", "subnet-a", ""),
+    ("ICE in the first AZ, second works",
+     {"subnet-a": ICE, "subnet-b": None, "subnet-c": None},
+     0, "i-subnet-b", "subnet-a subnet-b", "trying the next AZ"),
+    ("ICE then Unsupported, third works",
+     {"subnet-a": ICE, "subnet-b": UNSUP, "subnet-c": None},
+     0, "i-subnet-c", "subnet-a subnet-b subnet-c", ""),
+    ("ICE everywhere fails after trying every AZ",
+     {"subnet-a": ICE, "subnet-b": ICE, "subnet-c": ICE},
+     1, "", "subnet-a subnet-b subnet-c", "(3 no capacity, 0 unsupported)"),
+    ("no capacity in one AZ, Unsupported in the other: counts both",
+     {"subnet-a": ICE, "subnet-b": UNSUP},
+     1, "", "subnet-a subnet-b", "(1 no capacity, 1 unsupported)"),
+    ("Unsupported everywhere names the configuration, not capacity",
+     {"subnet-a": UNSUP, "subnet-b": UNSUP},
+     1, "", "subnet-a subnet-b", "every candidate subnet answered Unsupported"),
+    ("a non-capacity error fails at once, no walk",
+     {"subnet-a": AUTH, "subnet-b": None},
+     1, "", "subnet-a", "not a capacity error"),
+    ("a capacity code only in prose is not a capacity error",
+     {"subnet-a": "An error occurred (InvalidParameterValue): "
+                  "InsufficientInstanceCapacity mentioned in text",
+      "subnet-b": None},
+     1, "", "subnet-a", "not a capacity error"),
+]
+
+
+def run_walk(walk, script):
+    """Run the live launch_in_subnets() against a fake `aws` function that
+    fails or succeeds per subnet, and report rc, INSTANCE and the subnets
+    run-instances was asked for, in order."""
+    cases = "\n".join(
+        '\t\t%s) %s ;;' % (sub, (
+            'echo "i-%s"; return 0' % sub if e is None else
+            'echo %s >&2; return 254' % shlex.quote(e)))
+        for sub, e in script.items())
+    order = " ".join(script)
+    prog = (
+        # The real script's shell options. Called with `||` as in the script,
+        # so errexit is suspended inside the walk in both; -u and pipefail are
+        # live.
+        'set -euo pipefail\n'
+        'CALLS_F="$(mktemp)"\n'
+        'aws() {\n'
+        '\tlocal sub="" prev=""\n'
+        '\tfor a in "$@"; do [ "$prev" = "--subnet-id" ] && sub="$a"; '
+        'prev="$a"; done\n'
+        # run-instances runs in a $(...) subshell, so log to a file.
+        '\tprintf "%%s " "$sub" >>"$CALLS_F"\n'
+        '\tcase "$sub" in\n%s\n\tesac\n\treturn 99\n}\n'
+        'REGION=us-east-2 AMI=ami-x TYPE=c8g.large KEY_NAME=k SG=sg-x\n'
+        'ASSOC_PUBLIC=--no-associate-public-ip-address IAM_PROFILE=p\n'
+        'BDM_ARG="" SPOT_ARG="" USER_DATA_ARG="" NAME=n NOSTOP_TAG=""\n'
+        'PATCH_GROUP_TAG="" MARKET_TAG="" SUBNET="" INSTANCE=""\n'
+        'CANDIDATES=%s\n'
+        '%s\n'
+        'rc=0; launch_in_subnets || rc=$?\n'
+        'CALLS="$(cat "$CALLS_F")"; rm -f "$CALLS_F"\n'
+        # After the walk: is its temp file gone, and are its traps cleared?
+        'left=none; [ -n "$LAUNCH_ERR" ] && [ -e "$LAUNCH_ERR" ] && left=file\n'
+        'traps="$(trap -p EXIT INT TERM)"\n'
+        'printf "%%s|%%s|%%s|%%s" "$INSTANCE" "${CALLS%% }" "$left" "$traps"\n'
+        'exit $rc\n' % (cases, shlex.quote(order), walk))
+    r = subprocess.run(["bash", "-c", prog], capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+
+
 def extract_branch(path, head='if [ "$REAPABLE" -eq 1 ]', end="\nfi\n"):
     """The `if [ "$REAPABLE" ... ]` (or `head`) block, verbatim, from the
     live script."""
@@ -322,7 +428,45 @@ def mutate():
     for var in ("${NOSTOP_TAG}", "${PATCH_GROUP_TAG}"):
         rc |= mutate_one(var)
     rc |= mutate_create_tags()
+    rc |= mutate_walk()
     return rc
+
+
+def mutate_walk():
+    """Make the capacity branch give up instead of moving on (the pre-1184
+    behaviour); the executed walk cases must go red."""
+    import shutil
+    import tempfile
+    print("== --mutate: haiku-launch stops at the first capacity error; "
+          "this test must go red")
+    work = tempfile.mkdtemp(prefix="haiku-launch-selftest.")
+    try:
+        dst = os.path.join(work, "graviton")
+        shutil.copytree(ROOT, dst, ignore=shutil.ignore_patterns(
+            ".git", "node_modules", "evidence"))
+        target = os.path.join(dst, "scripts", "haiku-launch")
+        src = open(target, encoding="utf-8").read()
+        needle = 'trying the next AZ" >&2\n'  # then the walk's `continue`
+        i = src.find(needle)
+        j = src.find("continue", i)
+        if i == -1 or j == -1:
+            print("  FAIL mutation target not found -- the walk moved; "
+                  "update this selftest")
+            return 1
+        open(target, "w", encoding="utf-8").write(
+            src[:j] + "return 1" + src[j + len("continue"):])
+        rc = subprocess.run(
+            [sys.executable, os.path.join(dst, "scripts",
+                                          "haiku-launch-selftest")],
+            capture_output=True, text=True)
+        if rc.returncode != 0:
+            print("  ok   mutation DETECTED: a launch that stops at the first "
+                  "capacity error fails this test")
+            return 0
+        print("  FAIL mutation NOT detected: the AZ walk is untested")
+        return 1
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def mutate_create_tags():

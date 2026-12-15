@@ -1,0 +1,11 @@
+$ graviton/scripts/haiku-launch --type x8g.metal-48xl --spot --reapable --no-patch-group --name w1184-azwalk-probe
+haiku-launch: using AMI ami-08bc39d16d7704259
+haiku-launch: subnet subnet-01a0fd2b6d6a78cd9 in vpc vpc-0470f42b90f4f19d1 (x8g.metal-48xl); candidates in order: subnet-01a0fd2b6d6a78cd9 subnet-0f6d62f98eda8c2e8 subnet-0df64575553052055
+haiku-launch: sg sg-005169c338d6cb51b
+haiku-launch: requesting SPOT (x8g.metal-48xl); do not measure performance on this
+haiku-launch: --reapable: no auto-stop=no tag; SpringClean may stop this box at shift end
+haiku-launch: --no-patch-group: no Patch Group tag; PVRE will not inventory this box and the nightly patch window skips it
+
+aws: [ERROR]: An error occurred (MaxSpotInstanceCountExceeded) when calling the RunInstances operation: Max spot instance count exceeded
+haiku-launch: run-instances failed in subnet-01a0fd2b6d6a78cd9 (not a capacity error, not retrying)
+rc=1
