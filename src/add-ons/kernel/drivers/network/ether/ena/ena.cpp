@@ -1610,15 +1610,106 @@ ena_release_io_queues(ena_haiku_device* device)
 }
 
 
-/*!	Allocates one contiguous DMA area of \a count packet slots.
+/*!	How many packet slots the non-contiguous fallback lays into one page.
 
-	Carving a single contiguous area means each slot's physical address is a
-	fixed offset from the first, so they are resolved once here rather than on
-	every refill.
+	The device needs each slot physically contiguous. In the paged fallback the
+	pages are not contiguous with one another, so a slot must not straddle a page
+	boundary -- only floor(page / slot) of them fit per page, and the next page
+	starts fresh. ENA_PACKET_BUFFER_SIZE (1920) against a 4096 page gives two.
+*/
+static inline uint16
+ena_buffers_per_page()
+{
+	return (uint16)(B_PAGE_SIZE / ENA_PACKET_BUFFER_SIZE);
+}
+
+
+/*!	Byte offset of slot \a i inside a buffer area.
+
+	A contiguous area packs slots end to end. The paged fallback places at most
+	ena_buffers_per_page() slots in each page and starts the next page fresh, so
+	no slot straddles a page and each stays physically contiguous for DMA.
+*/
+static inline size_t
+ena_buffer_slot_offset(bool paged, uint16 i)
+{
+	if (!paged)
+		return (size_t)i * ENA_PACKET_BUFFER_SIZE;
+
+	const uint16 perPage = ena_buffers_per_page();
+	return (size_t)(i / perPage) * B_PAGE_SIZE
+		+ (size_t)(i % perPage) * ENA_PACKET_BUFFER_SIZE;
+}
+
+
+/*!	Resolves the physical address of slot \a i at \a data.
+
+	Contiguous areas resolve by arithmetic from \a physicalBase -- one physical
+	run, fixed stride. The paged fallback resolves per slot with
+	get_memory_map(): each slot is wholly inside one page, so exactly one
+	physical_entry covers it. Because a B_FULL_LOCK area cannot carry the DMA
+	high_address restriction (the VM forces any restricted area onto the
+	contiguous page-run allocator, which is the path that just failed), each
+	resolved page is checked against the device's DMA ceiling here instead. On
+	current EC2 instance types every page is far below it; a page above it is
+	refused so the caller abandons the paged pool rather than hand the device an
+	address it cannot reach.
+*/
+static status_t
+ena_resolve_slot_physical(ena_haiku_device* device, bool paged, addr_t data,
+	phys_addr_t physicalBase, size_t offset, phys_addr_t* _physical)
+{
+	if (!paged) {
+		*_physical = physicalBase + offset;
+		return B_OK;
+	}
+
+	physical_entry entry;
+	status_t status = get_memory_map((void*)data, ENA_PACKET_BUFFER_SIZE,
+		&entry, 1);
+	if (status != B_OK)
+		return status;
+
+	if (device->dmaWidth < (sizeof(phys_addr_t) * 8)) {
+		const phys_addr_t ceiling = (phys_addr_t)1 << device->dmaWidth;
+		if (entry.address + ENA_PACKET_BUFFER_SIZE > ceiling) {
+			ERROR("non-contiguous buffer page at %#" B_PRIxPHYSADDR " exceeds "
+				"the %u-bit device DMA ceiling; abandoning the paged pool\n",
+				entry.address, device->dmaWidth);
+			return B_NO_MEMORY;
+		}
+	}
+
+	*_physical = entry.address;
+	return B_OK;
+}
+
+
+/*!	Allocates a DMA area of \a count packet slots, preferring one contiguous run.
+
+	Fast path: a single B_CONTIGUOUS area, so each slot's physical address is a
+	fixed offset from the first and is resolved once by arithmetic. \a *_paged is
+	set false.
+
+	Fallback (#1226): the contiguous run can fail on physical fragmentation after
+	hours of network load -- the pages exist, just not \a count worth in a row --
+	and on a device reset that turns a transient shortage into a permanently dead
+	NIC. When it fails, allocate a B_FULL_LOCK area instead: its pages are wired
+	but NOT physically contiguous, so it needs only single free pages and rides
+	out fragmentation. Slots are laid out one-page-at-a-time (see
+	ena_buffer_slot_offset) and their physical addresses resolved per slot, so
+	the pool as a whole need not be contiguous while each slot still is. \a
+	*_paged is set true and \a *_physicalBase is left zero (not meaningful).
+
+	The fallback carries no physical-address restriction on purpose: the VM
+	forces any area with a low/high restriction onto the contiguous page-run
+	allocator (vm.cpp), which is exactly the path that just failed. The DMA
+	ceiling is enforced per page afterwards in ena_resolve_slot_physical().
 */
 static status_t
 ena_allocate_buffer_area(ena_haiku_device* device, const char* name,
-	uint16 count, area_id* _area, addr_t* _base, phys_addr_t* _physicalBase)
+	uint16 count, area_id* _area, addr_t* _base, phys_addr_t* _physicalBase,
+	bool* _paged)
 {
 	size_t areaSize = ROUNDUP((size_t)count * ENA_PACKET_BUFFER_SIZE,
 		B_PAGE_SIZE);
@@ -1633,20 +1724,42 @@ ena_allocate_buffer_area(ena_haiku_device* device, const char* name,
 	area_id area = create_area_etc(B_SYSTEM_TEAM, name, areaSize, B_CONTIGUOUS,
 		B_KERNEL_READ_AREA | B_KERNEL_WRITE_AREA, 0, 0, &virtualRestrictions,
 		&physicalRestrictions, &base);
+	if (area >= B_OK) {
+		physical_entry entry;
+		status_t status = get_memory_map(base, B_PAGE_SIZE, &entry, 1);
+		if (status != B_OK) {
+			delete_area(area);
+			return status;
+		}
+
+		*_area = area;
+		*_base = (addr_t)base;
+		*_physicalBase = entry.address;
+		*_paged = false;
+		return B_OK;
+	}
+
+	const uint16 perPage = ena_buffers_per_page();
+	const size_t pages = ((size_t)count + perPage - 1) / perPage;
+	const size_t pagedSize = pages * B_PAGE_SIZE;
+
+	TRACE_ALWAYS("%s: contiguous run of %" B_PRIuSIZE " pages unavailable (%s) "
+		"-- falling back to a non-contiguous (paged) pool of %" B_PRIuSIZE
+		" pages\n", name, areaSize / B_PAGE_SIZE, strerror(area), pages);
+
+	virtual_address_restrictions pagedVirtual = {};
+	physical_address_restrictions pagedPhysical = {};
+	base = NULL;
+	area = create_area_etc(B_SYSTEM_TEAM, name, pagedSize, B_FULL_LOCK,
+		B_KERNEL_READ_AREA | B_KERNEL_WRITE_AREA, 0, 0, &pagedVirtual,
+		&pagedPhysical, &base);
 	if (area < B_OK)
 		return area;
 
-	physical_entry entry;
-	status_t status = get_memory_map(base, B_PAGE_SIZE, &entry, 1);
-	if (status != B_OK) {
-		delete_area(area);
-		return status;
-	}
-
 	*_area = area;
 	*_base = (addr_t)base;
-	*_physicalBase = entry.address;
-
+	*_physicalBase = 0;
+	*_paged = true;
 	return B_OK;
 }
 
@@ -1667,29 +1780,42 @@ ena_setup_buffers(ena_haiku_device* device)
 
 	addr_t base;
 	phys_addr_t physicalBase;
+	bool paged;
 	status_t status = ena_allocate_buffer_area(device, "ena rx buffers",
-		device->rxRingSize, &device->rxBufferArea, &base, &physicalBase);
+		device->rxRingSize, &device->rxBufferArea, &base, &physicalBase, &paged);
 	if (status != B_OK)
 		return status;
 
 	for (uint16 i = 0; i < device->rxRingSize; i++) {
-		device->rxBuffers[i].data
-			= (void*)(base + (size_t)i * ENA_PACKET_BUFFER_SIZE);
-		device->rxBuffers[i].physicalAddress
-			= physicalBase + (phys_addr_t)i * ENA_PACKET_BUFFER_SIZE;
+		const size_t offset = ena_buffer_slot_offset(paged, i);
+		const addr_t data = base + offset;
+		phys_addr_t physical;
+		status = ena_resolve_slot_physical(device, paged, data, physicalBase,
+			offset, &physical);
+		if (status != B_OK)
+			return status;
+
+		device->rxBuffers[i].data = (void*)data;
+		device->rxBuffers[i].physicalAddress = physical;
 		device->rxBuffers[i].index = i;
 	}
 
 	status = ena_allocate_buffer_area(device, "ena tx buffers",
-		device->txRingSize, &device->txBufferArea, &base, &physicalBase);
+		device->txRingSize, &device->txBufferArea, &base, &physicalBase, &paged);
 	if (status != B_OK)
 		return status;
 
 	for (uint16 i = 0; i < device->txRingSize; i++) {
-		device->txBuffers[i].slot.data
-			= (void*)(base + (size_t)i * ENA_PACKET_BUFFER_SIZE);
-		device->txBuffers[i].slot.physicalAddress
-			= physicalBase + (phys_addr_t)i * ENA_PACKET_BUFFER_SIZE;
+		const size_t offset = ena_buffer_slot_offset(paged, i);
+		const addr_t data = base + offset;
+		phys_addr_t physical;
+		status = ena_resolve_slot_physical(device, paged, data, physicalBase,
+			offset, &physical);
+		if (status != B_OK)
+			return status;
+
+		device->txBuffers[i].slot.data = (void*)data;
+		device->txBuffers[i].slot.physicalAddress = physical;
 		device->txBuffers[i].slot.index = i;
 
 		/* Every transmit request id starts out available. */
