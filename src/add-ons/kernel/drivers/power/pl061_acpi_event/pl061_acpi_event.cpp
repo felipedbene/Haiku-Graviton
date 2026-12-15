@@ -56,6 +56,8 @@
 
 #include "acpi.h"
 
+#include "pl061_event_gate.h"
+
 
 #define PL061_MODULE_NAME	"drivers/power/pl061_acpi_event/driver_v1"
 
@@ -83,6 +85,14 @@
 
 #define PL061_PIN_COUNT	8
 
+// How long a pin stays masked after its method ran before it may interrupt
+// again. One power-button press is one event; on c9g.metal a single EC2
+// reboot or stop request is a burst of millions of edges lasting seconds
+// (#1209, see pl061_event_gate.h), and without a hold-off every one of them
+// would run the method again. An edge that arrives during the hold-off is not
+// lost: it stays latched and fires when the pin is re-armed.
+#define PL061_REARM_DELAY	1000000	// microseconds
+
 
 static device_manager_info* sDeviceManager;
 static acpi_module_info* sAcpi;
@@ -96,6 +106,9 @@ struct pl061_event {
 
 
 struct pl061_info {
+	// First member, so the timer hook can find its controller.
+	timer			rearmTimer;
+
 	acpi_handle		handle;
 	area_id			registersArea;
 	uint8* volatile	registers;
@@ -103,8 +116,10 @@ struct pl061_info {
 	bool			irqInstalled;
 	void*			dpcQueue;
 
-	// Bit mask of pins whose interrupt has fired and not yet been dispatched.
-	int32			pending;
+	// Guards gate and GPIOIE, which the interrupt handler, the dispatch and the
+	// re-arm timer all change.
+	spinlock		lock;
+	pl061_gate		gate;
 
 	pl061_event		events[PL061_PIN_COUNT];
 	uint32			eventCount;
@@ -266,17 +281,32 @@ pl061_configure(pl061_info* bus, ACPI_RESOURCE_GPIO* gpio, uint8 pin)
 //	#pragma mark - interrupt and event dispatch
 
 
+static int32
+pl061_rearm(timer* rearmTimer)
+{
+	pl061_info* bus = (pl061_info*)rearmTimer;
+
+	// Timer hooks run with interrupts disabled.
+	acquire_spinlock(&bus->lock);
+	const uint8 rearm = pl061_gate_rearm(&bus->gate);
+	if (rearm != 0)
+		pl061_set_bit(bus, PL061_GPIOIE, rearm, true);
+	release_spinlock(&bus->lock);
+
+	return B_HANDLED_INTERRUPT;
+}
+
+
 static void
 pl061_dispatch_events(void* data)
 {
 	pl061_info* bus = (pl061_info*)data;
 
-	// Take the whole pending mask at once: a second interrupt may queue another
-	// DPC while this one runs, and the second must then find nothing to do
-	// rather than run the same method twice.
-	const uint32 pending = (uint32)atomic_and(&bus->pending, 0);
-	if (pending == 0)
-		return;
+	cpu_status state = disable_interrupts();
+	acquire_spinlock(&bus->lock);
+	const uint8 pending = pl061_gate_take(&bus->gate);
+	release_spinlock(&bus->lock);
+	restore_interrupts(state);
 
 	for (uint32 i = 0; i < bus->eventCount; i++) {
 		pl061_event& event = bus->events[i];
@@ -296,6 +326,18 @@ pl061_dispatch_events(void* data)
 			ERROR("%s failed: %s\n", event.method, strerror(status));
 		}
 	}
+
+	// The pins stay masked until the hold-off has passed (pl061_rearm()).
+	state = disable_interrupts();
+	acquire_spinlock(&bus->lock);
+	const bool schedule = pl061_gate_dispatched(&bus->gate);
+	release_spinlock(&bus->lock);
+	restore_interrupts(state);
+
+	if (schedule) {
+		add_timer(&bus->rearmTimer, pl061_rearm, PL061_REARM_DELAY,
+			B_ONE_SHOT_RELATIVE_TIMER);
+	}
 }
 
 
@@ -304,22 +346,32 @@ pl061_interrupt_handler(void* data)
 {
 	pl061_info* bus = (pl061_info*)data;
 
+	acquire_spinlock(&bus->lock);
+
 	const uint8 status = pl061_read(bus, PL061_GPIOMIS);
-	if (status == 0)
+	if (status == 0) {
+		release_spinlock(&bus->lock);
 		return B_UNHANDLED_INTERRUPT;
+	}
 
-	// Acknowledge in the controller now, before the event is dispatched. The
-	// _Exx method runs in a DPC and can take milliseconds; an edge arriving
-	// during that window has to be able to latch again rather than be lost, and
-	// the GIC sees this as a level interrupt, so leaving it asserted here would
-	// re-enter this handler forever.
-	pl061_write(bus, PL061_GPIOIC, status);
+	// Mask the pins that fired, then acknowledge them. The GIC sees the PL061
+	// as a level interrupt, so leaving a pin both enabled and latched would
+	// re-enter this handler forever; and with only the acknowledge, a pin that
+	// keeps toggling -- as the power-button pin does for seconds on c9g.metal
+	// (#1209) -- interrupts once per edge. Masked, an edge still latches in
+	// GPIORIS and fires when pl061_rearm() enables the pin again.
+	uint8 mask;
+	const bool queue = pl061_gate_interrupt(&bus->gate, status, &mask);
+	pl061_set_bit(bus, PL061_GPIOIE, mask, false);
+	pl061_write(bus, PL061_GPIOIC, mask);
 
-	atomic_or(&bus->pending, status);
+	release_spinlock(&bus->lock);
 
 	// AML cannot be evaluated from interrupt context, so the work is deferred.
-	// queue_dpc() is documented to be callable from an interrupt handler.
-	if (sDPC->queue_dpc(bus->dpcQueue, pl061_dispatch_events, bus) != B_OK)
+	// queue_dpc() is documented to be callable from an interrupt handler. The
+	// gate never has more than one dispatch queued, so the queue cannot fill.
+	if (queue
+		&& sDPC->queue_dpc(bus->dpcQueue, pl061_dispatch_events, bus) != B_OK)
 		ERROR("could not queue the event dispatch\n");
 
 	return B_HANDLED_INTERRUPT;
@@ -423,6 +475,7 @@ pl061_init_driver(device_node* node, void** _cookie)
 	if (bus == NULL)
 		return B_NO_MEMORY;
 	memset(bus, 0, sizeof(*bus));
+	B_INITIALIZE_SPINLOCK(&bus->lock);
 	bus->registersArea = -1;
 	bus->irq = -1;
 
@@ -523,16 +576,27 @@ pl061_uninit_driver(void* cookie)
 	for (uint32 i = 0; i < bus->eventCount; i++)
 		eventMask |= 1 << bus->events[i].pin;
 
+	// Close the gate first: from here on nothing queues a dispatch or sets the
+	// re-arm timer, and the re-arm timer enables nothing.
+	cpu_status state = disable_interrupts();
+	acquire_spinlock(&bus->lock);
+	bus->gate.closing = true;
 	if (bus->registers != NULL)
 		pl061_set_bit(bus, PL061_GPIOIE, eventMask, false);
+	release_spinlock(&bus->lock);
+	restore_interrupts(state);
 
 	if (bus->irqInstalled) {
 		remove_io_interrupt_handler(bus->irq, pl061_interrupt_handler, bus);
 	}
 
-	// After the interrupt source is gone, so nothing can queue onto it.
+	// After the interrupt source is gone, so nothing can queue onto it. This
+	// waits for a dispatch that is running.
 	if (bus->dpcQueue != NULL)
 		sDPC->delete_dpc_queue(bus->dpcQueue);
+
+	// Last, after the only thing that sets it; waits for a hook that runs.
+	cancel_timer(&bus->rearmTimer);
 
 	if (bus->registersArea >= 0)
 		delete_area(bus->registersArea);
