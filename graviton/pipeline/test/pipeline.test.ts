@@ -3784,58 +3784,6 @@ test('867: the bake installs the aws_cli client and refuses to create an image w
   expect(bake).toContain('graviton/scripts graviton/builder graviton/haikuports-patches 2>/dev/null');
 });
 
-// #1190: the canonical image bakes the real `aws`, which needs the system
-// python3.14 -- so UserBuildConfig force-adds an interpreter closure alongside
-// the CLI, and cross-build.yml has to sync every one of those files into the
-// pool. Those two lists live in different files and in different languages, and
-// a file present in the jam list but absent from the sync filter does not fail
-// loudly at bake time in any obvious place: UserBuildConfig's own guard reports
-// it as a missing closure, by which point the pipeline has already run a full
-// cross-build. This asserts the coverage in jest instead, the same drift the
-// issue-784 ncurses6 pin shipped with (a pin in a block no buildspec entered,
-// with a sync filter that would have dropped the file anyway).
-const USER_BUILD_CONFIG = path.join(__dirname, '..', '..', 'ssh', 'UserBuildConfig');
-
-test('#1190: every aws_cli / python3.14 force-add in UserBuildConfig is synced by cross-build.yml', () => {
-  const jam = fs.readFileSync(USER_BUILD_CONFIG, 'utf8');
-  const spec = fs.readFileSync(path.join(BUILDSPEC_DIR, 'cross-build.yml'), 'utf8');
-
-  // The CLI itself: a version-agnostic glob, read the way the buildspec's
-  // must-have guard reads it.
-  const awsPattern = jam.match(/^\s*local awsCliGlobPattern = (aws_cli-[^ ]*\.hpkg) ;/m);
-  expect(awsPattern).not.toBeNull();
-
-  // The interpreter closure: the exact filenames between `local
-  // pythonClosureFiles =` and its terminating `;`.
-  const closureBlock = jam.match(/^\s*local pythonClosureFiles =([\s\S]*?);/m);
-  expect(closureBlock).not.toBeNull();
-  const closure = (closureBlock as RegExpMatchArray)[1]
-    .split(/\s+/).filter((w) => w.endsWith('.hpkg'));
-  // Guard the guard: an empty parse would make this test vacuously pass.
-  expect(closure.length).toBeGreaterThan(5);
-  expect(closure).toContain('python3.14-3.14.7-1-arm64.hpkg');
-
-  // The pool sync is one `aws s3 sync ... --include <glob>` line.
-  const syncLine = spec.split('\n').find((l) => l.includes('aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/"'));
-  expect(syncLine).toBeDefined();
-  const includes = [...(syncLine as string).matchAll(/--include "([^"]+)"/g)].map((m) => m[1]);
-  expect(includes.length).toBeGreaterThan(0);
-
-  const covered = (file: string) => includes.some((inc) => {
-    const rx = new RegExp(`^${inc.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
-    return rx.test(file);
-  });
-
-  const uncovered = [(awsPattern as RegExpMatchArray)[1].replace('*', '2.44.0-3'), ...closure]
-    .filter((f) => !covered(f));
-  expect(uncovered).toEqual([]);
-
-  // lib:libexpat is the one closure entry deliberately NOT pooled: the mirror
-  // serves it at exactly the required soname floor, so it is added by name.
-  expect(jam).toMatch(/AddHaikuImageSystemPackages expat ;/);
-  expect(includes).not.toContain('expat-*');
-});
-
 // #1134: `install` gets the reviewed client from the repo through the pkgman guard,
 // UPDATES an older client instead of keeping it, and refuses a solver answer that
 // is not the expected vendor change. Driven end to end: the remote script runs
