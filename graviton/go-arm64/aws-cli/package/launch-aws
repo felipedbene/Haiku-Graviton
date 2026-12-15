@@ -17,8 +17,29 @@ set -eu
 
 SELF="$0"
 # bin/aws -> package root is one directory up from bin/.
-BINDIR="$(cd "$(dirname "$SELF")" && pwd)"
-ROOT="$(cd "$BINDIR/.." && pwd)"
+#
+# -P on BOTH the cd and the pwd is load-bearing, and the reason is Haiku's
+# rootfs. `/bin` is a symlink to `/boot/system/bin`, and a login shell resolves a
+# bare `aws` through it, so $0 is `/bin/aws`. Logical resolution then reads
+# `/bin/..` as `/`, ROOT becomes `/`, and the wrapper looks for
+# `//data/aws_cli/dist/aws`, which does not exist -- the user sees the
+# "install tree is not present" branch below on a perfectly good install.
+# Physical resolution walks the symlink first, so `/bin` becomes
+# `/boot/system/bin` and `..` becomes `/boot/system`.
+#
+# Every automated check missed this because each one invokes the absolute
+# `/boot/system/bin/aws` (haiku-builder-s3-client resolves the client path
+# before calling it), where logical and physical resolution agree. Only a human
+# typing `aws` reaches the broken path.
+BINDIR="$(cd -P "$(dirname "$SELF")" 2>/dev/null && pwd -P)"
+ROOT="$(cd -P "$BINDIR/.." 2>/dev/null && pwd -P)"
+# A packaged install always lives under /boot/system; fall back to it if $0
+# carried no usable directory at all (an exec with a bare argv[0]).
+if [ -z "$ROOT" ] || [ ! -d "$ROOT/data/aws_cli" ]; then
+	if [ -d /boot/system/data/aws_cli ]; then
+		ROOT=/boot/system
+	fi
+fi
 
 AWS_DIST="$ROOT/data/aws_cli/dist/aws"
 DEFAULT_CONFIG="$ROOT/data/aws_cli/aws-config"
