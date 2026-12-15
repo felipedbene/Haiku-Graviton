@@ -1,0 +1,145 @@
+# c9g.metal-48xl, PR #1214 image ami-034aaff0705aa1813 (non-packaged pl061_acpi_event sha256 74e4d052a401d07d...), us-east-2
+# rtest.sh summaries. NOTE: the field 't(last guest serial line before firmware)' is mislabelled: it is the first
+# firmware line. The guest's own last line is in the timestamped capture below (first column = s since request).
+# Captures from the 01:41:38Z reboot were block-buffered (timestamps unusable) and are not included.
+== reboot on i-03279054828f320ce at 2026-12-15T01:41:38Z (serial offset 618322)
+t(last guest serial line before firmware)=241s
+t(first pl061 signalled)=3s t(new boot loader output)=nones t(next boot banner)=238s t(stopped)=n/as
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 0 signalled; running _E00
+== reboot on i-03279054828f320ce at 2026-12-15T01:59:15Z (serial offset 1235856)
+t(last guest serial line before firmware)=243s
+t(first pl061 signalled)=3s t(new boot loader output)=nones t(next boot banner)=240s t(stopped)=n/as
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 0 signalled; running _E00
+guest heartbeat: last at T0+-38s (guest clock; the guest powered off between there and +-37s)
+== stop on i-03279054828f320ce at 2026-12-15T02:43:25Z (serial offset 1307753)
+t(last guest serial line before firmware)=2s
+t(first pl061 signalled)=4s t(new boot loader output)=nones t(next boot banner)=n/as t(stopped)=256s
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 0 signalled; running _E00
+guest heartbeat: last at T0+-17s (guest clock; the guest powered off between there and +-16s)
+
+## timestamped serial c9g.txt.reboot.1797299955.ts (app_server/USB spam removed; first 60 lines)
+1 hb1209 1797299917
+1 pl061: pin 0 signalled; running _E00
+240 P'
+240 acpi: Looking for 'GTDT'. Skipping 'HEST'
+240 acpi: Found 'GTDT' @ 0x0000040015578f4c
+240 generic timer from acpi gtdt (revision 3, 104 bytes):
+240   frequency: not stated by this table; kernel uses CNTFRQ_EL0
+240   counter block: 0xffffffffffffffff (not provided)
+240   phys timer interrupt: 30
+240   virt timer interrupt: 27
+240   hyp-phys timer interrupt: 26
+240   hyp-virt timer interrupt: 28
+240 acpi: searching 13 entries for table 'FACP'
+240 acpi: Found 'FACP' @ 0x0000040015578f3c
+240 discovered psci from acpi: conduit=smc
+240 efi/fdt: Probing for device trees from UEFI...
+240 GOP protocol not found
+240 Welcome to the DeBeOS boot loader! (based on Haiku)
+240 Haiku revision: hrev59996
+240 efi/network: EFI reports network unavaiable
+240 add_partitions_for(0x0000040014628558, mountFS = no)
+240 add_partitions_for(fd = 0, mountFS = no)
+240 0x00000400146285b0 Partition::Partition
+241 0x00000400146285b0 Partition::Scan()
+241 check for partitioning_system: GUID Partition Map
+241 EFI header: EFI PART
+241 EFI revision: 10000
+241 header size: 92
+241 header CRC: 366e07dd
+241 absolute block: 1
+241 alternate block: 41943039
+241 first usable block: 34
+241 last usable block: 41943006
+241 disk GUID: 989dfd2d-b5ad-48ef-9317-bdb078fae526
+241 entries block: 2
+241 entry size:  128
+241 entry count: 128
+241 entries CRC: e5dd75c
+241 EFI header: EFI PART
+241 EFI revision: 10000
+241 header size: 92
+241 header CRC: d8efdb53
+241 absolute block: 41943039
+241 alternate block: 1
+241 first usable block: 34
+241 last usable block: 41943006
+241 disk GUID: 989dfd2d-b5ad-48ef-9317-bdb078fae526
+241 entries block: 41943007
+241 entry size:  128
+241 entry count: 128
+241 entries CRC: e5dd75c
+241 [  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+241       unique id: eda3ea95-10fb-4dd3-93e2-73cd71ce95e8
+241       start block: 8192
+241       end block: 73727
+241       size: 31.999 MB
+241       attributes: 0
+241       name: EFI system partition
+241 [  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+241       unique id: 6e30fb30-d925-422f-97a1-443a9c25f6ac
+
+## timestamped serial c9g.txt.stop.1797302605.ts (app_server/USB spam removed; first 60 lines)
+1 hb1209 1797302588
+2 pl061: pin 0 signalled; running _E00
+575 arm64: cpu 0: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+575 arch_vm_translation_map_init_post_area
+575 uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+575 reserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+575 gicv3: gicd 0x9fc000000 (size 0x10000), arch rev 4, typer 0xe97f051e, fallback stride 0x40000
+575 gicv3: redistributor region 0: 0x9fc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+576 gicv3: redistributor region 1: 0xafc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+576 gicv3: redistributor region 2: 0xbfc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+576 gicv3: redistributor region 3: 0xcfc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+576 gicv3: 992 interrupt lines, 960 extended spis, gicd_ctlr 0x12
+576 gicv3: 192 redistributor(s) across 4 region(s) for 192 cpu(s); 192 report vlpis, 0 report last
+576 arm64: cpu 48: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 119: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 49: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 92: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 139: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 55: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 55 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+576 arm64: cpu 97: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 140: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 56: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 78: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 34: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 74: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 116: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+576 arm64: cpu 49 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+576 arm64: cpu 54: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 72: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 73: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 78 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+577 arm64: cpu 59: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 94: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 70: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 164: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 116 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+577 arm64: cpu 10: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 53: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 36: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 114: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 48 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+577 arm64: cpu 68: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 56 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+577 arm64: cpu 76: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 188: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 82: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 96: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+577 arm64: cpu 97 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+578 arm64: cpu 77: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+578 arm64: cpu 126: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+578 arm64: cpu 52: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+578 arm64: cpu 53 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+578 arm64: cpu 114 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+578 arm64: cpu 122: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+578 arm64: cpu 50: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+578 arm64: cpu 136: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+578 arm64: cpu 140 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+578 arm64: cpu 75: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+578 arm64: cpu 79: empty TTBR0 table 0x400148c5000 (TTBR0 0x400148c5000): walks end in a level 0 translation fault, last PAR_EL1 0x809

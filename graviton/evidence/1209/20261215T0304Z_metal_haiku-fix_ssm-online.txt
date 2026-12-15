@@ -1,0 +1,22 @@
+# describe-instance-information (fields trimmed), 2026-12-15T02:42Z: after reboot x2 + stop/start on c9g, reboot + stop/start on c8g and c7g
+{"InstanceId":"i-0a1713b75ef4bf605","PingStatus":"Online","LastPingDateTime":"2026-12-15T02:38:41.287000+00:00","AgentVersion":"3.3.0.0","PlatformName":"Haiku"}
+{"InstanceId":"i-03279054828f320ce","PingStatus":"Online","LastPingDateTime":"2026-12-15T02:38:20.177000+00:00","AgentVersion":"3.3.0.0","PlatformName":"Haiku"}
+{"InstanceId":"i-021c65933720af028","PingStatus":"Online","LastPingDateTime":"2026-12-15T02:40:19.895000+00:00","AgentVersion":"3.3.0.0","PlatformName":"Haiku"}
+
+# 2026-12-15T03:04Z: after the final stop/start (c8g.metal-24xl boot 5 hung before SSM, see README)
+{"InstanceId":"i-0a1713b75ef4bf605","PingStatus":"Online","LastPingDateTime":"2026-12-15T03:01:23.962000+00:00","AgentVersion":"3.3.0.0","PlatformName":"Haiku"}
+{"InstanceId":"i-03279054828f320ce","PingStatus":"Online","LastPingDateTime":"2026-12-15T03:03:50.561000+00:00","AgentVersion":"3.3.0.0","PlatformName":"Haiku"}
+
+# final-boot syslog check (syschk.sh) on c9g.metal-48xl then c7g.metal
+##### i-03279054828f320ce
+boots in syslog: 0
+this boot: replay lines=0 pl061 lines:
+KERN: pl061: pin 0 -> _E00 (edge triggered, active high)
+KERN: pl061: \_SB_.GPO0: 1 event pin(s) armed on irq 291
+all boots: signalled=0 couldnotqueue=0 unhandled=0
+##### i-0a1713b75ef4bf605
+boots in syslog: 1
+this boot: replay lines=0 pl061 lines:
+KERN: pl061: pin 0 -> _E00 (edge triggered, active high)
+KERN: pl061: \_SB_.GPO0: 1 event pin(s) armed on irq 43
+all boots: signalled=0 couldnotqueue=0 unhandled=0
