@@ -1,0 +1,37 @@
+Client-selection proof — aws s3 cp --debug, 96 MiB object, aws_cli-2.44.0-3 (POLLOUT-fix build)
+Box i-0be4ce58b13aebf1b (c7g.large, us-east-2), 2026-12-15, HOME=/boot/home.
+Client chosen per run with AWS_CONFIG_FILE pointing at a file whose [default].s3.preferred_transfer_client
+is "crt" or "classic". No ~/.aws/config present; selection is explicit, not the packaged default.
+
+aws --version:
+  aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64
+
+===== CRT run (AWS_CONFIG_FILE=cfg_crt) =====
+Discriminating log lines (from dbg_crt.txt):
+  [event-loop] Initializing level-triggered poll() event-loop
+  s3transfer.crt - DEBUG - Creating CRT S3 client for region default
+  [S3Client] Calculated optimal range size: 33554432 bytes (32.00 MiB) based on
+             memory_limit=2147483648 bytes, ideal_connection_count=25, initial_read_window=0
+  [S3Client] File I/O ELG created with 1 threads.
+
+Counts over the whole --debug transfer:
+  "Creating CRT S3 client"                 = 1
+  "[S3Client]" native CRT log lines        = 167
+  "poll() event-loop" init lines           = 3
+  botocore.endpoint "Making request" lines = 2   (control-plane only; data path is native CRT)
+
+Conclusion: the native CRT S3 client drove the transfer over the level-triggered
+poll() event-loop. No silent fallback to classic.
+
+===== classic run (AWS_CONFIG_FILE=cfg_classic) =====
+Discriminating log lines (from dbg_classic.txt):
+  botocore.endpoint - DEBUG - Making request for OperationModel(name=HeadObject) ...
+  botocore.endpoint - DEBUG - Making request for OperationModel(name=GetObject) ...  (per part)
+
+Counts over the whole --debug transfer:
+  "Creating CRT S3 client"                 = 0
+  "[S3Client]" native CRT log lines        = 0
+  botocore.endpoint "Making request" lines = 13  (1 HeadObject + per-part GetObject; classic data path)
+
+Conclusion: the classic (botocore/s3transfer) client drove the transfer with per-part
+HTTP requests. No CRT client created.
