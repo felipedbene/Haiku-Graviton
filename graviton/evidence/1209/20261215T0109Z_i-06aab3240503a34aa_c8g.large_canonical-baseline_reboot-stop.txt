@@ -1,0 +1,11 @@
+# c8g.large (Nitro), canonical ami-0883fe98dbcfd649d unchanged (baseline for timing)
+== reboot on i-06aab3240503a34aa at 2026-12-15T01:09:45Z (serial offset 15132)
+t(last guest serial line before firmware)=9s
+t(first pl061 signalled)=1s t(new boot loader output)=9s t(next boot banner)=9s t(stopped)=n/as
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 3 signalled; running _E03
+== stop on i-06aab3240503a34aa at 2026-12-15T01:20:10Z (serial offset 65506)
+t(last guest serial line before firmware)=nones
+t(first pl061 signalled)=4s t(new boot loader output)=nones t(next boot banner)=n/as t(stopped)=18s
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 3 signalled; running _E03
