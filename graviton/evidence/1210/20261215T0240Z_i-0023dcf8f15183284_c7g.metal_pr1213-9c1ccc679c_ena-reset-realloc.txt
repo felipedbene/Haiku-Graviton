@@ -1,0 +1,37 @@
+== before
+downloaded 32141511 bytes
+keep-alive suppression set to 1
+== syslog since the fault
+KERN: ena: queue counts (ext v1): tx_sq 16 tx_cq 16 rx_sq 16 rx_cq 16, per-packet tx 17 rx 12, max_tx_header 96
+KERN: ena: supported_features 0x14205df6, capabilities 0x1f
+KERN: ena: device reports AENQ supported_groups 0xff
+KERN: ena: configuring AENQ groups 0x9f
+KERN: ena: MAC 02:ff:eb:7a:f6:73, device MTU limit 9216
+KERN: ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+KERN: ena: LLQ negotiation: max_llq_num 16, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 4, entry_size_supported 0x5, accel_mode supported 0x3
+KERN: ena: LLQ configured: 256 byte entries, 16 descriptors per entry, max 2 per burst, transmit header limit 224
+KERN: ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+KERN: ena: transmit checksum offload: advertising 0x1
+KERN: ena: wide LLQ caps the transmit depth at 512 (was 1024)
+KERN: ena: ring sizes: 512 tx, 1024 rx (device limits: 512 tx, 8192 rx, queue-ext feature yes)
+KERN: ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+KERN: gicv3-its: ITS id 1: allocated 2 vector(s) from 1021 for DeviceID 0x2400 in 83 us
+KERN: msix configured for 2 vectors
+KERN: ena: using MSI-X, management irq 1021, io irq 1022
+KERN: ena: interrupt moderation feature not advertised
+KERN: ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+KERN: ena: first management interrupt delivered
+KERN: ena: link is up
+KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 224
+KERN: ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+KERN: ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+KERN: ena: device reset completed in 1176 ms (reset #1); interrupts since: 12 management, 0 io
+KERN: ena: first io interrupt delivered
+== after
+downloaded 32141511 bytes
+downloaded 32141511 bytes
+downloaded 32141511 bytes
+tx frames           0 (0/s)
+FRAMES/INTERRUPT    n/a (no interrupts in the interval -- if frames moved, this driver is not the one being measured)
+tx ring-full stalls 0
+tx worst stall      0.000 ms (since boot)

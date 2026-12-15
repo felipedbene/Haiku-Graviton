@@ -1,0 +1,40 @@
+kernel no-further-commands strings: 0
+== boot
+KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 42792 us
+KERN: package_daemon: [415625673:   251] KERN: ena: using MSI-X, management irq 1021, io irq 1022
+== move io vector to CPU 170 (test-only ioctl, same entry point as the rebalancer)
+io irq moved to CPU 170
+KERN: interrupts: rebalanced vector 1020 from CPU 1 to CPU 154
+KERN: interrupts: rebalanced vector 1022 from CPU 5 to CPU 170
+KERN: ena: fault injection: io irq 1022 -> CPU 170 (asked 170)
+== traffic on CPU 170 (stats sampled during the downloads)
+downloaded 32141511 bytes
+downloaded 32141511 bytes
+downloaded 32141511 bytes
+io interrupts       15494 (1937/s)
+rx frames           15022 (1878/s)
+FRAMES/INTERRUPT    0.97
+== before reset
+downloaded 32141511 bytes
+keep-alive suppression set to 1
+== syslog since the fault
+KERN: ena: fault injection: io irq 1022 -> CPU 170 (asked 170)
+KERN: ena: fault injection: keep-alive suppression = 1
+KERN: ena: fault injection: single-timeout request satisfied, suppression cleared
+KERN: gicv3-its: freed 2 vector(s) from 1021 in 4 us
+KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 6 us
+KERN: msix configured for 2 vectors
+KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+KERN: ena: device reset completed in 1199 ms (reset #1); interrupts since: 13 management, 0 io
+== after
+downloaded 32141511 bytes
+downloaded 32141511 bytes
+downloaded 32141511 bytes
+io interrupts       13690 (1711/s)
+rx frames           12838 (1605/s)
+FRAMES/INTERRUPT    0.94
+FRAMES/INTERRUPT    0.33
+frames/drain        0.33
+tx ring-full stalls 0 (0.000% of tx frames)
+tx worst stall      0.000 ms (since boot)
+/tmp/run-2463418-d6f318.sh: line 1: strings: command not found

@@ -1,0 +1,31 @@
+== boot count
+0
+== this boot: gicv3-its / IORT / MSI / errors
+  KERN: PCI: IORT: segment 2 rid 0x400 -> ITS DeviceID 0x400 on ITS id 4 (ITS group node 0x60)
+  KERN: package_daemon: [415457509:   251] KERN: gicv3-its: ITS id 4: mapped DeviceID 0x400, doorbell 0xafc090040
+  KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 42792 us
+  KERN: package_daemon: [415543893:   251] KERN: msix configured for 2 vectors
+  KERN: package_daemon: [415625673:   251] KERN: ena: using MSI-X, management irq 1021, io irq 1022
+  KERN: package_daemon: [416027846:   251] KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+  KERN: interrupts: rebalanced vector 1020 from CPU 1 to CPU 154
+  KERN: interrupts: rebalanced vector 1022 from CPU 5 to CPU 170
+  KERN: ena: fault injection: keep-alive suppression = 1
+  KERN: ena: keep-alive deadline missed (6664 ms since the last event, limit 6000 ms, reason keep-alive timeout); miss 1 of 2 (datapath idle), not resetting yet
+  KERN: [33mena:[0m keep-alive watchdog timeout: 7734 ms since the last event (limit 6000 ms), reason keep-alive timeout, after 2 consecutive missed deadlines
+  KERN: ena: resetting the device, reason 1 (reset #1)
+  KERN: gicv3-its: freed 2 vector(s) from 1021 in 4 us
+  KERN: PCI: IORT: segment 2 rid 0x400 -> ITS DeviceID 0x400 on ITS id 4 (ITS group node 0x60)
+  KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 6 us
+  KERN: msix configured for 2 vectors
+  KERN: ena: using MSI-X, management irq 1021, io irq 1022
+  KERN: ena: device reset completed in 1199 ms (reset #1); interrupts since: 13 management, 0 io
+== error counts (this boot)
+command queue stalled              0
+timed out waiting                  0
+did not become quiescent           0
+mapping its collections failed     0
+no further commands                0
+could not be discarded             0
+== net
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet addr: 10.129.5.249, Bcast: 10.129.7.255, Mask: 255.255.252.0

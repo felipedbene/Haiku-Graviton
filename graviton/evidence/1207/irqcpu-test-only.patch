@@ -1,0 +1,53 @@
+diff --git a/src/add-ons/kernel/drivers/network/ether/ena/ena.cpp b/src/add-ons/kernel/drivers/network/ether/ena/ena.cpp
+index 65c4fc0370..dd9fc9e0f1 100644
+--- a/src/add-ons/kernel/drivers/network/ether/ena/ena.cpp
++++ b/src/add-ons/kernel/drivers/network/ether/ena/ena.cpp
+@@ -33,6 +33,7 @@
+ #include <netinet/in.h>
+ 
+ #include <driver_settings.h>
++#include <interrupts.h>
+ #include <kernel.h>
+ #include <ksystem_info.h>
+ #include <util/AutoLock.h>
+@@ -3879,6 +3880,23 @@ ena_ioctl(void* cookie, uint32 op, void* buffer, size_t length)
+ 
+ 	switch (op) {
+ #ifdef ENA_DEBUG_FAULT_INJECTION
++		case 9850:
++		{
++			/* TEST ONLY (#1207 hardware run, not for merge): move the io vector
++			   to a chosen CPU through the rebalancer's own entry point. */
++			int32 cpu = 0;
++			if (length != sizeof(cpu))
++				return B_BAD_VALUE;
++			if (user_memcpy(&cpu, buffer, sizeof(cpu)) != B_OK)
++				return B_BAD_ADDRESS;
++			if (cpu < 0 || cpu >= smp_get_num_cpus() || !device->ioIrqInstalled)
++				return B_BAD_VALUE;
++			int32 got = assign_io_interrupt_to_cpu(device->ioIrq, cpu);
++			TRACE_ALWAYS("fault injection: io irq %" B_PRIu32 " -> CPU %" B_PRId32
++				" (asked %" B_PRId32 ")\n", device->ioIrq, got, cpu);
++			return got == cpu ? B_OK : B_ERROR;
++		}
++
+ 		case ENA_IOCTL_SUPPRESS_KEEP_ALIVE:
+ 		{
+ 			int32 mode = 0;
+diff --git a/src/bin/ena_fault/ena_fault.cpp b/src/bin/ena_fault/ena_fault.cpp
+index 1f709e7b97..aa139604f2 100644
+--- a/src/bin/ena_fault/ena_fault.cpp
++++ b/src/bin/ena_fault/ena_fault.cpp
+@@ -314,6 +314,12 @@ main(int argc, char** argv)
+ 			"extra transmit doorbells per frame set to");
+ 	}
+ 
++	if (argc == 3 && strcmp(argv[1], "irqcpu") == 0) {
++		/* TEST ONLY (#1207 hardware run, not for merge). */
++		return send_value(argv[0], 9850, (int32)strtol(argv[2], NULL, 10),
++			"io irq moved to CPU");
++	}
++
+ 	if (argc == 3 && strcmp(argv[1], "hold") == 0) {
+ 		int32 milliseconds = (int32)strtol(argv[2], NULL, 10);
+ 		if (milliseconds < 0 || milliseconds > ENA_MAX_RESET_HOLD_MS) {
