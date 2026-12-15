@@ -243,6 +243,9 @@ struct gicr_region {
 #define GICR_BASER_INNER_CACHE	(7ull << 7)
 #define GICR_BASER_SHARE_MASK	(3ull << 10)
 #define GICR_BASER_SHAREABILITY	(1ull << 10)
+// InnerCache encodings at or below this are Device-nGnRnE (0) and Normal
+// Non-cacheable (1): the redistributor then reads around the CPU caches.
+#define GICR_BASER_CACHE_NC		(1ull << 7)
 
 // The redistributor may access a whole 64 KB granule of the LPI pending table
 // regardless of how many LPIs we actually use, so the allocation is rounded up
@@ -258,6 +261,7 @@ uint32 gic_read32(addr_t address);
 void gic_write32(addr_t address, uint32 value);
 uint64 gic_read64(addr_t address);
 void gic_write64(addr_t address, uint64 value);
+void gic_clean_dcache_poc(const void* address, size_t size);
 
 #else
 
@@ -303,6 +307,25 @@ gic_write64(addr_t address, uint64 value)
 {
 	__asm__ __volatile__("str %x0, [%1]" :: "rZ" (value), "r" (address)
 		: "memory");
+}
+
+
+// Cleans [address, address + size) to the point of coherency, for memory a
+// GIC reads around the CPU caches (a table whose cacheability or shareability
+// it downgraded, #1216): DC CVAC on every line, then a full-system DSB so the
+// cleans complete before whatever command makes the GIC read the memory.
+// Linux: gic_flush_dcache_to_poc().
+static inline void
+gic_clean_dcache_poc(const void* address, size_t size)
+{
+	uint64 ctr;
+	__asm__ __volatile__("mrs %0, ctr_el0" : "=r" (ctr));
+	const addr_t line = 4ul << ((ctr >> 16) & 0xf);
+		// CTR_EL0.DminLine: log2 of the smallest D-cache line, in words
+	const addr_t end = (addr_t)address + size;
+	for (addr_t at = (addr_t)address & ~(line - 1); at < end; at += line)
+		__asm__ __volatile__("dc cvac, %0" :: "r" (at) : "memory");
+	__asm__ __volatile__("dsb sy" ::: "memory");
 }
 
 #endif	// GICV3_HOST_SELFTEST

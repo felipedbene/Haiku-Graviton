@@ -18,6 +18,11 @@ Checked:
          invalidates its tables before freeing them, or leaks them if it will
          not go quiet; a device the IORT wires to an ITS that is not running
          is reported and gets the documented fallback
+  #1216  when a redistributor downgrades GICR_PROPBASER/PENDBASER to
+         non-cacheable or non-shareable (it reads around the caches), every
+         property byte it reads is at PoC before EnableLPIs and before every
+         INVALL, and the pending table is cleaned before EnableLPIs; with no
+         downgrade nothing is cleaned
   queue  a command that stalls (sticky Stalled bit, as on hardware: the
          driver never writes CWRITER.Retry) or hangs (CREADR stops, no
          Stalled bit) ends the command stream on that ITS at once: one

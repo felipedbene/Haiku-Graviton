@@ -93,6 +93,12 @@ struct ModelIts {
 
 
 struct ModelRedistributor {
+	// Fault injection (#1216): the redistributor downgrades PROPBASER /
+	// PENDBASER to Normal Non-cacheable, Non-shareable and reads those tables
+	// around the CPU caches -- it sees only what was cleaned to PoC.
+	bool		propBypassesCaches;
+	bool		pendBypassesCaches;
+
 	uint64		mpidr;
 	uint64		propbaser;
 	uint64		pendbaser;
@@ -120,6 +126,14 @@ static bigtime_t sTime;
 static int32 sCpuCount;
 static MSIInterface* sInterface;
 
+// What a redistributor that bypasses the caches sees of the LPI property
+// table: the bytes as of the last clean to PoC of each, starting as the area's
+// fill (the driver's memset stays in the cache until it is cleaned). Indexed
+// by LPI - GIC_LPI_BASE.
+static std::vector<uint8> sPropertyAtPoc;
+// Every gic_clean_dcache_poc() range, in order.
+static std::vector<std::pair<uint64, size_t> > sCleans;
+
 cpu_ent gCPU[SMP_MAX_CPUS];
 
 
@@ -137,6 +151,8 @@ reset_world(int32 cpus)
 	sTime = 1000000;
 	sCpuCount = cpus;
 	sInterface = NULL;
+	sPropertyAtPoc.clear();
+	sCleans.clear();
 
 	memset(gCPU, 0, sizeof(gCPU));
 	sRds.resize(cpus);
@@ -201,12 +217,29 @@ physical_to_host(uint64 address)
 }
 
 
+static uint64
+property_table()
+{
+	// Every redistributor is given the same table.
+	return sRds[0].propbaser & 0x000ffffffffff000ull;
+}
+
+
 static uint8
 property_byte(uint32 lpi)
 {
-	// Every redistributor is given the same table.
-	const uint64 table = sRds[0].propbaser & 0x000ffffffffff000ull;
-	return physical_to_host(table)[lpi - GIC_LPI_BASE];
+	return physical_to_host(property_table())[lpi - GIC_LPI_BASE];
+}
+
+
+// The byte as this redistributor reads it.
+static uint8
+property_byte_seen_by(uint32 rd, uint32 lpi)
+{
+	if (!sRds[rd].propBypassesCaches)
+		return property_byte(lpi);
+	const uint32 offset = lpi - GIC_LPI_BASE;
+	return offset < sPropertyAtPoc.size() ? sPropertyAtPoc[offset] : 0xa5;
 }
 
 
@@ -215,7 +248,29 @@ cache_config(uint32 rd, uint32 lpi)
 {
 	if (rd >= sRds.size() || (sRds[rd].ctlr & GICR_CTLR_ENABLE_LPIS) == 0)
 		return;
-	sRds[rd].cache[lpi] = property_byte(lpi);
+	sRds[rd].cache[lpi] = property_byte_seen_by(rd, lpi);
+}
+
+
+// #1216: every byte of the property table a cache-bypassing redistributor
+// reads must already be at PoC when it is told to read it.
+static void
+check_property_at_poc(uint32 rd, const char* when)
+{
+	if (!sRds[rd].propBypassesCaches)
+		return;
+	for (uint32 i = 0; i < GIC_ITS_MAX_VECTORS; i++) {
+		if (property_byte_seen_by(rd, GIC_LPI_BASE + i)
+				!= property_byte(GIC_LPI_BASE + i)) {
+			char buffer[160];
+			snprintf(buffer, sizeof(buffer), "%s: redistributor %u reads LPI %u "
+				"as %#x at PoC, the cache has %#x (not cleaned)", when, rd,
+				GIC_LPI_BASE + i, property_byte_seen_by(rd, GIC_LPI_BASE + i),
+				property_byte(GIC_LPI_BASE + i));
+			violation(buffer);
+			return;
+		}
+	}
 }
 
 
@@ -293,7 +348,15 @@ execute(ModelIts& its, const uint64* c)
 			auto target = its.collections.find((uint32)(c[2] & 0xffff));
 			if (target != its.collections.end()
 				&& target->second < sRds.size()) {
-				sRds[target->second].cache.clear();
+				const uint32 rd = target->second;
+				check_property_at_poc(rd, "INVALL");
+				sRds[rd].cache.clear();
+				// One that reads around the caches re-reads at once, so
+				// whatever it finds at PoC is what it keeps.
+				if (sRds[rd].propBypassesCaches) {
+					for (uint32 i = 0; i < GIC_ITS_MAX_VECTORS; i++)
+						cache_config(rd, GIC_LPI_BASE + i);
+				}
 			}
 			break;
 		}
@@ -439,10 +502,18 @@ gic_read64(addr_t address)
 			return (affinity << 32) | ((uint64)rd << 8)
 				| (rd + 1 == sRds.size() ? GICR_TYPER_LAST : 0);
 		}
-		if (offset == GICR_PROPBASER)
-			return sRds[rd].propbaser;
-		if (offset == GICR_PENDBASER)
-			return sRds[rd].pendbaser;
+		// Downgraded: InnerCache Normal Non-cacheable, Non-shareable.
+		const uint64 downgrade = GICR_BASER_CACHE_MASK | GICR_BASER_SHARE_MASK;
+		if (offset == GICR_PROPBASER) {
+			return sRds[rd].propBypassesCaches
+				? (sRds[rd].propbaser & ~downgrade) | GICR_BASER_CACHE_NC
+				: sRds[rd].propbaser;
+		}
+		if (offset == GICR_PENDBASER) {
+			return sRds[rd].pendBypassesCaches
+				? (sRds[rd].pendbaser & ~downgrade) | GICR_BASER_CACHE_NC
+				: sRds[rd].pendbaser;
+		}
 		return 0;
 	}
 	if (in_live_area(address, 8))
@@ -483,9 +554,11 @@ gic_write64(addr_t address, uint64 value)
 		return;
 	}
 	if (decode_rd(address, rd, offset)) {
-		if (offset == GICR_PROPBASER)
+		if (offset == GICR_PROPBASER) {
 			sRds[rd].propbaser = value;
-		else if (offset == GICR_PENDBASER)
+			if (sPropertyAtPoc.empty())
+				sPropertyAtPoc.assign(GIC_ITS_MAX_VECTORS, 0xa5);
+		} else if (offset == GICR_PENDBASER)
 			sRds[rd].pendbaser = value;
 		return;
 	}
@@ -542,6 +615,26 @@ gic_write32(addr_t address, uint32 value)
 			const bool wasEnabled = (sRds[rd].ctlr & GICR_CTLR_ENABLE_LPIS) != 0;
 			sRds[rd].ctlr = value;
 			if (!wasEnabled && (value & GICR_CTLR_ENABLE_LPIS) != 0) {
+				check_property_at_poc(rd, "EnableLPIs");
+				if (sRds[rd].pendBypassesCaches) {
+					// The zeroed pending table must be at PoC by now.
+					const uint64 table = sRds[rd].pendbaser
+						& 0x000fffffffff0000ull;
+					const size_t size = ROUNDUP((1ul << 16) / 8,
+						GICR_PENDBASER_ALIGNMENT);
+					bool cleaned = false;
+					for (const auto& clean : sCleans) {
+						if (clean.first <= table
+							&& clean.first + clean.second >= table + size) {
+							cleaned = true;
+						}
+					}
+					if (!cleaned) {
+						violation("redistributor " + std::to_string(rd)
+							+ ": EnableLPIs with a cache-bypassing pending "
+							"table that was never cleaned to PoC");
+					}
+				}
 				// Free to start caching now: take every LPI we hand out.
 				for (uint32 i = 0; i < GIC_ITS_MAX_VECTORS; i++)
 					cache_config(rd, GIC_LPI_BASE + i);
@@ -554,6 +647,21 @@ gic_write32(addr_t address, uint32 value)
 
 
 // #pragma mark - kernel services
+
+
+void
+gic_clean_dcache_poc(const void* address, size_t size)
+{
+	const uint64 start = (uint64)(addr_t)address;
+	sCleans.push_back(std::make_pair(start, size));
+	if (sPropertyAtPoc.empty())
+		return;
+	const uint64 table = property_table();
+	for (uint32 i = 0; i < sPropertyAtPoc.size(); i++) {
+		if (table + i >= start && table + i < start + size)
+			sPropertyAtPoc[i] = physical_to_host(table)[i];
+	}
+}
 
 
 int32 smp_get_num_cpus() { return sCpuCount; }
@@ -1257,6 +1365,70 @@ test_single_its_mismatched_id()
 }
 
 
+// #1216: half the redistributors downgrade PROPBASER and PENDBASER to
+// non-cacheable, non-shareable. Every property byte they read has to be at
+// PoC by the time EnableLPIs or an INVALL makes them read it (the model checks
+// that on each, as a violation), and the pending tables cleaned before
+// EnableLPIs. Then allocate, move, free, and allocate again.
+static void
+test_downgraded_propbaser_cleaned()
+{
+	reset_world(8);
+	for (uint32 rd = 4; rd < 8; rd++) {
+		sRds[rd].propBypassesCaches = true;
+		sRds[rd].pendBypassesCaches = true;
+	}
+	add_its(2);
+	GICv3ITS* its = boot();
+	if (its == NULL) {
+		check(false, "Init failed");
+		return;
+	}
+	check(logged("reads the LPI property table around the caches"),
+		"the downgrade was not acted on");
+	check(!sCleans.empty(), "nothing was cleaned to PoC");
+
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x10, 8, start, address, data) == B_OK,
+		"AllocateVectors");
+	check_caches("after AllocateVectors (events on all 8 CPUs)");
+	check(its->SetVectorAffinity(start + 1, 6) == 6, "SetVectorAffinity");
+	its->FreeVectors(8, start);
+	check_caches("after FreeVectors");
+	uint32 again;
+	check(its->AllocateVectors(2, 0x10, 8, again, address, data) == B_OK,
+		"AllocateVectors again");
+	check_caches("after re-allocating");
+	check_no_violations();
+	delete its;
+}
+
+
+// #1216, the default: no redistributor downgrades, so nothing is cleaned --
+// the clean costs a DC CVAC per byte changed, only paid where it is needed.
+static void
+test_no_downgrade_no_clean()
+{
+	reset_world(8);
+	add_its(2);
+	GICv3ITS* its = boot();
+	if (its == NULL) {
+		check(false, "Init failed");
+		return;
+	}
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x10, 4, start, address, data) == B_OK,
+		"AllocateVectors");
+	its->FreeVectors(4, start);
+	check(sCleans.empty(), std::to_string(sCleans.size())
+		+ " clean(s) to PoC with no downgraded redistributor");
+	check_no_violations();
+	delete its;
+}
+
+
 struct Test {
 	const char*	name;
 	void		(*run)();
@@ -1279,6 +1451,8 @@ static const Test kTests[] = {
 	{ "1210-mapc-failure-drops-one-its", test_mapc_failure_drops_one_its },
 	{ "1210-mapc-failure-its-stays-busy", test_mapc_failure_its_stays_busy },
 	{ "single-its-mismatched-id", test_single_its_mismatched_id },
+	{ "1216-downgraded-propbaser-cleaned", test_downgraded_propbaser_cleaned },
+	{ "1216-no-downgrade-no-clean", test_no_downgrade_no_clean },
 };
 
 
