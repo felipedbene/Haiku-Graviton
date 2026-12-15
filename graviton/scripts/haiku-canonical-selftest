@@ -65,6 +65,13 @@ What it checks:
  15. promoting a hand pin (auto-delete=never + rollback-for, no marker; or
      pinned-by=hand) marks/keeps it pinned-by=hand, so a later demotion pins it
      as a hand pin and a further promote + prune (keep 0) leaves it alone.
+ 18. (delta review 2 of PR 1229) the release re-read covers the snapshots: a
+     script pin whose AMI is untouched but one snapshot is hand-protected
+     (auto-delete=never, or pinned-by=hand) or unreadable is not released and
+     survives promote + prune (keep 0); the release removes only exact values
+     (Key=K,Value=V), and a pin with no rollback-for prints <unset>, not None.
+     A named hand marker (pinned-by=alice) is kept as is on demotion and on
+     promotion.
  16. each of prune's two canonical guards is tested alone: with the canonical
      tag hidden from prune's row read (id membership must save it), and hidden
      from list_canonical (the row's own tag must save it).
@@ -72,7 +79,7 @@ What it checks:
      a hand pin: promote does not release it and its prune (keep 0) keeps it;
      the same when the pin's tags cannot be re-read. Any pinned-by value other
      than exactly haiku-canonical (Hand, a name) also makes a hand pin: a
-     canonical tagged pinned-by=Hand is demoted as pinned-by=hand.
+     canonical tagged pinned-by=Hand is demoted as a hand pin (marker kept).
 
   --script PATH  the haiku-canonical to test (default: the sibling). Pointing it
                  at the pre-fix script must make this FAIL.
@@ -178,6 +185,13 @@ if svc == "ec2" and op == "describe-images":
     if ids and not imgs:
         print("An error occurred (InvalidAMIID.NotFound)", file=sys.stderr); sys.exit(255)
     emit({"Images": imgs})
+elif svc == "ec2" and op == "describe-snapshots":
+    ids = opt("--snapshot-ids", multi=True)
+    for sid in ids:
+        if sid not in st["snaps"]:
+            print("An error occurred (InvalidSnapshot.NotFound)", file=sys.stderr); sys.exit(255)
+    emit({"Snapshots": [{"SnapshotId": sid, "Tags": [{"Key": k, "Value": v} for k, v in st["snaps"][sid]["tags"].items()]}
+                        for sid in ids]})
 elif svc == "ec2" and op in ("create-tags", "delete-tags"):
     res = opt("--resources", multi=True)
     for r in res:
@@ -369,8 +383,11 @@ def t_promote(script):
     # The older rollback was released, and the promote's own prune (keep 1) retired it.
     rel = [c for c in r.calls if c[1] == "delete-tags" and "ami-roll" in c]
     check(rel and all(s in rel[0] for s in st["images"]["ami-roll"]["snaps"])
-          and "Key=rollback-for" in rel[0] and "Key=auto-delete" in rel[0] and "Key=pinned-by" in rel[0],
-          "older script pin released: rollback-for + auto-delete + pinned-by removed from AMI and snapshots")
+          and "Key=rollback-for,Value=ami-cur" in rel[0] and "Key=auto-delete,Value=no" in rel[0]
+          and "Key=pinned-by,Value=haiku-canonical" in rel[0]
+          and not any(a in rel[0] for a in ("Key=rollback-for", "Key=auto-delete", "Key=pinned-by")),
+          "older script pin released by exact value: rollback-for=ami-cur, auto-delete=no, "
+          "pinned-by=haiku-canonical removed from AMI and snapshots")
     check("ami-roll" not in r.state["images"], "released older script pin retired by the promote's prune")
     check(r.state["images"].get("ami-hand", {}).get("tags")
           == {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur"},
@@ -786,8 +803,69 @@ def t_release_skips_hand_taken_pin(script):
     show(r)
     for rid in ["ami-cur"] + st["images"]["ami-cur"]["snaps"]:
         t = r.tags(rid)
-        check(t.get("pinned-by") == "hand" and t.get("rollback-for") == "ami-next" and t.get("auto-delete") == "no",
-              "[pinned-by=Hand] %s demoted as a hand pin (got %s)" % (rid, t))
+        check(t.get("pinned-by") == "Hand" and t.get("rollback-for") == "ami-next" and t.get("auto-delete") == "no",
+              "[pinned-by=Hand] %s demoted as a hand pin, marker kept (got %s)" % (rid, t))
+
+
+def t_release_snapshot_and_exact_values(script):
+    print("delta review 2: release honours snapshot hand pins, removes exact values; named markers kept")
+    base_sp = {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-old", "pinned-by": "haiku-canonical"}
+    for label, snap_tags, fail in (
+            ("snapshot auto-delete=never", {"auto-delete": "never"}, None),
+            ("snapshot pinned-by=hand", {"pinned-by": "hand"}, None),
+            ("snapshot tags unreadable", {}, [["describe-snapshots"]])):
+        print(" case: %s" % label)
+        st = account({
+            "ami-next": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}),
+            "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}),
+            "ami-sp": image("2026-12-13T08:00:00.000Z", base_sp, nsnaps=2),
+            "ami-free": image("2026-12-12T08:00:00.000Z", {"candidate": "true"}),
+        })
+        st["snaps"]["snap-sp-1"]["tags"].update(snap_tags)
+        env = {"HG_CANDIDATE_KEEP": "0"}
+        if fail:
+            env["HCST_FAIL"] = json.dumps(fail)
+        r = Run(script, st, ["promote", "ami-next"], env)
+        show(r)
+        check(r.rc == 0, "[%s] exit 0" % label)
+        check("ami-sp" in r.state["images"] and all(x in r.state["snaps"] for x in ("snap-sp-0", "snap-sp-1")),
+              "[%s] ami-sp and both snapshots survive promote + prune (keep 0)" % label)
+        check(r.tags("ami-sp") == base_sp, "[%s] ami-sp tags unchanged (got %s)" % (label, r.tags("ami-sp")))
+        check(not [c for c in r.calls if c[1] == "delete-tags" and "ami-sp" in c], "[%s] no release call" % label)
+        check("not releasing it" in r.out, "[%s] warning says it is not released" % label)
+        check("ami-free" not in r.state["images"], "[%s] closing prune still ran" % label)
+
+    print(" case: script pin without rollback-for is released; message says <unset>, not None")
+    st = account({
+        "ami-next": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}),
+        "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}),
+        "ami-sp": image("2026-12-13T08:00:00.000Z", {"candidate": "true", "auto-delete": "no", "pinned-by": "haiku-canonical"}),
+    })
+    r = Run(script, st, ["promote", "ami-next"], {"HG_CANDIDATE_KEEP": "5"})
+    show(r)
+    rel = [l for l in r.out.splitlines() if l.startswith("released older rollback pin") and "ami-sp" in l]
+    check(rel and "rollback-for=<unset>" in rel[0] and "None" not in rel[0],
+          "release message says rollback-for=<unset> (got %s)" % rel)
+    check(r.tags("ami-sp") == {"candidate": "true"}, "released: only the script's values removed (got %s)" % r.tags("ami-sp"))
+
+    print(" case: named hand marker pinned-by=alice is kept on demotion and promotion")
+    st = account({
+        "ami-next": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}),
+        "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no",
+                                                     "pinned-by": "alice"}),
+    })
+    r = Run(script, st, ["promote", "ami-next"], {"HG_CANDIDATE_KEEP": "0"})
+    show(r)
+    for rid in ["ami-cur"] + st["images"]["ami-cur"]["snaps"]:
+        t = r.tags(rid)
+        check(t.get("pinned-by") == "alice" and t.get("rollback-for") == "ami-next" and t.get("auto-delete") == "no",
+              "demoted %s keeps pinned-by=alice (got %s)" % (rid, t))
+    r2 = Run(script, r.state, ["promote", "ami-cur"], {"HG_CANDIDATE_KEEP": "0"})
+    show(r2)
+    for rid in ["ami-cur"] + st["images"]["ami-cur"]["snaps"]:
+        t = r2.tags(rid)
+        check(t.get("pinned-by") == "alice" and "rollback-for" not in t and t.get("auto-delete") == "no",
+              "promoted back %s keeps pinned-by=alice (got %s)" % (rid, t))
 
 
 def main():
@@ -803,7 +881,7 @@ def main():
               t_prune_multi_canonical, t_promote_back_stale_snapshot_tags,
               t_promote_unreleased_older_pin, t_two_failure_hand_pin,
               t_promote_hand_pinned_target, t_prune_each_canonical_guard,
-              t_release_skips_hand_taken_pin):
+              t_release_skips_hand_taken_pin, t_release_snapshot_and_exact_values):
         t(a.script)
     if FAILURES:
         print("haiku-canonical-selftest: %d FAILED" % len(FAILURES))

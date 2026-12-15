@@ -658,16 +658,20 @@ AMI and its snapshots). Once the new canonical is tagged and protected, it relea
 the older pin that carries `pinned-by=haiku-canonical`, so one script pin exists at a
 time and the released one ages out through normal retention. Any other pin is a hand
 pin and is never released, whatever its `rollback-for` says. A hand pin is an image
-with any `pinned-by` value other than exactly `haiku-canonical` (`hand`, `Hand`, a
-name), or with an `auto-delete` value other than unset, `no`, `yes` or `true`, or
-with `rollback-for` but no `pinned-by=haiku-canonical`. A script pin that a person
-later takes over, for example by setting `auto-delete=never` on it, is a hand pin
-too: promote re-reads each script pin before releasing it and skips it with a
-warning when it is a hand pin or its tags cannot be read. A canonical that
+whose AMI **or any of whose snapshots** carries a `pinned-by` value other than exactly
+`haiku-canonical` (`hand`, `Hand`, a name), an `auto-delete` value other than unset,
+`no`, `yes` or `true`, or `rollback-for` without `pinned-by=haiku-canonical`. A
+script pin that a person later takes over, for example by setting `auto-delete=never`
+on the AMI or on one snapshot, is a hand pin too: promote re-reads each script pin
+(AMI and snapshots) before releasing it and skips it with a warning when it is a hand
+pin or any of its tags cannot be read. A release removes only the exact values the
+script set (`auto-delete=no`, `pinned-by=haiku-canonical`, `rollback-for=<canonical>`),
+so a tag a person changed in the meantime stays. A canonical that
 is a hand pin, or whose tags cannot be read, is demoted as a hand pin: one
-`create-tags` call sets `auto-delete=no`, `rollback-for` and `pinned-by=hand` on the
-AMI and its snapshots. Promoting a hand pin keeps it one: the new canonical keeps or
-gains `pinned-by=hand` (and `auto-delete=no`; a value such as `never` is replaced, as
+`create-tags` call sets `auto-delete=no`, `rollback-for` and its hand marker on the
+AMI and its snapshots (a named marker such as `pinned-by=alice` is kept, otherwise
+`pinned-by=hand`). Promoting a hand pin keeps it one: the new canonical keeps or
+gains that marker (and `auto-delete=no`; a value such as `never` is replaced, as
 SpringClean spares only `no`), so when it is demoted later it is a hand pin again.
 Hand pins are permanent until a person releases one, by deleting its protection tags
 from the AMI and its snapshots
