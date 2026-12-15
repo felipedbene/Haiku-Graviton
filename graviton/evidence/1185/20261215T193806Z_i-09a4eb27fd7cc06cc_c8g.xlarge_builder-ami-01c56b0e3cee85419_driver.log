@@ -1,0 +1,43 @@
+# haiku-native-bake-driver bake, run locally with the CodeBuild project's env
+# (AMI_NAME_PREFIX=w1185-forced-fail so the stale sweep is scoped to this test),
+# HG_SOURCE_COMMIT=f4ba29f007f0ca36bbb3cddae3f95a7649048bde, HG_SSM_RUN=ssm-run-inject (below)
+native-bake: subnets: subnet-0df64575553052055 subnet-0f6d62f98eda8c2e8 subnet-01a0fd2b6d6a78cd9
+native-bake: builder AMI ami-01c56b0e3cee85419 (from /haiku-graviton/builder-ami-id); commit f4ba29f007f0ca36bbb3cddae3f95a7649048bde; key s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797363486-local-3897049.raw
+native-bake: launched haiku-native-bake i-09a4eb27fd7cc06cc (c8g.xlarge in subnet-0df64575553052055, from ami-01c56b0e3cee85419)
+native-bake: waiting for i-09a4eb27fd7cc06cc to register with SSM (budget 900s)
+native-bake: i-09a4eb27fd7cc06cc is Online after 35s
+native-bake: checking out f4ba29f007f0ca36bbb3cddae3f95a7649048bde and starting the bake (detached)
+  USERDATA-WATCHDOG armed 1797363515 5400
+  watchdog (bootstrap) armed: power-off in 4500 s
+  builder timeout(1): /boot/system/bin/timeout
+  [system] Changes applied. Old activation state backed up in "state_2026-12-11_22:59:16"
+  [system] Cleaning up ...
+  [system] Done.
+  builder aws: /boot/system/bin/aws (aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64)
+  forced-failure shim armed: /boot/home/native-bake/forcefail/aws
+  BAKE-STARTED f4ba29f007f0ca36bbb3cddae3f95a7649048bde
+native-bake: [0m] done 1 1797363604 | === 2026-12-15T19:40:01Z pool
+native-bake: bake finished rc=1; failure report:
+  --- timings (s)
+  tools 0
+  --- full log
+  s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797363486-local-3897049.bake.log.gz
+  --- error lines in the whole log (last 100)
+  21:fatal error: forced failure for #1185 evidence (aws s3 sync refused by shim)
+  22:!!! 2026-12-15T19:40:01Z FAILED in step 'pool' rc=1
+  --- the failed step's section (=== 2026-12-15T19:40:01Z pool)
+  === 2026-12-15T19:40:01Z pool
+  fatal error: forced failure for #1185 evidence (aws s3 sync refused by shim)
+  !!! 2026-12-15T19:40:01Z FAILED in step 'pool' rc=1
+  bake.log uploaded to s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797363486-local-3897049.bake.log.gz
+native-bake: the native bake failed (rc 1); the failure report is above
+native-bake: terminating i-09a4eb27fd7cc06cc
+  shutting-down
+native-bake: reaped: i-09a4eb27fd7cc06cc (terminated)
+rc=1
+
+# result file:
+NATIVE_INSTANCE_ID=i-09a4eb27fd7cc06cc
+BUILDER_AMI_ID=ami-01c56b0e3cee85419
+NATIVE_BOOT_SECS=38
+USERDATA_WATCHDOG=armed

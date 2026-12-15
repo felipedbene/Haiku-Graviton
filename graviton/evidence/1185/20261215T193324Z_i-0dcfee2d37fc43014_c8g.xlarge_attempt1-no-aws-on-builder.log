@@ -1,0 +1,15 @@
+# first attempt: the injected 'REAL_AWS=$(command -v aws)' tripped set -e because the pinned
+# builder AMI has no aws CLI; the driver reported it and reaped the box. Kept for the record.
+native-bake: subnets: subnet-0df64575553052055 subnet-0f6d62f98eda8c2e8 subnet-01a0fd2b6d6a78cd9
+native-bake: builder AMI ami-01c56b0e3cee85419 (from /haiku-graviton/builder-ami-id); commit f4ba29f007f0ca36bbb3cddae3f95a7649048bde; key s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797363198-local-3893559.raw
+native-bake: launched haiku-native-bake i-0dcfee2d37fc43014 (c8g.xlarge in subnet-0df64575553052055, from ami-01c56b0e3cee85419)
+native-bake: waiting for i-0dcfee2d37fc43014 to register with SSM (budget 900s)
+native-bake: i-0dcfee2d37fc43014 is Online after 35s
+native-bake: checking out f4ba29f007f0ca36bbb3cddae3f95a7649048bde and starting the bake (detached)
+failed to run commands: exit status 1native-bake: could not start the bake on i-0dcfee2d37fc43014: USERDATA-WATCHDOG armed 1797363227 5400
+watchdog (bootstrap) armed: power-off in 4500 s
+builder timeout(1): /boot/system/bin/timeout
+native-bake: terminating i-0dcfee2d37fc43014
+  shutting-down
+native-bake: reaped: i-0dcfee2d37fc43014 (terminated)
+rc=1
