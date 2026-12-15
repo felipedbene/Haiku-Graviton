@@ -50,6 +50,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DRIVER = os.path.join(HERE, "haiku-native-bake-driver")
 IMAGE_BAKE = os.path.join(HERE, "haiku-native-image-bake")
 CROSS_BUILD = os.path.join(HERE, "..", "pipeline", "buildspecs", "cross-build.yml")
+OPENSSH_BUILD = os.path.join(HERE, "..", "ssh", "build-openssh-arm64.sh")
 SHA = "0a654ba8ed7721276f831a6fcdadd0d3f52db25c"
 ROOT_BYTES = 21474836480
 
@@ -792,8 +793,9 @@ def case_image_bake_lists():
                   and os.path.exists(kp) and open(kp).read().strip() == "s3://b/import/x.bake.log.gz",
                   "image bake (%s): the whole bake.log goes to import/<raw>.bake.log.gz" % label)
         else:
-            check(not os.path.exists(kp) and "could not upload bake.log" in p.stderr,
-                  "image bake (%s): no log_s3_key, and a WARNING" % label)
+            check(not os.path.exists(kp) and p.stderr.count("WARNING") == 1
+                  and "could not upload bake.log" in p.stderr,
+                  "image bake (%s): no log_s3_key, and exactly one WARNING" % label)
         shutil.rmtree(work, ignore_errors=True)
         shutil.rmtree(fakebin, ignore_errors=True)
     # A clean (rc 0) bake ships its log only when a make was retried. Dry run
@@ -820,6 +822,40 @@ def case_image_bake_lists():
               % (label, shipped, want, p.returncode, st, p.stderr[-200:]))
         shutil.rmtree(work, ignore_errors=True)
         shutil.rmtree(fakebin, ignore_errors=True)
+
+
+def case_openssh_make_retry():
+    """Issue 1185 review: the -j16 cap and the serial retry in
+    build-openssh-arm64.sh run on Haiku only. Execute that block with a fake
+    uname and a make that fails its first (parallel) run."""
+    src = open(OPENSSH_BUILD).read()
+    i = src.find('if [ "$(uname -s)" = Haiku ]; then')
+    j = src.find("\nfi\n", i)
+    check(i != -1 and j != -1, "build-openssh: the Haiku-only make block is recognisable")
+    if i == -1 or j == -1:
+        return
+    block = src[i:j + 4]
+    for sysname, nproc, want_calls, want_retry in (
+            ("Haiku", "64", "-j16 -j1", True),
+            ("Haiku", "8", "-j8 -j1", True),
+            ("Linux", "64", "-j64", False)):
+        d = tempfile.mkdtemp()
+        for name, body in (("uname", 'echo %s' % sysname), ("nproc", 'echo %s' % nproc),
+                           ("make", 'echo "$1" >> "%s/calls"; [ "$1" = -j1 ] && exit 0; exit 2' % d)):
+            open(os.path.join(d, name), "w").write("#!/bin/bash\n%s\n" % body)
+            os.chmod(os.path.join(d, name), 0o755)
+        p = subprocess.run(["bash", "-c", "set -euo pipefail\n" + block],
+                           env=dict(os.environ, PATH=d + os.pathsep + os.environ["PATH"]),
+                           capture_output=True, text=True)
+        calls = " ".join(open(os.path.join(d, "calls")).read().split()) if os.path.exists(os.path.join(d, "calls")) else ""
+        retried = "OPENSSH-MAKE-RETRY: make -j" in p.stderr
+        if want_retry:
+            ok = p.returncode == 0 and calls == want_calls and retried
+        else:
+            ok = p.returncode == 2 and calls == want_calls and not retried
+        check(ok, "build-openssh on %s (nproc %s): make %s, retry line %s (got rc %d, make %r, retry %s)"
+              % (sysname, nproc, want_calls, want_retry, p.returncode, calls, retried))
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def mutate():
@@ -873,6 +909,7 @@ def main():
     case_watchdog_probe(DRIVER)
     print("== on-box haiku-native-image-bake")
     case_image_bake_lists()
+    case_openssh_make_retry()
     print("\n%s" % ("PASS" if not FAILURES else "FAIL: %d assertion(s)" % len(FAILURES)))
     return 1 if FAILURES else 0
 
