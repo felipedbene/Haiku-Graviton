@@ -1,0 +1,12 @@
+$ graviton/scripts/haiku-launch --type c9g.large --name w1191-c9g-canonical
+i-06ab3c40b3ffc8d7c
+haiku-launch: using AMI ami-08bc39d16d7704259
+haiku-launch: subnet subnet-0f6d62f98eda8c2e8 in vpc vpc-0470f42b90f4f19d1 (c9g.large); candidates in order: subnet-0f6d62f98eda8c2e8 subnet-01a0fd2b6d6a78cd9 subnet-0df64575553052055
+haiku-launch: sg sg-005169c338d6cb51b
+haiku-launch: launched i-06ab3c40b3ffc8d7c (c9g.large, ami ami-08bc39d16d7704259) in subnet-0f6d62f98eda8c2e8
+  ssh:      haiku-ssh -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-06ab3c40b3ffc8d7c --instance-connect-endpoint-id eice-07a0621be2821f6eb' baron@i-06ab3c40b3ffc8d7c
+  or:       aws ec2-instance-connect open-tunnel --region us-east-2 \
+              --instance-connect-endpoint-id eice-07a0621be2821f6eb --instance-id i-06ab3c40b3ffc8d7c \
+              --remote-port 22 --local-port 2222 &
+            haiku-ssh -p 2222 baron@127.0.0.1
+  cleanup:  aws ec2 terminate-instances --region us-east-2 --instance-ids i-06ab3c40b3ffc8d7c

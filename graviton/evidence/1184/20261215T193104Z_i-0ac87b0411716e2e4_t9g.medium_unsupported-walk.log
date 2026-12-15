@@ -1,0 +1,70 @@
+$ PATH=<shim>:$PATH graviton/scripts/haiku-launch --type t9g.medium --reapable --no-patch-group --name w1184-azwalk-unsup
+i-0ac87b0411716e2e4
+haiku-launch: using AMI ami-08bc39d16d7704259
+haiku-launch: subnet subnet-0df64575553052055 in vpc vpc-0470f42b90f4f19d1 (t9g.medium); candidates in order: subnet-0df64575553052055 subnet-01a0fd2b6d6a78cd9 subnet-0f6d62f98eda8c2e8
+haiku-launch: sg sg-005169c338d6cb51b
+haiku-launch: --reapable: no auto-stop=no tag; SpringClean may stop this box at shift end
+haiku-launch: --no-patch-group: no Patch Group tag; PVRE will not inventory this box and the nightly patch window skips it
+haiku-launch: subnet-0df64575553052055 cannot place t9g.medium now; trying the next AZ
+haiku-launch:   
+haiku-launch:   aws: [ERROR]: An error occurred (Unsupported) when calling the RunInstances operation: Your requested instance type (t9g.medium) is not supported in your requested Availability Zone (us-east-2b). Please retry your request by not specifying an Availability Zone or choosing us-east-2a, us-east-2c.
+haiku-launch: launched i-0ac87b0411716e2e4 (t9g.medium, ami ami-08bc39d16d7704259) in subnet-01a0fd2b6d6a78cd9
+  ssh:      haiku-ssh -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-0ac87b0411716e2e4 --instance-connect-endpoint-id eice-07a0621be2821f6eb' baron@i-0ac87b0411716e2e4
+  or:       aws ec2-instance-connect open-tunnel --region us-east-2 \
+              --instance-connect-endpoint-id eice-07a0621be2821f6eb --instance-id i-0ac87b0411716e2e4 \
+              --remote-port 22 --local-port 2222 &
+            haiku-ssh -p 2222 baron@127.0.0.1
+  cleanup:  aws ec2 terminate-instances --region us-east-2 --instance-ids i-0ac87b0411716e2e4
+rc=0
+
+$ aws ec2 describe-instances i-0ac87b0411716e2e4
+{
+    "Id": "i-0ac87b0411716e2e4",
+    "Type": "t9g.medium",
+    "AZ": "us-east-2c",
+    "Subnet": "subnet-01a0fd2b6d6a78cd9",
+    "Image": "ami-08bc39d16d7704259",
+    "Tags": [
+        {
+            "Key": "Name",
+            "Value": "w1184-azwalk-unsup"
+        },
+        {
+            "Key": "ephemeral",
+            "Value": "true"
+        },
+        {
+            "Key": "Project",
+            "Value": "haiku-graviton"
+        }
+    ]
+}
+
+# aws calls made (all to the real CLI; see the shim):
+aws sts get-caller-identity --query Account --output text
+aws ec2 describe-images --region us-east-2 --owners self --filters Name=tag:canonical,Values=true --query Images[0].ImageId --output text
+aws ec2 describe-instance-type-offerings --region us-east-2 --location-type availability-zone --filters Name=instance-type,Values=t9g.medium --query InstanceTypeOfferings[].Location --output text
+shim: real offerings: us-east-2c	us-east-2a
+aws ec2 describe-subnets --region us-east-2 --filters Name=tag:Name,Values=*BuildVpc/buildersSubnet* Name=availability-zone,Values=us-east-2b --query Subnets[0].SubnetId --output text
+aws ec2 describe-subnets --region us-east-2 --filters Name=tag:Name,Values=*BuildVpc/buildersSubnet* Name=availability-zone,Values=us-east-2c --query Subnets[0].SubnetId --output text
+aws ec2 describe-subnets --region us-east-2 --filters Name=tag:Name,Values=*BuildVpc/buildersSubnet* Name=availability-zone,Values=us-east-2a --query Subnets[0].SubnetId --output text
+aws ec2 describe-subnets --region us-east-2 --subnet-ids subnet-0df64575553052055 --query Subnets[0].VpcId --output text
+aws ec2 describe-security-groups --region us-east-2 --filters Name=group-name,Values=DebeosOpsStack-BuilderSg* Name=vpc-id,Values=vpc-0470f42b90f4f19d1 --query SecurityGroups[0].GroupId --output text
+aws ec2 describe-instance-connect-endpoints --region us-east-2 --filters Name=vpc-id,Values=vpc-0470f42b90f4f19d1 Name=state,Values=create-complete --query InstanceConnectEndpoints[0].InstanceConnectEndpointId --output text
+aws ec2 run-instances --region us-east-2 --image-id ami-08bc39d16d7704259 --instance-type t9g.medium --key-name haiku-graviton --subnet-id subnet-0df64575553052055 --security-group-ids sg-005169c338d6cb51b --no-associate-public-ip-address --iam-instance-profile Name=ssm-instance-profile --tag-specifications ResourceType=instance,Tags=[{Key=Project,Value=haiku-graviton},{Key=Name,Value=w1184-azwalk-unsup},{Key=ephemeral,Value=true}] --query Instances[0].InstanceId --output text
+aws ec2 run-instances --region us-east-2 --image-id ami-08bc39d16d7704259 --instance-type t9g.medium --key-name haiku-graviton --subnet-id subnet-01a0fd2b6d6a78cd9 --security-group-ids sg-005169c338d6cb51b --no-associate-public-ip-address --iam-instance-profile Name=ssm-instance-profile --tag-specifications ResourceType=instance,Tags=[{Key=Project,Value=haiku-graviton},{Key=Name,Value=w1184-azwalk-unsup},{Key=ephemeral,Value=true}] --query Instances[0].InstanceId --output text
+
+# shim:
+#!/bin/bash
+# Evidence shim for #1184: the ONLY change is that the AZ offering list for the
+# probe type gets us-east-2b (which does NOT offer t9g.medium) put first, so the
+# real run-instances in that AZ draws a real EC2 Unsupported error. Every call,
+# including that one, goes to the real aws CLI and is logged.
+echo "aws $*" >> /tmp/ev/shim/calls.log
+if [ "$2" = describe-instance-type-offerings ]; then
+	out="$(<real aws> "$@")" || exit
+	echo "shim: real offerings: $out" >> /tmp/ev/shim/calls.log
+	printf 'us-east-2b\t%s\n' "$out"
+	exit 0
+fi
+exec <real aws> "$@"
