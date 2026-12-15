@@ -15,7 +15,8 @@
 #
 # Protection (issue #1225). prune NEVER retires an AMI that is canonical, carries
 # a rollback-for tag, or has any auto-delete value other than yes/true (fail-safe:
-# no, off, never, a date, ... all protect); such images print as
+# no, off, never, a date, ... all stop prune; only auto-delete=no also stops
+# SpringClean); such images print as
 # `KEEP <ami> <date> (protected: <tag>)` and do not use a keep slot.
 # promote does not unprotect the outgoing canonical: it tags it (AMI + snapshots)
 # rollback-for=<new canonical>, auto-delete=no and pinned-by=haiku-canonical, so
@@ -26,9 +27,10 @@
 # snapshots), so the released image ages out through the normal keep-N
 # retention. A pin set by hand (no pinned-by marker) is NEVER released, whatever
 # its rollback-for says; a canonical hand-tagged with an auto-delete value other
-# than "no" keeps that value on demotion and stays a hand pin. If a protection
-# tag call fails, promote skips its closing prune rather than risk retiring an
-# unprotected rollback.
+# than "no" (or whose auto-delete cannot be read) is demoted as a hand pin:
+# auto-delete=no (the only value SpringClean spares) + rollback-for, no marker.
+# If a protection tag read or write fails, promote skips its closing prune
+# rather than risk retiring an unprotected rollback.
 #
 # `promote` accepts ANY self-owned AMI id, deliberately. Images from the test-only
 # "oven" pipeline (tagged oven=true, and candidate=true like every other bake) are
@@ -205,7 +207,7 @@ cmd_promote() {
 	# its snapshots (SpringClean reaps snapshots separately). cmd_prune skips both
 	# tags, so the previous golden image survives the prune at the end of this
 	# promote instead of being one keep-N slot away from deletion.
-	local id old_snaps demoted="" pinned_ok=1
+	local id old_snaps demoted="" pinned_ok=1 read_ok=1
 	for id in $(list_canonical); do
 		if [ "$id" != "$target" ]; then
 			echo "un-canonical: ${id}"
@@ -213,24 +215,38 @@ cmd_promote() {
 				--tags "Key=${TAG_KEY},Value=${TAG_VAL}"
 			demoted="${demoted} ${id}"
 			old_snaps="$(image_snaps "$id")"
-			# A canonical whose auto-delete was set by hand to a protective value
-			# other than the script's own "no" (never, a date, off, ...) stays a
-			# HAND pin: keep that value and add no pinned-by marker, so no later
-			# promote releases it. Otherwise it becomes the script's pin.
-			local old_ad pin_tags pin_desc
-			old_ad="$(aws ec2 describe-images --region "$REGION" --image-ids "$id" \
-				--query 'Images[0].Tags[?Key==`auto-delete`].Value|[0]' \
-				--output text 2>/dev/null || true)"
-			[ "$old_ad" != "None" ] || old_ad=""
-			case "$(printf '%s' "$old_ad" | tr '[:upper:]' '[:lower:]')" in
-				''|no|yes|true)
-					pin_tags=("Key=rollback-for,Value=${target}" Key=auto-delete,Value=no
-						"Key=${PIN_KEY},Value=${PIN_VAL}")
-					pin_desc="rollback-for=${target}, auto-delete=no, ${PIN_KEY}=${PIN_VAL}" ;;
-				*)
-					pin_tags=("Key=rollback-for,Value=${target}" "Key=auto-delete,Value=${old_ad}")
-					pin_desc="rollback-for=${target}, hand auto-delete=${old_ad} kept, no ${PIN_KEY}" ;;
-			esac
+			# Every rollback gets auto-delete=no on the AMI and snapshots: it is the
+			# only value SpringClean spares (graviton/pipeline/lib/config.ts), so
+			# a hand value such as off/never is replaced, not kept. What differs is
+			# the pinned-by marker. A canonical whose auto-delete was set by hand to
+			# a protective value other than "no" (never, a date, off, ...) gets no
+			# marker and stays a HAND pin that no later promote releases. If its
+			# auto-delete cannot be read, it is treated as a hand pin too (fail
+			# safe) and the closing prune is skipped.
+			local old_ad pin_tags pin_desc hand=0
+			if old_ad="$(aws ec2 describe-images --region "$REGION" --image-ids "$id" \
+					--query 'Images[0].Tags[?Key==`auto-delete`].Value|[0]' \
+					--output text 2>/dev/null)"; then
+				[ "$old_ad" != "None" ] || old_ad=""
+				case "$(printf '%s' "$old_ad" | tr '[:upper:]' '[:lower:]')" in
+					''|no|yes|true) ;;
+					*) hand=1 ;;
+				esac
+			else
+				read_ok=0
+				hand=1
+				old_ad="<unreadable>"
+				echo "warning: could not read auto-delete on ${id}; pinning it as a hand pin" \
+					"(no ${PIN_KEY}) and skipping the closing prune" >&2
+			fi
+			if [ "$hand" = 1 ]; then
+				pin_tags=("Key=rollback-for,Value=${target}" Key=auto-delete,Value=no)
+				pin_desc="rollback-for=${target}, auto-delete=no (was ${old_ad}), hand pin: no ${PIN_KEY}"
+			else
+				pin_tags=("Key=rollback-for,Value=${target}" Key=auto-delete,Value=no
+					"Key=${PIN_KEY},Value=${PIN_VAL}")
+				pin_desc="rollback-for=${target}, auto-delete=no, ${PIN_KEY}=${PIN_VAL}"
+			fi
 			if aws ec2 create-tags --region "$REGION" \
 					--resources "$id" ${old_snaps} \
 					--tags "${pin_tags[@]}" \
@@ -279,7 +295,7 @@ cmd_promote() {
 	# #1225 rollback was a hand pin). Runs only after the target is canonical and
 	# protected and the new rollback is pinned, so a partial promote never
 	# leaves fewer protected images than it found.
-	if [ "$pinned_ok" = 1 ] && [ "$target_ok" = 1 ]; then
+	if [ "$pinned_ok" = 1 ] && [ "$target_ok" = 1 ] && [ "$read_ok" = 1 ]; then
 		local rid rfor
 		while IFS=$'\t' read -r rid rfor; do
 			[ -n "$rid" ] || continue
@@ -299,7 +315,7 @@ cmd_promote() {
 			--query 'Images[].[ImageId,Tags[?Key==`rollback-for`].Value|[0]]' \
 			--output text)"
 	else
-		echo "warning: not releasing older rollback pins (an earlier tag call failed)" >&2
+		echo "warning: not releasing older rollback pins (an earlier tag read or write failed)" >&2
 	fi
 	# Mirror the id into SSM so consumers can resolve the canonical AMI without a
 	# tag query. Non-fatal: the ec2 tag remains the source of truth.
@@ -335,8 +351,8 @@ cmd_promote() {
 	# Also skipped when pinning the outgoing canonical or protecting the target
 	# failed: the outgoing canonical may then carry no protection at all (a
 	# legacy canonical with no auto-delete), and this very prune would retire it.
-	if [ "$pinned_ok" != 1 ] || [ "$target_ok" != 1 ]; then
-		echo "warning: candidate retention prune SKIPPED because a protection tag call failed;" \
+	if [ "$pinned_ok" != 1 ] || [ "$target_ok" != 1 ] || [ "$read_ok" != 1 ]; then
+		echo "warning: candidate retention prune SKIPPED because a protection tag read or write failed;" \
 			"fix the tags (rollback-for/auto-delete on the old canonical, auto-delete=no on ${target})," \
 			"check with 'haiku-canonical prune', then run 'haiku-canonical prune --apply' by hand" >&2
 	elif [ "${HG_SKIP_PRUNE:-0}" != "1" ]; then

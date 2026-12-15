@@ -646,22 +646,25 @@ is refused outright (it would select only the protected image — a guaranteed n
 that reads like a working command).
 
 `prune` also never retires an AMI that carries a `rollback-for` tag or any
-`auto-delete` value other than `yes`/`true` (`no`, `off`, `never`, a date: all
-protect). It lists them as `KEEP <ami> <date> (protected: <tag>)`, and they do not
-use a keep slot. `promote` turns the outgoing canonical into the script's pinned
-rollback (`rollback-for=<new canonical>`, `auto-delete=no` kept,
-`pinned-by=haiku-canonical`, on the AMI and its snapshots). Once the new canonical
-is tagged and protected, it releases the older pin that carries
-`pinned-by=haiku-canonical`, so one script pin exists at a time and the released one
-ages out through normal retention. A pin set by hand (no `pinned-by` marker) is never
-released, whatever its `rollback-for` says. A canonical hand-tagged with an
-`auto-delete` value other than `no` keeps that value when demoted and stays a hand
-pin. Hand pins are permanent until a person releases one, by deleting its
-`rollback-for` and `auto-delete` tags from the AMI and its snapshots
+`auto-delete` value other than `yes`/`true`. It lists them as
+`KEEP <ami> <date> (protected: <tag>)`, and they do not use a keep slot. Only
+`auto-delete=no` also stops SpringClean. Other values (`off`, `never`, a date) stop
+`prune` but not SpringClean (see `graviton/pipeline/lib/config.ts`).
+
+`promote` turns the outgoing canonical into the script's pinned rollback
+(`rollback-for=<new canonical>`, `auto-delete=no`, `pinned-by=haiku-canonical`, on the
+AMI and its snapshots). Once the new canonical is tagged and protected, it releases
+the older pin that carries `pinned-by=haiku-canonical`, so one script pin exists at a
+time and the released one ages out through normal retention. A pin with no `pinned-by`
+marker is a hand pin and is never released, whatever its `rollback-for` says. A
+canonical hand-tagged with an `auto-delete` value other than `no`, or whose
+`auto-delete` cannot be read, is demoted as a hand pin: it gets `auto-delete=no` and
+`rollback-for` but no marker. Hand pins are permanent until a person releases one, by
+deleting its `rollback-for` and `auto-delete` tags from the AMI and its snapshots
 (`aws ec2 delete-tags --region us-east-2 --resources <ami> <snap...> --tags Key=rollback-for Key=auto-delete`).
-After that the image ages out through normal retention. If a protection tag call
-fails mid-promote, promote skips its closing prune and says so. Fix the tags, then
-run `prune` (dry run) and `prune --apply` by hand. Offline test:
+After that the image ages out through normal retention. If a protection tag read or
+write fails mid-promote, promote skips its closing prune and says so. Fix the tags,
+then run `prune` (dry run) and `prune --apply` by hand. Offline test:
 `graviton/scripts/haiku-canonical-selftest`.
 
 ### A failing perf gate still fails an oven bake
