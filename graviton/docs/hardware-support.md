@@ -23,11 +23,24 @@ row for a type not yet listed. See
   row:
 
   ```bash
+  fix=<needs-trunk-commit>
+  ok=1
   ami=$(aws ssm get-parameter --name /haiku-graviton/canonical-ami-id --region us-east-2 \
-          --query Parameter.Value --output text)
-  src=$(aws ec2 describe-images --image-ids "$ami" --region us-east-2 \
-          --query "Images[0].Tags[?Key=='source-commit'].Value" --output text)
-  git merge-base --is-ancestor <needs-trunk-commit> "$src" && echo "canonical has it"
+          --query Parameter.Value --output text) || ok=0
+  [ "$ok" = 1 ] && { src=$(aws ec2 describe-images --image-ids "$ami" --region us-east-2 \
+          --query "Images[0].Tags[?Key=='source-commit'].Value" --output text) || ok=0; }
+  git fetch -q origin graviton
+  if [ "$ok" = 0 ]; then
+    echo "cannot tell: the aws lookup failed (credentials? region?); see its error above"
+  elif [ -z "$src" ] || [ "$src" = None ]; then
+    echo "cannot tell: $ami has no source-commit tag (an older or hand-built AMI)"
+  elif ! git cat-file -e "$fix^{commit}" 2>/dev/null || ! git cat-file -e "$src^{commit}" 2>/dev/null; then
+    echo "cannot tell: $fix or $src is not in this clone (fetch it first)"
+  elif git merge-base --is-ancestor "$fix" "$src"; then
+    echo "canonical has it"
+  else
+    echo "canonical predates it: rebake from trunk before relying on this row"
+  fi
   ```
 
   (`graviton/scripts/haiku-canonical check` resolves the same AMI from the `canonical=true` tag,

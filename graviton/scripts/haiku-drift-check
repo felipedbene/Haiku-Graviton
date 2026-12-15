@@ -95,8 +95,9 @@ scan_md() {
 	done <<<"$flist"
 
 	# README.md keeps durable facts only (#1189 follow-up): AMI ids, shas, ISO
-	# dates and hpkg revisions in it go stale. haiku-readme-volatile-check is the
-	# gate; here it is reported like the other Markdown drift.
+	# and prose dates, build revisions and hpkg revisions in it go stale.
+	# haiku-readme-volatile-check is the gate; here it is reported like the
+	# other Markdown drift.
 	local vol="" rf top
 	top=$(realpath -- "$repo_root/README.md" 2>/dev/null || true)
 	while IFS= read -r rf; do

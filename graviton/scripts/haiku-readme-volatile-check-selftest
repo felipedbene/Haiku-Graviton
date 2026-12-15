@@ -5,11 +5,13 @@
 # Offline test of haiku-readme-volatile-check and its two callers:
 #   - the repo's README.md is clean (exit 0)
 #   - every volatile kind is caught (exit 1, kind named): AMI ids and names,
-#     ISO dates and timestamps, compact timestamps, shas of 7..40 hex chars in
+#     ISO and prose dates (14 Dec 2026, Dec 14, 2026) and timestamps, compact
+#     timestamps, shas of 7..40 hex chars in
 #     either case (bare, after -g as in a uname string, inside an evidence file
 #     name), hrev/debeos-r revisions, hpkg version-revisions and revision `-N`
 #   - durable text is not flagged: issue/PR numbers, an all-digit comment id,
 #     a-f words, two-part versions and a 3.10-3 range, a `-1` flag, "Aug 2026",
+#     "December 2026", a bare v1.2.3,
 #     and an API-version date on a line with the <!-- volatile-ok --> marker
 #   - haiku-drift-check --md-only reports a volatile README as DRIFT and says
 #     when it cut the list at 10 hits
@@ -17,8 +19,9 @@
 #     path and edited path through a symlinked alias of the repo (/home vs
 #     /local/home)
 #
-#   --mutate   run the suite against a copy with the date pattern removed and
-#              assert it goes RED.
+#   --mutate   run the suite against copies with one pattern broken each (date
+#              or prose-date removed, rev case-sensitive, hpkg without v) and
+#              assert each goes RED.
 #
 # Override (used by --mutate): HG_SELFTEST_TOOL.
 # Exit status: 0 pass; 1 an assertion failed.
@@ -29,13 +32,32 @@ TOOL="${HG_SELFTEST_TOOL:-$HERE/haiku-readme-volatile-check}"
 
 if [ "${1:-}" = "--mutate" ]; then
 	m="$(mktemp -d)"; trap 'rm -rf "$m"' EXIT
-	grep -v '^	("date", ' "$HERE/haiku-readme-volatile-check" > "$m/haiku-readme-volatile-check"
-	chmod +x "$m/haiku-readme-volatile-check"
-	cmp -s "$m/haiku-readme-volatile-check" "$HERE/haiku-readme-volatile-check" && { echo "MUTATE: mutation did not apply"; exit 1; }
-	if HG_SELFTEST_TOOL="$m/haiku-readme-volatile-check" "$0" >"$m/log" 2>&1; then
-		echo "MUTATE: NOT caught (suite stayed green)"; exit 1
-	fi
-	echo "mutate: PASS (removed date pattern caught)"; exit 0
+	rc=0
+	# <label> <sed expression>: each mutant must turn the suite RED.
+	mutant() {
+		sed -e "$2" "$HERE/haiku-readme-volatile-check" > "$m/haiku-readme-volatile-check"
+		chmod +x "$m/haiku-readme-volatile-check"
+		# A mutant that no longer parses, or whose regexes no longer compile,
+		# would go red for the wrong reason: run it once on an empty file, which
+		# compiles every pattern, and require a clean exit.
+		: > "$m/empty.md"
+		if ! python3 "$m/haiku-readme-volatile-check" "$m/empty.md" >/dev/null 2>&1; then
+			echo "MUTATE: $1: the mutant does not run (syntax or regex error); fix the sed expression"; rc=1; return
+		fi
+		if cmp -s "$m/haiku-readme-volatile-check" "$HERE/haiku-readme-volatile-check"; then
+			echo "MUTATE: $1: mutation did not apply"; rc=1; return
+		fi
+		if HG_SELFTEST_TOOL="$m/haiku-readme-volatile-check" "$0" >"$m/log" 2>&1; then
+			echo "MUTATE: $1: NOT caught (suite stayed green)"; rc=1
+		else
+			echo "mutate: PASS ($1 caught)"
+		fi
+	}
+	mutant "date pattern removed" '/^	("date", /d'
+	mutant "prose-date pattern removed" '/^	("prose-date", re.compile($/,/))")),$/d'
+	mutant "rev made case-sensitive" '/^	("rev", /s/(?i)//'
+	mutant "hpkg loses the v prefix" '/^	("hpkg", /s/\\bv?/\\b/'
+	exit $rc
 fi
 
 fail=0
@@ -71,6 +93,22 @@ expect_hit rev      'haiku hrev59996'
 expect_hit hpkg     'The image ships amazon_ssm_agent 3.3.3270.0-8.'
 expect_hit hpkg     'Install amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg by hand.'
 expect_hit hpkg     'Revision `-9` reports the right version.'
+expect_hit rev      'Uppercase HREV59996 is the same revision.'
+expect_hit rev      'Mixed case DeBeOS-R70868 too.'
+expect_hit hpkg     'The agent is v1.2.3-8 now.'
+expect_hit hpkg     'Tagged v1.2.3-4.'
+expect_hit prose-date 'Verified on 14 Dec 2026.'
+expect_hit prose-date 'Verified on Dec 14, 2026.'
+expect_hit prose-date 'Verified on December 14th 2026.'
+expect_hit prose-date 'Verified on 3 sept. 2026.'
+expect_hit prose-date 'VERIFIED ON 1 JAN 2027.'
+expect_hit prose-date 'Verified on 14-Dec-2026.'
+expect_hit prose-date 'Verified on the 14th of December 2026.'
+expect_hit prose-date 'uname -v: Sun Dec 14 20:50:05 UTC 2026'
+expect_hit prose-date 'Verified 2026, Dec 14.'
+expect_hit prose-date 'Since 3 May 2026 it ships.'
+expect_hit prose-date 'Since 3 may 2026 it ships.'
+expect_hit prose-date 'Since the 1st of may 2026.'
 
 # 3. Durable text is not flagged.
 expect_clean() {
@@ -85,6 +123,12 @@ expect_clean 'Python 3.14 and go 1.26.1 are in the repo.'
 expect_clean 'Versions 3.10-3 are a range.'
 expect_clean 'Run `git log -1` to see the tip.'
 expect_clean 'The first native boot (Aug 2026).'
+expect_clean 'Since December 2026 the image ships it.'
+expect_clean 'Go v1.26.1 and v1.2.3 with no revision.'
+expect_clean 'A 14 Decimal 2026 typo is not a date; neither is section 3 May.'
+expect_clean 'Run it 3 days before release, 2026 builds later.'
+expect_clean 'If you may 3, 2026 builds follow.'
+expect_clean 'In 2026, December brought it.'
 expect_clean 'graviton/evidence/<issue>/ holds the logs; ena: MTU 9001; c7g, c8g.metal-24xl.'
 expect_clean 'Uses the EC2 API version 2016-11-15. <!-- volatile-ok --> API version, fixed by AWS'
 

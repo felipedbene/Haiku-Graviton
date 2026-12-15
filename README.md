@@ -36,7 +36,7 @@ DeBeOS targets Graviton Nitro instances and bare-metal Graviton. Per-type result
 - **Devices:** ENA network driver with jumbo frames (`src/add-ons/kernel/drivers/network/ether/ena/`), NVMe EBS root, ACPI power button for a clean EC2 stop, and a root filesystem that grows to the EBS volume on first boot.
 - **Management:** a port of the official amazon-ssm-agent ([`graviton/go-arm64/ssm-agent/`](graviton/go-arm64/ssm-agent/README.md)): Run Command, Session Manager shell, associations and `AWS:Application` inventory from installed hpkgs ([`evidence/1170/`](graviton/evidence/1170/), [`evidence/1169/`](graviton/evidence/1169/)). The agent README lists what does not apply on Haiku, such as `AWS-RunPatchBaseline`.
 - **Metrics:** the image bakes `debeos-cloudwatch`, which publishes host metrics to the CloudWatch namespace `DeBeOS/Host` ([`graviton/docs/cloudwatch-metrics-bake.md`](graviton/docs/cloudwatch-metrics-bake.md)).
-- **Packages:** `pkgman`, with the DeBeOS repo `http://packages.debene.dev/arm64` pre-registered in the image ([`graviton/docs/packages/`](graviton/docs/packages/)). Tools that are not in the image, such as `debeos-aws` (hpkg `debeos_aws`), come from there.
+- **Packages:** `pkgman`, with the DeBeOS repo `http://packages.debene.dev/arm64` pre-registered in the image ([`graviton/docs/packages/`](graviton/docs/packages/)). Tools that are not in the image, such as the AWS CLI (hpkg `aws_cli`), come from there.
 - **Remote desktop:** `app_server`'s remote interface streams drawing commands to a client ([`graviton/docs/remote-desktop-broker.md`](graviton/docs/remote-desktop-broker.md), [DeBeOS-RDP](https://github.com/felipedbene/DeBeOS-RDP)).
 
 ## Quick start
@@ -107,7 +107,7 @@ building HaikuPorts recipes natively.
 | `graviton/ops/` | Operator SOPs and state sync |
 | `graviton/docs/` | Design notes and measurements; `graviton/docs/archive/` is history, not current state |
 | `graviton/evidence/<issue>/` | Hardware evidence, one directory per issue |
-| `graviton/go-arm64/` | Go for haiku/arm64, the SSM agent port (`ssm-agent/`) and `debeos-aws` |
+| `graviton/go-arm64/` | Go for haiku/arm64, plus the native-tool port trees that each pin their own source repo: the SSM agent (`ssm-agent/`), the AWS CLI v2 (`aws-cli/`) and the CloudWatch host-metrics daemon (`debeos-cloudwatch/`) |
 | `graviton/ports/`, `graviton/haikuports-patches/` | DeBeOS recipes and HaikuPorts patches |
 | `data/artwork/debeos/` | Logo and marks |
 
@@ -119,8 +119,10 @@ building HaikuPorts recipes natively.
 | [felipedbene/DeBeOS-RDP-swift](https://github.com/felipedbene/DeBeOS-RDP-swift) | Swift/AppKit macOS prototype client | Frozen prototype, read-only |
 | [felipedbene/ladybird-haiku](https://github.com/felipedbene/ladybird-haiku) | Native [Ladybird](https://github.com/LadybirdBrowser/ladybird) browser engine port (its own engine, not WebKit): Skia CPU raster, the multi-process pipeline, live HTTPS rendering, `BSoundPlayer` audio, and a no-device GLES/EGL shim | The browser. Its patches, build recipe and renders live there |
 | [felipedbene/amazon-ssm-agent](https://github.com/felipedbene/amazon-ssm-agent) | Fork of the official SSM agent, with the Haiku port on `haiku/<upstream tag>` branches | Source of the agent hpkg. `graviton/go-arm64/ssm-agent/SOURCE` pins the tag and commit that `cross-build.sh` builds ([#1177](https://github.com/felipedbene/Haiku-Graviton/issues/1177), [#1178](https://github.com/felipedbene/Haiku-Graviton/issues/1178)) |
-| AWS CLI | `debeos-aws` ([`graviton/go-arm64/debeos-aws/`](graviton/go-arm64/debeos-aws/README.md)), a small native S3 and CloudFront client | The plan for the official aws-cli, with the spike findings, is [#1190](https://github.com/felipedbene/Haiku-Graviton/issues/1190) |
-| CloudWatch | `debeos-cloudwatch` (above) | Where its source lives and the plan for the official agent: [#1186](https://github.com/felipedbene/Haiku-Graviton/issues/1186), [#1187](https://github.com/felipedbene/Haiku-Graviton/issues/1187) |
+| [felipedbene/aws-cli](https://github.com/felipedbene/aws-cli) | Haiku/arm64 port fork of the official AWS CLI v2 (the CLI builds unmodified; the branch adds only a `HAIKU.md`) | Source of the `aws_cli` hpkg, which replaced the retired `debeos-aws`. `graviton/go-arm64/aws-cli/SOURCE` pins the upstream and forks that `build-install-tree.sh` builds. Status and evidence: [#1190](https://github.com/felipedbene/Haiku-Graviton/issues/1190) |
+| [felipedbene/aws-crt-python](https://github.com/felipedbene/aws-crt-python) + [felipedbene/aws-c-io](https://github.com/felipedbene/aws-c-io) | Haiku build and `poll()` event-loop forks of the AWS Common Runtime | Make the CRT S3 transfer client work on Haiku (the default for `aws_cli`); why kqueue did not and `poll()` does is [#1203](https://github.com/felipedbene/Haiku-Graviton/issues/1203). Pinned in `aws-cli/SOURCE` |
+| [felipedbene/debeos-cloudwatch](https://github.com/felipedbene/debeos-cloudwatch) | The CloudWatch host-metrics daemon (publishes to the `DeBeOS/Host` namespace), now in its own repo | Source of the `debeos_cloudwatch` hpkg the image bakes; `graviton/go-arm64/debeos-cloudwatch/SOURCE` pins the tag and commit ([#1186](https://github.com/felipedbene/Haiku-Graviton/issues/1186)) |
+| [felipedbene/amazon-cloudwatch-agent](https://github.com/felipedbene/amazon-cloudwatch-agent) | Fork porting the official CloudWatch agent (StatsD + Logs first) to Haiku | The path to the official agent, replacing the from-scratch daemon. Tracked in [#1205](https://github.com/felipedbene/Haiku-Graviton/issues/1205) |
 | [felipedbene/haiku-mgmt-agent](https://github.com/felipedbene/haiku-mgmt-agent) | The interim from-scratch SSM-compatible agent | Legacy, superseded by the official agent port |
 | [felipedbene/haiku-on-ec2](https://github.com/felipedbene/haiku-on-ec2) | The first native boot of Haiku on Graviton (Aug 2026) | History |
 
