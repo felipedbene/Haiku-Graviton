@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""haiku-canonical-selftest [--script PATH]
+
+Offline test of haiku-canonical's AMI protection (issue 1225). No AWS, no
+network: `aws` is replaced on PATH by a stub that keeps a fake account (images,
+snapshots, tags, one SSM parameter) in a JSON file, evaluates each call's real
+--query with jmespath, and logs every call. Nothing can touch a real account.
+
+WHY IT EXISTS (issue 1225). On 2026-12-15 `promote ami-08bc39d16d7704259` ran
+the keep-3 prune, which retired ami-079d827ec4e1989ea and deleted its snapshot.
+That AMI was the hand-pinned rollback (auto-delete=no, rollback-for). prune
+ignored both tags, and promote had stripped auto-delete from the outgoing
+canonical, so the keep-N count was the only shield.
+
+What it checks:
+  1. prune (dry-run) lists an older AMI tagged auto-delete=no, and one tagged
+     rollback-for, as `KEEP ... (protected: <tag>)`, does not count them against
+     the keep slots, and makes no mutating call.
+  2. prune --apply --keep 0 deregisters only unprotected images and deletes only
+     their snapshots; canonical and protected images survive.
+  3. promote <new>: the outgoing canonical keeps auto-delete=no and gains
+     rollback-for=<new> on the AMI and its snapshots; the older rollback (whose
+     rollback-for named the superseded canonical) loses both tags on the AMI and
+     snapshots, and the prune that ends the promote then retires it; an image
+     pinned only with auto-delete=no is untouched; the new canonical is tagged
+     canonical=true + auto-delete=no (AMI + snapshots) and mirrored to SSM.
+  4. promote back to the rollback: the target drops rollback-for, keeps
+     auto-delete=no, and the demoted canonical becomes the rollback.
+
+  --script PATH  the haiku-canonical to test (default: the sibling). Pointing it
+                 at the pre-fix script must make this FAIL.
+
+Exit status: 0 pass; 1 an assertion failed; 2 jmespath is not importable.
+"""
+import argparse
+import json
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FAILURES = []
+
+try:
+    import jmespath  # noqa: F401  (the stub imports it; fail early and clearly)
+except ImportError:
+    print("haiku-canonical-selftest: python3 module 'jmespath' is required", file=sys.stderr)
+    sys.exit(2)
+
+# The aws stub. Runs under the same interpreter as this test (sys.executable).
+STUB = r'''
+import json, os, sys, jmespath
+state_path = os.environ["HCST_STATE"]
+log_path = os.environ["HCST_LOG"]
+argv = sys.argv[1:]
+with open(log_path, "a") as f:
+    f.write(json.dumps(argv) + "\n")
+st = json.load(open(state_path))
+
+def save():
+    json.dump(st, open(state_path, "w"), indent=1, sort_keys=True)
+
+def opt(name, multi=False):
+    """Value(s) following --name, up to the next --flag."""
+    if name not in argv:
+        return [] if multi else None
+    i = argv.index(name) + 1
+    vals = []
+    while i < len(argv) and not argv[i].startswith("--"):
+        vals.append(argv[i]); i += 1
+    return vals if multi else (vals[0] if vals else None)
+
+def text(v):
+    if v is None:
+        return "None"
+    if isinstance(v, list):
+        if v and all(isinstance(x, list) for x in v):
+            return "\n".join("\t".join(text(y) for y in x) for x in v)
+        return "\t".join(text(x) for x in v)
+    return str(v)
+
+def emit(doc):
+    q = opt("--query")
+    out = jmespath.search(q, doc) if q else doc
+    if opt("--output") == "text":
+        s = text(out)
+        if s:
+            print(s)
+    else:
+        print(json.dumps(out))
+
+def tags_of(rid):
+    return (st["images"].get(rid) or st["snaps"][rid])["tags"]
+
+svc, op = argv[0], argv[1]
+if svc == "ec2" and op == "describe-images":
+    ids = opt("--image-ids", multi=True)
+    imgs = []
+    for iid, im in st["images"].items():
+        if ids and iid not in ids:
+            continue
+        ok = True
+        for flt in opt("--filters", multi=True):
+            name, vals = flt.split(",", 1)
+            name = name[len("Name="):]; vals = vals[len("Values="):].split(",")
+            if name.startswith("tag:"):
+                ok &= im["tags"].get(name[4:]) in vals
+            elif name == "tag-key":
+                ok &= any(k in im["tags"] for k in vals)
+            else:
+                sys.exit("stub: unsupported filter " + name)
+        if ok:
+            imgs.append({
+                "ImageId": iid, "CreationDate": im["date"],
+                "Tags": [{"Key": k, "Value": v} for k, v in im["tags"].items()],
+                "BlockDeviceMappings": [{"DeviceName": "/dev/xvda", "Ebs": {"SnapshotId": s}}
+                                        for s in im["snaps"]],
+            })
+    if ids and not imgs:
+        print("An error occurred (InvalidAMIID.NotFound)", file=sys.stderr); sys.exit(255)
+    emit({"Images": imgs})
+elif svc == "ec2" and op in ("create-tags", "delete-tags"):
+    res = opt("--resources", multi=True)
+    for r in res:
+        if r not in st["images"] and r not in st["snaps"]:
+            print("stub: no such resource " + r, file=sys.stderr); sys.exit(255)
+    for t in opt("--tags", multi=True):
+        kv = dict(p.split("=", 1) for p in t.split(","))
+        for r in res:
+            tg = tags_of(r)
+            if op == "create-tags":
+                tg[kv["Key"]] = kv.get("Value", "")
+            elif "Value" not in kv or tg.get(kv["Key"]) == kv["Value"]:
+                tg.pop(kv["Key"], None)
+    save()
+elif svc == "ec2" and op == "deregister-image":
+    st["images"].pop(opt("--image-id")); save()
+elif svc == "ec2" and op == "delete-snapshot":
+    st["snaps"].pop(opt("--snapshot-id")); save()
+elif svc == "ssm" and op == "get-parameter":
+    v = st["ssm"].get(opt("--name"))
+    if v is None:
+        sys.exit(255)
+    emit({"Parameter": {"Value": v}})
+elif svc == "ssm" and op == "put-parameter":
+    st["ssm"][opt("--name")] = opt("--value"); save()
+else:
+    sys.exit("stub: unsupported call " + " ".join(argv))
+'''
+
+MUTATING = {"create-tags", "delete-tags", "deregister-image", "delete-snapshot", "put-parameter"}
+
+
+def check(cond, msg):
+    print("  %s %s" % ("ok  " if cond else "FAIL", msg))
+    if not cond:
+        FAILURES.append(msg)
+
+
+def image(date, tags=None, nsnaps=1):
+    return {"date": date, "tags": dict(tags or {}), "snaps": nsnaps}
+
+
+def account(images):
+    """images: {ami: image(...)} -> full state with per-image snapshots."""
+    st = {"images": {}, "snaps": {}, "ssm": {}}
+    for iid, im in images.items():
+        snaps = ["snap-%s-%d" % (iid[4:], n) for n in range(im["snaps"])]
+        tags = dict(im["tags"])
+        st["images"][iid] = {"date": im["date"], "tags": tags, "snaps": snaps}
+        for s in snaps:
+            # Snapshots mirror the AMI's protection tags, as promote/hand-pinning sets them.
+            st["snaps"][s] = {"tags": {k: v for k, v in tags.items()
+                                       if k in ("auto-delete", "rollback-for")}}
+        if tags.get("canonical") == "true":
+            st["ssm"]["/haiku-graviton/canonical-ami-id"] = iid
+    return st
+
+
+class Run:
+    def __init__(self, script, state, args, env_extra=None):
+        self.tmp = tempfile.mkdtemp(prefix="hcst-")
+        bindir = os.path.join(self.tmp, "bin")
+        os.mkdir(bindir)
+        stub = os.path.join(bindir, "aws")
+        with open(stub, "w") as f:
+            f.write("#!%s -I\n%s" % (sys.executable, STUB))
+        os.chmod(stub, os.stat(stub).st_mode | stat.S_IXUSR)
+        self.state_path = os.path.join(self.tmp, "state.json")
+        self.log_path = os.path.join(self.tmp, "calls.log")
+        json.dump(state, open(self.state_path, "w"))
+        open(self.log_path, "w").close()
+        env = {
+            "PATH": bindir + os.pathsep + "/usr/bin:/bin",
+            "HOME": self.tmp,
+            "AWS_REGION": "us-east-2",
+            "HCST_STATE": self.state_path,
+            "HCST_LOG": self.log_path,
+        }
+        env.update(env_extra or {})
+        p = subprocess.run(["bash", script] + args, env=env, cwd=self.tmp,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           universal_newlines=True)
+        self.rc, self.out = p.returncode, p.stdout
+        self.state = json.load(open(self.state_path))
+        self.calls = [json.loads(l) for l in open(self.log_path) if l.strip()]
+
+    def line(self, ami):
+        return [l for l in self.out.splitlines() if ami in l and ("KEEP" in l or "RETIRE" in l)]
+
+    def mutations(self):
+        return [c for c in self.calls if len(c) > 1 and c[1] in MUTATING]
+
+    def tags(self, rid):
+        return (self.state["images"].get(rid) or self.state["snaps"].get(rid) or {}).get("tags", {})
+
+
+def show(r):
+    for l in r.out.splitlines():
+        print("      | " + l)
+
+
+def t_prune_dry_run(script):
+    print("prune dry-run: protected older AMIs are KEEP and use no keep slot")
+    st = account({
+        "ami-canon": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}),
+        "ami-new1": image("2026-12-15T09:00:00.000Z", {"candidate": "true"}),
+        "ami-new2": image("2026-12-15T08:00:00.000Z", {"candidate": "true"}),
+        "ami-roll": image("2026-12-14T08:00:00.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-canon"}),
+        "ami-pin": image("2026-12-13T08:00:00.000Z", {"candidate": "true", "auto-delete": "no"}),
+        "ami-new3": image("2026-12-12T08:00:00.000Z", {"candidate": "true"}),
+        "ami-old": image("2026-12-11T08:00:00.000Z", {"candidate": "true"}),
+        # auto-delete with a value other than "no" is not protection.
+        "ami-adyes": image("2026-12-10T08:00:00.000Z", {"candidate": "true", "auto-delete": "yes"}),
+    })
+    r = Run(script, st, ["prune", "--keep", "3"])
+    show(r)
+    check(r.rc == 0, "exit 0")
+    check(any("(canonical)" in l and "KEEP" in l for l in r.line("ami-canon")), "canonical is KEEP (canonical)")
+    check(any("KEEP" in l and "(protected: rollback-for=ami-canon)" in l for l in r.line("ami-roll")),
+          "rollback-for AMI is KEEP (protected: rollback-for=ami-canon)")
+    check(any("KEEP" in l and "(protected: auto-delete=no)" in l for l in r.line("ami-pin")),
+          "auto-delete=no AMI is KEEP (protected: auto-delete=no)")
+    for a in ("ami-new1", "ami-new2", "ami-new3"):
+        check(any(l.strip().startswith("KEEP") and "protected" not in l for l in r.line(a)),
+              "%s takes a keep slot (protected images did not use them)" % a)
+    for a in ("ami-old", "ami-adyes"):
+        check(any("RETIRE" in l and "would" in l for l in r.line(a)), "%s would be retired" % a)
+    check(r.mutations() == [], "dry-run makes no mutating aws call")
+
+
+def t_prune_apply(script):
+    print("prune --apply --keep 0: only unprotected images are deregistered")
+    st = account({
+        "ami-canon": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}),
+        "ami-roll": image("2026-12-14T08:00:00.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-canon"}, nsnaps=2),
+        "ami-pin": image("2026-12-13T08:00:00.000Z", {"candidate": "true", "auto-delete": "no"}),
+        "ami-free": image("2026-12-12T08:00:00.000Z", {"candidate": "true"}, nsnaps=2),
+    })
+    r = Run(script, st, ["prune", "--apply", "--keep", "0"])
+    show(r)
+    check(r.rc == 0, "exit 0")
+    for a in ("ami-canon", "ami-roll", "ami-pin"):
+        check(a in r.state["images"], "%s still registered" % a)
+        for s in st["images"][a]["snaps"]:
+            check(s in r.state["snaps"], "%s snapshot %s still exists" % (a, s))
+    check("ami-free" not in r.state["images"], "unprotected ami-free deregistered")
+    check(all(s not in r.state["snaps"] for s in st["images"]["ami-free"]["snaps"]),
+          "unprotected ami-free snapshots deleted")
+    dereg = [c[c.index("--image-id") + 1] for c in r.calls if c[1] == "deregister-image"]
+    check(dereg == ["ami-free"], "deregister-image called only for ami-free (got %s)" % dereg)
+
+
+def t_promote(script):
+    print("promote: outgoing canonical becomes the pinned rollback; older rollback released")
+    st = account({
+        "ami-next": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}, nsnaps=2),
+        "ami-free": image("2026-12-15T11:00:00.000Z", {"candidate": "true"}),
+        "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}, nsnaps=2),
+        "ami-roll": image("2026-12-14T08:00:00.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur"}, nsnaps=2),
+        "ami-pin": image("2026-12-13T08:00:00.000Z", {"candidate": "true", "auto-delete": "no"}),
+    })
+    r = Run(script, st, ["promote", "ami-next"], {"HG_CANDIDATE_KEEP": "1"})
+    show(r)
+    check(r.rc == 0, "exit 0")
+    cur = ["ami-cur"] + st["images"]["ami-cur"]["snaps"]
+    for rid in cur:
+        t = r.tags(rid) or {}
+        check(t.get("rollback-for") == "ami-next" and t.get("auto-delete") == "no",
+              "old canonical %s: rollback-for=ami-next, auto-delete=no (got %s)" % (rid, t))
+    check("canonical" not in r.tags("ami-cur"), "old canonical lost canonical=true")
+    nxt = ["ami-next"] + st["images"]["ami-next"]["snaps"]
+    check(r.tags("ami-next").get("canonical") == "true", "new canonical tagged canonical=true")
+    for rid in nxt:
+        t = r.tags(rid) or {}
+        check(t.get("auto-delete") == "no" and "rollback-for" not in t,
+              "new canonical %s: auto-delete=no, no rollback-for (got %s)" % (rid, t))
+    check(r.state["ssm"].get("/haiku-graviton/canonical-ami-id") == "ami-next", "SSM mirror = ami-next")
+    # The older rollback was released, and the promote's own prune (keep 1) retired it.
+    rel = [c for c in r.calls if c[1] == "delete-tags" and "ami-roll" in c]
+    check(rel and all(s in rel[0] for s in st["images"]["ami-roll"]["snaps"])
+          and "Key=rollback-for" in rel[0] and "Key=auto-delete" in rel[0],
+          "older rollback released: rollback-for + auto-delete removed from AMI and snapshots")
+    check("ami-roll" not in r.state["images"], "released older rollback retired by the promote's prune")
+    check("ami-cur" in r.state["images"] and "ami-next" in r.state["images"],
+          "new canonical and new rollback survive the prune")
+    check(r.state["images"].get("ami-pin", {}).get("tags") == {"candidate": "true", "auto-delete": "no"},
+          "hand-pinned auto-delete=no image untouched and kept")
+    check(not any("ami-pin" in c for c in r.mutations()), "no mutating call names the hand-pinned image")
+    check("ami-free" in r.state["images"], "newest unprotected candidate fills the one keep slot")
+
+
+def t_promote_back(script):
+    print("promote back to the rollback: roles swap, target drops rollback-for")
+    st = account({
+        "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}),
+        "ami-roll": image("2026-12-14T08:00:00.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur"}),
+    })
+    r = Run(script, st, ["promote", "ami-roll"])
+    show(r)
+    check(r.rc == 0, "exit 0")
+    for rid in ["ami-roll"] + st["images"]["ami-roll"]["snaps"]:
+        t = r.tags(rid) or {}
+        check(t.get("auto-delete") == "no" and "rollback-for" not in t,
+              "new canonical %s: auto-delete=no kept, rollback-for dropped (got %s)" % (rid, t))
+    check(r.tags("ami-roll").get("canonical") == "true", "ami-roll is canonical")
+    for rid in ["ami-cur"] + st["images"]["ami-cur"]["snaps"]:
+        t = r.tags(rid) or {}
+        check(t.get("rollback-for") == "ami-roll" and t.get("auto-delete") == "no",
+              "demoted %s: rollback-for=ami-roll, auto-delete=no (got %s)" % (rid, t))
+    check(set(r.state["images"]) == {"ami-cur", "ami-roll"}, "nothing deregistered")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--script", default=os.path.join(HERE, "haiku-canonical"))
+    a = ap.parse_args()
+    for t in (t_prune_dry_run, t_prune_apply, t_promote, t_promote_back):
+        t(a.script)
+    if FAILURES:
+        print("haiku-canonical-selftest: %d FAILED" % len(FAILURES))
+        return 1
+    print("haiku-canonical-selftest: all checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

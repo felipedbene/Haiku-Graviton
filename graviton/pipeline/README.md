@@ -645,6 +645,15 @@ The canonical AMI is protected whatever the selector is, and `--tag canonical=..
 is refused outright (it would select only the protected image — a guaranteed no-op
 that reads like a working command).
 
+`prune` also never retires an AMI tagged `auto-delete=no` or carrying a
+`rollback-for` tag. It lists them as `KEEP <ami> <date> (protected: <tag>)`, and
+they do not use a keep slot. `promote` turns the outgoing canonical into the pinned
+rollback (`rollback-for=<new canonical>`, `auto-delete=no` kept, on the AMI and its
+snapshots) and releases both tags from the older rollback, so one rollback is pinned
+at a time and the released one ages out through normal retention. An image pinned by
+hand with only `auto-delete=no` is never released. Offline test:
+`graviton/scripts/haiku-canonical-selftest`.
+
 ### A failing perf gate still fails an oven bake
 
 Deliberately the same as the trunk, not relaxed. The whole value of an oven image is
