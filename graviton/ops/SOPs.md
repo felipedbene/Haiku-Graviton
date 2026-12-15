@@ -187,8 +187,8 @@ lock** guards that section: `graviton/scripts/haiku-publish-lock.sh` (sourced by
 / `-ephemeral` wrappers) takes a lock object at `${HG_REPO_S3%/}/.publish.lock`
 before step 1 and releases it after the index upload. A second publisher **waits**
 (default) or, with `HG_LOCK_MODE=abort`, exits non-zero — it never enters the
-section. The lock is uniform across back ends (built from `s3 cp`/`s3 rm`, which
-both the stock `aws` CLI and the native `debeos-aws` speak) and is crash-safe: a
+section. The lock is uniform across hosts (built from `s3 cp`/`s3 rm`, which the
+`aws` CLI speaks everywhere, Linux and Haiku alike via the #1190 aws_cli hpkg) and is crash-safe: a
 live holder heartbeats the lock's epoch, and a crashed holder's lock goes stale
 after `HG_LOCK_TTL` (default 300s) and is stolen by the next publisher.
 

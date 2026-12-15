@@ -261,7 +261,7 @@ packages that.
   `go version` → **`go1.26.1 haiku/arm64`**; `go env` right (GOROOT auto-detected);
   `go build` of a hello program spawned the native tools and produced a runnable
   AArch64 ELF (`hello from native go build on haiku/arm64`); a multi-package
-  module and the real **`debeos-aws`** (aws-sdk-go-v2 — native `go mod tidy`
+  module and a real **aws-sdk-go-v2 client** (native `go mod tidy`
   fetched the whole graph over the box's egress + pure-Go TLS) both built and
   ran natively. Full transcript:
   [`logs/M8-native-distribution-proof.txt`](logs/M8-native-distribution-proof.txt).

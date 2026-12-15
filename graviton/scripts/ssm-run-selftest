@@ -4,7 +4,7 @@
 #
 # A fake `aws` stands in for SSM and S3: `ssm send-command` runs the wrapper that
 # ssm-run built, locally, in a "box" whose PATH holds only basic tools and --
-# when the case says so -- a fake S3 client named debeos-aws. S3 is a directory.
+# when the case says so -- a fake S3 client named aws. S3 is a directory.
 # The inline copy is cut at SSM's 24000-character cap, exactly as
 # get-command-invocation does.
 #
@@ -41,8 +41,8 @@ for tool in bash sh cat rm printf base64 mkdir cp sleep; do
 	ln -s "$(command -v "$tool")" "$T/box-bin/$tool"
 done
 
-# The fake S3 client on the box: `debeos-aws s3 cp <src> <dst> [--region R]`.
-cat > "$T/fake-debeos-aws" <<'EOF'
+# The fake S3 client on the box: `aws s3 cp <src> <dst>` (region from the env).
+cat > "$T/fake-aws" <<'EOF'
 #!/bin/bash
 set -u
 # Strict on purpose: exactly `s3 cp <src> <dst>`, like debeos-ssm-agent, which
@@ -55,7 +55,7 @@ case "$src" in s3://*) src="$(map "$src")"; [ -f "$src" ] || { echo "NoSuchKey $
 case "$dst" in s3://*) dst="$(map "$dst")"; mkdir -p "${dst%/*}" ;; esac
 cp "$src" "$dst" && echo "copied $3 -> $4"
 EOF
-chmod +x "$T/fake-debeos-aws"
+chmod +x "$T/fake-aws"
 
 # The fake aws on the workstation side.
 cat > "$T/bin/aws" <<'EOF'
@@ -121,10 +121,10 @@ fails=0
 pass() { printf 'PASS  %s\n' "$*"; }
 fail() { printf 'FAIL  %s\n' "$*"; fails=$((fails + 1)); }
 client() {
-	rm -f "$T/box-bin/debeos-aws" "$T/box-bin/debeos-ssm-agent"
+	rm -f "$T/box-bin/aws" "$T/box-bin/debeos-ssm-agent"
 	case "$1" in
-		on) cp "$T/fake-debeos-aws" "$T/box-bin/debeos-aws" ;;
-		agent) cp "$T/fake-debeos-aws" "$T/box-bin/debeos-ssm-agent" ;;
+		on) cp "$T/fake-aws" "$T/box-bin/aws" ;;
+		agent) cp "$T/fake-aws" "$T/box-bin/debeos-ssm-agent" ;;
 	esac
 }
 reset() { rm -rf "$T/s3"/* "$T/state"/*; unset FAKE_AGENT_S3; }

@@ -3417,21 +3417,22 @@ function s3ClientDefaults(): string[] {
   return JSON.parse(out.trimEnd().split('\n').pop() as string);
 }
 
-test('867: the default S3 clients are debeos-aws then debeos-ssm-agent -- never amazon-ssm-agent', () => {
+test('867: the default S3 clients are aws then debeos-ssm-agent -- never amazon-ssm-agent', () => {
   // Same order haiku-nativebuild and haiku-provision-native-builder resolve theirs, so
-  // a box resolves the same client in the wrapper as in the driver it runs.
+  // a box resolves the same client in the wrapper as in the driver it runs. #1190
+  // retired the native Go client in favour of the official aws-cli v2 (aws_cli hpkg).
   expect(s3ClientDefaults()).toEqual(
-    ['/boot/system/bin/debeos-aws', '/boot/system/bin/debeos-ssm-agent']);
+    ['/boot/system/bin/aws', '/boot/system/bin/debeos-ssm-agent']);
   for (const f of ['haiku-nativebuild', 'haiku-provision-native-builder']) {
     expect(fs.readFileSync(path.join(SCRIPTS_DIR, f), 'utf8')).toContain(
-      'for _c in /boot/system/bin/debeos-aws /boot/system/bin/debeos-ssm-agent; do');
+      'for _c in /boot/system/bin/aws /boot/system/bin/debeos-ssm-agent; do');
   }
   // The real agent is not a candidate: it is what a current image HAS, and it cannot
   // `s3 cp`. Pinned against the package's own file list so the two cannot drift.
   const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'go-arm64', 'ssm-agent',
     'package', 'build-hpkg.sh'), 'utf8');
   expect(pkg).toContain('BINARIES="amazon-ssm-agent ');
-  expect(pkg).not.toMatch(/debeos-aws|debeos-ssm-agent/);
+  expect(pkg).not.toMatch(/debeos-ssm-agent/);
   expect(s3ClientDefaults().some(c => c.endsWith('/amazon-ssm-agent'))).toBe(false);
 });
 
@@ -3458,13 +3459,13 @@ test('867: no S3 call in the generated script uses a hard-coded client path', ()
 
 test('867: an old image (interim debeos-ssm-agent only) resolves it and builds', () => {
   const r = runGuard(readNativebuildVersion(), undefined,
-    (agent, tmp) => [path.join(tmp, 'absent-debeos-aws'), agent]);
+    (agent, tmp) => [path.join(tmp, 'absent-aws'), agent]);
   expect(r.verdict).toBe('OK');
   expect(r.rc).toBe(0);
   expect(r.log).toMatch(/#867 S3 client: .*stub-agent/);
 });
 
-test('867: debeos-aws is preferred when both clients are present', () => {
+test('867: the first candidate (aws) is preferred when both clients are present', () => {
   const r = runGuard(readNativebuildVersion(), undefined, (agent, tmp) => {
     const other = path.join(tmp, 'second-client');
     fs.writeFileSync(other, '#!/bin/sh\nexit 1\n');
@@ -3482,7 +3483,7 @@ test('867: a current image with neither client refuses loudly: NOS3CLIENT RC=4, 
     const dud = path.join(tmp, 'not-executable');
     fs.writeFileSync(dud, '#!/bin/sh\nexit 0\n');
     fs.chmodSync(dud, 0o644);
-    return [path.join(tmp, 'absent-debeos-aws'), dud];
+    return [path.join(tmp, 'absent-aws'), dud];
   });
   expect(r.verdict).toBe('NOS3CLIENT');
   expect(r.verdict).not.toBe('FAIL');
@@ -3491,7 +3492,7 @@ test('867: a current image with neither client refuses loudly: NOS3CLIENT RC=4, 
   // at an S3 key that was never written.
   expect(r.out).toMatch(/^VERDICT=NOS3CLIENT RC=4 LOG=none$/m);
   expect(r.err).toContain('#867 NO S3 CLIENT');
-  expect(r.err).toContain('absent-debeos-aws');
+  expect(r.err).toContain('absent-aws');
   expect(r.err).toContain('REFUSING TO BUILD');
   // It stopped before the driver refresh, so no driver was staged and none was run.
   expect(r.ran).toBe(false);
@@ -3679,7 +3680,7 @@ test('867: an s3-transfer outcome re-queues the port without counting an attempt
 });
 
 // ---------------------------------------------------------------------------
-// Issue 867, part 3: the builder bake installs debeos-aws and refuses an AMI with no
+// Issue 867, part 3: the builder bake installs aws and refuses an AMI with no
 // usable S3 client. haiku-builder-s3-client is driven here offline: ssm-run is a stub
 // that runs the remote script locally, and `aws` is a stub over a directory standing
 // in for the work bucket.
@@ -3702,14 +3703,15 @@ function runClientCheck(client: 'none' | 'ok' | 'corrupt' | 'phantom'):
     `  *) echo "aws stub: unexpected $*" >&2; exit 9 ;;\n` +
     `esac\n`);
   fs.writeFileSync(path.join(tmp, 'ssm-run'), '#!/bin/sh\nexec sh -s\n');
-  const c = path.join(tmp, 'debeos-aws');
+  const c = path.join(tmp, 's3client');
   const up = client === 'corrupt' ? `mkdir -p "$(dirname "$(loc "$4")")"; echo corrupted > "$(loc "$4")"`
     : client === 'phantom' ? `cp "$3" ${tmp}/phantom` : `mkdir -p "$(dirname "$(loc "$4")")"; cp "$3" "$(loc "$4")"`;
   const down = client === 'phantom' ? `cp ${tmp}/phantom "$4"` : `cp "$(loc "$3")" "$4"`;
   fs.writeFileSync(c,
     `#!/bin/sh\nloc() { ${s3path}; }\n` +
     `case "$3" in s3://*) ${down} ;; *) ${up} ;; esac\n`);
-  for (const f of ['aws', 'debeos-aws']) fs.chmodSync(path.join(f === 'aws' ? bin : tmp, f), 0o755);
+  fs.chmodSync(path.join(bin, 'aws'), 0o755);
+  fs.chmodSync(c, 0o755);
   fs.chmodSync(path.join(tmp, 'ssm-run'), 0o755);
   const res = child_process.spawnSync('bash',
     [path.join(GRAVITON_SCRIPTS, 'haiku-builder-s3-client'), 'check', 'i-0123456789abcdef0'], {
@@ -3765,7 +3767,7 @@ test('867: the bake client check resolves the same candidates, in the same order
   expect((m as RegExpMatchArray)[1].split(' ')).toEqual(s3ClientDefaults());
 });
 
-test('867: the bake installs debeos-aws and refuses to create an image when the check fails', () => {
+test('867: the bake installs the aws_cli client and refuses to create an image when the check fails', () => {
   const bake = fs.readFileSync(path.join(GRAVITON_SCRIPTS, 'haiku-bake-builder'), 'utf8');
   const install = bake.indexOf('"$HERE/haiku-builder-s3-client" install "$IID"');
   const check = bake.indexOf('"$HERE/haiku-builder-s3-client" check "$IID"; then');
@@ -3777,8 +3779,9 @@ test('867: the bake installs debeos-aws and refuses to create an image when the 
   const branch = bake.slice(check, create);
   expect(branch).toMatch(/REFUSING to create a builder AMI[\s\S]*exit 1\nfi/);
   expect(bake.slice(install - 200, create)).not.toMatch(/haiku-builder-s3-client[^\n]*\|\|\s*true/);
-  // The bake also refuses a dirty debeos-aws source, since it now bakes it.
-  expect(bake).toContain('graviton/haikuports-patches graviton/go-arm64 2>/dev/null');
+  // The bake refuses a dirty staged tree (#1190 no longer bakes the Go client
+  // from go-arm64, so that path is no longer in the dirty check).
+  expect(bake).toContain('graviton/scripts graviton/builder graviton/haikuports-patches 2>/dev/null');
 });
 
 // #1134: `install` gets the reviewed client from the repo through the pkgman guard,
@@ -3791,10 +3794,10 @@ function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThen
   const bin = path.join(tmp, 'bin');
   const pk = path.join(tmp, 'packages');
   fs.mkdirSync(bin); fs.mkdirSync(pk);
-  const client = path.join(tmp, 'debeos-aws');
+  const client = path.join(tmp, 'aws');
   if (opts.present) {
-    fs.writeFileSync(client, '#!/bin/sh\necho debeos-aws 0.1.0\n', { mode: 0o755 });
-    fs.writeFileSync(path.join(pk, 'debeos_aws-0.1.0-1-arm64.hpkg'), '');
+    fs.writeFileSync(client, '#!/bin/sh\necho aws 0.1.0\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(pk, 'aws_cli-0.1.0-1-arm64.hpkg'), '');
   }
   const calls = path.join(tmp, 'calls');
   fs.writeFileSync(path.join(bin, 'pkgman'), [
@@ -3805,9 +3808,9 @@ function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThen
     // 1 drops the request, "Nothing to do." with rc 0 (pkgman.cpp:90-92).
     opts.dropThenNothing ? [
       'echo "Encountered problems:"',
-      'echo "problem 1: debeos_aws-0.2.1-1 conflicts with the installed debeos_aws"',
+      'echo "problem 1: aws_cli-0.2.1-1 conflicts with the installed aws_cli"',
       'echo "  solution 1:"',
-      'echo \'    - do not install the most recent version of "debeos_aws"\'',
+      'echo \'    - do not install the most recent version of "aws_cli"\'',
       'printf "select [1/s/q]: "; read a',
       'echo "Nothing to do." >&2; exit 0',
     ].join('\n') : '',
@@ -3815,13 +3818,13 @@ function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThen
     // it as "upgrade package <old> to <new>" (_PrintResult,
     // src/bin/pkgman/PackageManager.cpp:356-414) and on "yes" swaps the hpkg.
     'if [ "$1" = update ]; then',
-    '  CH="upgrade package debeos_aws-0.1.0-1 to 0.2.1-1 from repository DeBeOS"',
-    'else CH="install package debeos_aws-0.2.1-1 from repository DeBeOS"; fi',
+    '  CH="upgrade package aws_cli-0.1.0-1 to 0.2.1-1 from repository DeBeOS"',
+    'else CH="install package aws_cli-0.2.1-1 from repository DeBeOS"; fi',
     opts.nonVendor ? [
       'echo "Encountered problems:"',
       'echo "problem 1: conflicting requests"',
       'echo "  solution 1:"',
-      'echo \'    - do not install "debeos_aws"\'',
+      'echo \'    - do not install "aws_cli"\'',
       'printf "select [1/s/q]: "; read a',
     ].join('\n') : '',
     'echo "The following changes will be made:"',
@@ -3829,9 +3832,9 @@ function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThen
     'echo "    $CH"',
     'while :; do printf "Continue? [yes/no] (yes) : "; read a || exit 1',
     '  case "$a" in yes) break ;; no) exit 1 ;; esac; done',
-    `rm -f ${path.join(pk, 'debeos_aws-0.1.0-1-arm64.hpkg')}`,
-    `printf '#!/bin/sh\\necho debeos-aws 0.2.1\\n' > ${client}; chmod +x ${client}`,
-    `: > ${path.join(pk, 'debeos_aws-0.2.1-1-arm64.hpkg')}`,
+    `rm -f ${path.join(pk, 'aws_cli-0.1.0-1-arm64.hpkg')}`,
+    `printf '#!/bin/sh\\necho aws 0.2.1\\n' > ${client}; chmod +x ${client}`,
+    `: > ${path.join(pk, 'aws_cli-0.2.1-1-arm64.hpkg')}`,
   ].join('\n') + '\n', { mode: 0o755 });
   fs.writeFileSync(path.join(tmp, 'ssm-run'), '#!/bin/sh\nexec sh -s\n', { mode: 0o755 });
   const res = child_process.spawnSync('bash',
@@ -3857,26 +3860,26 @@ function runRepoInstall(opts: { present?: boolean; nonVendor?: boolean; dropThen
   return { rc: res.status ?? -1, out, calls: c, client: has, version, pkgs };
 }
 
-test('#1134: repo-mode install puts debeos_aws on a box that has none, via plan then apply', () => {
+test('#1134: repo-mode install puts aws_cli on a box that has none, via plan then apply', () => {
   const r = runRepoInstall({});
   expect(r.rc).toBe(0);
   expect(r.client).toBe(true);
-  expect(r.calls.filter((l) => l === 'install debeos_aws')).toHaveLength(2);
-  expect(r.out).toContain('debeos-aws 0.2.1');
+  expect(r.calls.filter((l) => l === 'install aws_cli')).toHaveLength(2);
+  expect(r.out).toContain('aws 0.2.1');
 });
 
 test('#1134: repo-mode install UPDATES an existing client rather than keeping it', () => {
   const r = runRepoInstall({ present: true });
   expect(r.rc).toBe(0);
   // Plan then apply, both `update`, never `install`.
-  expect(r.calls.filter((l) => l === 'update debeos_aws')).toHaveLength(2);
-  expect(r.calls).not.toContain('install debeos_aws');
+  expect(r.calls.filter((l) => l === 'update aws_cli')).toHaveLength(2);
+  expect(r.calls).not.toContain('install aws_cli');
   // The old client really was replaced (#1153): the box ends on 0.2.1, the
   // 0.1.0 hpkg is gone, and the guard reported the upgrade it applied.
-  expect(r.out).toContain('debeos-aws present: debeos-aws 0.1.0');
-  expect(r.version).toBe('debeos-aws 0.2.1');
-  expect(r.pkgs).toEqual(['debeos_aws-0.2.1-1-arm64.hpkg']);
-  expect(r.out).toContain('pkgman-guard:     upgrade package debeos_aws-0.1.0-1 to 0.2.1-1');
+  expect(r.out).toContain('aws present: aws 0.1.0');
+  expect(r.version).toBe('aws 0.2.1');
+  expect(r.pkgs).toEqual(['aws_cli-0.2.1-1-arm64.hpkg']);
+  expect(r.out).toContain('pkgman-guard:     upgrade package aws_cli-0.1.0-1 to 0.2.1-1');
 });
 
 test('#1134: repo-mode install refuses a solution 1 that is not the vendor change', () => {
@@ -3885,7 +3888,7 @@ test('#1134: repo-mode install refuses a solution 1 that is not the vendor chang
   expect(r.out).toContain('not a Haiku Project -> DeBeOS vendor change');
   expect(r.client).toBe(false);
   // Planned once, never applied.
-  expect(r.calls.filter((l) => l === 'install debeos_aws')).toHaveLength(1);
+  expect(r.calls.filter((l) => l === 'install aws_cli')).toHaveLength(1);
 });
 
 test('#1134: an update whose solution 1 keeps the old client is refused, not "nothing to do"', () => {
@@ -3895,30 +3898,18 @@ test('#1134: an update whose solution 1 keeps the old client is refused, not "no
   expect(r.out).not.toContain('nothing to do for');
 });
 
-test('#1134: tree mode uninstalls an installed debeos_aws before installing its file', () => {
+test('#1190: the installer installs the aws_cli hpkg from the repo, no tree/go build', () => {
   const src = fs.readFileSync(path.join(GRAVITON_SCRIPTS, 'haiku-builder-s3-client'), 'utf8');
-  const tree = src.slice(src.indexOf('install_client() {'), src.indexOf('check_client() {'));
-  const un = tree.indexOf('pkgman uninstall -y debeos_aws');
-  const inst = tree.indexOf('sh "\\$GUARD" install "\\$1"');
-  expect(un).toBeGreaterThan(0);
-  expect(inst).toBeGreaterThan(un);
-  // No blind answers left anywhere in the client installer.
+  const inst = src.slice(src.indexOf('install_client() {'), src.indexOf('check_client() {'));
+  // The reviewed client is the aws_cli hpkg from the repo, installed through the guard.
+  expect(inst).toContain('install aws_cli');
+  expect(inst).toContain('update aws_cli');
+  // No blind answers, and no native Go build of a client on the box any more.
   expect(src).not.toMatch(/_feed\s*\|\s*pkgman/);
-});
-
-test('867: the debeos_aws package installs the client at the path run_ssm resolves first', () => {
-  const pkg = fs.readFileSync(path.join(__dirname, '..', '..', 'go-arm64', 'debeos-aws',
-    'package', 'build-hpkg.sh'), 'utf8');
-  expect(pkg).toContain('-o "$STAGING/bin/debeos-aws"');   // packagefs bin/ -> /boot/system/bin
-  expect(s3ClientDefaults()[0]).toBe('/boot/system/bin/debeos-aws');
-  // Reproducible from the tree only: no module may be fetched that go.sum does not pin.
-  expect(pkg).toContain('GOFLAGS=-mod=readonly');
-  const info = fs.readFileSync(path.join(__dirname, '..', '..', 'go-arm64', 'debeos-aws',
-    'package', 'debeos_aws.PackageInfo'), 'utf8');
-  const main = fs.readFileSync(path.join(__dirname, '..', '..', 'go-arm64', 'debeos-aws',
-    'main.go'), 'utf8');
-  const ver = (main.match(/^const version = "(.*)"$/m) as RegExpMatchArray)[1];
-  expect(info).toMatch(new RegExp(`^version\\t+${ver.replace(/\./g, '\\.')}-\\d+$`, 'm'));
+  expect(src).not.toMatch(/build-hpkg\.sh/);
+  expect(src).not.toMatch(/go build|install golang/);
+  // run_ssm resolves /boot/system/bin/aws first; the installer lands it there.
+  expect(s3ClientDefaults()[0]).toBe('/boot/system/bin/aws');
 });
 
 // The pre-flight: one read before the first StartExecution, instead of 96 refusals on
@@ -4359,7 +4350,7 @@ test('BuilderRole can read the banked host tools, and only that prefix', () => {
 
 // ---- #1152: a native bake on a builder can stage the hpkg pool -----------------
 // The builder fetches the cross-build hpkg pool from <bake bucket>/hpkg-pool/ with
-// `debeos-aws s3 sync`, which needs GetObject on the objects and a ListBucket whose
+// `aws s3 sync`, which needs GetObject on the objects and a ListBucket whose
 // s3:prefix is hpkg-pool. Before this grant both were an implicitDeny. Read-only,
 // hpkg-pool/ only, and the ListBucket is prefix-conditioned.
 test('#1152: BuilderRole can read the bake bucket hpkg-pool/ prefix, read-only', () => {

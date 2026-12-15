@@ -14,8 +14,8 @@
 #     log read that way ends mid-sentence and looks like a build that stopped.
 #     Output goes to S3 and is fetched from there, so it is complete or the
 #     script says so. The remote wrapper uploads the script's stdout and stderr
-#     itself, through the box's own S3 client (debeos-aws or debeos-ssm-agent on
-#     DeBeOS, aws on Linux), because the DeBeOS SSM agent never writes OutputS3 at
+#     itself, through the box's own S3 client (aws on DeBeOS and Linux, or the
+#     interim debeos-ssm-agent on old DeBeOS AMIs), because the DeBeOS SSM agent never writes OutputS3 at
 #     all (issue 1137). If no complete copy exists and the inline copy is at the
 #     24000-character cap, ssm-run FAILS (exit 86) instead of printing a
 #     truncated result.
@@ -152,24 +152,24 @@ kInlinePayloadMax=65536
 # epilogue that runs it and uploads its output.
 #
 # The S3 client (issue 1137), resolved the way pipeline/ops-lambdas/run_ssm.py
-# resolves it (S3_CLIENTS there): /boot/system/bin/debeos-aws, then
-# /boot/system/bin/debeos-ssm-agent -- the single-file `s3 cp` that is the only
-# client on the current builder AMI -- spelled out because the SSM shell's PATH
-# omits /boot/system/bin. Then, for Linux boxes, which run_ssm.py never drives,
-# debeos-aws or aws on PATH. All of them speak `s3 cp <src> <dst>` in both
-# directions; the region goes in the environment (AWS_REGION, and
-# AWS_DEFAULT_REGION for awscli v1), because debeos-ssm-agent takes no --region.
+# resolves it (S3_CLIENTS there): /boot/system/bin/aws (the aws-cli v2 from the
+# #1190 hpkg), then /boot/system/bin/debeos-ssm-agent -- the interim single-file
+# `s3 cp` on September-era builder AMIs -- spelled out because the SSM shell's
+# PATH omits /boot/system/bin. Then, for Linux boxes, which run_ssm.py never
+# drives, aws on PATH. All of them speak `s3 cp <src> <dst>` in both directions;
+# the region goes in the environment (AWS_REGION, and AWS_DEFAULT_REGION for
+# awscli v1), because debeos-ssm-agent takes no --region.
 # Their stdout ("download: ..." / progress) is discarded so it never mixes with
 # the script's own output.
 # Keep the first two in step with S3_CLIENTS in pipeline/ops-lambdas/run_ssm.py
 # (ssm-run-selftest checks). SSM_RUN_BOX_CLIENTS overrides them, for tests only.
-BOX_CLIENTS="${SSM_RUN_BOX_CLIENTS:-/boot/system/bin/debeos-aws /boot/system/bin/debeos-ssm-agent}"
+BOX_CLIENTS="${SSM_RUN_BOX_CLIENTS:-/boot/system/bin/aws /boot/system/bin/debeos-ssm-agent}"
 R="/tmp/$run_id"
 out_s3="s3://$BUCKET/$s3_prefix/wrapper"
 prelude="R='$R'
 AWS_REGION='$REGION'; AWS_DEFAULT_REGION='$REGION'; export AWS_REGION AWS_DEFAULT_REGION
 S3C=''
-for _c in $BOX_CLIENTS \"\$(command -v debeos-aws 2>/dev/null)\" \"\$(command -v aws 2>/dev/null)\"; do
+for _c in $BOX_CLIENTS \"\$(command -v aws 2>/dev/null)\"; do
   if [ -n \"\$_c\" ] && [ -x \"\$_c\" ]; then S3C=\"\$_c\"; break; fi
 done"
 
@@ -265,9 +265,10 @@ else
 	# payload has to stop being a parameter.
 	#
 	# The far side fetches it with its own S3 client and the instance role -- no
-	# presigned URL. On DeBeOS that is debeos-aws (issue 1137; before it, this
-	# path died on the box with `aws: command not found`, issue 728). A box with
-	# no client fails here, loudly and before anything runs, naming the package.
+	# presigned URL. On DeBeOS that is aws (from the #1190 aws_cli hpkg; issue
+	# 1137; before it, this path died on the box with `aws: command not found`,
+	# issue 728). A box with no client fails here, loudly and before anything
+	# runs, naming the package.
 	script_s3="s3://$BUCKET/$s3_prefix/script.sh"
 	chatter "script is $(wc -c < "$body" | tr -d ' ') bytes: too large to inline,"
 	chatter "  staging it at $script_s3"
@@ -280,7 +281,7 @@ else
 	remote="$prelude
 if [ -z \"\$S3C\" ]; then
   echo 'ssm-run: FATAL: no S3 client on this box to fetch the staged script $script_s3' >&2
-  echo '  (DeBeOS: pkgman install debeos_aws; Linux: install awscli)' >&2
+  echo '  (DeBeOS: pkgman install aws_cli; Linux: install awscli)' >&2
   exit 1
 fi
 \"\$S3C\" s3 cp '$script_s3' \"\$R.sh\" > /dev/null || {
@@ -397,7 +398,7 @@ print(len(t))' "$1" 2>/dev/null || echo 0
 			"$kInlineCap" "$out_len" "$err_len" >&2
 		printf '  Nothing printed. Remote status: %s. Truncated copies: %s.std{out,err}.truncated\n' \
 			"${status:-unknown}" "$keep" >&2
-		printf '  Fix: give the box an S3 client (DeBeOS: pkgman install debeos_aws) and an instance\n  role that can write s3://%s/%s/.\n' "$BUCKET" "$PREFIX" >&2
+		printf '  Fix: give the box an S3 client (DeBeOS: pkgman install aws_cli) and an instance\n  role that can write s3://%s/%s/.\n' "$BUCKET" "$PREFIX" >&2
 		exit 86
 	fi
 	# Text output ends in exactly the one newline it added; strip it back off.

@@ -1358,10 +1358,10 @@ REAL_PY="$(command -v python3.14 2>/dev/null || echo /boot/system/bin/python3.14
 # come out empty (issue 728). Since the #302 migration a canonical image ships
 # only the real amazon-ssm-agent, which has no `s3` verbs, so on most boxes this
 # is genuinely absent and the helper must run with its S3 tier off instead of
-# baking a dead absolute path. debeos-aws first: it is the designed replacement
-# and the one to find here once it is packaged into the image.
+# baking a dead absolute path. aws first (the aws-cli v2 from the #1190 aws_cli
+# hpkg): it is the one to find here once that hpkg is baked into the image.
 SRCCACHE_AGENT=""
-for _c in /boot/system/bin/debeos-aws /boot/system/bin/debeos-ssm-agent; do
+for _c in /boot/system/bin/aws /boot/system/bin/debeos-ssm-agent; do
 	[ -x "$_c" ] && { SRCCACHE_AGENT="$_c"; break; }
 done
 if [ -n "$SRCCACHE_AGENT" ]; then

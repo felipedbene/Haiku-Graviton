@@ -8,8 +8,8 @@
 #
 # LEGACY (#68 resolved): the Ubuntu peer is no longer required. `haiku-repo-add`
 # now runs natively on a Haiku arm64 box -- its bulk S3 + CloudFront calls route
-# through `haiku-aws`, which prefers the real `aws` (aws-cli v2) and falls back
-# to the native `debeos-aws` client, and
+# through `haiku-aws`, which resolves the real `aws` (aws-cli v2, the #1190
+# aws_cli hpkg), and
 # `package`/`package_repo` are already Haiku host tools. Prefer
 # `haiku-repo-publish-native` (drive any running Haiku Graviton box, no Linux
 # peer). This script is kept as the Linux fallback for a host that has awscli but
@@ -112,7 +112,8 @@ for f in "$@"; do [ -f "$f" ] || die "no such file: $f"; done
 # `[ -x "$HERE_RA/haiku-repo-coherence" ]`; when this check was written, an absent
 # tool meant a NOTE and a publish anyway, so shipping only haiku-repo-add to the
 # peer made every ephemeral publish silently ungated -- on the one path actually in
-# use, since haiku-repo-publish-native needs a debeos-aws that no builder has. Step
+# use, since haiku-repo-publish-native needs the aws_cli hpkg baked onto the
+# builder (#1190). Step
 # 4b now DIES on an absent tool instead, so this loop is no longer what stands
 # between a publish and an ungated one. It is still worth keeping: it fails here,
 # before an instance is launched and the pool is synced, rather than minutes later

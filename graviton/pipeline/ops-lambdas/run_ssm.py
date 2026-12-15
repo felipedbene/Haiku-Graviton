@@ -40,16 +40,17 @@ NATIVEBUILD = os.environ.get("NATIVEBUILD_PATH", "/boot/home/haiku-nativebuild")
 # build died with `debeos-ssm-agent: No such file or directory`.
 #
 # Two layouts carry a client with the `s3 cp <src> <dst>` verb this wrapper uses:
-# debeos-aws (go-arm64/debeos-aws, the designed replacement) and the interim
-# debeos-ssm-agent (September-era builder AMIs). Both are checked explicitly, in the
-# same order haiku-nativebuild and haiku-provision-native-builder resolve theirs. If
-# neither exists the wrapper refuses before touching anything (VERDICT=NOS3CLIENT),
-# because haiku-nativebuild harvests through the same client and a build there could
-# only produce hpkgs that never reach the pool. Space-separated; overridable only so
-# the tests can point it at stubs.
+# aws (the official aws-cli v2 from the #1190 `aws_cli` hpkg, which replaced the
+# retired native Go S3 client) and, for September-era builder AMIs, the interim
+# debeos-ssm-agent. Both are checked explicitly, in the same order haiku-nativebuild
+# and haiku-provision-native-builder resolve theirs. If neither exists the wrapper
+# refuses before touching anything (VERDICT=NOS3CLIENT), because haiku-nativebuild
+# harvests through the same client and a build there could only produce hpkgs that
+# never reach the pool. Space-separated; overridable only so the tests can point it
+# at stubs.
 S3_CLIENTS = os.environ.get(
     "S3_CLIENT_CANDIDATES",
-    "/boot/system/bin/debeos-aws /boot/system/bin/debeos-ssm-agent").split()
+    "/boot/system/bin/aws /boot/system/bin/debeos-ssm-agent").split()
 # Shell reference to the client the wrapper resolved; every S3 call below uses it.
 AGENT = '"$S3C"'
 NO_S3_CLIENT_RC = 4
@@ -186,7 +187,7 @@ if [ -z "$S3C" ]; then
 echo "#867 NO S3 CLIENT on this builder: none of [{cands}] is executable." >&2
 echo "  The image carries only amazon-ssm-agent, which has no s3 verbs, so the driver" >&2
 echo "  cannot be staged and built hpkgs could not be harvested to s3://{bucket}/." >&2
-echo "  REFUSING TO BUILD. Bake the builder with debeos-aws, or point" >&2
+echo "  REFUSING TO BUILD. Bake the builder with the aws_cli hpkg, or point" >&2
 echo "  /haiku-graviton/builder-ami-id at an AMI that has one of the clients above." >&2
 echo "VERDICT=NOS3CLIENT RC={NO_S3_CLIENT_RC} LOG=none"
 exit {NO_S3_CLIENT_RC}

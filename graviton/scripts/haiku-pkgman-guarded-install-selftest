@@ -230,22 +230,22 @@ run install gcc
 
 # 10b. #1134 delta review: solution 1 = do not install, and pkgman then says
 # "Nothing to do." with rc 0. Must FAIL, whatever pkgman returned.
-setup 'problem conflicting requests for debeos_aws' 'sol 1 do not install "debeos_aws"' \
-	'sol 2 allow vendor change from "Haiku Project" (debeos_aws-0.1.0-1) to "DeBeOS" (debeos_aws-0.2.1-1)' nothing
-run install debeos_aws
+setup 'problem conflicting requests for aws_cli' 'sol 1 do not install "aws_cli"' \
+	'sol 2 allow vendor change from "Haiku Project" (aws_cli-0.1.0-1) to "DeBeOS" (aws_cli-0.2.1-1)' nothing
+run install aws_cli
 [ "$RC" != 0 ] && echo "$OUT" | grep -q 'not a Haiku Project -> DeBeOS vendor change' \
 	&& ok "do-not-install then 'Nothing to do.': refused" || { bad "do-not-install + nothing to do: rc $RC: $OUT"; }
 
 # 10c. same for an update whose solution 1 keeps the old version
-setup 'problem debeos_aws-0.2.1-1 conflicts' 'sol 1 do not install the most recent version of "debeos_aws"' nothing
+setup 'problem aws_cli-0.2.1-1 conflicts' 'sol 1 do not install the most recent version of "aws_cli"' nothing
 run update gcc
 [ "$RC" != 0 ] && ok "update: 'do not install the most recent version' then 'Nothing to do.': refused" \
 	|| bad "update keep-old + nothing to do: rc $RC"
 
 # 10d. "Nothing to do." without problems, but the requested package is not active
 setup nothing
-run install debeos_aws
-[ "$RC" != 0 ] && echo "$OUT" | grep -q 'debeos_aws is not active' \
+run install aws_cli
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'aws_cli is not active' \
 	&& ok "nothing to do but the package is absent: refused" || bad "absent + nothing to do: rc $RC: $OUT"
 
 # 10e. an hpkg FILE request is checked by name AND version
@@ -297,25 +297,25 @@ mv "$T/package.off" "$T/bin/package"
 # 10g. #1153: --min-version. A stale repo cache makes `update` say "Nothing to do."
 # and keep the old version with rc 0; a caller that needs a version asserts it.
 setup nothing
-touch "$T/pk/debeos_aws-0.1.0-1-arm64.hpkg"
-run --min-version debeos_aws=0.2.1 update debeos_aws
-[ "$RC" != 0 ] && echo "$OUT" | grep -q 'debeos_aws is not at version >= 0.2.1 .*active: 0.1.0-1' \
+touch "$T/pk/aws_cli-0.1.0-1-arm64.hpkg"
+run --min-version aws_cli=0.2.1 update aws_cli
+[ "$RC" != 0 ] && echo "$OUT" | grep -q 'aws_cli is not at version >= 0.2.1 .*active: 0.1.0-1' \
 	&& ok "--min-version: a stale 'Nothing to do.' update is refused" || { bad "min-version stale: rc $RC"; echo "$OUT"; }
-setup "change upgrade package debeos_aws-0.1.0-1 to 0.2.1-1 from repository DeBeOS" \
-	"commit-rm debeos_aws-0.1.0-1-arm64.hpkg" "commit-add debeos_aws-0.2.1-1-arm64.hpkg"
-touch "$T/pk/debeos_aws-0.1.0-1-arm64.hpkg"
-run --min-version debeos_aws=0.2.1 update debeos_aws
-[ "$RC" = 0 ] && [ -e "$T/pk/debeos_aws-0.2.1-1-arm64.hpkg" ] && [ ! -e "$T/pk/debeos_aws-0.1.0-1-arm64.hpkg" ] \
+setup "change upgrade package aws_cli-0.1.0-1 to 0.2.1-1 from repository DeBeOS" \
+	"commit-rm aws_cli-0.1.0-1-arm64.hpkg" "commit-add aws_cli-0.2.1-1-arm64.hpkg"
+touch "$T/pk/aws_cli-0.1.0-1-arm64.hpkg"
+run --min-version aws_cli=0.2.1 update aws_cli
+[ "$RC" = 0 ] && [ -e "$T/pk/aws_cli-0.2.1-1-arm64.hpkg" ] && [ ! -e "$T/pk/aws_cli-0.1.0-1-arm64.hpkg" ] \
 	&& ok "--min-version: a real upgrade to 0.2.1-1 passes" || { bad "min-version upgrade: rc $RC"; echo "$OUT"; }
 setup nothing
-touch "$T/pk/debeos_aws-0.2.1-1-arm64.hpkg"
-run --min-version debeos_aws=0.2.1-2 update debeos_aws
+touch "$T/pk/aws_cli-0.2.1-1-arm64.hpkg"
+run --min-version aws_cli=0.2.1-2 update aws_cli
 [ "$RC" != 0 ] && echo "$OUT" | grep -q 'is not at version >=' && ok "--min-version with a revision: 0.2.1-1 < 0.2.1-2 refused" || bad "min-version revision: rc $RC"
-run --min-version debeos_aws=0.10 update debeos_aws
+run --min-version aws_cli=0.10 update aws_cli
 [ "$RC" != 0 ] && echo "$OUT" | grep -q 'is not at version >=' && ok "--min-version compares numerically: 0.2.1 < 0.10" || bad "min-version numeric: rc $RC"
-run --min-version debeos_aws=0.2 update debeos_aws
+run --min-version aws_cli=0.2 update aws_cli
 [ "$RC" = 0 ] && ok "--min-version: 0.2.1 >= 0.2" || bad "min-version shorter: rc $RC: $OUT"
-run --min-version debeos_aws=0.2.1-1 update debeos_aws
+run --min-version aws_cli=0.2.1-1 update aws_cli
 [ "$RC" = 0 ] && ok "--min-version: 0.2.1-1 >= 0.2.1-1" || bad "min-version equal: rc $RC: $OUT"
 setup nothing
 run --min-version zstd=1.5.7 install zstd

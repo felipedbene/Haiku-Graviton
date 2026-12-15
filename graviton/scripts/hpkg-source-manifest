@@ -1,10 +1,10 @@
 #!/bin/sh
 # hpkg-source-manifest -- print the source manifest of an in-tree hpkg
-# (amazon_ssm_agent, golang, debeos_aws, debeos_cloudwatch or aws_cli), or the
+# (amazon_ssm_agent, golang, debeos_cloudwatch or aws_cli), or the
 # digest of that
 # manifest. Issue #846.
 #
-#   hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch|aws_cli
+#   hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_cloudwatch|aws_cli
 #
 # WHY. These two hpkgs are built by hand, outside any pipeline, and the bakes
 # consume whatever prebuilt file sits in a pool. Nothing tied the file to the
@@ -25,9 +25,6 @@
 #   debeos_cloudwatch: the repo, tag and commit pinned in debeos-cloudwatch/SOURCE
 #     (the daemon's source, mbedTLS pin and Makefile all come from that commit)
 #     and the launch job. gcc is not an input: it is whatever the box has.
-#   debeos_aws: the module source (main.go, go.mod, go.sum -- go.sum pins every
-#     dependency by hash) and the Go toolchain, for the same static-binary
-#     reason as the agent (issue 867).
 #   aws_cli: the upstream AWS CLI v2 tag, the aws-cli fork pin, the aws-crt-python
 #     fork pin and the aws-c-io sub-fork pin it vendors (all from aws-cli/SOURCE),
 #     and the two files packaged verbatim (launch-aws, aws-config). NOT the Go
@@ -54,7 +51,7 @@ while [ $# -gt 0 ]; do
 	*) break ;;
 	esac
 done
-[ $# -eq 1 ] || { echo "usage: hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch|aws_cli" >&2; exit 2; }
+[ $# -eq 1 ] || { echo "usage: hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_cloudwatch|aws_cli" >&2; exit 2; }
 PKG="$1"
 [ -n "$TOP" ] || TOP="$(cd "$(dirname "$0")/../.." && pwd)"
 GO="$TOP/graviton/go-arm64"
@@ -124,12 +121,6 @@ manifest() {
 		toolchain_lines
 		file_line package/profile.d/go.sh
 		;;
-	debeos_aws)
-		toolchain_lines
-		file_line debeos-aws/main.go
-		file_line debeos-aws/go.mod
-		file_line debeos-aws/go.sum
-		;;
 	aws_cli)
 		info="aws-cli/package/aws_cli.PackageInfo"
 		need "$info"
@@ -181,7 +172,7 @@ manifest() {
 		file_line debeos-cloudwatch/package/launch-debeos_cloudwatch
 		;;
 	*)
-		echo "hpkg-source-manifest: unknown package '$PKG' (amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch|aws_cli)" >&2
+		echo "hpkg-source-manifest: unknown package '$PKG' (amazon_ssm_agent|golang|debeos_cloudwatch|aws_cli)" >&2
 		exit 2
 		;;
 	esac

@@ -11,8 +11,8 @@
 #
 #   * the repo index -- `package` / `package_repo` are Haiku host tools that are
 #     already on the box, and
-#   * bulk S3 + CloudFront -- `debeos-aws` (graviton/go-arm64/debeos-aws), a
-#     native CGO-free Go client, driven through the `haiku-aws` front end that
+#   * bulk S3 + CloudFront -- `aws` (the official aws-cli v2 from the #1190
+#     aws_cli hpkg), driven through the `haiku-aws` front end that
 #     `haiku-repo-add` now routes its `aws` calls through.
 #
 # So the whole publish runs on a Haiku Graviton box authenticating via its EC2
@@ -37,10 +37,10 @@
 #                          cloudfront:CreateInvalidation. Reused as-is and NEVER
 #                          terminated. This is the primary mode: point it at any
 #                          native builder that is already up.
-#   HG_DEBEOS_AWS_S3       s3:// uri of the native debeos-aws Haiku arm64 binary to
-#                          seed onto the box if it is not already on PATH (fetched
-#                          with the baked `debeos-ssm-agent s3 cp`). Optional if the
-#                          box already has debeos-aws.
+#                          The box must already carry `aws` (the aws_cli hpkg,
+#                          baked into the builder/publisher AMI by #1190). aws-cli
+#                          v2 is a multi-file package, not a single seedable
+#                          binary, so there is no on-the-fly seed step.
 #   HG_PKG_TOOL / HG_PACKAGE_REPO_TOOL  override the Haiku tool paths on the box
 #                          (default: `package` / `package_repo` on PATH).
 #   HG_SSM_TIMEOUT         per-SSM-step wall-clock budget in seconds (default 2400).
@@ -100,8 +100,7 @@ ready=$("$SSM_RUN" "$PUBLISHER" -t 120 -q <<'PRECHK' || true
 uname -s
 command -v package        >/dev/null 2>&1 && echo HAVE_package        || echo NO_package
 command -v package_repo    >/dev/null 2>&1 && echo HAVE_package_repo    || echo NO_package_repo
-command -v debeos-aws      >/dev/null 2>&1 && echo HAVE_debeos_aws      || echo NO_debeos_aws
-command -v debeos-ssm-agent >/dev/null 2>&1 && echo HAVE_ssm_agent      || echo NO_ssm_agent
+command -v aws             >/dev/null 2>&1 && echo HAVE_aws             || echo NO_aws
 PRECHK
 )
 printf '%s\n' "$ready" | sed 's/^/  /'
@@ -112,31 +111,13 @@ esac
 printf '%s' "$ready" | grep -q HAVE_package       || die "no 'package' tool on $PUBLISHER"
 printf '%s' "$ready" | grep -q HAVE_package_repo   || die "no 'package_repo' tool on $PUBLISHER"
 
-# ------------------------------------------------- seed debeos-aws if missing
-if printf '%s' "$ready" | grep -q NO_debeos_aws; then
-	[ -n "${HG_DEBEOS_AWS_S3:-}" ] || die "debeos-aws is not on PATH on $PUBLISHER and HG_DEBEOS_AWS_S3 is unset"
-	# Presign here and curl there (issue 728). The seed step used to require the
-	# baked `debeos-ssm-agent s3 cp`, which was the chicken-and-egg: since the
-	# #302 migration the image carries only the real amazon-ssm-agent, which has
-	# no S3 verbs, so the one mechanism for getting debeos-aws ONTO a box depended
-	# on the very thing that is missing. A presigned GET needs nothing on the box
-	# but curl, and no credential leaves this machine.
-	log "seeding debeos-aws from $HG_DEBEOS_AWS_S3 over a presigned URL"
-	SEED_URL=$(aws s3 presign "$HG_DEBEOS_AWS_S3" --expires-in 3600) \
-		|| die "could not presign $HG_DEBEOS_AWS_S3"
-	"$SSM_RUN" "$PUBLISHER" -t 300 <<SEED
-set -e
-CURL=/boot/system/bin/curl
-[ -x "\$CURL" ] || CURL=\$(command -v curl 2>/dev/null || true)
-[ -n "\$CURL" ] || { echo "no curl on $PUBLISHER -- cannot seed debeos-aws (issue 728)" >&2; exit 1; }
-"\$CURL" -fsSL --retry 3 -o /boot/home/debeos-aws.part '$SEED_URL'
-[ -s /boot/home/debeos-aws.part ] || { echo "seeded debeos-aws is 0 bytes" >&2; exit 1; }
-mv /boot/home/debeos-aws.part /boot/home/debeos-aws
-chmod +x /boot/home/debeos-aws
-mkdir -p /boot/home/config/non-packaged/bin
-cp -f /boot/home/debeos-aws /boot/home/config/non-packaged/bin/debeos-aws
-/boot/home/config/non-packaged/bin/debeos-aws version
-SEED
+# ------------------------------------------------- require the S3 client (aws)
+# #1190 retired the single-file native Go client that this script used to seed
+# over a presigned curl. The S3 client is now the official aws-cli v2, shipped
+# as the aws_cli hpkg and baked into the builder/publisher AMI (it is a
+# multi-file package, not a seedable binary). So require it, and name the fix.
+if printf '%s' "$ready" | grep -q NO_aws; then
+	die "no 'aws' on $PUBLISHER -- bake the publisher with the aws_cli hpkg (pkgman install aws_cli), issue 1190"
 fi
 
 # ------------------------------------------------- stage the package(s) to incoming
@@ -152,8 +133,8 @@ done
 
 # ------------------------------------------------- run the native publish on the box
 # Ship the current haiku-repo-add + haiku-aws to the box and run haiku-repo-add
-# there. It resolves haiku-aws beside itself; haiku-aws resolves debeos-aws on
-# PATH; debeos-aws authenticates via the instance role over IMDS. PKG_TOOL /
+# there. It resolves haiku-aws beside itself; haiku-aws resolves aws on
+# PATH; aws authenticates via the instance role over IMDS. PKG_TOOL /
 # PACKAGE_REPO_TOOL point at the native Haiku host tools.
 log "running haiku-repo-add natively on $PUBLISHER over SSM"
 "$SSM_RUN" "$PUBLISHER" -t "$SSM_TIMEOUT" <<EOF
