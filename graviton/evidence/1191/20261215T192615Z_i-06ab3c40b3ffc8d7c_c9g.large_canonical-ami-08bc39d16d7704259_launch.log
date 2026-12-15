@@ -1,0 +1,119 @@
+$ graviton/scripts/haiku-launch --type c9g.large --name w1191-c9g-canonical   # run at 20261215T192615Z
+i-06ab3c40b3ffc8d7c
+haiku-launch: using AMI ami-08bc39d16d7704259
+haiku-launch: subnet subnet-0f6d62f98eda8c2e8 in vpc vpc-0470f42b90f4f19d1 (c9g.large); candidates in order: subnet-0f6d62f98eda8c2e8 subnet-01a0fd2b6d6a78cd9 subnet-0df64575553052055
+haiku-launch: sg sg-005169c338d6cb51b
+haiku-launch: launched i-06ab3c40b3ffc8d7c (c9g.large, ami ami-08bc39d16d7704259) in subnet-0f6d62f98eda8c2e8
+  ssh:      haiku-ssh -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-06ab3c40b3ffc8d7c --instance-connect-endpoint-id eice-07a0621be2821f6eb' baron@i-06ab3c40b3ffc8d7c
+  or:       aws ec2-instance-connect open-tunnel --region us-east-2 \
+              --instance-connect-endpoint-id eice-07a0621be2821f6eb --instance-id i-06ab3c40b3ffc8d7c \
+              --remote-port 22 --local-port 2222 &
+            haiku-ssh -p 2222 baron@127.0.0.1
+  cleanup:  aws ec2 terminate-instances --region us-east-2 --instance-ids i-06ab3c40b3ffc8d7c
+
+$ aws ec2 describe-instances
+{
+    "Type": "c9g.large",
+    "AZ": "us-east-2a",
+    "Subnet": "subnet-0f6d62f98eda8c2e8",
+    "Image": "ami-08bc39d16d7704259",
+    "Launch": "2026-12-15T19:26:24+00:00",
+    "State": "running",
+    "Tags": [
+        {
+            "Key": "Patch Group",
+            "Value": "AccountGuardian-PatchGroup-DO-NOT-DELETE"
+        },
+        {
+            "Key": "auto-stop",
+            "Value": "no"
+        },
+        {
+            "Key": "Name",
+            "Value": "w1191-c9g-canonical"
+        },
+        {
+            "Key": "ephemeral",
+            "Value": "true"
+        },
+        {
+            "Key": "Project",
+            "Value": "haiku-graviton"
+        }
+    ]
+}
+
+$ aws ec2 describe-images ami-08bc39d16d7704259
+{
+    "Name": "haiku-oven-1797347619",
+    "Tags": [
+        {
+            "Key": "perf-gate-at",
+            "Value": "2026-12-15T15:26:05Z"
+        },
+        {
+            "Key": "perf-rx-mbps",
+            "Value": "4927.4"
+        },
+        {
+            "Key": "source-branch",
+            "Value": "unknown"
+        },
+        {
+            "Key": "debeos-revision",
+            "Value": "debeos-r70891-gd741639045"
+        },
+        {
+            "Key": "source-commit",
+            "Value": "d74163904511a06dd419f35d856e4f6acc69b241"
+        },
+        {
+            "Key": "perf-mtu",
+            "Value": "9001"
+        },
+        {
+            "Key": "perf-tx-mbps",
+            "Value": "4954.6"
+        },
+        {
+            "Key": "Name",
+            "Value": "haiku-oven-1797347619"
+        },
+        {
+            "Key": "bake-path",
+            "Value": "native"
+        },
+        {
+            "Key": "project",
+            "Value": "haiku-graviton"
+        },
+        {
+            "Key": "canonical",
+            "Value": "true"
+        },
+        {
+            "Key": "haiku-revision",
+            "Value": "hrev59996"
+        },
+        {
+            "Key": "oven",
+            "Value": "true"
+        },
+        {
+            "Key": "auto-delete",
+            "Value": "no"
+        },
+        {
+            "Key": "baked-by",
+            "Value": "cdk-pipeline"
+        },
+        {
+            "Key": "perf-gate",
+            "Value": "pass"
+        },
+        {
+            "Key": "candidate",
+            "Value": "true"
+        }
+    ]
+}
