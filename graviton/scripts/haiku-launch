@@ -110,8 +110,8 @@
 #          is a second-choice name, not the primary lookup.
 #
 # Usage:
-#   haiku-launch                            # c7g.large in the first private
-#                                           # subnet with c7g availability
+#   haiku-launch                            # c7g.large in a private subnet; on
+#                                           # no capacity, the next AZ (#1184)
 #   haiku-launch --type c9g.large           # opt into c9g (impaired NIC, #260)
 #   haiku-launch --type c7g.metal --name kernel-repro
 #   haiku-launch --public                   # if you REALLY want a public IP
@@ -233,20 +233,24 @@ fi
 SUBNET_FILTER="Name=tag:Name,Values=*BuildVpc/buildersSubnet*"
 [ "$PUBLIC" -eq 1 ] && SUBNET_FILTER="Name=tag:Name,Values=*BuildVpc/publicSubnet*"
 
-SUBNET=""
+# Collect a builder subnet in EVERY AZ that offers $TYPE, not just the first:
+# an AZ can offer a type and still have no capacity for it right now, and the
+# launch below walks these in order on a capacity error (issue 1184).
+CANDIDATES=""
 for az in $AZ_LIST; do
-	SUBNET="$(aws ec2 describe-subnets --region "$REGION" \
+	s="$(aws ec2 describe-subnets --region "$REGION" \
 		--filters "$SUBNET_FILTER" "Name=availability-zone,Values=$az" \
 		--query 'Subnets[0].SubnetId' --output text)"
-	case "$SUBNET" in
-		subnet-*) break ;;
-		*) SUBNET="" ;;
+	case "$s" in
+		subnet-*) CANDIDATES="$CANDIDATES $s" ;;
 	esac
 done
-[ -n "$SUBNET" ] || { echo "haiku-launch: no matching subnet in any AZ offering $TYPE" >&2; exit 1; }
+CANDIDATES="${CANDIDATES# }"
+[ -n "$CANDIDATES" ] || { echo "haiku-launch: no matching subnet in any AZ offering $TYPE" >&2; exit 1; }
+SUBNET="${CANDIDATES%% *}"
 VPC="$(aws ec2 describe-subnets --region "$REGION" --subnet-ids "$SUBNET" \
 	--query 'Subnets[0].VpcId' --output text)"
-echo "haiku-launch: subnet $SUBNET in vpc $VPC ($TYPE)" >&2
+echo "haiku-launch: subnet $SUBNET in vpc $VPC ($TYPE); capacity fallback: $CANDIDATES" >&2
 
 # ------ pick a security group in that VPC ----------------------------------
 # Same class of bug as the subnet filter fixed for #128: `haiku-graviton-ssh`
@@ -342,24 +346,54 @@ else
 	PATCH_GROUP_TAG=",{Key=Patch Group,Value=AccountGuardian-PatchGroup-DO-NOT-DELETE}"
 fi
 
-INSTANCE="$(aws ec2 run-instances --region "$REGION" \
-	--image-id "$AMI" \
-	--instance-type "$TYPE" \
-	--key-name "$KEY_NAME" \
-	--subnet-id "$SUBNET" \
-	--security-group-ids "$SG" \
-	$ASSOC_PUBLIC \
-	--iam-instance-profile "Name=$IAM_PROFILE" \
-	${BDM_ARG:+"$BDM_ARG"} \
-	${SPOT_ARG:+"$SPOT_ARG"} \
-	${USER_DATA_ARG:+"$USER_DATA_ARG"} \
-	--tag-specifications "ResourceType=instance,Tags=[{Key=Project,Value=haiku-graviton},{Key=Name,Value=$NAME},{Key=ephemeral,Value=true}${NOSTOP_TAG}${PATCH_GROUP_TAG}${MARKET_TAG}]" \
-	--query 'Instances[0].InstanceId' --output text)"
-case "$INSTANCE" in
-	i-*) ;;
-	*) echo "haiku-launch: run-instances failed: $INSTANCE" >&2; exit 1 ;;
-esac
+# Walk the candidate subnets (one per AZ) and stop at the first launch that
+# succeeds. Only a capacity answer moves on -- InsufficientInstanceCapacity,
+# or Unsupported for a type an AZ lists but cannot place right now -- the
+# same two codes #838 walks for spot in launch_builder.py (CAPACITY_ERRORS).
+# Any other error (bad AMI, IAM, quota, malformed tag) would fail the same way
+# in every AZ, so it fails at once with the CLI's own message. The SG and EICE
+# resolved above belong to the VPC; every BuildVpc builder subnet is in it.
+launch_in_subnets() {
+	local subnet err out rc tried=""
+	err="$(mktemp)"
+	for subnet in $CANDIDATES; do
+		rc=0
+		out="$(aws ec2 run-instances --region "$REGION" \
+			--image-id "$AMI" \
+			--instance-type "$TYPE" \
+			--key-name "$KEY_NAME" \
+			--subnet-id "$subnet" \
+			--security-group-ids "$SG" \
+			$ASSOC_PUBLIC \
+			--iam-instance-profile "Name=$IAM_PROFILE" \
+			${BDM_ARG:+"$BDM_ARG"} \
+			${SPOT_ARG:+"$SPOT_ARG"} \
+			${USER_DATA_ARG:+"$USER_DATA_ARG"} \
+			--tag-specifications "ResourceType=instance,Tags=[{Key=Project,Value=haiku-graviton},{Key=Name,Value=$NAME},{Key=ephemeral,Value=true}${NOSTOP_TAG}${PATCH_GROUP_TAG}${MARKET_TAG}]" \
+			--query 'Instances[0].InstanceId' --output text 2>"$err")" || rc=$?
+		if [ "$rc" -eq 0 ]; then
+			case "$out" in
+				i-*) SUBNET="$subnet"; INSTANCE="$out"; rm -f "$err"; return 0 ;;
+			esac
+			echo "haiku-launch: run-instances in $subnet returned no instance id: $out" >&2
+			rm -f "$err"; return 1
+		fi
+		tried="$tried $subnet"
+		if grep -Eq '\((InsufficientInstanceCapacity|Unsupported)\)' "$err"; then
+			echo "haiku-launch: no $TYPE capacity in $subnet; trying the next AZ" >&2
+			sed 's/^/haiku-launch:   /' "$err" >&2
+			continue
+		fi
+		cat "$err" >&2
+		echo "haiku-launch: run-instances failed in $subnet (not a capacity error, not retrying)" >&2
+		rm -f "$err"; return 1
+	done
+	echo "haiku-launch: no $TYPE capacity in any candidate subnet:$tried" >&2
+	rm -f "$err"; return 1
+}
 
+INSTANCE=""
+launch_in_subnets || exit 1
 echo "$INSTANCE"
 
 # ------ optional readiness wait --------------------------------------------
