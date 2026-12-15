@@ -1,0 +1,99 @@
+pl061 event gate (real src/add-ons/kernel/drivers/power/pl061_acpi_event/pl061_event_gate.h):
+  one press (Nitro stop, c7g/c8g metal)
+  c9g.metal reboot burst: 1.65M edges/s for 22 s
+    36666667 edges, 23 interrupts, 23 method runs, 0 queue failures, max queue depth 1
+  second press after the hold-off
+  edge while the method runs
+  edge during the hold-off is not lost
+  second pin during the first pin's hold-off runs at once
+  two pins at once share one dispatch
+  uninit: nothing queued or re-armed after close
+  => all passed
+mutation legacy:
+  one press (Nitro stop, c7g/c8g metal)
+  c9g.metal reboot burst: 1.65M edges/s for 22 s
+    36666667 edges, 36666667 interrupts, 110001 method runs, 36556603 queue failures, max queue depth 64
+    FAIL: 36556603 "could not queue the event dispatch"
+    FAIL: DPC queue depth 64, want <= 1
+    FAIL: 36666667 interrupts, want one per hold-off (<= 30)
+    FAIL: 110001 method runs, want 1..30
+  second press after the hold-off
+  edge while the method runs
+  edge during the hold-off is not lost
+  second pin during the first pin's hold-off runs at once
+  two pins at once share one dispatch
+    FAIL: DPC queue depth 2, want 1
+  uninit: nothing queued or re-armed after close
+    FAIL: dispatch queued or timer set after close
+  => 6 failure(s)
+  noticed
+mutation no-mask:
+  one press (Nitro stop, c7g/c8g metal)
+  c9g.metal reboot burst: 1.65M edges/s for 22 s
+    36666667 edges, 36666667 interrupts, 110001 method runs, 0 queue failures, max queue depth 1
+    FAIL: 36666667 interrupts, want one per hold-off (<= 30)
+    FAIL: 110001 method runs, want 1..30
+  second press after the hold-off
+  edge while the method runs
+  edge during the hold-off is not lost
+  second pin during the first pin's hold-off runs at once
+  two pins at once share one dispatch
+  uninit: nothing queued or re-armed after close
+  => 2 failure(s)
+  noticed
+mutation no-coalesce:
+  one press (Nitro stop, c7g/c8g metal)
+  c9g.metal reboot burst: 1.65M edges/s for 22 s
+    36666667 edges, 23 interrupts, 23 method runs, 0 queue failures, max queue depth 1
+  second press after the hold-off
+  edge while the method runs
+  edge during the hold-off is not lost
+  second pin during the first pin's hold-off runs at once
+  two pins at once share one dispatch
+    FAIL: DPC queue depth 2, want 1
+  uninit: nothing queued or re-armed after close
+  => 1 failure(s)
+  noticed
+mutation no-holdoff:
+  one press (Nitro stop, c7g/c8g metal)
+  c9g.metal reboot burst: 1.65M edges/s for 22 s
+    36666667 edges, 100001 interrupts, 100001 method runs, 0 queue failures, max queue depth 1
+    FAIL: 100001 interrupts, want one per hold-off (<= 30)
+    FAIL: 100001 method runs, want 1..30
+  second press after the hold-off
+  edge while the method runs
+  edge during the hold-off is not lost
+  second pin during the first pin's hold-off runs at once
+  two pins at once share one dispatch
+  uninit: nothing queued or re-armed after close
+  => 2 failure(s)
+  noticed
+mutation drop-latched:
+  one press (Nitro stop, c7g/c8g metal)
+  c9g.metal reboot burst: 1.65M edges/s for 22 s
+    36666667 edges, 22 interrupts, 22 method runs, 0 queue failures, max queue depth 1
+  second press after the hold-off
+  edge while the method runs
+    FAIL: 1 method runs, want 2 (edge lost?)
+  edge during the hold-off is not lost
+    FAIL: 1 method runs, want 2 (edge lost?)
+  second pin during the first pin's hold-off runs at once
+  two pins at once share one dispatch
+  uninit: nothing queued or re-armed after close
+  => 2 failure(s)
+  noticed
+mutation no-close:
+  one press (Nitro stop, c7g/c8g metal)
+  c9g.metal reboot burst: 1.65M edges/s for 22 s
+    36666667 edges, 23 interrupts, 23 method runs, 0 queue failures, max queue depth 1
+  second press after the hold-off
+  edge while the method runs
+  edge during the hold-off is not lost
+  second pin during the first pin's hold-off runs at once
+  two pins at once share one dispatch
+  uninit: nothing queued or re-armed after close
+    FAIL: re-armed after close (IE 0x1)
+    FAIL: dispatch queued or timer set after close
+  => 2 failure(s)
+  noticed
+mutations: 6 of 6 noticed
