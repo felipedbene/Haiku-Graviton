@@ -27,6 +27,7 @@
 #include <cpu.h>
 #include <generic_syscall.h>
 #include <interrupts.h>
+#include <safemode.h>
 #include <spinlock_contention.h>
 #include <thread.h>
 #include <util/atomic.h>
@@ -893,14 +894,24 @@ spinlock_contention_syscall(const char* subsystem, uint32 function,
 static void (*sEarlyCPUCallRanFunction[SMP_MAX_CPUS])(void*, int);
 static void* sEarlyCPUCallRanCookie[SMP_MAX_CPUS];
 
+// Test hook for the check in call_all_cpus_early(), see smp_init_test_hooks():
+// the CPU that leaves its record of the next early call untouched, or -1.
+static int32 sEarlyCPUCallTestStaleCPU = -1;
+
 
 static void
 process_early_cpu_call(int32 cpu)
 {
 	void (*function)(void*, int) = sEarlyCPUCallFunction;
 	void* cookie = sEarlyCPUCallCookie;
-	sEarlyCPUCallRanFunction[cpu] = function;
-	sEarlyCPUCallRanCookie[cpu] = cookie;
+	if (cpu == atomic_get(&sEarlyCPUCallTestStaleCPU)) {
+		// Keep the previous call's record, which is what a CPU that lost the
+		// #1219 publication race leaves behind. Only once.
+		atomic_set(&sEarlyCPUCallTestStaleCPU, -1);
+	} else {
+		sEarlyCPUCallRanFunction[cpu] = function;
+		sEarlyCPUCallRanCookie[cpu] = cookie;
+	}
 
 	function(cookie, cpu);
 	sEarlyCPUCallSet.ClearBitAtomic(cpu);
@@ -1397,6 +1408,40 @@ smp_init(kernel_args* args)
 	TRACE("smp_init: calling arch_smp_init\n");
 
 	return arch_smp_init(args);
+}
+
+
+/*!	Reads the test hooks from the kernel settings file. Called once driver
+	settings are available, and before the first early call that a hook should
+	affect.
+
+	"smp_test_early_call_mismatch_cpu <n>" makes CPU n (not the boot CPU) keep
+	its record of the previous early call when it runs the next one, so that
+	call_all_cpus_early() must panic naming CPU n (#1224). Anything but a
+	non-boot CPU number is logged and ignored.
+*/
+void
+smp_init_test_hooks(void)
+{
+	char value[16];
+	size_t length = sizeof(value);
+	if (get_safemode_option("smp_test_early_call_mismatch_cpu", value,
+			&length) != B_OK) {
+		return;
+	}
+
+	char* end;
+	long cpu = strtol(value, &end, 10);
+	if (end == value || *end != '\0' || length >= sizeof(value) || cpu < 1
+		|| cpu >= sNumCPUs) {
+		dprintf("smp: test: ignoring smp_test_early_call_mismatch_cpu \"%s\": "
+			"not a cpu number from 1 to %" B_PRId32 "\n", value, sNumCPUs - 1);
+		return;
+	}
+
+	dprintf("smp: test: cpu %ld will keep a stale record of the next early "
+		"call\n", cpu);
+	atomic_set(&sEarlyCPUCallTestStaleCPU, (int32)cpu);
 }
 
 
