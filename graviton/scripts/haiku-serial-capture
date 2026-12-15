@@ -34,10 +34,29 @@ def now():
 
 
 def kill_session(p):
+	if p is None:
+		return
 	try:
 		os.killpg(p.pid, signal.SIGKILL)
 	except ProcessLookupError:
 		pass
+
+
+def die_with_parent():
+	# Runs in the ssh child before exec: have the kernel SIGKILL it if this
+	# script dies, even by SIGKILL, when no finally block gets to run. Linux
+	# only; anywhere else the finally blocks are all there is.
+	try:
+		import ctypes
+		PR_SET_PDEATHSIG = 1
+		ctypes.CDLL(None, use_errno=True).prctl(PR_SET_PDEATHSIG,
+			signal.SIGKILL)
+	except Exception:
+		pass
+
+
+def exit_on_signal(signum, frame):
+	sys.exit(128 + signum)
 
 
 def main():
@@ -51,10 +70,13 @@ def main():
 		# A Bedrock session exports us-west-2 for the model endpoint (AGENTS.md).
 		region = "us-east-2"
 	env = dict(os.environ, AWS_REGION=region)
-	# Turn SIGTERM (kill, kill %1) into SystemExit so the finally blocks below
-	# run and take the ssh session down with the script. SIGINT already raises
+	# Turn SIGTERM (kill, kill %1), SIGHUP (the terminal of a backgrounded
+	# capture closing) and SIGQUIT into SystemExit, so the finally blocks below
+	# run and take the ssh session down with the script. ssh runs in its own
+	# session, so none of these reach it directly. SIGINT already raises
 	# KeyboardInterrupt.
-	signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
+	for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT):
+		signal.signal(sig, exit_on_signal)
 	keydir = tempfile.mkdtemp(prefix="sercap.")
 	key = os.path.join(keydir, "k")
 	try:
@@ -73,33 +95,40 @@ def main():
 					continue
 				f.write(b"# sercap connect "
 					+ now().strftime("%H:%M:%S").encode() + b"\n")
-				p = subprocess.Popen(["ssh", "-tt", "-F", "/dev/null", "-i", key,
-					"-o", "StrictHostKeyChecking=no",
-					"-o", "UserKnownHostsFile=/dev/null",
-					"-o", "ServerAliveInterval=20", "-o", "LogLevel=ERROR",
-					f"{iid}.port0@serial-console.ec2-instance-connect."
-					f"{region}.aws"],
-					stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-					stderr=subprocess.STDOUT, start_new_session=True)
-				# A silent console sends nothing, so the deadline cannot be
-				# checked per line alone: a timer ends the session at the
-				# deadline whether or not output is arriving.
-				# Kill the whole session so that nothing holding the pipe
-				# keeps the read below blocked.
-				watchdog = threading.Timer(max(0.0, deadline - time.time()),
-					kill_session, (p,))
-				watchdog.daemon = True
-				watchdog.start()
+				# Everything that can leave ssh running is inside the try, from
+				# the Popen on, so no signal can slip between starting ssh and
+				# the cleanup that ends it.
+				p = None
+				watchdog = None
 				try:
+					p = subprocess.Popen(["ssh", "-tt", "-F", "/dev/null",
+						"-i", key, "-o", "StrictHostKeyChecking=no",
+						"-o", "UserKnownHostsFile=/dev/null",
+						"-o", "ServerAliveInterval=20", "-o", "LogLevel=ERROR",
+						f"{iid}.port0@serial-console.ec2-instance-connect."
+						f"{region}.aws"],
+						stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+						stderr=subprocess.STDOUT, start_new_session=True,
+						preexec_fn=die_with_parent)
+					# A silent console sends nothing, so the deadline cannot
+					# be checked per line alone: a timer ends the session at
+					# the deadline whether or not output is arriving. Kill the
+					# whole session so that nothing holding the pipe keeps the
+					# read below blocked.
+					watchdog = threading.Timer(
+						max(0.0, deadline - time.time()), kill_session, (p,))
+					watchdog.daemon = True
+					watchdog.start()
 					for raw in p.stdout:
 						ts = now().strftime("%H:%M:%S.%f")[:-3]
 						f.write(ts.encode() + b" " + raw.rstrip(b"\r\n")
 							+ b"\n")
 				finally:
-					# ssh runs in its own session, so a SIGINT or SIGTERM to
-					# this script does not reach it: end it here on every way
-					# out, not only at the deadline.
-					watchdog.cancel()
+					# ssh runs in its own session, so a signal to this script
+					# does not reach it: end it here on every way out, not
+					# only at the deadline.
+					if watchdog is not None:
+						watchdog.cancel()
 					kill_session(p)
 				p.wait()
 				f.write(b"# serial session ended "
@@ -111,4 +140,8 @@ def main():
 
 
 if __name__ == "__main__":
-	sys.exit(main())
+	try:
+		sys.exit(main())
+	except KeyboardInterrupt:
+		# Ctrl-C: the finally blocks have already ended ssh; exit quietly.
+		sys.exit(130)
