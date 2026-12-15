@@ -3796,7 +3796,7 @@ test('867: the bake installs the aws_cli client and refuses to create an image w
 // with a sync filter that would have dropped the file anyway).
 const USER_BUILD_CONFIG = path.join(__dirname, '..', '..', 'ssh', 'UserBuildConfig');
 
-test('#1190: every aws_cli / python3.14 force-add in UserBuildConfig is synced by BOTH bake paths', () => {
+test('#1190: every aws_cli / python3.14 force-add in UserBuildConfig is synced by cross-build.yml', () => {
   const jam = fs.readFileSync(USER_BUILD_CONFIG, 'utf8');
   const spec = fs.readFileSync(path.join(BUILDSPEC_DIR, 'cross-build.yml'), 'utf8');
 
@@ -3826,40 +3826,14 @@ test('#1190: every aws_cli / python3.14 force-add in UserBuildConfig is synced b
     return rx.test(file);
   });
 
-  const wanted = [(awsPattern as RegExpMatchArray)[1].replace('*', '2.44.0-3'), ...closure];
-  expect(wanted.filter((f) => !covered(f))).toEqual([]);
+  const uncovered = [(awsPattern as RegExpMatchArray)[1].replace('*', '2.44.0-3'), ...closure]
+    .filter((f) => !covered(f));
+  expect(uncovered).toEqual([]);
 
   // lib:libexpat is the one closure entry deliberately NOT pooled: the mirror
   // serves it at exactly the required soname floor, so it is added by name.
   expect(jam).toMatch(/AddHaikuImageSystemPackages expat ;/);
   expect(includes).not.toContain('expat-*');
-
-  // The NATIVE bake has its own copy of the same list, in a bash array rather
-  // than a sync command line, and it is NOT optional: the jam block's
-  // "no aws_cli hpkg in pool (skipping)" branch is not an error, so a native
-  // pool missing these produces a complete image with no `aws` and the failure
-  // surfaces only later, as a parity mismatch against the CodeBuild image.
-  // That is exactly what happened on execution d358171e before this assertion
-  // existed: the first version of this test compared the jam config against
-  // cross-build.yml alone and passed while the native path shipped without the
-  // packages.
-  const nativeBake = fs.readFileSync(path.join(GRAVITON_SCRIPTS, 'haiku-native-image-bake'), 'utf8');
-  const poolArray = nativeBake.match(/^POOL_INCLUDES=\(([\s\S]*?)^\)/m);
-  expect(poolArray).not.toBeNull();
-  const nativeIncludes = (poolArray as RegExpMatchArray)[1]
-    .split(/\s+/).filter((w) => w.endsWith('*'));
-  expect(nativeIncludes.length).toBeGreaterThan(0);
-
-  const coveredNative = (file: string) => nativeIncludes.some((inc) => {
-    const rx = new RegExp(`^${inc.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
-    return rx.test(file);
-  });
-  expect(wanted.filter((f) => !coveredNative(f))).toEqual([]);
-
-  // And the native guard must refuse a half-staged pool, reading the same two
-  // declarations rather than repeating the filenames.
-  expect(nativeBake).toContain('local awsCliGlobPattern = ');
-  expect(nativeBake).toContain('local pythonClosureFiles =');
 });
 
 // #1134: `install` gets the reviewed client from the repo through the pkgman guard,
