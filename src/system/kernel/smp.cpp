@@ -930,7 +930,7 @@ call_all_cpus_early(void (*function)(void*, int), void* cookie)
 		sEarlyCPUCallSet.ClearBit(0);
 
 		// wait for all CPUs to finish
-		while (sEarlyCPUCallCount < sNumCPUs)
+		while (atomic_get(&sEarlyCPUCallCount) < sNumCPUs)
 			cpu_wait(&sEarlyCPUCallCount, sNumCPUs);
 
 		// A CPU that ran something else still counts itself done, and nothing

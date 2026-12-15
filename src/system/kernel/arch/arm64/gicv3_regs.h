@@ -56,8 +56,9 @@
 
 // Redistributor, RD_base frame
 #define GICR_CTLR				0x0000
-// Register Write Pending: a GICR_ICENABLER0/ICENABLER<n>E write has yet to take
-// effect (Arm IHI 0069, GICR_CTLR).
+// Register Write Pending: a write that RWP tracks has yet to take effect --
+// GICR_ICENABLER0/ICENABLER<n>E, a 1->0 change of GICR_CTLR.EnableLPIs, or a
+// change of the GICR_CTLR.DPG* bits (Arm IHI 0069, GICR_CTLR).
 #define GICR_CTLR_RWP			(1u << 3)
 #define GICR_TYPER				0x0008
 #define GICR_WAKER				0x0014
@@ -80,6 +81,7 @@
 #define GICR_IGROUPR0			0x0080
 #define GICR_ISENABLER0			0x0100
 #define GICR_ICENABLER0			0x0180
+#define GICR_ICACTIVER0			0x0380
 #define GICR_IPRIORITYR			0x0400
 
 // Extended PPI copies of the same, present according to GICR_TYPER.PPInum:
@@ -90,6 +92,8 @@
 #define GICR_IGROUPR2E			0x0088
 #define GICR_ICENABLER1E		0x0184
 #define GICR_ICENABLER2E		0x0188
+#define GICR_ICACTIVER1E		0x0384
+#define GICR_ICACTIVER2E		0x0388
 
 // GICv3 redistributors occupy two 64K frames per PE; GICv4 adds two more
 // for the virtual LPI frames.

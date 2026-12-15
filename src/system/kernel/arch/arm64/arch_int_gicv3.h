@@ -43,7 +43,8 @@ private:
 			void				_VerifyPerCpuEnabled(int32 irq);
 
 			void				_WaitForRwp();
-			void				_WaitForRedistributorRwp(addr_t rdBase);
+			void				_WaitForRedistributorRwp(int32 cpu,
+									addr_t rdBase);
 
 			uint32				_ReadGicd(uint32 offset);
 			void				_WriteGicd(uint32 offset, uint32 value);
@@ -57,6 +58,7 @@ private:
 			gicr_region			fGicrRegions[INTC_MAX_GICR_REGIONS];
 			uint32				fGicrRegionCount;
 			addr_t				fCpuRedistributor[SMP_MAX_CPUS];
+			int32				fTestSkipIciCpu;
 			size_t				fGicrStride;
 
 			uint32				fIrqCount;

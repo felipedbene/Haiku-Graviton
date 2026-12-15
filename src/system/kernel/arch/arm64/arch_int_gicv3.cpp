@@ -12,6 +12,7 @@
 
 #include <arch/cpu.h>
 #include <cpu.h>
+#include <safemode.h>
 
 #include "arch_int_gicv3.h"
 #include "gicv3_regs.h"
@@ -46,6 +47,7 @@ GICv3InterruptController::GICv3InterruptController(const intc_info& info)
 
 	memset(fGicrRegions, 0, sizeof(fGicrRegions));
 	memset(fCpuRedistributor, 0, sizeof(fCpuRedistributor));
+	fTestSkipIciCpu = -1;
 
 	// GICD_PIDR2 lives at 0xffe8, so the whole 64 KB frame has to be mapped
 	// whatever a device tree claims the distributor's size to be -- reading it
@@ -85,6 +87,18 @@ GICv3InterruptController::GICv3InterruptController(const intc_info& info)
 	call_all_cpus_sync([](void* arg, int cpu) {
 		((GICv3InterruptController*)arg)->_PerCpuInit(cpu);
 	}, this);
+
+	// Test hook for the guard below: "gicv3_test_skip_ici_cpu <n>" in the
+	// kernel settings file leaves the ICI disabled on CPU n, which must then
+	// panic naming that CPU.
+	char skip[16];
+	size_t skipLength = sizeof(skip);
+	if (get_safemode_option("gicv3_test_skip_ici_cpu", skip, &skipLength)
+			== B_OK) {
+		fTestSkipIciCpu = strtol(skip, NULL, 0);
+		dprintf("gicv3: test: not enabling the ICI on cpu %" B_PRId32 "\n",
+			fTestSkipIciCpu);
+	}
 
 	EnableInterrupt(ICI_IRQ);
 
@@ -247,12 +261,13 @@ GICv3InterruptController::_WaitForRwp()
 
 
 void
-GICv3InterruptController::_WaitForRedistributorRwp(addr_t rdBase)
+GICv3InterruptController::_WaitForRedistributorRwp(int32 cpu, addr_t rdBase)
 {
 	uint32 attempts = 100000;
 	while ((gic_read32(rdBase + GICR_CTLR) & GICR_CTLR_RWP) != 0) {
 		if (--attempts == 0) {
-			dprintf("gicv3: timed out waiting for GICR_CTLR.RWP\n");
+			dprintf("gicv3: cpu %" B_PRId32 ": timed out waiting for "
+				"GICR_CTLR.RWP (rd_base %#" B_PRIxADDR ")\n", cpu, rdBase);
 			return;
 		}
 	}
@@ -272,8 +287,16 @@ GICv3InterruptController::_VerifyPerCpuEnabled(int32 irq)
 
 	for (int32 cpu = 0; cpu < cpuCount; cpu++) {
 		const addr_t rdBase = fCpuRedistributor[cpu];
-		const uint32 enabled = rdBase != 0
+		uint32 enabled = rdBase != 0
 			? gic_read32(rdBase + GICR_SGI_FRAME + GICR_ISENABLER0) : 0;
+		if (rdBase != 0 && (enabled & (1u << irq)) == 0) {
+			// Each CPU completes its enable with a DSB before counting itself
+			// done, so a miss here should be real. Look once more after a
+			// moment before calling it one: a false panic in the check is
+			// worse than the hang it exists to name.
+			spin(100);
+			enabled = gic_read32(rdBase + GICR_SGI_FRAME + GICR_ISENABLER0);
+		}
 		if ((enabled & (1u << irq)) != 0)
 			continue;
 
@@ -473,6 +496,11 @@ GICv3InterruptController::_PerCpuInit(int32 cpu)
 	// SGIs and PPIs: group 1 non-secure, all disabled, uniform priority.
 	gic_write32(sgiBase + GICR_IGROUPR0, 0xffffffff);
 	gic_write32(sgiBase + GICR_ICENABLER0, 0xffffffff);
+	// And not active either, as Linux's gic_cpu_config() does: an SGI left
+	// active by whatever ran before a warm reset would block every later ICI
+	// on this CPU just as surely as a disabled one, and the enable check below
+	// would not see it.
+	gic_write32(sgiBase + GICR_ICACTIVER0, 0xffffffff);
 
 	// And the extended PPI range where it exists -- Graviton3 reaches INTID
 	// 1087 -- for the same reason as the extended SPIs above.
@@ -480,17 +508,19 @@ GICv3InterruptController::_PerCpuInit(int32 cpu)
 	if (ppiNum >= 1) {
 		gic_write32(sgiBase + GICR_IGROUPR1E, 0xffffffff);
 		gic_write32(sgiBase + GICR_ICENABLER1E, 0xffffffff);
+		gic_write32(sgiBase + GICR_ICACTIVER1E, 0xffffffff);
 	}
 	if (ppiNum >= 2) {
 		gic_write32(sgiBase + GICR_IGROUPR2E, 0xffffffff);
 		gic_write32(sgiBase + GICR_ICENABLER2E, 0xffffffff);
+		gic_write32(sgiBase + GICR_ICACTIVER2E, 0xffffffff);
 	}
 
 	// Clearing an enable is not complete when the write is: the redistributor
 	// reports it through GICR_CTLR.RWP (Arm IHI 0069, GICR_CTLR), and an enable
 	// written while the disable is still in flight -- EnableInterrupt(ICI_IRQ)
 	// follows this immediately -- is not guaranteed to survive it.
-	_WaitForRedistributorRwp(rdBase);
+	_WaitForRedistributorRwp(cpu, rdBase);
 
 	for (uint32 irq = 0; irq < GIC_SPI_BASE; irq += 4) {
 		gic_write32(sgiBase + GICR_IPRIORITYR + irq,
@@ -528,8 +558,14 @@ GICv3InterruptController::EnableInterrupt(int32 irq)
 			int32 irq = (int32)(addr_t)arg;
 			GICv3InterruptController* self
 				= (GICv3InterruptController*)InterruptController::Get();
+			if (irq == ICI_IRQ && cpu == self->fTestSkipIciCpu)
+				return;
 			addr_t sgiBase = self->_CurrentRedistributor() + GICR_SGI_FRAME;
 			gic_write32(sgiBase + GICR_ISENABLER0, 1 << irq);
+			// Complete the write before this CPU reports the call done, so
+			// that whoever reads the enable back -- _VerifyPerCpuEnabled() on
+			// the boot CPU -- sees it.
+			__asm__ __volatile__("dsb sy" : : : "memory");
 		}, (void*)(addr_t)irq);
 		return;
 	}
@@ -549,7 +585,7 @@ GICv3InterruptController::DisableInterrupt(int32 irq)
 				= (GICv3InterruptController*)InterruptController::Get();
 			addr_t rdBase = self->_CurrentRedistributor();
 			gic_write32(rdBase + GICR_SGI_FRAME + GICR_ICENABLER0, 1 << irq);
-			self->_WaitForRedistributorRwp(rdBase);
+			self->_WaitForRedistributorRwp(cpu, rdBase);
 		}, (void*)(addr_t)irq);
 		return;
 	}
