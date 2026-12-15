@@ -372,6 +372,11 @@ ud_result() {
 
 # The on-box script that reports a FAILED bake (issue 1185). A function so the
 # selftest can run it against a fake $BOX_WORK on the host.
+# What counts as an error line in the bake log: make's and the compiler's own
+# markers, the ECHILD race (SOP 13.6), and the bake's own markers. Not a bare
+# "cannot" or "fatal", which configure prints in its checks. No single quote in
+# it: it is pasted into the on-box scripts inside '...'.
+ERR_RE='Error [0-9]+|\*\*\*|error:|fatal error|^fatal:|No child process|Stop\.|command not found|Permission denied|Killed|FAILED in step|MAKE-RETRY'
 FAIL_SECTION_HEAD="${HG_FAIL_SECTION_HEAD:-400}"
 FAIL_SECTION_TAIL="${HG_FAIL_SECTION_TAIL:-2600}"
 failure_report_script() {
@@ -380,7 +385,7 @@ failure_report_script() {
 	echo '--- timings (s)'; cat "\$W/timings" 2>/dev/null
 	echo '--- full log'; cat "\$W/log_s3_key" 2>/dev/null || echo '(not uploaded; see the bake.log WARNING)'
 	echo '--- error lines in the whole log (last 100)'
-	grep -n -E 'Error [0-9]+|\*\*\*|error:|[Ff]atal|No child process|Stop\.|cannot |command not found|Permission denied|Killed|FAILED in step' "\$L" 2>/dev/null | tail -n 100
+	grep -n -E '$ERR_RE' "\$L" 2>/dev/null | tail -n 100
 	n=\$(grep -n '^=== ' "\$L" 2>/dev/null | tail -n 1 | cut -d: -f1)
 	echo "--- the failed step's section (\$(sed -n "\${n:-1}p" "\$L"))"
 	total=\$(tail -n +"\${n:-1}" "\$L" | wc -l | tr -d ' ')
@@ -493,7 +498,16 @@ do_bake() {
 		"$SSM_RUN" "$iid" -t 300 -q <<-EOF | sed 's/^/  /'
 		echo '--- timings (s)'; cat '$BOX_WORK/timings' 2>/dev/null
 		echo '--- result'; cat '$BOX_WORK/result' 2>/dev/null
-		echo '--- retried steps'; grep 'MAKE-RETRY' '$BOX_WORK/bake.log' 2>/dev/null || echo none
+		if grep -q 'MAKE-RETRY' '$BOX_WORK/bake.log' 2>/dev/null; then
+		# A retried make passed, but its first failure is the evidence #1185
+		# needs: report where the shipped log is and its error lines.
+		echo '--- retried steps: a make failed and was retried'
+		echo '--- full log'; cat '$BOX_WORK/log_s3_key' 2>/dev/null || echo '(not uploaded; see the bake.log WARNING)'
+		echo '--- error lines in the whole log (last 100)'
+		grep -n -E '$ERR_RE' '$BOX_WORK/bake.log' 2>/dev/null | tail -n 100
+		else
+		echo '--- retried steps'; echo none
+		fi
 		echo '--- log tail'; tail -n 40 '$BOX_WORK/bake.log'
 		EOF
 	else

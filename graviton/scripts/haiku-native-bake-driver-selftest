@@ -308,6 +308,39 @@ def case_bake_failed(driver):
         failure_report_executed(tails[0]["script"])
 
 
+def case_bake_retried(driver):
+    """Issue 1185 review: a bake whose make failed and was retried serially ends
+    rc 0, but the success report must still name the shipped log and list the
+    first failure's error lines."""
+    p, calls, res = run_driver("bake", base_scenario(), driver,
+                               {"HG_SSM_WAIT": "900", "HG_BOOTSTRAP_BUDGET": "900", "HG_NATIVE_BAKE_BUDGET": "9000"})
+    check(p.returncode == 0, "bake retried: success exits 0")
+    tails = [c for c in calls if c.get("kind") == "tail"]
+    script = tails[0]["script"] if tails else ""
+    w = tempfile.mkdtemp(prefix="nbd-retry-")
+    open(os.path.join(w, "bake.log"), "w").write("\n".join(
+        ["=== t openssh", "checking for fatal_signal_handler... no",
+         "make: *** wait: No child processes.  Stop.",
+         "OPENSSH-MAKE-RETRY: make -j16 failed rc=2; re-running serially (make -j1)",
+         "=== t revendor", "ok", "=== t finished"]) + "\n")
+    open(os.path.join(w, "log_s3_key"), "w").write("s3://work-bucket/import/x.bake.log.gz\n")
+    r = subprocess.run(["bash", "-c", script.replace("/boot/home/native-bake", w)],
+                       capture_output=True, text=True)
+    out = r.stdout
+    check(r.returncode == 0 and "a make failed and was retried" in out
+          and "s3://work-bucket/import/x.bake.log.gz" in out
+          and "No child processes" in out.split("--- error lines", 1)[-1].split("--- log tail", 1)[0]
+          and "fatal_signal_handler" not in out.split("--- error lines", 1)[-1].split("--- log tail", 1)[0],
+          "bake retried: the success report names the shipped log and the first failure's error lines (%s)"
+          % out[-600:].replace("\n", " / "))
+    open(os.path.join(w, "bake.log"), "w").write("=== t openssh\nok\n=== t finished\n")
+    r = subprocess.run(["bash", "-c", script.replace("/boot/home/native-bake", w)],
+                       capture_output=True, text=True)
+    check("--- retried steps\nnone" in r.stdout and "error lines" not in r.stdout,
+          "bake not retried: the success report says none and lists no error lines")
+    shutil.rmtree(w, ignore_errors=True)
+
+
 def failure_report_executed(script):
     """Run the driver's failure report, as the box would, against a fake
     bake.log whose real error is 3000 lines above the end of the failed step
@@ -315,6 +348,8 @@ def failure_report_executed(script):
     w = tempfile.mkdtemp(prefix="nbd-report-")
     lines = (["=== t0 tools", "  jam /bin/jam", "=== t1 pass1"] + ["cc x.o"] * 50
              + ["=== t2 openssh",
+                "checking for fatal_signal_handler... no",
+                "cannot find ssl, building --without-openssl",
                 "openbsd-compat/port-haiku.c:12: error: 'foo' undeclared",
                 "make[1]: *** [Makefile:200: port-haiku.o] Error 1"]
              + ["sed -e s/x/y/ ssh.1.out"] * 3500
@@ -332,6 +367,8 @@ def failure_report_executed(script):
     errs = out.split("--- error lines", 1)[-1].split("--- the failed step", 1)[0]
     check("error: 'foo' undeclared" in errs and "Error 1" in errs and "cc x.o" not in errs,
           "failure report: the error lines far above the tail are listed")
+    check("fatal_signal_handler" not in errs and "cannot find ssl" not in errs,
+          "failure report: configure's 'fatal'/'cannot' chatter is not an error line")
     check("the failed step's section (=== t2 openssh)" in out,
           "failure report: names the failed step")
     sec = out.split("the failed step's section", 1)[-1]
@@ -717,14 +754,26 @@ def case_image_bake_lists():
     for label, aws_body, want_key in (
             ("upload ok", 'cp "$3" "$FAKE_DIR/uploaded.gz"; echo "$@" > "$FAKE_DIR/argv"', True),
             ("upload fails", 'echo denied >&2; exit 1', False),
-            ("upload hangs", 'exec sleep 30', False)):
+            ("upload hangs", 'exec sleep 30', False),
+            # The bound must not depend on timeout(1): a PATH without it.
+            ("upload hangs, no timeout(1)", 'exec sleep 30', False)):
         work = tempfile.mkdtemp()
         fakebin = tempfile.mkdtemp()
         open(os.path.join(work, "bake.log"), "w").write("=== t openssh\nmake: *** Error 2\n")
         open(os.path.join(fakebin, "aws"), "w").write("#!/bin/bash\n%s\n" % aws_body)
         os.chmod(os.path.join(fakebin, "aws"), 0o755)
+        sysbin = "/usr/bin:/bin"
+        if "no timeout" in label:
+            # Every /usr/bin tool but timeout(1), so the bound is the script's own.
+            farm = os.path.join(fakebin, "farm")
+            os.makedirs(farm)
+            for d in ("/usr/bin", "/bin"):
+                for t in os.listdir(d):
+                    if t != "timeout" and not os.path.exists(os.path.join(farm, t)):
+                        os.symlink(os.path.join(d, t), os.path.join(farm, t))
+            sysbin = farm
         e = dict(env, WORK=work, RAW_S3_KEY="import/x.raw", FAKE_DIR=fakebin,
-                 HG_LOG_UPLOAD_SECS="2", PATH=fakebin + os.pathsep + "/usr/bin:/bin")
+                 HG_LOG_UPLOAD_SECS="2", PATH=fakebin + os.pathsep + sysbin)
         t0 = time.time()
         p = subprocess.run(["bash", IMAGE_BAKE], env=e, capture_output=True, text=True, timeout=60)
         took = time.time() - t0
@@ -745,6 +794,30 @@ def case_image_bake_lists():
         else:
             check(not os.path.exists(kp) and "could not upload bake.log" in p.stderr,
                   "image bake (%s): no log_s3_key, and a WARNING" % label)
+        shutil.rmtree(work, ignore_errors=True)
+        shutil.rmtree(fakebin, ignore_errors=True)
+    # A clean (rc 0) bake ships its log only when a make was retried. Dry run
+    # with every tool the bake checks for stubbed, so it exits 0.
+    tools = re.search(r"for t in (.*?); do", src).group(1).split()
+    for label, log, want in (("MAKE-RETRY", "OPENSSH-MAKE-RETRY: make -j16 failed rc=2\n", True),
+                             ("no retry", "=== t openssh\nok\n", False)):
+        work = tempfile.mkdtemp()
+        fakebin = tempfile.mkdtemp()
+        open(os.path.join(work, "bake.log"), "w").write(log)
+        for t in tools:
+            body = ('cp "$3" "$FAKE_DIR/uploaded.gz"' if t == "aws" else "echo 0000000")
+            open(os.path.join(fakebin, t), "w").write("#!/bin/bash\n%s\n" % body)
+            os.chmod(os.path.join(fakebin, t), 0o755)
+        e = dict(env, WORK=work, RAW_S3_KEY="import/x.raw", FAKE_DIR=fakebin, HAIKU_TOP=work,
+                 HG_NATIVE_BAKE_DRY_RUN="1", PATH=fakebin + os.pathsep + "/usr/bin:/bin")
+        p = subprocess.run(["bash", IMAGE_BAKE], env=e, capture_output=True, text=True, timeout=60)
+        sp = os.path.join(work, "state")
+        st = open(sp).read().split() if os.path.exists(sp) else []
+        shipped = os.path.exists(os.path.join(fakebin, "uploaded.gz"))
+        check(p.returncode == 0 and st[:2] == ["done", "0"] and shipped == want
+              and os.path.exists(os.path.join(work, "log_s3_key")) == want,
+              "image bake rc 0, %s: log shipped=%s (want %s; rc %d, state %s, %s)"
+              % (label, shipped, want, p.returncode, st, p.stderr[-200:]))
         shutil.rmtree(work, ignore_errors=True)
         shutil.rmtree(fakebin, ignore_errors=True)
 
@@ -777,6 +850,7 @@ def main():
     print("== driver: bake")
     case_bake_success(DRIVER)
     case_bake_failed(DRIVER)
+    case_bake_retried(DRIVER)
     case_bake_budget(DRIVER)
     case_bake_dead(DRIVER)
     case_bake_never_started(DRIVER)
