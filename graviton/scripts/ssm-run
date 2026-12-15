@@ -69,6 +69,31 @@ SCRIPT_FILE=""
 die() { printf 'ssm-run: %s\n' "$*" >&2; exit 1; }
 chatter() { [ "$QUIET" = 1 ] || printf 'ssm-run: %s\n' "$*" >&2; }
 
+[ $# -ge 1 ] || die "usage: ssm-run <instance-id> [-f script] [-t secs] [-q]"
+INSTANCE="$1"; shift
+
+while getopts "f:t:q" opt; do
+	case "$opt" in
+		f) SCRIPT_FILE="$OPTARG" ;;
+		t) DEADLINE_SECS="$OPTARG" ;;
+		q) QUIET=1 ;;
+		*) die "bad option" ;;
+	esac
+done
+# The on-box watchdog compares against it with `[ -ge ]`: a non-number there
+# fails every test, so the script would never time out, and 0 would fire before
+# the launcher has written the script's process group.
+# Leading zeros are accepted and dropped (010 is 10 s, not octal 8); the value
+# that reaches the box is the normalised one. Checked before the account lookup
+# below, so a bad -t costs no AWS call (issue 1148). Nine digits at most, so the
+# box's shell arithmetic cannot overflow.
+case "$DEADLINE_SECS" in
+	''|*[!0-9]*) die "-t takes a whole number of seconds >= 1 (got '$DEADLINE_SECS')" ;;
+esac
+_t="${DEADLINE_SECS#"${DEADLINE_SECS%%[!0]*}"}"
+[ -n "$_t" ] && [ "${#_t}" -le 9 ] || die "-t takes a whole number of seconds >= 1 (got '$DEADLINE_SECS')"
+DEADLINE_SECS="$_t"
+
 # The bucket this project routes command output through is named
 # haiku-graviton-<account>-<region>. The account id is not written down anywhere
 # in the tree -- this is a public repository -- so it is resolved once, here, from
@@ -90,24 +115,6 @@ if [ -z "$BUCKET" ]; then
 	esac
 	BUCKET="haiku-graviton-$ACCOUNT-$REGION"
 fi
-
-[ $# -ge 1 ] || die "usage: ssm-run <instance-id> [-f script] [-t secs] [-q]"
-INSTANCE="$1"; shift
-
-while getopts "f:t:q" opt; do
-	case "$opt" in
-		f) SCRIPT_FILE="$OPTARG" ;;
-		t) DEADLINE_SECS="$OPTARG" ;;
-		q) QUIET=1 ;;
-		*) die "bad option" ;;
-	esac
-done
-# The on-box watchdog compares against it with `[ -ge ]`: a non-number there
-# fails every test, so the script would never time out, and 0 would fire before
-# the launcher has written the script's process group.
-case "$DEADLINE_SECS" in
-	''|*[!0-9]*|0*) die "-t takes a whole number of seconds >= 1 (got '$DEADLINE_SECS')" ;;
-esac
 
 req=$(mktemp -t ssm-run.XXXXXX.json) || die "cannot create a temp file"
 remote_file=$(mktemp -t ssm-run.XXXXXX.sh) || die "cannot create a temp file"
@@ -212,6 +219,12 @@ done"
 # `echo $!`), the wrapper waits up to 5 s more for it; only then does it fall
 # back to killing the launcher, which does not reach the script's group, and it
 # says so on stderr.
+#
+# The wrapper's own lines (that WARNING, the TIMEOUT line) go to $R.note, never
+# into $R.err: a script that survives the fallback still writes $R.err at its
+# own offset (it was opened with >, not >>), so a line appended there could be
+# written over (issue 1148). The stderr that is printed and uploaded is $R.err
+# followed by $R.note, assembled once the script is done or abandoned.
 epilogue="bash -c 'set -m; bash -o pipefail \"\$1\" > \"\$2\" 2> \"\$3\" < /dev/null & echo \$! > \"\$4\"; wait \$!' ssm-run-job \"\$R.sh\" \"\$R.out\" \"\$R.err\" \"\$R.pg\" 2> /dev/null &
 _pid=\$!
 _t=0; rc=''
@@ -226,27 +239,28 @@ while kill -0 \"\$_pid\" 2> /dev/null; do
       while [ \"\$_k\" -lt 5 ] && kill -0 -\"\$_pg\" 2> /dev/null; do sleep 1; _k=\$((_k + 1)); done
       if kill -0 -\"\$_pg\" 2> /dev/null; then kill -KILL -\"\$_pg\" 2> /dev/null; fi
     else
-      echo \"ssm-run: WARNING: the script's process group was never recorded; killing only its launcher, so children may survive\" >> \"\$R.err\"
+      echo \"ssm-run: WARNING: the script's process group was never recorded; killing only its launcher, so children may survive\" >> \"\$R.note\"
       kill \"\$_pid\" 2> /dev/null; sleep 5; kill -9 \"\$_pid\" 2> /dev/null
     fi
     wait \"\$_pid\" 2> /dev/null
     rc=124
-    echo \"ssm-run: TIMEOUT: killed the script after ${DEADLINE_SECS}s (-t); the output above is what it printed until then\" >> \"\$R.err\"
+    echo \"ssm-run: TIMEOUT: killed the script after ${DEADLINE_SECS}s (-t); the output above is what it printed until then\" >> \"\$R.note\"
     break
   fi
   sleep 1; _t=\$((_t + 1))
 done
 if [ -z \"\$rc\" ]; then wait \"\$_pid\"; rc=\$?; fi
+cat \"\$R.err\" \"\$R.note\" > \"\$R.e2\" 2> /dev/null
 cat \"\$R.out\"
-cat \"\$R.err\" >&2
+cat \"\$R.e2\" >&2
 if [ -n \"\$S3C\" ]; then
   if ! { \"\$S3C\" s3 cp \"\$R.out\" '$out_s3/stdout' > /dev/null 2> \"\$R.up\" &&
-         \"\$S3C\" s3 cp \"\$R.err\" '$out_s3/stderr' > /dev/null 2>> \"\$R.up\"; }; then
+         \"\$S3C\" s3 cp \"\$R.e2\" '$out_s3/stderr' > /dev/null 2>> \"\$R.up\"; }; then
     echo \"ssm-run: WARNING: could not upload the output through \$S3C:\" >&2
     cat \"\$R.up\" >&2
   fi
 fi
-rm -f \"\$R.sh\" \"\$R.out\" \"\$R.err\" \"\$R.up\" \"\$R.pg\"
+rm -f \"\$R.sh\" \"\$R.out\" \"\$R.err\" \"\$R.up\" \"\$R.pg\" \"\$R.note\" \"\$R.e2\"
 exit \$rc"
 
 if [ "${#payload}" -le "$kInlinePayloadMax" ]; then

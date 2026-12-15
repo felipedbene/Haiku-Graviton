@@ -25,14 +25,51 @@
 #   9. the inline cap is counted in characters: 12000 two-byte characters
 #      (24000 bytes) are a complete inline copy, not a truncated one;
 #  10. the default on-box client list matches run_ssm.py's S3_CLIENTS.
+#  11-14. a timed-out script's process group dies with it (13: on time, so by
+#      the KILL, not by the script finishing on its own), also under dash;
+#  15. a late $R.pg inside the 5 s wait still gets the group kill;
+#  16. a never-written $R.pg takes the fallback, and its WARNING and the
+#      TIMEOUT line arrive intact although the script keeps writing stderr.
 #
 # Usage: ssm-run-selftest            (tests ./ssm-run beside this script)
+#        ssm-run-selftest --mutate   (cases 13 and 16 must go red on mutants)
 #        SSM_RUN=/path/to/ssm-run ssm-run-selftest   (test another copy)
 # Exit 0 if every case passes.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SSM_RUN="${SSM_RUN:-$HERE/ssm-run}"
+# --mutate: prove cases 13 and 16 can go red. Each mutation is a copy of ssm-run
+# with one fix taken out; the selftest is re-run on it and must report that
+# case FAILED. The tracked ssm-run is never touched.
+if [ "${1:-}" = --mutate ]; then
+	M="$(mktemp -d "${TMPDIR:-/tmp}/ssm-run-mutate.XXXXXX")"
+	cp "$SSM_RUN" "$M/ssm-run.orig"; cp "$HERE/haiku-aws-env.sh" "$M/"
+	mrc=0
+	mutant() {   # <label> <case number> <python replace: old> <new>
+		python3 - "$M/ssm-run.orig" "$M/ssm-run" "$3" "$4" <<'PY' || { echo "MUTATE: $1: target not found -- update the selftest"; mrc=1; return; }
+import sys
+src = open(sys.argv[1]).read()
+if sys.argv[3] not in src:
+    sys.exit(1)
+open(sys.argv[2], "w").write(src.replace(sys.argv[3], sys.argv[4]))
+PY
+		chmod +x "$M/ssm-run"
+		SSM_RUN="$M/ssm-run" bash "$0" > "$M/log" 2>&1
+		if grep -q "^FAIL  $2 " "$M/log"; then
+			echo "ok    mutation DETECTED: $1 -> case $2 fails"
+		else
+			echo "FAIL  mutation NOT detected: $1 (case $2 still passes)"; mrc=1
+		fi
+	}
+	mutant "group KILL removed" 13 \
+		'then kill -KILL -\"\$_pg\" 2> /dev/null; fi' 'then :; fi'
+	mutant "wrapper notes appended to \$R.err (pre-1148)" 16 \
+		'>> \"\$R.note\"' '>> \"\$R.err\"'
+	rm -rf "$M"
+	exit "$mrc"
+fi
+
 T="$(mktemp -d "${TMPDIR:-/tmp}/ssm-run-selftest.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
 
@@ -68,6 +105,7 @@ pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i-1
 S3, ST = os.environ["FAKE_S3"], os.environ["FAKE_STATE"]
 def s3path(u): return os.path.join(S3, u[len("s3://"):])
 if pos[:1] == ["sts"]:
+    open(os.path.join(ST, "sts-called"), "a").write("1\n")
     print("123456789012"); sys.exit(0)
 if pos[:2] == ["s3", "cp"]:
     src, dst = pos[2], pos[3]
@@ -257,8 +295,23 @@ for v in 0 abc 1.5 -3 ''; do
 	"$SSM_RUN" i-0123456789abcdef0 -t "$v" -f "$T/s1.sh" > "$T/out" 2> "$T/err"; r=$?
 	if [ "$r" != 1 ] || ! grep -q -- '-t takes a whole number' "$T/err" || [ -f "$T/state/req.json" ]; then bad="$bad '$v'(rc=$r)"; fi
 done
+for v in 00 0000000000; do
+	"$SSM_RUN" i-0123456789abcdef0 -t "$v" -f "$T/s1.sh" > "$T/out" 2> "$T/err"; r=$?
+	if [ "$r" != 1 ] || ! grep -q -- '-t takes a whole number' "$T/err" || [ -f "$T/state/req.json" ]; then bad="$bad '$v'(rc=$r)"; fi
+done
+# The refusal comes before the account lookup: no STS call for a bad -t.
+reset; client on
+( unset HAIKU_GRAVITON_BUCKET; "$SSM_RUN" i-0123456789abcdef0 -t abc -f "$T/s1.sh" > "$T/out" 2> "$T/err" ); r=$?
+if [ "$r" != 1 ] || [ -f "$T/state/sts-called" ]; then bad="$bad 'abc-before-sts'(rc=$r)"; fi
+# Leading zeros are accepted and normalised: 010 is a 10 s deadline.
+reset; client on
+printf 'echo t-ok\n' > "$T/s12.sh"
+run -t 010 -f "$T/s12.sh"
+if [ "$(cat "$T/rc")" != 0 ] || ! grep -qx t-ok "$T/out" || ! grep -q -- '-ge 10 ' "$T/state/req.json"; then
+	bad="$bad '010'(rc=$(cat "$T/rc"))"
+fi
 if [ -z "$bad" ]; then
-	pass "12 -t validation: 0, abc, 1.5, -3 and empty are refused before anything is sent"
+	pass "12 -t validation: 0, 00, abc, 1.5, -3, empty and 10 digits refused before anything is sent (and before STS); 010 runs as 10"
 else
 	fail "12 -t validation: accepted or wrong error for:$bad"
 fi
@@ -268,12 +321,18 @@ fi
 reset; client on
 tag13="ssm-run-selftest-noterm-$$"
 printf "trap '' TERM\necho started\n(exec -a %s sleep 48) &\nsleep 30 & wait\n" "$tag13" > "$T/s13.sh"
+# The survivor check alone cannot fail: without the KILL the fake box simply
+# waits for the TERM-proof children to finish (issue 1148). So the run must also
+# END on time: -t 2 + the 5 s TERM grace + slack, far below the 30 s the script's
+# own `sleep 30` would take. --mutate shows this goes red with the KILL removed.
+t0=$(date +%s)
 run -t 2 -f "$T/s13.sh"
+took=$(( $(date +%s) - t0 ))
 sleep 1
-if [ "$(cat "$T/rc")" = 124 ] && grep -qx started "$T/out" && ! pgrep -f "$tag13" > /dev/null; then
-	pass "13 timed-out script ignoring TERM: KILL takes the group, exit 124, no survivor"
+if [ "$(cat "$T/rc")" = 124 ] && grep -qx started "$T/out" && ! pgrep -f "$tag13" > /dev/null && [ "$took" -le 12 ]; then
+	pass "13 timed-out script ignoring TERM: KILL takes the group, exit 124 in ${took}s, no survivor"
 else
-	fail "13 TERM-ignoring script: rc=$(cat "$T/rc") survivors: $(pgrep -af "$tag13" | tr '\n' ' ')"
+	fail "13 TERM-ignoring script: rc=$(cat "$T/rc") took ${took}s (max 12) survivors: $(pgrep -af "$tag13" | tr '\n' ' ')"
 	pkill -f "$tag13" 2> /dev/null
 fi
 
@@ -298,6 +357,61 @@ if command -v dash > /dev/null 2>&1; then
 else
 	printf 'SKIP  14 under dash: no dash on this host\n'
 fi
+
+# 15 and 16 need the launcher to be late writing $R.pg. A box-side `bash` that,
+# for the launcher call only (`bash -c <cmd> ssm-run-job sh out err pg`), runs
+# the real launcher after the delay in $T/pg-delay, or for `never` runs the
+# script itself without ever writing pg. Every other call is the real bash.
+REAL_BASH="$(command -v bash)"
+printf '%s\n' "#!$REAL_BASH" \
+	"if [ \"\${1:-}\" = -c ] && [ \"\${3:-}\" = ssm-run-job ]; then" \
+	"	d=\$(cat '$T/pg-delay')" \
+	"	if [ \"\$d\" = never ]; then \"$REAL_BASH\" -o pipefail \"\$4\" > \"\$5\" 2> \"\$6\" < /dev/null & wait; exit; fi" \
+	"	sleep \"\$d\"" \
+	"fi" \
+	"exec \"$REAL_BASH\" \"\$@\"" > "$T/fake-bash"
+chmod +x "$T/fake-bash"
+fake_bash() { rm -f "$T/box-bin/bash"; cp "$T/fake-bash" "$T/box-bin/bash"; echo "$1" > "$T/pg-delay"; }
+real_bash() { rm -f "$T/box-bin/bash" "$T/pg-delay"; ln -s "$REAL_BASH" "$T/box-bin/bash"; }
+
+# 15. $R.pg written late but inside the 5 s wait: the group kill still runs, and
+# no fallback WARNING is printed.
+reset; client on; fake_bash 3
+tag15="ssm-run-selftest-pglate-$$"
+printf 'echo started\n(exec -a %s sleep 49) &\nsleep 30 & wait\n' "$tag15" > "$T/s15.sh"
+run -t 1 -f "$T/s15.sh"
+sleep 1
+if [ "$(cat "$T/rc")" = 124 ] && grep -qx started "$T/out" && ! pgrep -f "$tag15" > /dev/null \
+	&& ! grep -q 'never recorded' "$T/err" && grep -q 'TIMEOUT: killed the script after 1s' "$T/err"; then
+	pass "15 late \$R.pg (3 s): the wait picks it up, the group dies, no fallback warning"
+else
+	fail "15 late \$R.pg: rc=$(cat "$T/rc") survivors: $(pgrep -af "$tag15" | tr '\n' ' ') err=$(tr '\n' ' ' < "$T/err" | head -c 300)"
+	pkill -f "$tag15" 2> /dev/null
+fi
+
+# 16. $R.pg never written: the fallback kills the launcher and warns. The script
+# survives that and keeps writing its stderr at its own offset in $R.err; the
+# wrapper's WARNING and TIMEOUT lines must still arrive whole, after it (#1148).
+reset; client on; fake_bash never
+tag16="ssm-run-selftest-nopg-$$"
+cat > "$T/s16.sh" <<EOF16
+exec -a $tag16 bash -c 'i=0; while [ \$i -lt 400 ]; do echo "script-err-line-\$i-padding-padding-padding" >&2; i=\$((i+1)); sleep 0.05; done'
+EOF16
+run -t 2 -f "$T/s16.sh"
+pkill -f "$tag16" 2> /dev/null
+w="ssm-run: WARNING: the script's process group was never recorded; killing only its launcher, so children may survive"
+to='ssm-run: TIMEOUT: killed the script after 2s (-t); the output above is what it printed until then'
+# The wrapper copy is the S3 one; read it as uploaded (the selftest's err also
+# carries ssm-run's own chatter).
+up=$(find "$T/s3" -path '*wrapper/stderr' | head -n 1)
+last2=$([ -n "$up" ] && tail -n 2 "$up")
+if [ "$(cat "$T/rc")" = 124 ] && grep -qxF "$w" "$T/err" && grep -qxF "$to" "$T/err" \
+	&& grep -q 'script-err-line-' "$T/err" && [ "$last2" = "$(printf '%s\n%s' "$w" "$to")" ]; then
+	pass "16 \$R.pg never written: fallback WARNING and TIMEOUT arrive intact, after the script's own stderr"
+else
+	fail "16 no \$R.pg: rc=$(cat "$T/rc") uploaded-stderr-last2=[$last2]"
+fi
+real_bash
 
 if [ "$fails" = 0 ]; then echo "ssm-run-selftest: all cases passed"; exit 0; fi
 echo "ssm-run-selftest: $fails case(s) FAILED"; exit 1
