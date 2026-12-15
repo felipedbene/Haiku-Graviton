@@ -123,9 +123,35 @@ PIPELINE="${AMI_NAME_PREFIX:-haiku-graviton}"
 AMI_PARAM="${HG_BUILDER_AMI_PARAM:-/haiku-graviton/builder-ami-id}"
 VPC_NAME="${HG_NATIVE_VPC_NAME:-DebeosOpsStack/BuildVpc}"
 SUBNET_PIN="${HG_NATIVE_SUBNET:-}"
-NATIVE_TYPES="${HG_NATIVE_TYPES:-c8g.4xlarge,c7g.4xlarge,m8g.4xlarge}"
+# Bake-host sizing. The native bake is the pipeline's critical path: it ran
+# 25.6 min while the CodeBuild cross-build beside it finished in 8.2 min and
+# then idled, so the whole Build stage is this instance's wall clock. Its own
+# step timings split roughly 13 min of compile (pass0/pass1/openssh/pass2)
+# against 8 min of disk and network (gpt 352 s, upload 126 s), which is why
+# both the vCPU count and the volume below are raised rather than either alone.
+#
+# c9g (Graviton5) leads the list: DeBeOS is verified on c9g.large and on
+# c9g.metal-48xl (192 CPUs, 6 ITSes), see graviton/docs/hardware-support.md.
+# The 8xlarge SIZE is not itself in that matrix, so the first bake on it is
+# also its verification -- the list is an InsufficientInstanceCapacity walk
+# (see launch below), NOT a boot-failure fallback: a host that boots but never
+# registers burns the ${HG_SSM_WAIT} budget and fails the stage. Keep the
+# proven c8g sizes behind it so a capacity-constrained region still bakes.
+# Note #1204: the arm64 scheduler still sees flat cores with no cache levels,
+# so core scaling past 16 is jam's process parallelism, not a tuned scheduler.
+NATIVE_TYPES="${HG_NATIVE_TYPES:-c9g.8xlarge,c8g.8xlarge,c8g.4xlarge,c7g.4xlarge,m8g.4xlarge}"
 PARITY_TYPES="${HG_PARITY_TYPES:-c8g.xlarge,c7g.xlarge}"
 DISK_GIB="${HG_NATIVE_DISK_GIB:-150}"
+# gp3 provisioning for the bake root. The volume was created with VolumeType
+# gp3 and nothing else, i.e. the 3000 IOPS / 125 MB/s FLOOR, and the `gpt` step
+# copies the ~19 GiB mmc image into a 20 GiB raw across it -- a read plus a
+# write through 125 MB/s, which is the measured 352 s almost exactly. 1000 MB/s
+# is gp3's ceiling and needs >= 4000 IOPS (the 0.25 MB/s-per-IOPS rule); the
+# instance must also be able to carry it, and c9g.8xlarge/c8g.8xlarge offer
+# 12000/10000 Mbps of EBS bandwidth, so the volume is the binding limit, not
+# the host. Overridable for a smaller bake box, whose EBS ceiling may be lower.
+DISK_IOPS="${HG_NATIVE_DISK_IOPS:-16000}"
+DISK_MBPS="${HG_NATIVE_DISK_MBPS:-1000}"
 SSM_WAIT="${HG_SSM_WAIT:-900}"
 BOOTSTRAP_BUDGET="${HG_BOOTSTRAP_BUDGET:-900}"
 BAKE_BUDGET="${HG_NATIVE_BAKE_BUDGET:-9000}"
@@ -412,7 +438,7 @@ do_bake() {
 	# The user-data watchdog spans every budget from launch: SSM, bootstrap,
 	# bake, the tail read, plus a margin.
 	launch haiku-native-bake "$NATIVE_TYPES" "${HG_NATIVE_PROFILE:?HG_NATIVE_PROFILE}" "$ami" \
-		"[{\"DeviceName\":\"$(root_device "$ami")\",\"Ebs\":{\"VolumeSize\":$DISK_GIB,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
+		"[{\"DeviceName\":\"$(root_device "$ami")\",\"Ebs\":{\"VolumeSize\":$DISK_GIB,\"VolumeType\":\"gp3\",\"Iops\":$DISK_IOPS,\"Throughput\":$DISK_MBPS,\"DeleteOnTermination\":true}}]" \
 		"$(user_data "$((SSM_WAIT + BOOTSTRAP_BUDGET + BAKE_BUDGET + 1800))")"
 	iid="$LAUNCHED"
 	result_put NATIVE_INSTANCE_ID "$iid"
@@ -615,9 +641,13 @@ do_parity() {
 	result_put PARITY_SNAPSHOT_SECS "$((SECONDS - t0))"
 
 	# Sizes still differ (harmless, and visible in the console).
+	# Both volumes carry the same gp3 provisioning as the bake root, for a
+	# second reason on top of raw throughput: a volume restored from a snapshot
+	# loads its blocks from S3 on first touch, and this stage's whole job is to
+	# walk two 20 GiB filesystems end to end, so every block is a first touch.
 	nat_gib=$((ROOT_GIB + 1)); ref_gib=$((ROOT_GIB + 2))
 	launch haiku-native-parity "$PARITY_TYPES" "${HG_PARITY_PROFILE:?HG_PARITY_PROFILE}" "$ami" \
-		"[{\"DeviceName\":\"/dev/sdf\",\"Ebs\":{\"SnapshotId\":\"$snap_native\",\"VolumeSize\":$nat_gib,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}},{\"DeviceName\":\"/dev/sdg\",\"Ebs\":{\"SnapshotId\":\"$snap_ref\",\"VolumeSize\":$ref_gib,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
+		"[{\"DeviceName\":\"/dev/sdf\",\"Ebs\":{\"SnapshotId\":\"$snap_native\",\"VolumeSize\":$nat_gib,\"VolumeType\":\"gp3\",\"Iops\":$DISK_IOPS,\"Throughput\":$DISK_MBPS,\"DeleteOnTermination\":true}},{\"DeviceName\":\"/dev/sdg\",\"Ebs\":{\"SnapshotId\":\"$snap_ref\",\"VolumeSize\":$ref_gib,\"VolumeType\":\"gp3\",\"Iops\":$DISK_IOPS,\"Throughput\":$DISK_MBPS,\"DeleteOnTermination\":true}}]" \
 		"$(user_data "$((SSM_WAIT + PARITY_BUDGET + 900))")"
 	iid="$LAUNCHED"
 	result_put PARITY_INSTANCE_ID "$iid"
