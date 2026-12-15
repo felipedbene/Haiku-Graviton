@@ -27,7 +27,15 @@ row for a type not yet listed. See
           --query Parameter.Value --output text)
   src=$(aws ec2 describe-images --image-ids "$ami" --region us-east-2 \
           --query "Images[0].Tags[?Key=='source-commit'].Value" --output text)
-  git merge-base --is-ancestor <needs-trunk-commit> "$src" && echo "canonical has it"
+  fix=<needs-trunk-commit>
+  git fetch -q origin graviton
+  if ! git cat-file -e "$fix^{commit}" 2>/dev/null || ! git cat-file -e "$src^{commit}" 2>/dev/null; then
+    echo "cannot tell: $fix or $src is not in this clone (fetch it first)"
+  elif git merge-base --is-ancestor "$fix" "$src"; then
+    echo "canonical has it"
+  else
+    echo "canonical predates it: rebake from trunk before relying on this row"
+  fi
   ```
 
   (`graviton/scripts/haiku-canonical check` resolves the same AMI from the `canonical=true` tag,

@@ -13,15 +13,19 @@
 #   ami       an AMI id                         ami-0123456789abcdef0
 #   ami-name  a baked AMI name                  haiku-oven-1797280645, haiku-graviton-1797000000
 #   date      an ISO date or timestamp          2026-12-14, 2026-12-14T20:50:05Z
+#   prose-date  a day-month-year date in words  14 Dec 2026, Dec 14, 2026,
+#                                               December 14th 2026
 #   stamp     a compact timestamp               20261214T203720Z
 #   sha       a 7..40-hex commit sha, any case  9b60e470ce, -g9b60e470ce, haiku-4a8b01955d
 #             (needs a digit and a hex letter; never the hex part of an ami- id)
-#   rev       a Haiku or DeBeOS build revision  hrev59996, debeos-r70868
-#   hpkg      an hpkg version-revision          3.3.3270.0-8, foo-1.2-3-arm64.hpkg,
+#   rev       a Haiku or DeBeOS build revision  hrev59996, debeos-r70868, any case
+#   hpkg      an hpkg version-revision          3.3.3270.0-8, v1.2.3-4,
+#                                               foo-1.2-3-arm64.hpkg,
 #                                               "revision `-9`"
 #
 # Not flagged: issue/PR numbers, all-digit ids, a-f words, a `-1` flag, a
-# two-part version range such as 3.10-3.
+# two-part version range such as 3.10-3, a month and year alone (Aug 2026: a
+# durable "since when"), and a bare v1.2.3 with no -revision.
 #
 # Allow marker: a line containing <!-- volatile-ok --> is skipped. Use it only
 # for a deliberate durable fact that looks volatile (an API version date such as
@@ -37,14 +41,21 @@ import sys
 
 ALLOW_MARKER = "<!-- volatile-ok -->"
 
+# A month name, full or three-letter, with an optional dot: Dec, Dec., December.
+MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?"
+         r"|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?")
+
 PATTERNS = [
 	("ami", re.compile(r"\bami-[0-9a-fA-F]{8,17}\b")),
 	("ami-name", re.compile(r"\bhaiku(?:-[a-z][a-z0-9]*)+-\d{9,}(?!\d)")),
 	("date", re.compile(r"(?<!\d)(?:19|20)\d\d-[01]\d-[0-3]\d(?!\d)")),
 	("stamp", re.compile(r"(?<!\d)(?:19|20)\d{6}T\d{4,6}Z?(?![0-9])")),
 	("sha", re.compile(r"(?:(?<=-g)|(?<![0-9A-Za-z]))(?<!ami-)[0-9a-fA-F]{7,40}(?![0-9A-Za-z])")),
-	("rev", re.compile(r"\bhrev\d{4,}\b|\bdebeos-r\d+")),
-	("hpkg", re.compile(r"\b\d+(?:\.\d+){2,}-\d+\b|\b[\w.]+-\d+-(?:arm64|any|x86_64)\.hpkg\b|(?i:revision)\s+`?-\d+`?")),
+	("prose-date", re.compile(
+		r"(?i)(?<![\w.])(?:\d{1,2}(?:st|nd|rd|th)?\s+" + MONTH + r",?\s+|"
+		+ MONTH + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s+)(?:19|20)\d\d(?!\d)")),
+	("rev", re.compile(r"(?i)\bhrev\d{4,}\b|\bdebeos-r\d+")),
+	("hpkg", re.compile(r"\bv?\d+(?:\.\d+){2,}-\d+\b|\b[\w.]+-\d+-(?:arm64|any|x86_64)\.hpkg\b|(?i:revision)\s+`?-\d+`?")),
 ]
 
 
