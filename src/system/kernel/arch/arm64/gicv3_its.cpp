@@ -109,6 +109,9 @@ GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 	fRegsArea = -1;
 	fCommandQueueArea = -1;
 	fTableAreaCount = 0;
+	fQuiescent = false;
+	fBaserProgrammed = 0;
+	fCommandQueueProgrammed = false;
 
 	if (size == 0)
 		size = 0x20000;
@@ -176,6 +179,7 @@ GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 		}
 		arch_cpu_pause();
 	}
+	fQuiescent = true;
 
 	status_t status = _InitTables();
 	if (status != B_OK)
@@ -191,35 +195,59 @@ GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 
 
 // Undoes Init() and whatever MapCollections() managed, for an ITS that is
-// being given up on: the ITS is disabled and its BASERs and CBASER invalidated
-// before the memory they point at is freed, so it can never DMA from a freed
-// table. Devices are never mapped on a unit before it is published, so there
-// are no ITTs or level-2 pages to free.
+// being given up on. Devices are never mapped on a unit before it is
+// published, so there are no ITTs or level-2 pages to free.
+//
+// Only registers the kernel programmed are written back, and only once the ITS
+// is quiescent again: writing GITS_BASER<n> or GITS_CBASER while it is not is
+// UNPREDICTABLE, which is exactly why Init() gives up on an ITS that will not
+// go quiet (#1210). Such an ITS was never programmed, so it is left entirely
+// alone. If one that was programmed does not go quiet here, its tables and
+// command queue are leaked rather than freed: the ITS may still be reading
+// them, and a page handed back to the allocator under a live DMA reader is far
+// worse than a few pages lost for the rest of the boot.
 void
 GICv3ITSUnit::Teardown()
 {
-	if (fRegs != 0) {
+	bool release = true;
+	if (fRegs != 0 && fQuiescent
+		&& (fBaserProgrammed != 0 || fCommandQueueProgrammed)) {
 		gic_write32(fRegs + GITS_CTLR, 0);
 		const bigtime_t start = system_time();
-		while ((gic_read32(fRegs + GITS_CTLR) & GITS_CTLR_QUIESCENT) == 0
-			&& system_time() - start < 1000000) {
+		bool quiet = true;
+		while ((gic_read32(fRegs + GITS_CTLR) & GITS_CTLR_QUIESCENT) == 0) {
+			if (system_time() - start > 1000000) {
+				quiet = false;
+				break;
+			}
 			arch_cpu_pause();
 		}
-		for (int i = 0; i < GITS_BASER_COUNT; i++) {
-			const addr_t reg = fRegs + GITS_BASER + i * 8;
-			const uint32 type = GITS_BASER_TYPE(gic_read64(reg));
-			if (type == GITS_BASER_TYPE_DEVICE
-				|| type == GITS_BASER_TYPE_COLLECTION) {
+
+		if (quiet) {
+			for (int i = 0; i < GITS_BASER_COUNT; i++) {
+				if ((fBaserProgrammed & (1u << i)) == 0)
+					continue;
+				const addr_t reg = fRegs + GITS_BASER + i * 8;
 				gic_write64(reg, gic_read64(reg) & ~GITS_BASER_VALID);
 			}
+			fBaserProgrammed = 0;
+			if (fCommandQueueProgrammed)
+				gic_write64(fRegs + GITS_CBASER, 0);
+			fCommandQueueProgrammed = false;
+		} else {
+			ERROR("ITS id %" B_PRIu32 " did not become quiescent within 1 s "
+				"after being disabled; leaving its tables in place and leaking "
+				"them\n", fTranslationID);
+			release = false;
 		}
-		gic_write64(fRegs + GITS_CBASER, 0);
 	}
 
-	if (fCommandQueueArea >= 0)
-		delete_area(fCommandQueueArea);
-	for (uint32 i = 0; i < fTableAreaCount; i++)
-		delete_area(fTableAreas[i]);
+	if (release) {
+		if (fCommandQueueArea >= 0)
+			delete_area(fCommandQueueArea);
+		for (uint32 i = 0; i < fTableAreaCount; i++)
+			delete_area(fTableAreas[i]);
+	}
 	if (fRegsArea >= 0)
 		delete_area(fRegsArea);
 
@@ -502,10 +530,12 @@ GICv3ITSUnit::_InitTables()
 				| its_baser_encode_address(physical, granule)
 				| (uint64)(pages - 1);
 			gic_write64(reg, baser);
+			fBaserProgrammed |= 1u << i;
 
 			readback = gic_read64(reg);
 			if ((readback & GITS_BASER_VALID) == 0) {
 				ERROR("ITS rejected table type %" B_PRIu32 "\n", type);
+				fBaserProgrammed &= ~(1u << i);
 				delete_area(area);
 				return B_ERROR;
 			}
@@ -517,6 +547,7 @@ GICv3ITSUnit::_InitTables()
 				if (plan.indirect && (readback & GITS_BASER_INDIRECT) == 0) {
 					TRACE("device table: ITS has no two-level tables\n");
 					gic_write64(reg, 0);
+					fBaserProgrammed &= ~(1u << i);
 					delete_area(area);
 					area = -1;
 					tryIndirect = false;
@@ -530,6 +561,7 @@ GICv3ITSUnit::_InitTables()
 				" byte granule, not %" B_PRIuSIZE "\n", type, accepted,
 				granule);
 			gic_write64(reg, 0);
+			fBaserProgrammed &= ~(1u << i);
 			delete_area(area);
 			area = -1;
 			granule = accepted;
@@ -604,6 +636,7 @@ GICv3ITSUnit::_InitCommandQueue()
 		| (fCommandQueuePhysical & 0x000ffffffffff000ull)
 		| (uint64)((GITS_CMD_QUEUE_SIZE / B_PAGE_SIZE) - 1);
 	gic_write64(fRegs + GITS_CBASER, cbaser);
+	fCommandQueueProgrammed = true;
 	gic_write64(fRegs + GITS_CWRITER, 0);
 	fCommandIndex = 0;
 

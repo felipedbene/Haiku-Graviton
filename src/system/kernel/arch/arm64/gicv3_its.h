@@ -134,6 +134,14 @@ private:
 			uint32				fTableAreaCount;
 			area_id				fCommandQueueArea;
 
+			// What Init() actually programmed, so Teardown() only ever writes
+			// back registers the kernel set (never firmware's), and only on an
+			// ITS that was seen quiescent. fBaserProgrammed has bit n set while
+			// GITS_BASER<n> holds a valid table of ours.
+			bool				fQuiescent;
+			uint8				fBaserProgrammed;
+			bool				fCommandQueueProgrammed;
+
 			uint32				fIttEntrySize;
 			uint32				fEventIDBits;
 			uint32				fDeviceIDBits;
