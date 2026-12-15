@@ -907,6 +907,14 @@ call_all_cpus_early(void (*function)(void*, int), void* cookie)
 		sEarlyCPUCallCookie = cookie;
 
 		atomic_set(&sEarlyCPUCallCount, 1);
+
+		// The set is what the other CPUs poll, and they read the function and
+		// cookie as soon as they see their bit. The release store above only
+		// orders what comes before it; without a barrier here the set can
+		// become visible first, and a CPU runs the previous call again in
+		// place of this one -- on arm64, the GIC's per-CPU init instead of the
+		// ICI enable that follows it (#1219).
+		memory_write_barrier();
 		sEarlyCPUCallSet.SetAll();
 		sEarlyCPUCallSet.ClearBit(0);
 
