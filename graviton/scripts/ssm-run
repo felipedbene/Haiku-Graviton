@@ -79,8 +79,8 @@ done
 # the launcher has written the script's process group.
 # Leading zeros are accepted and dropped (010 is 10 s, not octal 8); the value
 # that reaches the box is the normalised one. Checked before the credential
-# probe and the account lookup below, so a bad -t costs no AWS call (#1148). Nine digits at most, so the
-# box's shell arithmetic cannot overflow.
+# probe and the account lookup below, so a bad -t costs no AWS call (issue
+# 1148). Nine digits at most, so the box's shell arithmetic cannot overflow.
 case "$DEADLINE_SECS" in
 	''|*[!0-9]*) die "-t takes a whole number of seconds >= 1 (got '$DEADLINE_SECS')" ;;
 esac
