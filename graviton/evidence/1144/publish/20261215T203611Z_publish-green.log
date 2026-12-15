@@ -1,0 +1,52 @@
+# haiku-repo-publish-ephemeral, HG_REPO_S3=s3://haiku-graviton-hpkg-668984504585-us-east-2/debeos-repo-green/arm64, HG_CF_DIST=EZBGMRSQZAMKW
+# index listing trimmed to the gptfdisk entry; the full log is ~6653 lines
+haiku-repo-publish-ephemeral: host tools: s3://haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw/cache/host-tools
+haiku-repo-publish-ephemeral: publisher peer: profile DebeosOpsStack-BuilderProfile-TV2bY5Gffqf1, subnet subnet-0df64575553052055, sg sg-005169c338d6cb51b
+haiku-repo-publish-ephemeral: launching Ubuntu arm64 publisher c7g.large from ami-054d829f056135088 (profile DebeosOpsStack-BuilderProfile-TV2bY5Gffqf1)
+haiku-repo-publish-ephemeral: publisher i-0b1eb1717e665448b launched; waiting for it to answer SSM + finish bootstrap
+haiku-repo-publish-ephemeral: waiting for publisher i-0b1eb1717e665448b (SSM + /var/lib/haiku-publisher-ready, budget 1200s)
+haiku-repo-publish-ephemeral:   not ready yet (state pending, 1199s left)
+haiku-repo-publish-ephemeral:   not ready yet (state running, 1182s left)
+haiku-repo-publish-ephemeral:   not ready yet (state running, 1156s left)
+haiku-repo-publish-ephemeral: publisher ready
+haiku-repo-publish-ephemeral: uploading 1 package(s) to s3://haiku-graviton-668984504585-us-east-2/scratch/1144-gptfdisk/incoming
+haiku-repo-publish-ephemeral: running haiku-repo-add on the publisher over SSM
+ssm-run: script is 119414 bytes: too large to inline,
+ssm-run:   staging it at s3://haiku-graviton-668984504585-us-east-2/ssm-out/run-3951789-952e83/script.sh
+ssm-run: command dac1aabc-d019-45ba-8e00-b176cd184c4c on i-0b1eb1717e665448b (s3://haiku-graviton-668984504585-us-east-2/ssm-out/run-3951789-952e83)
+ssm-run: output from the wrapper copy
+haiku-repo-add: license check against /opt/haiku-tools/data/licenses
+== 1. pull current repo packages from s3://haiku-graviton-hpkg-668984504585-us-east-2/debeos-repo-green/arm64/packages/ ==
+   3299 package(s) currently published
+== 2. pull incoming new packages from s3://haiku-graviton-668984504585-us-east-2/scratch/1144-gptfdisk/incoming ==
+== 3. re-stamp incoming to vendor DeBeOS + packager DeBeOS <packages@debene.dev> and stage under canonical names ==
+   + gptfdisk-1.0.9-5-arm64.hpkg (from 'gptfdisk-1.0.9-5-arm64.hpkg', vendor 'Haiku Project' -> 'DeBeOS', packager 'DeBeOS <debeos@example.invalid>' -> 'DeBeOS <packages@debene.dev>')
+== 4. rebuild repo.info + index over 3299 package(s) ==
+0ad_data (0.28.0-1)
+	checksum: 6b03963319ad07f0bdc7efba75b9669db1bcf191f98dbb26f95de52d0903e4ca
+2048 (1.1.1-1)
+	checksum: 6240e5689da783b3ac85b5e1b6234cd49eed2989e23f810e7833054c9ee8d320
+2048_libretro (1.0_20251213-1)
+	checksum: efc4512659ce02d3a49408109ccb25393f8b3f7d8f9ff1a67c1bae275202a78b
+2pow (1.2.2-1)
+	checksum: fc1d1ae803318d694c181a1f36fc83ebdc2f1b081ab43752e50a75b90f305f72
+gptfdisk (1.0.9-5)
+	checksum: a74ded5f1a5fdcad845af5f38bba82512057ac2069863687469098a8a9982868
+package count                  3299
+   index sha256=4352f623d0d56a63f7d5e1e7dbb74858085505dd8f1cc1e278517e12e25d5fc7
+== 4b. coherence: every '==' requirement satisfiable within the union ==
+   known-broken: geogebra-5.0.766.0-1 requires java:runtime == 8 -- set provides no java:runtime at all
+   known-broken: moleinvasion_music-0.4-2 requires moleinvasion == 0.4 -- set provides no moleinvasion at all
+   known-broken: ripgrep_debuginfo-14.0.1-1 requires ripgrep == 14.0.1 -- set provides ripgrep: 15.2.0
+   OK: every `==` requirement is satisfiable within the set (3 known-broken, baselined)
+== 5. upload packages (new, immutable) then index (last) ==
+== 6. invalidate CloudFront /arm64/repo* on EZBGMRSQZAMKW ==
+== 7. clear consumed incoming (only packages we published) ==
+PUBLISHED 1 new package(s); skipped 0; repo now has 3299 (was 3299).
+publish-lock: acquiring s3://haiku-graviton-hpkg-668984504585-us-east-2/debeos-repo-green/arm64/.publish.lock (holder=ip-10-129-8-66-1880-593f6ef47a4a, ttl=300s, mode=wait)
+publish-lock: acquired (holder=ip-10-129-8-66-1880-593f6ef47a4a)
+publish-lock: released (holder=ip-10-129-8-66-1880-593f6ef47a4a)
+ssm-run: Success
+haiku-repo-publish-ephemeral: done -- repo updated with 1 package(s); publisher torn down on exit
+haiku-repo-publish-ephemeral: terminating ephemeral publisher i-0b1eb1717e665448b
+rc=0

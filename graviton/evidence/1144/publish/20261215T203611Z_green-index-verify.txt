@@ -1,0 +1,16 @@
+Read from S3 and CloudFront after the publish, not from the publish log.
+
+s3://haiku-graviton-hpkg-668984504585-us-east-2/debeos-repo-green/arm64/
+  packages/gptfdisk-1.0.9-5-arm64.hpkg   334582 bytes   sha256 a74ded5f1a5fdcad845af5f38bba82512057ac2069863687469098a8a9982868
+  (as-built 9243b76d5ba4635541659287629543a2bec6d442ee899eb46497bc890a87026d, 334596 bytes; haiku-repo-add
+   re-stamps vendor 'Haiku Project' -> 'DeBeOS' and packager -> 'DeBeOS <packages@debene.dev>')
+  packages/gptfdisk-1.0.9-4-arm64.hpkg   gone (superseded by -5); package count 3299 before and after
+  repo         index lists "gptfdisk (1.0.9-5)  checksum: a74ded5f…2868"
+  repo.sha256  before 8fced94da9e91ea45d66d41771939753f7ac2d0efd58a33e26e49b2e485991e5
+               after  4352f623d0d56a63f7d5e1e7dbb74858085505dd8f1cc1e278517e12e25d5fc7 (= sha256 of the uploaded repo)
+
+CloudFront
+  prod EZBGMRSQZAMKW invalidation I4HPQPG1FOJABZID8FNJXDGN87 (/arm64/repo, /arm64/repo.info, /arm64/repo.sha256): Completed
+  beta E531VGN7VDNBL invalidation I4NIKB866Q8ATR313EJIO6IWCG (/arm64/repo*)
+  https://packages.debene.dev/arm64/repo.sha256 -> 4352f623d0d56a63f7d5e1e7dbb74858085505dd8f1cc1e278517e12e25d5fc7
+  https://packages.debene.dev/arm64/packages/gptfdisk-1.0.9-5-arm64.hpkg -> HTTP 200, 334582 bytes, sha256 a74ded5f…2868

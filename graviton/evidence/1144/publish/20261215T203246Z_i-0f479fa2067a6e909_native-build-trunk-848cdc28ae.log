@@ -1,0 +1,118 @@
+# native build from merged trunk 848cdc28aebb (contains #1243's squash b74ae6f0be)
+# instance i-0f479fa2067a6e909 (c8g.2xlarge, builder AMI ami-08d98825dd913c94c), via ssm-run; terminated after
+# ---- script ----
+# | set -u
+# | C=848cdc28aebb018fd9caea9ee4e12ad6d930cda6
+# | S=/boot/home/t1144/src; rm -rf /boot/home/t1144; mkdir -p "$S"
+# | git -C "$S" init -q && git -C "$S" remote add origin https://github.com/felipedbene/Haiku-Graviton.git
+# | git -C "$S" fetch -q --depth 1 origin "$C" && git -C "$S" checkout -q FETCH_HEAD || { echo "fetch failed"; exit 1; }
+# | echo "checked out $(git -C "$S" rev-parse HEAD)"
+# | P=/boot/home/haikuports/sys-apps/gptfdisk
+# | cp "$S/graviton/haikuports-patches/recipes/gptfdisk-1.0.9.recipe" "$P/"
+# | cp "$S/graviton/haikuports-patches/recipes/gptfdisk-1.0.9.patchset" "$P/patches/"
+# | sha256sum "$S/graviton/haikuports-patches/recipes/gptfdisk-1.0.9."* "$P/gptfdisk-1.0.9.recipe" "$P/patches/gptfdisk-1.0.9.patchset"
+# | grep '^REVISION' "$P/gptfdisk-1.0.9.recipe"
+# | rm -rf "$P/work-1.0.9"
+# | mkdir -p /boot/home/config/settings
+# | [ -f /boot/home/config/settings/haikuports.conf ] || cp /boot/home/haikuports.conf /boot/home/config/settings/haikuports.conf
+# | export PATH=/boot/home/config/non-packaged/bin:$PATH
+# | cd /boot/home/haikuports
+# | for r in haiku_devel devel:libuuid devel:libncursesw devel:libpopt; do printf "1\ny\n" | pkgman install "$r" 2>&1 | tail -n 1; done
+# | haikuporter -y -j8 gptfdisk > /boot/home/t1144/haikuporter.log 2>&1; echo "haikuporter rc=$?"
+# | tail -n 12 /boot/home/t1144/haikuporter.log
+# | ls -la /boot/home/haikuports/packages/ | grep -i gptfdisk
+# | sha256sum /boot/home/haikuports/packages/gptfdisk-1.0.9-5-arm64.hpkg; command -v aws; uname -v
+# ---- output ----
+checked out 848cdc28aebb018fd9caea9ee4e12ad6d930cda6
+7005581d0c014aa0eb090c3eedfaad743cd64b8ad593ac68fefeb6d3323e5660  /boot/home/t1144/src/graviton/haikuports-patches/recipes/gptfdisk-1.0.9.patchset
+230f5a995b2f9e35e067832ad31962598397c869841b11fd2dcb2d4f3a4300eb  /boot/home/t1144/src/graviton/haikuports-patches/recipes/gptfdisk-1.0.9.recipe
+230f5a995b2f9e35e067832ad31962598397c869841b11fd2dcb2d4f3a4300eb  /boot/home/haikuports/sys-apps/gptfdisk/gptfdisk-1.0.9.recipe
+7005581d0c014aa0eb090c3eedfaad743cd64b8ad593ac68fefeb6d3323e5660  /boot/home/haikuports/sys-apps/gptfdisk/patches/gptfdisk-1.0.9.patchset
+REVISION="5"
+Validating checksum for DeBeOS...done.
+[system] Done.
+[system] Done.
+[system] Done.
+haikuporter rc=0
+-----------------------------------
+waiting for build package gptfdisk-1.0.9-5 to be deactivated
+cleaning chroot folder
+grabbing gptfdisk-1.0.9-5-arm64.hpkg and moving it to /boot/home/haikuports/packages/gptfdisk-1.0.9-5-arm64.hpkg
+Checking if any dependency-infos need to be updated ...
+	updating dependency infos of gptfdisk-1.0.9
+Looking for stale dependency-infos ...
+Looking for stale cached recipes ...
+----------------------------------------------------------------------
+sys-apps::gptfdisk-1.0.9
+	/boot/home/haikuports/sys-apps/gptfdisk/gptfdisk-1.0.9.recipe
+----------------------------------------------------------------------
+-rw-r--r-- 1 baron root 334596 Dec 15 20:34 gptfdisk-1.0.9-5-arm64.hpkg
+9243b76d5ba4635541659287629543a2bec6d442ee899eb46497bc890a87026d  /boot/home/haikuports/packages/gptfdisk-1.0.9-5-arm64.hpkg
+/boot/system/bin/aws
+hrev59996 Dec 15 2026 14:46:16
+# ---- selftest on the same build ----
+source commit 848cdc28aebb018fd9caea9ee4e12ad6d930cda6
+b7c002c408382312fb436fbe1c26d9524f912e1b2391995a1f2b080b30e92533  /boot/home/t1144/src/graviton/builder/make-gpt-image.sh
+2a6ffdd692d2c9688d5bf08ce00687cde53ed73d57d25ba222ebafb403e41954  /boot/home/t1144/src/graviton/builder/make-gpt-image-selftest
+9243b76d5ba4635541659287629543a2bec6d442ee899eb46497bc890a87026d  /boot/home/haikuports/packages/gptfdisk-1.0.9-5-arm64.hpkg
+--- the built diskio-unix.cc GetBlockSize() Haiku branch (no B_DEV_INVALID_IOCTL arm):
+195:      // maps the file system's B_DEV_INVALID_IOCTL to it (DeBeOS
+B_DEV_INVALID_IOCTL code lines: 0
+      err = ioctl(fd, BLKSSZGET, &blockSize);
+#endif
+#ifdef __HAIKU__
+      device_geometry geometry;
+      err = ioctl(fd, B_GET_GEOMETRY, &geometry, sizeof(geometry));
+      if (err == 0 && geometry.bytes_per_sector != 0) {
+         blockSize = geometry.bytes_per_sector;
+      } else if (err == 0) {
+         // No usable sector size: take the 512 default below, quietly,
+         // as DiskSize() does.
+         err = -1;
+         errno = EINVAL;
+      } // if/else
+      // A regular file (a disk image) fails with ENOTTY, because fd_ioctl()
+      // maps the file system's B_DEV_INVALID_IOCTL to it (DeBeOS
+      // src/system/kernel/fs/fd.cpp:527). Upstream's rule below keeps ENOTTY
+      // quiet; any other failure (no media, I/O error) is reported.
+#endif
+
+      if (err == -1) {
+         blockSize = SECTOR_SIZE;
+installed sgdisk: <system>    gptfdisk  1.0.9-4  arm64
+cgdisk
+fixparts
+gdisk
+sgdisk
+=== gptfdisk-1.0.9-5, extracted from the build, not installed
+sgdisk: /boot/home/t1144/x5/bin/sgdisk (GPT fdisk (sgdisk) version 1.0.9)
+PASS: MBR input took the convert path
+PASS: conversion printed no warnings
+PASS: partition table: 1 8192 73727 EF00 2 73728 98303 EB00
+PASS: partition 1 is the EFI system partition
+PASS: partition 2 has the Haiku BFS type GUID
+PASS: image grown to 67108864 bytes
+PASS: last usable sector 131038 (backup header at the end of the grown disk)
+PASS: sgdisk -v: no problems found
+PASS: sgdisk -p on an image file writes nothing to stderr
+PASS: re-run on a GPT image relocates the backup header and keeps the table
+all checks passed
+selftest rc=0
+--- real device, read-only print with 1.0.9-5 (B_GET_GEOMETRY success path):
+Disk /dev/disk/nvme/0/raw: 41943040 sectors, 20.0 GiB
+Sector size (logical/physical): 512/512 bytes
+Disk identifier (GUID): 35565F41-007B-4156-ACCF-7A1B0048CEB2
+Partition table holds up to 128 entries
+Main partition table begins at sector 2 and ends at sector 33
+First usable sector is 34, last usable sector is 41943006
+Partitions will be aligned on 2048-sector boundaries
+Total free space is 8158 sectors (4.0 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            8192           73727   32.0 MiB    EF00  EFI system partition
+   2           73728        41943006   20.0 GiB    EB00  Haiku BFS
+rc=0
+--- stderr of sgdisk -p on an image file and on the device (expect empty):
+img rc=0 stderr bytes=0
+dev rc=0 stderr bytes=0
+# workstation copy (base64 over ssm-run): 9243b76d5ba4635541659287629543a2bec6d442ee899eb46497bc890a87026d  334596 bytes
