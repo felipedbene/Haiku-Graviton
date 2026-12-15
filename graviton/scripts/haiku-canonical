@@ -29,7 +29,8 @@
 # its rollback-for says; a canonical hand-tagged with an auto-delete value other
 # than "no" (or whose auto-delete cannot be read) is demoted as a hand pin:
 # auto-delete=no (the only value SpringClean spares) + rollback-for, no marker.
-# If a protection tag read or write fails, promote skips its closing prune
+# If a protection tag read or write fails, or an image's snapshots cannot be
+# listed, promote releases no older pin and skips its closing prune
 # rather than risk retiring an unprotected rollback.
 #
 # `promote` accepts ANY self-owned AMI id, deliberately. Images from the test-only
@@ -67,11 +68,23 @@ list_canonical() {
 		--query 'Images[].ImageId' --output text
 }
 
-# Backing EBS snapshot ids of an image, whitespace-separated ("" on error).
+# Backing EBS snapshot ids of an image, whitespace-separated. FAILS (rc 1, no
+# output) when the lookup fails or an EBS-backed image reports no snapshot:
+# callers tag the AMI and its snapshots together, and an empty list there would
+# protect only the AMI while reporting success -- SpringClean reaps snapshots on
+# their own, and a lost snapshot corrupts the AMI (review of PR 1227).
+SNAPS_QUERY='Images[0].[RootDeviceType,join(`" "`,BlockDeviceMappings[?Ebs].Ebs.SnapshotId)]'
 image_snaps() {
-	aws ec2 describe-images --region "$REGION" --image-ids "$1" \
-		--query 'Images[0].BlockDeviceMappings[?Ebs].Ebs.SnapshotId' \
-		--output text 2>/dev/null || true
+	local out root snaps
+	out="$(aws ec2 describe-images --region "$REGION" --image-ids "$1" \
+		--query "$SNAPS_QUERY" --output text 2>/dev/null)" || return 1
+	IFS=$'\t' read -r root snaps <<< "$out"
+	if [ -z "$snaps" ] || [ "$snaps" = "None" ]; then
+		# Only an instance-store image legitimately has no EBS snapshot.
+		[ "$root" = "instance-store" ] || return 1
+		snaps=""
+	fi
+	printf '%s\n' "$snaps"
 }
 
 cmd_check() {
@@ -202,11 +215,13 @@ cmd_promote() {
 	fi
 	# Demote any prior holder(s) that are not the target. The outgoing canonical
 	# is NOT unprotected (issue #1225): it becomes the pinned rollback, tagged
-	# rollback-for=<target> with auto-delete=no kept, plus the pinned-by marker
-	# that lets a later promote tell its own pin from a hand pin, on the AMI AND
-	# its snapshots (SpringClean reaps snapshots separately). cmd_prune skips both
-	# tags, so the previous golden image survives the prune at the end of this
-	# promote instead of being one keep-N slot away from deletion.
+	# rollback-for=<target> and auto-delete=no on the AMI AND its snapshots
+	# (SpringClean reaps snapshots separately). A script pin also gets the
+	# pinned-by marker that lets a later promote release it; a hand pin (see
+	# below) does not. cmd_prune skips rollback-for and auto-delete=no, so the
+	# previous golden image survives the prune at the end of this promote
+	# instead of being one keep-N slot away from deletion. Any failed read or
+	# write here leaves older pins in place and skips that closing prune.
 	local id old_snaps demoted="" pinned_ok=1 read_ok=1
 	for id in $(list_canonical); do
 		if [ "$id" != "$target" ]; then
@@ -214,7 +229,13 @@ cmd_promote() {
 			aws ec2 delete-tags --region "$REGION" --resources "$id" \
 				--tags "Key=${TAG_KEY},Value=${TAG_VAL}"
 			demoted="${demoted} ${id}"
-			old_snaps="$(image_snaps "$id")"
+			if ! old_snaps="$(image_snaps "$id")"; then
+				old_snaps=""
+				pinned_ok=0
+				echo "warning: could not list the snapshots of ${id}; pinning the AMI only," \
+					"releasing no older pin and skipping the closing prune." \
+					"Tag its snapshots rollback-for=${target} auto-delete=no by hand" >&2
+			fi
 			# Every rollback gets auto-delete=no on the AMI and snapshots: it is the
 			# only value SpringClean spares (graviton/pipeline/lib/config.ts), so
 			# a hand value such as off/never is replaced, not kept. What differs is
@@ -237,7 +258,8 @@ cmd_promote() {
 				hand=1
 				old_ad="<unreadable>"
 				echo "warning: could not read auto-delete on ${id}; pinning it as a hand pin" \
-					"(no ${PIN_KEY}) and skipping the closing prune" >&2
+					"(no ${PIN_KEY}) and skipping the closing prune. If the next promote" \
+					"should release it, add ${PIN_KEY}=${PIN_VAL} to it and its snapshots by hand" >&2
 			fi
 			if [ "$hand" = 1 ]; then
 				pin_tags=("Key=rollback-for,Value=${target}" Key=auto-delete,Value=no)
@@ -271,7 +293,13 @@ cmd_promote() {
 	# Tag the AMI AND its backing snapshot(s): SpringClean deletes a snapshot
 	# separately, and losing it corrupts the AMI even if the image record lives.
 	local protect_snaps target_ok=1
-	protect_snaps="$(image_snaps "$target")"
+	if ! protect_snaps="$(image_snaps "$target")"; then
+		protect_snaps=""
+		target_ok=0
+		echo "warning: could not list the snapshots of ${target}; protecting the AMI only," \
+			"releasing no older pin and skipping the closing prune." \
+			"Tag its snapshots auto-delete=no by hand" >&2
+	fi
 	if aws ec2 create-tags --region "$REGION" \
 			--resources "$target" ${protect_snaps} \
 			--tags Key=auto-delete,Value=no >/dev/null 2>&1; then
@@ -302,7 +330,10 @@ cmd_promote() {
 			[ "$rid" != "$target" ] || continue
 			case " ${demoted} " in *" ${rid} "*) continue ;; esac
 			[ "$rfor" != "$target" ] || continue
-			old_snaps="$(image_snaps "$rid")"
+			if ! old_snaps="$(image_snaps "$rid")"; then
+				echo "warning: could not list the snapshots of ${rid}; not releasing it" >&2
+				continue
+			fi
 			if aws ec2 delete-tags --region "$REGION" \
 					--resources "$rid" ${old_snaps} \
 					--tags Key=rollback-for Key=auto-delete "Key=${PIN_KEY}" >/dev/null 2>&1; then

@@ -43,6 +43,10 @@ What it checks:
   9. if the outgoing canonical's auto-delete cannot be read, it is pinned as a
      hand pin (auto-delete=no, no marker), no older pin is released and the
      closing prune is skipped.
+ 10. if the snapshots of the outgoing canonical, or of the new canonical, cannot
+     be listed (lookup fails, or an EBS-backed image reports none), promote
+     treats it as a failed pin: no older pin is released, the closing prune is
+     skipped, nothing is deregistered.
 
   --script PATH  the haiku-canonical to test (default: the sibling). Pointing it
                  at the pre-fix script must make this FAIL.
@@ -135,7 +139,7 @@ if svc == "ec2" and op == "describe-images":
                 sys.exit("stub: unsupported filter " + name)
         if ok:
             imgs.append({
-                "ImageId": iid, "CreationDate": im["date"],
+                "ImageId": iid, "CreationDate": im["date"], "RootDeviceType": im.get("root", "ebs"),
                 "Tags": [{"Key": k, "Value": v} for k, v in im["tags"].items()],
                 "BlockDeviceMappings": [{"DeviceName": "/dev/xvda", "Ebs": {"SnapshotId": s}}
                                         for s in im["snaps"]],
@@ -495,6 +499,43 @@ def t_promote_unreadable_auto_delete(script):
     check("prune SKIPPED" in r.out, "closing prune skipped")
 
 
+SNAPS_QUERY = 'Images[0].[RootDeviceType,join(`" "`,BlockDeviceMappings[?Ebs].Ebs.SnapshotId)]'
+
+
+def t_promote_snapshot_lookup_failures(script):
+    print("snapshot lookup fails or is empty: treated as a failed pin, prune skipped")
+    for who in ("ami-cur", "ami-next"):
+        for mode in ("lookup fails", "EBS image reports no snapshot"):
+            print(" case: %s, %s" % (who, mode))
+            base = {
+                "ami-next": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}),
+                "ami-free": image("2026-12-15T11:00:00.000Z", {"candidate": "true"}),
+                "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true"}),
+                "ami-roll": image("2026-12-14T08:00:00.000Z", {"candidate": "true", "auto-delete": "no",
+                                                              "rollback-for": "ami-cur", "pinned-by": "haiku-canonical"}),
+            }
+            st = account(base)
+            env = {"HG_CANDIDATE_KEEP": "0"}
+            if mode == "lookup fails":
+                env["HCST_FAIL"] = json.dumps([["describe-images", who, SNAPS_QUERY]])
+            else:
+                for sid in st["images"][who]["snaps"]:
+                    st["snaps"].pop(sid)
+                st["images"][who]["snaps"] = []
+            r = Run(script, st, ["promote", "ami-next"], env)
+            show(r)
+            tag = "[%s, %s]" % (who, mode)
+            check(r.rc == 0, "%s exit 0 (canonical moved)" % tag)
+            check(r.tags("ami-next").get("canonical") == "true", "%s target is canonical" % tag)
+            check("could not list the snapshots of %s" % who in r.out, "%s warning names the failed lookup" % tag)
+            check(not [c for c in r.calls if c[1] == "delete-tags" and "ami-roll" in c],
+                  "%s older script pin not released" % tag)
+            check(not [c for c in r.calls if c[1] in ("deregister-image", "delete-snapshot")],
+                  "%s nothing deregistered or deleted" % tag)
+            check("prune SKIPPED" in r.out, "%s closing prune skipped" % tag)
+            check(r.tags(who).get("auto-delete") == "no", "%s %s AMI still tagged auto-delete=no" % (tag, who))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--script", default=os.path.join(HERE, "haiku-canonical"))
@@ -504,7 +545,7 @@ def main():
     for t in (t_prune_dry_run, t_prune_apply, t_promote, t_promote_back,
               t_promote_live_hand_pin, t_promote_tag_failures,
               t_promote_failed_pin_skips_prune, t_promote_hand_value_two_promotes,
-              t_promote_unreadable_auto_delete):
+              t_promote_unreadable_auto_delete, t_promote_snapshot_lookup_failures):
         t(a.script)
     if FAILURES:
         print("haiku-canonical-selftest: %d FAILED" % len(FAILURES))

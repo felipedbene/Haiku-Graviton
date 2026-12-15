@@ -663,8 +663,10 @@ canonical hand-tagged with an `auto-delete` value other than `no`, or whose
 deleting its `rollback-for` and `auto-delete` tags from the AMI and its snapshots
 (`aws ec2 delete-tags --region us-east-2 --resources <ami> <snap...> --tags Key=rollback-for Key=auto-delete`).
 After that the image ages out through normal retention. If a protection tag read or
-write fails mid-promote, promote skips its closing prune and says so. Fix the tags,
-then run `prune` (dry run) and `prune --apply` by hand. Offline test:
+write fails mid-promote, or the snapshots of the old or new canonical cannot be listed
+(the lookup fails, or an EBS-backed image reports none), promote releases no older pin,
+skips its closing prune and says so. Fix the tags on the AMI and its snapshots, then
+run `prune` (dry run) and `prune --apply` by hand. Offline test:
 `graviton/scripts/haiku-canonical-selftest`.
 
 ### A failing perf gate still fails an oven bake
