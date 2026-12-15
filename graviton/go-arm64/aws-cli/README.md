@@ -26,6 +26,19 @@ poll()-count, verb and publish evidence is in
   `packages.debene.dev`.
 - Installed `aws --version`:
   `aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64`.
+- **`-3` is broken for interactive use and is superseded by `-4`.** Its
+  `launch-aws` wrapper resolved the package root with a logical `cd`/`pwd`.
+  Haiku's `/bin` is a rootfs symlink to `/boot/system/bin`, so a bare `aws` from
+  a login shell made `$0` `/bin/aws`, `/bin/..` collapsed to `/`, and the
+  wrapper reported
+  `aws: the AWS CLI v2 install tree is not present at //data/aws_cli/dist/aws`
+  on a correctly installed package. `-4` resolves with `cd -P` / `pwd -P`, which
+  walks the symlink first. Nothing else changes; the dist tree and the pins are
+  identical. Rebuild and republish, then supersede `-3` in the repo.
+  Every automated check passed on `-3` because each invokes the absolute
+  `/boot/system/bin/aws`, where logical and physical resolution agree, so the
+  verb list and the S3 round trip must be re-run through a bare `aws` from a
+  login shell as well.
 - Pins (`SOURCE`): aws-cli fork `haiku/2.44.0` (3c84704), aws-crt-python fork
   `haiku/build-poll-wakeups` (7560d35), aws-c-io sub-fork
   `haiku/poll-reduce-wakeups` (be485e4), upstream aws/aws-cli 2.44.0. The `-3`
