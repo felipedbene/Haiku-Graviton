@@ -53,7 +53,14 @@ struct ModelIts {
 	bool		neverQuiet;			// GITS_CTLR.Quiescent is never set
 	bool		stuckOnceEnabled;	// quiet at boot, never again once enabled
 	int			failMapcAt;			// the Nth MAPC stalls the queue (sticky)
-	int			failMaptiAt;		// the Nth MAPTI reports a stall once
+	int			failMaptiAt;		// the Nth MAPTI stalls the queue (sticky)
+	int			hangMaptiAt;		// the queue stops at the Nth MAPTI, no
+									// Stalled bit, and never moves again
+	int			hangDiscardAt;		// the same at the Nth DISCARD
+	int			discardCount;
+	bool		hung;
+	int			submissionsWhileHung;	// CWRITER writes once hung: each
+									// one is a submission that times out
 
 	bool		everEnabled;
 	int			mapcCount;
@@ -65,8 +72,6 @@ struct ModelIts {
 	uint64		cbaser;
 	uint64		cwriter;
 	uint64		creadr;
-	bool		transientStall;
-	uint64		transientAt;
 
 	int			tableWrites;
 	std::vector<std::string> violations;
@@ -305,14 +310,17 @@ static void
 process_queue(ModelIts& its)
 {
 	if ((its.creadr & 1) != 0)
-		return;		// a stalled queue stays stalled
+		return;		// a stalled queue stays stalled (no CWRITER.Retry here)
+	if (its.hung) {
+		its.submissionsWhileHung++;
+		return;
+	}
+	// An ITS only reads its command queue while it is enabled.
+	if ((its.ctlr & GITS_CTLR_ENABLED) == 0)
+		return;
 
 	const uint64 base = its.cbaser & 0x000ffffffffff000ull;
 	const uint64 size = ((its.cbaser & 0xff) + 1) * 4096;
-	if (its.transientStall) {
-		its.transientStall = false;
-		its.creadr = (its.transientAt + GITS_CMD_SIZE) % size;
-	}
 	if ((its.cbaser & GITS_CBASER_VALID) == 0) {
 		violation("CWRITER written with no valid command queue");
 		return;
@@ -325,13 +333,22 @@ process_queue(ModelIts& its)
 			its.creadr |= 1;
 			return;
 		}
-		if (type == GITS_CMD_MAPTI && ++its.maptiCount == its.failMaptiAt) {
-			// Dropped and reported as a stall, which clears on the next
-			// CWRITER write: a test-only fault, so the driver's rollback can
-			// be watched with a queue that still works afterwards.
-			its.transientStall = true;
-			its.transientAt = its.creadr;
+		if (type == GITS_CMD_DISCARD && ++its.discardCount == its.hangDiscardAt) {
+			its.hung = true;
 			return;
+		}
+		if (type == GITS_CMD_MAPTI) {
+			++its.maptiCount;
+			if (its.maptiCount == its.failMaptiAt) {
+				// As on hardware: Stalled stays set until CWRITER.Retry,
+				// which the driver never writes.
+				its.creadr |= 1;
+				return;
+			}
+			if (its.maptiCount == its.hangMaptiAt) {
+				its.hung = true;
+				return;
+			}
 		}
 		execute(its, command);
 		its.creadr = (its.creadr + GITS_CMD_SIZE) % size;
@@ -411,7 +428,7 @@ gic_read64(addr_t address)
 		if (offset == GITS_CWRITER)
 			return its->cwriter;
 		if (offset == GITS_CREADR)
-			return its->creadr | (its->transientStall ? 1 : 0);
+			return its->creadr;
 		if (offset >= GITS_BASER && offset < GITS_BASER + 8 * GITS_BASER_COUNT)
 			return its->baser[(offset - GITS_BASER) / 8];
 		return 0;
@@ -510,8 +527,11 @@ gic_write32(addr_t address, uint32 value)
 	if (decode_its(address, its, offset)) {
 		if (offset == GITS_CTLR) {
 			its->ctlr = value & GITS_CTLR_ENABLED;
-			if ((value & GITS_CTLR_ENABLED) != 0)
+			if ((value & GITS_CTLR_ENABLED) != 0) {
 				its->everEnabled = true;
+				if (its->cwriter != (its->creadr & ~0x1full))
+					process_queue(*its);
+			}
 			return;
 		}
 		violation("32-bit write to unmodelled ITS register");
@@ -911,14 +931,28 @@ test_invall_free_after_move_and_realloc()
 }
 
 
-// #1207: an allocation that fails half-way leaves nothing enabled, in the
-// table or in any cache.
+static size_t
+count_logged(const char* text)
+{
+	size_t n = 0;
+	for (size_t at = sLog.find(text); at != std::string::npos;
+			at = sLog.find(text, at + 1)) {
+		n++;
+	}
+	return n;
+}
+
+
+// An allocation whose third MAPTI stalls (sticky, as on hardware). The rollback's DISCARDs cannot
+// run, so the two mapped events stay in the ITT: their vectors must not be
+// handed to another device, their LPIs must be disabled, and nothing more is
+// sent to the stalled ITS.
 static void
-test_invall_allocate_rollback()
+test_rollback_real_stall()
 {
 	reset_world(8);
-	ModelIts& model = add_its(2);
-	model.failMaptiAt = 3;
+	add_its(2).failMaptiAt = 3;
+	add_its(3);
 	GICv3ITS* its = boot();
 	if (its == NULL) {
 		check(false, "Init failed");
@@ -928,14 +962,104 @@ test_invall_allocate_rollback()
 	uint32 start, data;
 	uint64 address;
 	check(its->AllocateVectors(2, 0x10, 4, start, address, data) != B_OK,
-		"AllocateVectors succeeded although its third MAPTI failed");
+		"AllocateVectors succeeded although its third MAPTI stalled");
 	for (uint32 i = 0; i < 4; i++) {
 		check((property_byte(GIC_LPI_BASE + i) & GIC_LPI_CONFIG_ENABLE) == 0,
-			"rollback left LPI " + std::to_string(GIC_LPI_BASE + i)
-				+ " enabled");
+			"LPI " + std::to_string(GIC_LPI_BASE + i) + " left enabled");
 	}
-	check(sIts[0].itt.empty(), "rollback left ITT entries");
-	check_caches("after a failed AllocateVectors");
+	check(its_by_id(2)->itt.size() == 2, "expected the two mapped events to "
+		"stay in the ITT of the stalled ITS, found "
+		+ std::to_string(its_by_id(2)->itt.size()));
+
+	uint32 other;
+	check(its->AllocateVectors(3, 0x20, 2, other, address, data) == B_OK
+		&& address == doorbell(3), "AllocateVectors on the healthy ITS");
+	check(other - 100 >= 2, "a vector still mapped on the stalled ITS (index "
+		+ std::to_string(other - 100) + ") was handed to another device");
+
+	const size_t before = its_by_id(2)->commands.size();
+	check(its->AllocateVectors(2, 0x11, 1, start, address, data) != B_OK,
+		"AllocateVectors on the stalled ITS succeeded");
+	check(its_by_id(2)->commands.size() == before,
+		"commands executed on the stalled ITS");
+	check(count_logged("command queue stalled") == 1, std::to_string(
+		count_logged("command queue stalled")) + " stall reports, want 1 "
+		"(later submissions should fail without touching the ITS)");
+	check_no_violations();
+	delete its;
+}
+
+
+static int
+timed_out_submissions(const ModelIts& its)
+{
+	// The submission that hit the hang, plus every later one.
+	return its.hung ? 1 + its.submissionsWhileHung : 0;
+}
+
+
+// Review of #1213: a queue that stops advancing with no Stalled bit set.
+// Each submission then spins out the full drain timeout with interrupts off,
+// so a failure must stop the command stream at once -- not run an INVALL per
+// collection (192 on c9g.metal-48xl) into the same dead ring. Trunk takes 4
+// timeouts here.
+static void
+test_hung_queue_allocate_bounded()
+{
+	reset_world(192);
+	add_its(4).hangMaptiAt = 2;
+	GICv3ITS* its = boot();
+	if (its == NULL) {
+		check(false, "Init failed");
+		return;
+	}
+
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(4, 0x200, 3, start, address, data) != B_OK,
+		"AllocateVectors succeeded on a hung queue");
+	const int timeouts = timed_out_submissions(sIts[0]);
+	check(timeouts == 1, std::to_string(timeouts) + " timed-out submissions "
+		"after the hang, want 1");
+	check((property_byte(GIC_LPI_BASE) & GIC_LPI_CONFIG_ENABLE) == 0
+		&& (property_byte(GIC_LPI_BASE + 1) & GIC_LPI_CONFIG_ENABLE) == 0,
+		"LPIs left enabled after the hang");
+	check_no_violations();
+	delete its;
+}
+
+
+// The same on the free path: the first DISCARD hangs.
+static void
+test_hung_queue_free_bounded()
+{
+	reset_world(192);
+	add_its(4).hangDiscardAt = 1;
+	add_its(5);
+	GICv3ITS* its = boot();
+	if (its == NULL) {
+		check(false, "Init failed");
+		return;
+	}
+
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(4, 0x200, 3, start, address, data) == B_OK,
+		"AllocateVectors");
+	its->FreeVectors(3, start);
+	const int timeouts = timed_out_submissions(*its_by_id(4));
+	check(timeouts == 1, std::to_string(timeouts) + " timed-out submissions "
+		"after the hang, want 1");
+	for (uint32 i = 0; i < 3; i++) {
+		check((property_byte(GIC_LPI_BASE + i) & GIC_LPI_CONFIG_ENABLE) == 0,
+			"LPI " + std::to_string(GIC_LPI_BASE + i) + " left enabled");
+	}
+
+	uint32 other;
+	check(its->AllocateVectors(5, 0x300, 1, other, address, data) == B_OK,
+		"AllocateVectors on the healthy ITS");
+	check(other - start >= 3, "a vector whose DISCARD never completed was "
+		"handed to another device");
 	check_no_violations();
 	delete its;
 }
@@ -1146,7 +1270,9 @@ static const Test kTests[] = {
 	{ "1207-invall-allocate", test_invall_allocate },
 	{ "1207-invall-free-after-move-and-realloc",
 		test_invall_free_after_move_and_realloc },
-	{ "1207-invall-allocate-rollback", test_invall_allocate_rollback },
+	{ "rollback-real-stall", test_rollback_real_stall },
+	{ "hung-queue-allocate-bounded", test_hung_queue_allocate_bounded },
+	{ "hung-queue-free-bounded", test_hung_queue_free_bounded },
 	{ "1207-invall-c9g-scale", test_invall_c9g_scale },
 	{ "1210-busy-its-left-alone", test_busy_its_left_alone },
 	{ "1210-all-busy", test_all_busy },

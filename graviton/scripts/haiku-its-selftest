@@ -18,9 +18,22 @@ Checked:
          invalidates its tables before freeing them, or leaks them if it will
          not go quiet; a device the IORT wires to an ITS that is not running
          is reported and gets the documented fallback
+  queue  a command that stalls (sticky Stalled bit, as on hardware: the
+         driver never writes CWRITER.Retry) or hangs (CREADR stops, no
+         Stalled bit) ends the command stream on that ITS at once: one
+         timed-out submission, not one per collection; vectors whose DISCARD
+         never completed are not handed to another device
   and, on every test, that no GITS_BASER/CBASER is written while the ITS is
   enabled or not quiescent, and that no memory is freed while a valid
   GITS_BASER/CBASER points at it.
+
+The #1207 cache checks are architectural, not reproduced symptoms: the model
+caches LPI configuration as eagerly as the architecture allows (IHI 0069),
+which Graviton has not been seen to do (#310). The INVALL counts guard the
+chosen design (invalidate every collection); check_caches() is the property.
+
+Runs on an arm64 build host only: gicv3_its.cpp carries `dsb sy` inline
+assembly. ASan/UBSan are used when the host has them.
 
 Not covered, and left to hardware: real GIC caching and command timing, the
 interrupt path (arch_int_gicv3.cpp), and the IORT/MADT parsing that picks the
@@ -36,6 +49,7 @@ ITS (haiku-iort-selftest covers that).
 
 import argparse
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -69,6 +83,10 @@ def main():
 	parser.add_argument("-v", action="store_true")
 	parser.add_argument("test", nargs="?")
 	args = parser.parse_args()
+
+	if platform.machine() not in ("aarch64", "arm64"):
+		sys.exit("haiku-its-selftest: needs an arm64 build host (gicv3_its.cpp "
+			"has arm64 inline assembly)")
 
 	cxx = shutil.which("g++") or shutil.which("c++")
 	if cxx is None:
