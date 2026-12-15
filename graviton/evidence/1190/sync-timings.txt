@@ -1,0 +1,6 @@
+file set: 500 files, 2.0M
+aws s3 sync up                 4.82s  rc=0
+aws s3 sync down               5.02s  rc=0
+aws s3 sync --delete           2.44s  rc=0
+debeos-aws sync up            36.78s  rc=0
+debeos-aws sync down          34.08s  rc=0

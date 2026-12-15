@@ -1,0 +1,9 @@
+debeos-source-manifest 1
+package aws_cli
+upstream github.com/aws/aws-cli 2.44.0
+fork https://github.com/felipedbene/aws-cli haiku/2.44.0 3c84704e8028d6ec622d8827913f8fbeaae950e5
+crt-fork https://github.com/felipedbene/aws-crt-python haiku/build 1ed6acf06a1f92aace3215f970c64e624e959e75
+crt-io-fork https://github.com/felipedbene/aws-c-io haiku/event-loop cfc028578616bed2280b62de0435f4b8a73bd8ed
+file aws-cli/SOURCE 19037852684a5fe7032faae4457557b568bd6a4664bab2ec7f923d90a7777ea9
+file aws-cli/package/launch-aws 1441227b782d2ff2dd2d4c669cb347bbab12c769abed587c2dafd179c454dc80
+file aws-cli/package/aws-config 401958afaa9d1cdd6dbceacdcf64a94a8d68b2ee545df4e1ce1d878cde1ce79c

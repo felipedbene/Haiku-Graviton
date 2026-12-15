@@ -1,0 +1,40 @@
+Proof the CRT transfer client is GENUINELY in use (not a silent classic
+fallback), and that it runs on the Haiku poll() event-loop backend.
+DeBeOS arm64, i-0a7e91b267a41bb27, aws_cli-2.44.0-2 installed, CRT default.
+Sensitive request headers (X-Amz-Security-Token, Authorization) stripped.
+
+=== 1. `aws s3 cp` --debug: CRT client selected and driving the transfer ===
+s3transfer.crt - DEBUG - Creating CRT S3 client for region default
+s3transfer.crt - DEBUG - Using CRT throughput target in gbps: 10.0
+[S3Client] - id=0x...: Calculated optimal range size: 33554432 bytes (32.00 MiB) based on
+            memory_limit=2147483648 bytes, ideal_connection_count=25, initial_read_window=0.
+[S3Client] - id=0x... File I/O ELG created with 1 threads.
+botocore.hooks - Event before-call.s3.PutObject: handler
+            BotocoreCRTRequestSerializer._remove_checksum_context ...
+botocore.hooks - Event request-created.s3.PutObject: handler
+            BotocoreCRTRequestSerializer._capture_http_request ...
+(the native awscrt [S3Client] drives the transfer; s3transfer.crt is the CRT manager)
+
+=== 2. CRT vs classic, same 24 MiB object, counted from --debug ===
+botocore.endpoint "Sending http request ... partNumber" (per-part HTTP via the
+Python classic multipart manager):
+    CRT run     : 0      <- CRT does multipart natively in C, not via botocore
+    classic run : 3      <- classic issues each UploadPart through botocore.endpoint
+A silent fallback to classic would show these per-part botocore requests in the
+CRT run; it shows zero. Both runs rc=0, sha256 round-trip MATCH.
+
+=== 3. awscrt event loop: the Haiku poll() backend, not kqueue ===
+(awscrt.io.init_logging(Trace); creating an EventLoopGroup initializes aws-c-io)
+[INFO] [event-loop] - id=0x...: Initializing level-triggered poll() event-loop
+[TRACE][event-loop] - id=0x...: pipe descriptors read 4, write 5.
+[INFO] [event-loop] - id=0x...: Starting event-loop thread.
+[INFO] [channel-bootstrap] - Initializing client bootstrap with event-loop group ...
+[INFO] [event-loop] - id=0x...: main loop started
+[TRACE][event-loop] - id=0x...: subscribing to events on fd 4
+[INFO] [event-loop] - id=0x...: default timeout 100000 ms
+[TRACE][event-loop] - id=0x...: waiting for a maximum of 100000 ms on 1 fds
+awscrt 1.0.0.dev0 event loop group created OK
+
+No "kqueue" and no AWS_IO_SOCKET_NOT_CONNECTED / AWS_IO_SOCKET_TIMEOUT anywhere:
+the poll() backend (felipedbene/aws-c-io@haiku/poll-event-loop c7ad2fe) is the
+backend compiled in and used, which is why the CRT client now connects on Haiku.

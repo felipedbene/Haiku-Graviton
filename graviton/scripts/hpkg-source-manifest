@@ -1,9 +1,10 @@
 #!/bin/sh
-# hpkg-source-manifest -- print the source manifest of an in-tree Go hpkg
-# (amazon_ssm_agent, golang or debeos_aws), or the digest of that manifest.
-# Issue #846.
+# hpkg-source-manifest -- print the source manifest of an in-tree hpkg
+# (amazon_ssm_agent, golang, debeos_aws, debeos_cloudwatch or aws_cli), or the
+# digest of that
+# manifest. Issue #846.
 #
-#   hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch
+#   hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch|aws_cli
 #
 # WHY. These two hpkgs are built by hand, outside any pipeline, and the bakes
 # consume whatever prebuilt file sits in a pool. Nothing tied the file to the
@@ -27,6 +28,12 @@
 #   debeos_aws: the module source (main.go, go.mod, go.sum -- go.sum pins every
 #     dependency by hash) and the Go toolchain, for the same static-binary
 #     reason as the agent (issue 867).
+#   aws_cli: the upstream AWS CLI v2 tag, the aws-cli fork pin, the aws-crt-python
+#     fork pin and the aws-c-io sub-fork pin it vendors (all from aws-cli/SOURCE),
+#     and the two files packaged verbatim (launch-aws, aws-config). NOT the Go
+#     toolchain: aws_cli runs on the system python3.14 interpreter, it is not a
+#     static Go binary. The pinned commits fix every source the install tree is
+#     built from (#1190).
 # Build scripts are deliberately NOT inputs: editing build-hpkg.sh does not
 # change what is in the package, and must not demand a rebuild.
 #
@@ -47,7 +54,7 @@ while [ $# -gt 0 ]; do
 	*) break ;;
 	esac
 done
-[ $# -eq 1 ] || { echo "usage: hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch" >&2; exit 2; }
+[ $# -eq 1 ] || { echo "usage: hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch|aws_cli" >&2; exit 2; }
 PKG="$1"
 [ -n "$TOP" ] || TOP="$(cd "$(dirname "$0")/../.." && pwd)"
 GO="$TOP/graviton/go-arm64"
@@ -123,6 +130,38 @@ manifest() {
 		file_line debeos-aws/go.mod
 		file_line debeos-aws/go.sum
 		;;
+	aws_cli)
+		info="aws-cli/package/aws_cli.PackageInfo"
+		need "$info"
+		# The upstream tag is the version without its -revision: a revision
+		# bump is a repackage, not a source change.
+		ver="$(sed -n 's/^version[[:space:]]*//p' "$GO/$info" | head -1)"
+		tag="${ver%-*}"
+		[ -n "$tag" ] || { echo "hpkg-source-manifest: no version in $info" >&2; exit 1; }
+		echo "upstream github.com/aws/aws-cli $tag"
+		# Three pinned forks from aws-cli/SOURCE: the aws-cli fork, the
+		# aws-crt-python fork, and the aws-c-io sub-fork aws-crt-python vendors.
+		# aws_cli runs on the system python3.14, so (unlike the Go hpkgs) the
+		# toolchain is NOT an input.
+		need aws-cli/SOURCE
+		src="$GO/aws-cli/SOURCE"
+		sp() { sed -n "s/^$1[[:space:]]\{1,\}//p" "$src" | head -1; }
+		cli_repo="$(sp repo)"; cli_tag="$(sp tag)"; cli_commit="$(sp commit)"
+		crt_repo="$(sp crt_repo)"; crt_tag="$(sp crt_tag)"; crt_commit="$(sp crt_commit)"
+		io_repo="$(sp crt_io_repo)"; io_tag="$(sp crt_io_tag)"; io_commit="$(sp crt_io_commit)"
+		[ -n "$cli_repo" ] && [ -n "$cli_tag" ] && [ -n "$cli_commit" ] || {
+			echo "hpkg-source-manifest: aws-cli/SOURCE needs repo, tag and commit lines" >&2; exit 1; }
+		[ -n "$crt_repo" ] && [ -n "$crt_tag" ] && [ -n "$crt_commit" ] || {
+			echo "hpkg-source-manifest: aws-cli/SOURCE needs crt_repo, crt_tag and crt_commit lines" >&2; exit 1; }
+		[ -n "$io_repo" ] && [ -n "$io_tag" ] && [ -n "$io_commit" ] || {
+			echo "hpkg-source-manifest: aws-cli/SOURCE needs crt_io_repo, crt_io_tag and crt_io_commit lines" >&2; exit 1; }
+		echo "fork $cli_repo $cli_tag $cli_commit"
+		echo "crt-fork $crt_repo $crt_tag $crt_commit"
+		echo "crt-io-fork $io_repo $io_tag $io_commit"
+		file_line aws-cli/SOURCE
+		file_line aws-cli/package/launch-aws
+		file_line aws-cli/package/aws-config
+		;;
 	debeos_cloudwatch)
 		info="debeos-cloudwatch/package/debeos_cloudwatch.PackageInfo"
 		need "$info"
@@ -142,7 +181,7 @@ manifest() {
 		file_line debeos-cloudwatch/package/launch-debeos_cloudwatch
 		;;
 	*)
-		echo "hpkg-source-manifest: unknown package '$PKG' (amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch)" >&2
+		echo "hpkg-source-manifest: unknown package '$PKG' (amazon_ssm_agent|golang|debeos_aws|debeos_cloudwatch|aws_cli)" >&2
 		exit 2
 		;;
 	esac

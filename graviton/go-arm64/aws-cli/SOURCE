@@ -1,34 +1,41 @@
 # Source of the aws_cli (official AWS CLI v2) hpkg (#1190). The Haiku/arm64 port
-# spans two pinned forks, both cloned at `tag` and verified against `commit` by
-# the fork build (../cross-build.sh, TBD by the port team):
+# spans the official AWS CLI v2 upstream plus two pinned forks, each pinned by
+# commit (the immutable pin; the tag/branch is a human label). build-install-
+# tree.sh clones them on a DeBeOS box, verifies each HEAD is `commit`, builds the
+# install tree and writes $BINDIR/SOURCE-MANIFEST; package/build-hpkg.sh stamps
+# its digest. See README.md and HAIKU.md.
 #
-#   aws-cli         felipedbene/aws-cli, branch haiku/<v2 tag> off the upstream
-#                   v2 release tag -- only what Haiku needs (paths, $HOME
-#                   handling, build glue); prefer no aws-cli source changes.
-#   aws-crt-python  felipedbene/aws-crt-python (and the aws-c-io / aws-c-common
-#                   build bits it vendors, as submodule forks if needed): a
-#                   working Haiku event loop (fix kqueue on Haiku or add a
-#                   poll-based backend), the TCP keepalive guards
-#                   (TCP_KEEPIDLE/INTVL/CNT), no -lrt, and an aws-lc or
-#                   system-OpenSSL build that passes on Haiku.
-#
-# To ship a port change: tag it in the fork, update tag + commit here, bump the
-# revision in package/aws_cli.PackageInfo. See README.md.
-#
-# PLACEHOLDERS: the forks do not build yet (the awscrt Haiku port is in flight).
-# Fill tag + commit from the port team's green tags before the first real build;
-# the 40-zero commits below are deliberate "fill-in-later" markers.
+# To ship a port change: push the change to the fork branch, update the matching
+# commit here, bump the revision in package/aws_cli.PackageInfo. A source change
+# without a revision bump is rejected by haiku-hpkg-provenance check-bump.
 
-# --- official AWS CLI v2 upstream pin (what the fork branches off) ---
+# --- official AWS CLI v2 upstream pin (what the aws-cli fork mirrors/branches) ---
 upstream https://github.com/aws/aws-cli
 upstream_tag 2.44.0
 
-# --- aws-cli Haiku port fork ---
+# --- aws-cli Haiku port fork (branch haiku/2.44.0). The CLI builds unmodified on
+#     Haiku: this branch is upstream 2.44.0 (488e702dc590657c4b4c61a00c76f35148cb7b74)
+#     plus a single HAIKU.md recording that no aws-cli source change was needed.
+#     HAIKU.md is not packaged, so the install tree is identical to upstream. ---
 repo https://github.com/felipedbene/aws-cli
 tag haiku/2.44.0
-commit 0000000000000000000000000000000000000000
+commit 3c84704e8028d6ec622d8827913f8fbeaae950e5
 
-# --- aws-crt-python Haiku port fork ---
+# --- aws-crt-python Haiku build fork (branch haiku/build-poll): no -lrt on Haiku,
+#     and the crt/aws-c-io submodule repointed to the poll() event-loop sub-fork
+#     below so the CRT S3 transfer client works on Haiku. ---
 crt_repo https://github.com/felipedbene/aws-crt-python
-crt_tag haiku/TBD
-crt_commit 0000000000000000000000000000000000000000
+crt_tag haiku/build-poll
+crt_commit b782d3052d38f656276e53cfed6a7663564dab5f
+
+# --- aws-c-io sub-fork (branch haiku/poll-event-loop) that aws-crt-python vendors
+#     as its crt/aws-c-io submodule: the Haiku CMake platform branch selecting a
+#     level-triggered poll() event-loop backend (source/haiku/poll_event_loop.c),
+#     the POSIX socket impl enabled under AWS_ENABLE_POLL, and the
+#     TCP_KEEPIDLE/INTVL/CNT guard. This is the backend that makes the CRT
+#     transfer client connect on Haiku (the earlier haiku/event-loop kqueue
+#     backend, cfc0285, built but did not drive sockets). Pinned off upstream
+#     aws-c-io 250131216fd52930cee06f15d52463ca96d017cd. ---
+crt_io_repo https://github.com/felipedbene/aws-c-io
+crt_io_tag haiku/poll-event-loop
+crt_io_commit c7ad2fe1baa0b0fae57cfe15e36b947c5d59b2a4
