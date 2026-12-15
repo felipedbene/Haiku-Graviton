@@ -7,51 +7,52 @@ is part 3 of issue #1190 — replacing the interim `debeos-aws` S3/CloudFront
 client with the real CLI. The layout and build mirror the SSM agent package
 (`../../ssm-agent/package/`).
 
-## Status — built and proven (#1190 part 3+5)
+## Status — built and proven on the CRT transfer client (#1190 part 3+5, #1203)
 
-The hpkg is **built from the pinned forks and proven** on a DeBeOS arm64 box.
-Evidence (verb list, publish-path timings, sizes, shas) is in
-`graviton/evidence/1190/`.
+The hpkg is **built from the pinned forks and proven** on a DeBeOS arm64 box,
+with the **CRT transfer client as the default** — the aws-c-io `poll()`
+event-loop backend (#1203) makes CRT work on Haiku. Evidence (verb list,
+`--debug` CRT-active proof, CRT-vs-classic benchmark incl. multipart, sizes,
+shas) is in `graviton/evidence/1190/` (CRT evidence sits beside the earlier
+classic evidence; the comparison is the point).
 
-- `aws_cli-2.44.0-1-arm64.hpkg`, zlib, 34,634,638 bytes, sha256
-  `76b786da08cafb74ef9a2feb76f682ae44aefd345355709b6c4d80bdf22ac7fa`, source
-  digest `sha256:dc6ef3eb8e4e43ad3927cb32ca6c583da5b41ddbb12c0726e7465e0de46b81e7`.
+- `aws_cli-2.44.0-2-arm64.hpkg`, zlib, 34,609,426 bytes, sha256
+  `9990dfa9dc9ba740bed06cb0eb3eead1b2a725286fe939e83f3532fa5791b773`, source digest `sha256:40ab04a6dab09f2150b0c9d8fe0cf3c99dcdb58e8a99f0ff0a367b89de3564e1`.
 - Installed `aws --version`:
   `aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64`.
-- Done here, resolving the former scaffold TODOs:
-  1. `SOURCE` carries real pins — aws-cli fork `haiku/2.44.0` (3c84704),
-     aws-crt-python fork `haiku/build` (1ed6acf), aws-c-io sub-fork
-     `haiku/event-loop` (cfc0285), upstream aws/aws-cli 2.44.0.
-  2. The install tree is produced natively by `build-install-tree.sh` (it clones
-     both forks at the pinned commits, builds `awscrt` and the AWS CLI v2 tree on
-     the system `python3.14`, and writes `$BINDIR/SOURCE-MANIFEST`).
-  3. The `aws_cli` case is wired into `graviton/scripts/hpkg-source-manifest` and
-     `graviton/scripts/haiku-hpkg-provenance` (PACKAGES + REBUILD); the provenance
-     selftest passes.
-  4. Installed size measured (225 MiB staged); see `graviton/evidence/1190/`.
-     Nothing is safely prunable at scale — `botocore/data` (130 MiB) is required,
-     and `awscli/examples` (29 MiB) holds global help fragments the help system
-     reads, so removing it breaks `aws help`. `*.pyc` are kept on purpose
-     (packagefs is read-only; shipping them avoids recompiling each run).
+- Pins (`SOURCE`): aws-cli fork `haiku/2.44.0` (3c84704), aws-crt-python fork
+  `haiku/build-poll` (b782d30), aws-c-io sub-fork `haiku/poll-event-loop`
+  (c7ad2fe), upstream aws/aws-cli 2.44.0. The `-2` revision is the CRT-default
+  rebuild of the `-1` classic build; the binary changed (new aws-c-io backend),
+  so the revision moved.
+- The install tree is produced natively by `build-install-tree.sh` (it clones
+  both forks at the pinned commits, builds `awscrt` with the poll backend and
+  the AWS CLI v2 tree on the system `python3.14`, and writes
+  `$BINDIR/SOURCE-MANIFEST`).
+- The `aws_cli` case is wired into `graviton/scripts/hpkg-source-manifest` and
+  `graviton/scripts/haiku-hpkg-provenance` (PACKAGES + REBUILD); the provenance
+  selftest passes.
+- Installed size measured; see `graviton/evidence/1190/`. `botocore/data`
+  (~130 MiB) is required, and `awscli/examples` (~29 MiB) holds global help
+  fragments the help system reads, so removing it breaks `aws help`. `*.pyc` are
+  kept on purpose (packagefs is read-only; shipping them avoids recompiling each
+  run).
 
 Still a separate integration step (not in this PR):
 
 - **Baking into the image** — same pattern as the SSM agent
   (`AddPackageFilesToHaikuImage`, a pool `--include`, `check-pool` in
   `cross-build.yml`).
-- **The awscrt CRT transfer client** — unsupported on Haiku today; a `poll()`
-  event-loop backend is a separate performance follow-up. The package defaults to
-  the classic transfer client in the meantime (see below).
 
 ## The package
 
-`aws_cli-2.44.0-1-arm64.hpkg` (zlib-compressed). Package root maps to
+`aws_cli-2.44.0-2-arm64.hpkg` (zlib-compressed). Package root maps to
 `/boot/system`:
 
 ```
 bin/aws                         # the `aws` command wrapper (launch-aws)
-data/aws_cli/dist/...           # AWS CLI v2 install tree (bundled python)  TODO(fork)
-data/aws_cli/aws-config         # packaged default config (classic transfer client)
+data/aws_cli/dist/...           # AWS CLI v2 install tree (bundled python)
+data/aws_cli/aws-config         # packaged default config (CRT transfer client)
 data/aws_cli/source-manifest    # what it was built from (#846)
 data/licenses/Apache-2.0        # bundled (not a Haiku system license)
 .PackageInfo
@@ -76,33 +77,47 @@ zlib`, the same constraint that governs the SSM agent and the OpenSSH package.
 Unlike the SSM package's launch job (a `launch_daemon` service), aws-cli is not
 a daemon. `bin/aws` is a thin POSIX-sh exec wrapper around
 `data/aws_cli/dist/aws`. Its only job beyond `exec` is to apply the Haiku
-classic-transfer-client default as a **fallback**, never overriding a config the
+CRT-transfer-client default as a **fallback**, never overriding a config the
 caller already chose.
 
-## Classic vs CRT transfer client
+## CRT vs classic transfer client
 
 `s3 cp`/`s3 sync` pick the **CRT** transfer client when
-`preferred_transfer_client` is `auto` (the v2 default). On Haiku the CRT client
-fails every transfer with `AWS_IO_SOCKET_NOT_CONNECTED`: awscrt's kqueue event
-loop does not drive Haiku sockets (spike 2026-12-14, #1190). The **classic**
-(botocore/urllib3) client passes every verb, and is far faster here:
+`preferred_transfer_client` is `auto` (the v2 default). The CRT client is
+multi-part and multi-connection and is normally the faster path. On Haiku it now
+works: the aws-c-io `poll()` event-loop backend (`felipedbene/aws-c-io` branch
+`haiku/poll-event-loop`, pinned via `SOURCE`, #1203) makes the CRT client
+connect (~0.013 s, vs the earlier kqueue 5 s `AWS_IO_SOCKET_NOT_CONNECTED`
+timeout) and transfer. CRT passes the full verb list and the publish path, and
+measured faster than classic for the small-file publish set:
 
-| transfer, 500 files | up | down |
+| transfer, 500 × 128 KiB | up | down |
 |---|---|---|
-| aws-cli v2, `preferred_transfer_client=classic` | **3.46 s** | **3.65 s** |
+| aws-cli v2, `preferred_transfer_client=crt` (default) | **3.87 s** | **4.43 s** |
+| aws-cli v2, `preferred_transfer_client=classic` | 5.12 s | 5.20 s |
 | interim `debeos-aws` (one object at a time) | 24.6 s | 35.0 s |
+
+CRT's win is concentrated in the many-small-files shape. At a single ~34 MiB
+hpkg (the publish unit) the two clients are a wash; for large single objects
+(512 MiB and up) classic is markedly faster on Haiku (2 GiB upload: classic
+~24 s vs CRT ~85 s). Full table, including multipart, in
+`graviton/evidence/1190/benchmark-crt-vs-classic.md`. CRT is the default because
+the publish path is hpkgs plus many small index files; classic stays a one-line
+fallback for large-object workloads.
 
 So the package ships `data/aws_cli/aws-config` with:
 
 ```ini
 [default]
 s3 =
-    preferred_transfer_client = classic
+    preferred_transfer_client = crt
 ```
 
 `preferred_transfer_client` is a **config-file-only** setting; AWS CLI exposes
 no environment-variable equivalent, which is why it ships as a file applied by
-the wrapper.
+the wrapper. **classic** (botocore/urllib3) also passes every verb and remains
+the documented fallback knob — set `preferred_transfer_client = classic` in your
+own `~/.aws/config` to switch back.
 
 **Override precedence** (`bin/aws` applies this; highest wins):
 
@@ -112,18 +127,17 @@ the wrapper.
 
 A user's own config is never overridden. On the publish-path boxes `HOME` is
 typically empty (no `~/.aws/config`), so the fallback applies there and the
-publish flow gets the classic client. A user who **has** a `~/.aws/config` but
-has **not** set `preferred_transfer_client` gets the CRT default and must add the
-setting themselves until the awscrt Haiku event-loop port lands — that port is
-the real fix; the packaged classic default is the interim measure.
+publish flow gets the CRT client. A user who **has** a `~/.aws/config` but has
+**not** set `preferred_transfer_client` gets the AWS CLI default (`auto`, which
+picks CRT for `s3 cp`/`sync`); they can pin either client explicitly.
 
 ## Provenance (#846)
 
 Same mechanism as the SSM agent. `build-hpkg.sh` stamps
 `DeBeOS-Source-Digest: sha256:<hex>` into the package description and ships the
 manifest as `data/aws_cli/source-manifest`. The digest is the sha256 of
-`graviton/scripts/hpkg-source-manifest aws_cli` (the `aws_cli` case is deferred,
-item 3 above). The bake's `haiku-hpkg-provenance check-pool` then refuses a pool
+`graviton/scripts/hpkg-source-manifest aws_cli` (the `aws_cli` case is wired in).
+The bake's `haiku-hpkg-provenance check-pool` then refuses a pool
 package whose digest is not trunk's, or a pool holding other than exactly one
 `aws_cli-*`. A source change needs a revision bump in
 `package/aws_cli.PackageInfo` and a rebuild; nothing rebuilds this package
@@ -156,8 +170,9 @@ build does.
 
 ## Live-test verb list (run on a canonical DeBeOS box once built)
 
-The spike's verb list, all expected to pass with the classic client; sha256 of
-copied objects must match:
+The spike's verb list, all expected to pass with the CRT client active (confirm
+with `--debug` that CRT, not classic, is in use); sha256 of copied objects must
+match:
 
 ```sh
 aws --version

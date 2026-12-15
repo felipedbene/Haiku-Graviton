@@ -1,0 +1,28 @@
+Real publish path (graviton/scripts/haiku-repo-add) end to end with the CRT
+transfer client active, into a SCRATCH repo prefix (cleaned up after). DeBeOS
+arm64, i-0a7e91b267a41bb27. The live published repo was not touched.
+
+  HG_REPO_S3     = s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/pub-<ts>/repo/arm64
+  HG_INCOMING_S3 = s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/pub-<ts>/incoming
+  incoming       = aws_cli-2.44.0-2-arm64.hpkg (34 MiB)
+
+publish-lock: acquired
+== 1. pull current repo packages ==            sync down: 0 copied (new repo)
+== 2. pull incoming new packages ==            sync down: 1 copied   (CRT)
+== 3. re-stamp incoming to vendor DeBeOS ==     + aws_cli-2.44.0-2-arm64.hpkg
+== 4. rebuild repo.info + index over 1 pkg ==   aws_cli (2.44.0-2)
+       checksum: 4ea22cc9238bda44c5f5392922edd3df645bbec6420e410be9034c12a40c329c
+       index sha256=027ba2314aa3aaf8c773fe3e28a4c84aeb8eb7eaccbeccdaf4cb954312b09d28
+== 4b. coherence ==                             OK: every `==` requirement satisfiable
+== 5. upload packages then index (last) ==      sync up: 1 copied   (CRT)
+       upload repo, repo.info, repo.sha256
+== 7. clear consumed incoming ==                PUBLISHED 1 new package(s); repo now has 1
+publish-lock: released
+haiku-repo-add rc=0 elapsed=9.5s
+
+verify (aws s3 ls):
+  repo        1052 bytes
+  repo.info    139 bytes
+  repo.sha256   65 bytes
+  packages/aws_cli-2.44.0-2-arm64.hpkg  34609430 bytes
+scratch prefix removed after the run.

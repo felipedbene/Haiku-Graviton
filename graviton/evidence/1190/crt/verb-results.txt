@@ -1,0 +1,73 @@
+aws_cli-2.44.0-2 verb list on DeBeOS arm64 (i-0a7e91b267a41bb27), CRT transfer
+client active (packaged default preferred_transfer_client=crt). Role id redacted.
+
+===== aws --version (packaged CRT default active) =====
+bin/aws: -r-xr-xr-x 1 baron root 2031 Dec 15 00:48 /boot/system/bin/aws
+packaged config [default] s3:
+[default]
+s3 =
+    preferred_transfer_client = crt
+$ aws --version
+aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64
+[exit=0]
+
+===== activated package =====
+aws_cli-2.44.0-2-arm64.hpkg
+
+===== sts get-caller-identity (role id redacted) =====
+{
+    "UserId": "[redacted-role-id]:i-0a7e91b267a41bb27",
+    "Account": "668984504585",
+    "Arn": "arn:aws:sts::668984504585:assumed-role/ssm-instance-profile/i-0a7e91b267a41bb27"
+}
+[exit=0]
+
+===== s3 ls (bucket count; no pipe so rc is real) =====
+rc=0 buckets=70
+
+===== s3 cp up + down + sha256 round-trip (CRT) =====
+$ aws s3 cp <16MiB blob> s3://.../verbsclean-RUN/blob.bin --region us-east-2 --only-show-errors
+[exit=0]
+$ aws s3 cp s3://.../verbsclean-RUN/blob.bin <local> --region us-east-2 --only-show-errors
+[exit=0]
+up=2ddc3351b0d25b8d3aac17a5e71fe2e7bb23f98f56e7e4e3efdcef69b53e3ca1
+down=2ddc3351b0d25b8d3aac17a5e71fe2e7bb23f98f56e7e4e3efdcef69b53e3ca1
+round-trip=MATCH
+
+===== s3 sync up 500 files (CRT) =====
+$ aws s3 sync <dir> s3://.../verbsclean-RUN/synca --region us-east-2 --only-show-errors
+[exit=0]
+objects uploaded: 500
+
+===== s3 sync down (CRT) =====
+[exit=0]
+
+===== s3 sync --delete (CRT) =====
+[exit=0]
+
+===== s3 rm single object =====
+[exit=0]
+
+===== cloudfront list-distributions (count) =====
+distributions: 3 [exit=0]
+
+===== ssm describe-instance-information (self) =====
+{
+    "Id": "i-0a7e91b267a41bb27",
+    "Ping": "Online",
+    "Platform": "Haiku"
+}
+[exit=0]
+
+===== aws help (first lines) =====
+AWS()                                                                    AWS()
+NNAAMMEE
+       aws -
+
+===== aws s3 cp help (first lines) =====
+CP()                                                                      CP()
+NNAAMMEE
+       cp -
+
+===== cleanup =====
+[cleanup exit=0]
