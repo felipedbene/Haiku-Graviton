@@ -26,10 +26,13 @@
 # pin(s) it made itself -- images carrying pinned-by=haiku-canonical whose
 # rollback-for names a superseded canonical -- by removing all three tags (AMI +
 # snapshots), so the released image ages out through the normal keep-N
-# retention. A pin set by hand (no pinned-by marker) is NEVER released, whatever
-# its rollback-for says; a canonical hand-tagged with an auto-delete value other
-# than "no" (or whose auto-delete cannot be read) is demoted as a hand pin:
-# auto-delete=no (the only value SpringClean spares) + rollback-for, no marker.
+# retention. A pin set by hand (no pinned-by=haiku-canonical marker) is NEVER
+# released, whatever its rollback-for says. A canonical that is a hand pin --
+# pinned-by=hand, an auto-delete value other than unset/no/yes/true, a
+# rollback-for without the script marker, or tags that cannot be read -- is
+# demoted as a hand pin: auto-delete=no (the only value SpringClean spares) +
+# rollback-for + pinned-by=hand, in one create-tags call. Promoting a hand pin
+# keeps (or sets) pinned-by=hand on it, so it is demoted as a hand pin again.
 # If a protection tag read or write fails, or an image's snapshots cannot be
 # listed, promote releases no older pin and skips its closing prune
 # rather than risk retiring an unprotected rollback. An older pin whose own
@@ -58,6 +61,10 @@ TAG_VAL="true"
 # that carry it, never a hand pin.
 PIN_KEY="pinned-by"
 PIN_VAL="haiku-canonical"
+# Marker on hand pins. promote sets it when it demotes a hand-pinned canonical
+# and keeps it when it promotes a hand-pinned image, so a hand pin stays one
+# across promotions. It never matches the release filter (pinned-by=PIN_VAL).
+PIN_HAND="hand"
 CAND_KEY="candidate"
 CAND_VAL="true"
 CANDIDATE_KEEP="${HG_CANDIDATE_KEEP:-3}"
@@ -88,6 +95,34 @@ image_snaps() {
 		snaps=""
 	fi
 	printf '%s\n' "$snaps"
+}
+
+# Protection tags of an image, one tab-separated line with fixed prefixes so no
+# field is ever empty (read collapses consecutive tabs):
+#   ad=<auto-delete> rf=<rollback-for> pb=<pinned-by>
+# FAILS (rc 1) when the read fails.
+PIN_QUERY='Images[0].[join(`""`,[`"ad="`,Tags[?Key==`auto-delete`].Value|[0]||`""`]),join(`""`,[`"rf="`,Tags[?Key==`rollback-for`].Value|[0]||`""`]),join(`""`,[`"pb="`,Tags[?Key==`pinned-by`].Value|[0]||`""`])]'
+pin_state() {
+	local out
+	out="$(aws ec2 describe-images --region "$REGION" --image-ids "$1" \
+		--query "$PIN_QUERY" --output text 2>/dev/null)" || return 1
+	case "$out" in ad=*) ;; *) return 1 ;; esac
+	printf '%s\n' "$out"
+}
+
+# is_hand_pin <auto-delete> <rollback-for> <pinned-by>: true when a person, not
+# this script, owns the image's protection: it is marked pinned-by=hand; or its
+# auto-delete is a hand value (anything but unset/no/yes/true: never, off, a
+# date, ...); or it carries rollback-for without the script's marker (a legacy
+# hand pin made before the marker existed).
+is_hand_pin() {
+	[ "$3" = "$PIN_HAND" ] && return 0
+	case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+		''|no|yes|true) ;;
+		*) return 0 ;;
+	esac
+	[ -n "$2" ] && [ "$3" != "$PIN_VAL" ] && return 0
+	return 1
 }
 
 cmd_check() {
@@ -262,26 +297,27 @@ cmd_promote() {
 			# marker and stays a HAND pin that no later promote releases. If its
 			# auto-delete cannot be read, it is treated as a hand pin too (fail
 			# safe) and the closing prune is skipped.
-			local old_ad pin_tags pin_desc hand=0
-			if old_ad="$(aws ec2 describe-images --region "$REGION" --image-ids "$id" \
-					--query 'Images[0].Tags[?Key==`auto-delete`].Value|[0]' \
-					--output text 2>/dev/null)"; then
-				[ "$old_ad" != "None" ] || old_ad=""
-				case "$(printf '%s' "$old_ad" | tr '[:upper:]' '[:lower:]')" in
-					''|no|yes|true) ;;
-					*) hand=1 ;;
-				esac
+			local pin_desc hand=0 pt ad rf pb pin_tags
+			if pt="$(pin_state "$id")"; then
+				IFS=$'\t' read -r ad rf pb <<< "$pt"
+				ad="${ad#ad=}"; rf="${rf#rf=}"; pb="${pb#pb=}"
+				! is_hand_pin "$ad" "$rf" "$pb" || hand=1
 			else
 				read_ok=0
 				hand=1
-				old_ad="<unreadable>"
-				echo "warning: could not read auto-delete on ${id}; pinning it as a hand pin" \
-					"(no ${PIN_KEY}) and skipping the closing prune. If the next promote" \
-					"should release it, add ${PIN_KEY}=${PIN_VAL} to it and its snapshots by hand" >&2
+				ad="<unreadable>"
+				echo "warning: could not read the protection tags on ${id}; pinning it as a hand pin" \
+					"(${PIN_KEY}=${PIN_HAND}) and skipping the closing prune. If the next promote" \
+					"should release it, set ${PIN_KEY}=${PIN_VAL} on it and its snapshots by hand" >&2
 			fi
+			# A hand pin is marked pinned-by=hand IN THE SAME create-tags call as
+			# the pin itself, so a hand pin that was pinned at all can never match
+			# the release filter (pinned-by=haiku-canonical), and any stale script
+			# marker on its snapshots is overwritten (issue #1228).
 			if [ "$hand" = 1 ]; then
-				pin_tags=("Key=rollback-for,Value=${target}" Key=auto-delete,Value=no)
-				pin_desc="rollback-for=${target}, auto-delete=no (was ${old_ad}), hand pin: no ${PIN_KEY}"
+				pin_tags=("Key=rollback-for,Value=${target}" Key=auto-delete,Value=no
+					"Key=${PIN_KEY},Value=${PIN_HAND}")
+				pin_desc="rollback-for=${target}, auto-delete=no (was ${ad:-<unset>}), hand pin: ${PIN_KEY}=${PIN_HAND}"
 			else
 				pin_tags=("Key=rollback-for,Value=${target}" Key=auto-delete,Value=no
 					"Key=${PIN_KEY},Value=${PIN_VAL}")
@@ -292,16 +328,6 @@ cmd_promote() {
 					--tags "${pin_tags[@]}" \
 					>/dev/null 2>&1; then
 				echo "rollback (${pin_desc}): ${id} ${old_snaps}"
-				# A hand pin carries no marker. Its snapshots may still hold a
-				# stale pinned-by from an earlier promote back to this image whose
-				# snapshot lookup failed (issue #1228; the stale rollback-for was
-				# overwritten just above). Drop it so the AMI and its snapshots
-				# agree. Removing the marker can only make a release less likely.
-				if [ "$hand" = 1 ]; then
-					aws ec2 delete-tags --region "$REGION" --resources "$id" ${old_snaps} \
-						--tags "Key=${PIN_KEY}" >/dev/null 2>&1 \
-						|| echo "warning: could not clear a stale ${PIN_KEY} tag on ${id} ${old_snaps}" >&2
-				fi
 			else
 				pinned_ok=0
 				echo "warning: failed to tag ${id} rollback-for=${target}; protect it by hand" \
@@ -309,6 +335,21 @@ cmd_promote() {
 			fi
 		fi
 	done
+	# Was the target itself a hand pin (issue #1228)? Then it stays one: keep or
+	# set pinned-by=hand on it, so when a later promote demotes it, it is pinned
+	# as a hand pin again and no promote ever releases it. Read failure: treat it
+	# as a hand pin (fail safe) and release nothing.
+	local tpt t_ad t_rf t_pb target_hand=0 target_ok=1
+	if tpt="$(pin_state "$target")"; then
+		IFS=$'\t' read -r t_ad t_rf t_pb <<< "$tpt"
+		t_ad="${t_ad#ad=}"; t_rf="${t_rf#rf=}"; t_pb="${t_pb#pb=}"
+		! is_hand_pin "$t_ad" "$t_rf" "$t_pb" || target_hand=1
+	else
+		target_hand=1
+		target_ok=0
+		echo "warning: could not read the protection tags on ${target}; marking it" \
+			"${PIN_KEY}=${PIN_HAND}, releasing no older pin and skipping the closing prune" >&2
+	fi
 	# Set canonical on the target (idempotent). Under set -e a failure aborts
 	# promote here, before any older pin is released.
 	echo "canonical: ${target}"
@@ -320,7 +361,8 @@ cmd_promote() {
 	# eventually deletes -- exactly how ami-05cf86c1c19e3ca58 ended up untagged.
 	# Tag the AMI AND its backing snapshot(s): SpringClean deletes a snapshot
 	# separately, and losing it corrupts the AMI even if the image record lives.
-	local protect_snaps target_ok=1
+	local protect_snaps protect_tags=(Key=auto-delete,Value=no)
+	[ "$target_hand" = 0 ] || protect_tags+=("Key=${PIN_KEY},Value=${PIN_HAND}")
 	if ! protect_snaps="$(image_snaps "$target")"; then
 		protect_snaps=""
 		target_ok=0
@@ -332,27 +374,35 @@ cmd_promote() {
 	fi
 	if aws ec2 create-tags --region "$REGION" \
 			--resources "$target" ${protect_snaps} \
-			--tags Key=auto-delete,Value=no >/dev/null 2>&1; then
-		echo "protected (auto-delete=no): ${target} ${protect_snaps}"
+			--tags "${protect_tags[@]}" >/dev/null 2>&1; then
+		echo "protected (auto-delete=no$([ "$target_hand" = 0 ] || echo ", hand pin: ${PIN_KEY}=${PIN_HAND}")): ${target} ${protect_snaps}"
 	else
 		target_ok=0
 		echo "warning: failed to tag ${target} auto-delete=no; protect it by hand" \
 			"or SpringClean may reap the canonical" >&2
 	fi
 	# A target that was itself a rollback (promoting back to an older image) is
-	# canonical now, not a rollback: drop rollback-for and the script's pin
-	# marker. auto-delete=no stays.
-	aws ec2 delete-tags --region "$REGION" --resources "$target" ${protect_snaps} \
-		--tags Key=rollback-for "Key=${PIN_KEY}" >/dev/null 2>&1 || true
+	# canonical now, not a rollback: drop rollback-for and the SCRIPT's marker
+	# (only the value haiku-canonical; a hand marker stays). auto-delete=no
+	# stays. A failure leaves a script marker on the canonical, which a later
+	# release could act on once it is demoted: warn, and release nothing and skip
+	# the closing prune this run (issue #1228).
+	if ! aws ec2 delete-tags --region "$REGION" --resources "$target" ${protect_snaps} \
+			--tags Key=rollback-for "Key=${PIN_KEY},Value=${PIN_VAL}" >/dev/null 2>&1; then
+		target_ok=0
+		echo "warning: could not drop rollback-for / ${PIN_KEY}=${PIN_VAL} from ${target} ${protect_snaps};" \
+			"releasing no older pin and skipping the closing prune. Delete them by hand, or" \
+			"re-run 'haiku-canonical promote ${target}'" >&2
+	fi
 	# Release the OLDER pin(s) this script made: images marked
 	# pinned-by=haiku-canonical whose rollback-for names a canonical that is now
 	# superseded (anything but the target), so only one script pin exists at a
 	# time and protection does not accumulate on every promotion. Once released
 	# the image is an ordinary candidate and cmd_prune retires it on the keep-N
-	# schedule. Hand pins (no marker) are never touched (review of #1227: the
-	# #1225 rollback was a hand pin). Runs only after the target is canonical and
-	# protected and the new rollback is pinned, so a partial promote never
-	# leaves fewer protected images than it found.
+	# schedule. Hand pins (pinned-by=hand, or no marker) are never touched
+	# (review of #1227: the #1225 rollback was a hand pin). Runs only after the
+	# target is canonical and protected and the new rollback is pinned, so a
+	# partial promote never leaves fewer protected images than it found.
 	if [ "$pinned_ok" = 1 ] && [ "$target_ok" = 1 ] && [ "$read_ok" = 1 ]; then
 		local rid rfor
 		while IFS=$'\t' read -r rid rfor; do

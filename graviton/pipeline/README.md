@@ -645,10 +645,10 @@ The canonical AMI is protected whatever the selector is, and `--tag canonical=..
 is refused outright (it would select only the protected image — a guaranteed no-op
 that reads like a working command).
 
-`prune` keeps every image tagged `canonical=true`, even when the invariant is broken
-and several are (it warns). It also never retires an AMI that carries a `rollback-for` tag or any
-`auto-delete` value other than `yes`/`true`. It lists them as
-`KEEP <ami> <date> (protected: <tag>)`, and they do not use a keep slot. Only
+`prune` keeps every image tagged `canonical=true`, even when the invariant is
+broken and several are (it warns). It also never retires an AMI that carries a
+`rollback-for` tag or any `auto-delete` value other than `yes`/`true`. It lists them
+as `KEEP <ami> <date> (protected: <tag>)`, and they do not use a keep slot. Only
 `auto-delete=no` also stops SpringClean. Other values (`off`, `never`, a date) stop
 `prune` but not SpringClean (see `graviton/pipeline/lib/config.ts`).
 
@@ -656,24 +656,30 @@ and several are (it warns). It also never retires an AMI that carries a `rollbac
 (`rollback-for=<new canonical>`, `auto-delete=no`, `pinned-by=haiku-canonical`, on the
 AMI and its snapshots). Once the new canonical is tagged and protected, it releases
 the older pin that carries `pinned-by=haiku-canonical`, so one script pin exists at a
-time and the released one ages out through normal retention. A pin with no `pinned-by`
-marker is a hand pin and is never released, whatever its `rollback-for` says. A
-canonical hand-tagged with an `auto-delete` value other than `no`, or whose
-`auto-delete` cannot be read, is demoted as a hand pin: it gets `auto-delete=no` and
-`rollback-for` but no marker. Hand pins are permanent until a person releases one, by
-deleting its `rollback-for` and `auto-delete` tags from the AMI and its snapshots
-(`aws ec2 delete-tags --region us-east-2 --resources <ami> <snap...> --tags Key=rollback-for Key=auto-delete`).
+time and the released one ages out through normal retention. Any other pin is a hand
+pin and is never released, whatever its `rollback-for` says. A hand pin is an image
+marked `pinned-by=hand`, or with an `auto-delete` value other than unset, `no`, `yes`
+or `true`, or with `rollback-for` but no `pinned-by=haiku-canonical`. A canonical that
+is a hand pin, or whose tags cannot be read, is demoted as a hand pin: one
+`create-tags` call sets `auto-delete=no`, `rollback-for` and `pinned-by=hand` on the
+AMI and its snapshots. Promoting a hand pin keeps it one: the new canonical keeps or
+gains `pinned-by=hand` (and `auto-delete=no`; a value such as `never` is replaced, as
+SpringClean spares only `no`), so when it is demoted later it is a hand pin again.
+Hand pins are permanent until a person releases one, by deleting its protection tags
+from the AMI and its snapshots
+(`aws ec2 delete-tags --region us-east-2 --resources <ami> <snap...> --tags Key=rollback-for Key=auto-delete Key=pinned-by`).
 After that the image ages out through normal retention. If a protection tag read or
-write fails mid-promote, or the snapshots of the old or new canonical cannot be listed
-(the lookup fails, or an EBS-backed image reports none), promote releases no older pin,
-skips its closing prune and says so. Fix the tags on the AMI and its snapshots, then
-run `prune` (dry run) and `prune --apply` by hand. When the failed lookup is on a
-promote back to a rollback, its snapshots also keep the old `rollback-for` and
-`pinned-by`: delete those by hand, or re-run `promote` on the same image once its
-snapshots list. If only an older script pin's snapshots cannot be listed, promote
-leaves that one pin in place (still protected) and the rest of the promote and its
-prune go ahead; release the pin by hand once its snapshots are known, with the same
-`delete-tags` command as for a hand pin plus `Key=pinned-by`. Offline test:
+write fails mid-promote (including dropping `rollback-for` from a target that was a
+rollback), or the snapshots of the old or new canonical cannot be listed (the lookup
+fails, or an EBS-backed image reports none), promote releases no older pin, skips its
+closing prune and says so. Fix the tags on the AMI and its snapshots, then run `prune`
+(dry run) and `prune --apply` by hand. When the failed lookup is on a promote back to
+a rollback, its snapshots also keep the old `rollback-for` and `pinned-by`: delete
+those by hand, or re-run `promote` on the same image once its snapshots list. If only
+an older script pin's snapshots cannot be listed, promote leaves that one pin in place
+(still protected) and the rest of the promote and its prune go ahead; release the pin
+by hand once its snapshots are known, with the same `delete-tags` command. Offline
+test:
 `graviton/scripts/haiku-canonical-selftest`.
 
 ### A failing perf gate still fails an oven bake
