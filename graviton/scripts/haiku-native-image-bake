@@ -179,12 +179,21 @@ RAW="$WORK/haiku-ec2.raw"
 # because the box's default region is whatever its config says.
 step pool
 mkdir -p "$HG_POOL_DIR"
+# The aws_cli + python3.14 entries are issue #1190: UserBuildConfig force-adds
+# the real `aws` and the interpreter it runs on. Omitting them here does NOT
+# fail this bake -- the jam block takes its `no aws_cli hpkg in pool (skipping)`
+# branch and produces a complete image with no `aws` -- which is exactly how the
+# first retry shipped a native image the parity gate then rejected against a
+# CodeBuild image that had all 13 packages. Keep this list in step with
+# cross-build.yml's sync filter; a jest test asserts both cover every force-add.
 POOL_INCLUDES=(
 	ncurses6-* icu74-* openssl3-* openssl3_devel-* openssl3_man-* zstd-* zstd_devel-*
 	zstd_source-* zlib-* zlib_devel-* ca_root_certificates-* amazon_ssm_agent-*
 	debeos_cloudwatch-* fluidlite-* fluidlite_devel-* libvorbis-* libvorbis_devel-*
 	libpng16-* libpng16_devel-* libjpeg_turbo-* libjpeg_turbo_devel-* jasper-*
 	jasper_devel-* tiff-* tiff_devel-*
+	aws_cli-* python3.14-* file-* file_data-* bzip2-* libedit-* libffi-*
+	xz_utils-* sqlite-* readline-* gettext_libintl-* libiconv-*
 )
 include_args=()
 for pat in "${POOL_INCLUDES[@]}"; do include_args+=(--include "$pat"); done
@@ -233,6 +242,37 @@ for var in ncursesFileName icuFileName; do
 		exit 1
 	fi
 	[ -f "$HG_POOL_DIR/$pinfile" ] || missing="$missing $pinfile"
+done
+# aws_cli + the python3.14 closure (#1190), read out of UserBuildConfig the same
+# way cross-build.yml reads them, so this script cannot drift from the jam
+# config. These are must-haves on the SAME footing as the two pins above: a
+# missing closure entry does not degrade the image, it ships one whose `aws`
+# cannot start, and a missing aws_cli ships one with no `aws` at all -- silently,
+# because the jam block's else branch is not an error.
+awsCliPattern=$(sed -n 's/^[[:space:]]*local awsCliGlobPattern = \(aws_cli-[^ ]*\.hpkg\) ;.*/\1/p' \
+	"$HAIKU_TOP/graviton/ssh/UserBuildConfig" | head -1)
+if [ -z "$awsCliPattern" ]; then
+	echo "FATAL: could not read 'local awsCliGlobPattern = ...' out of graviton/ssh/UserBuildConfig (#1190)." >&2
+	exit 1
+fi
+awsCliCount=$(ls -1 "$HG_POOL_DIR"/aws_cli-*-arm64.hpkg 2>/dev/null | wc -l | tr -d '[:blank:]')
+if [ "$awsCliCount" = "0" ]; then
+	missing="$missing $awsCliPattern"
+elif [ "$awsCliCount" != "1" ]; then
+	echo "FATAL: $awsCliCount aws_cli hpkgs in the pool; UserBuildConfig Globs by readdir order and requires exactly one." >&2
+	ls -1 "$HG_POOL_DIR"/aws_cli-*-arm64.hpkg >&2
+	exit 1
+fi
+closurePins=$(sed -n '/^[[:space:]]*local pythonClosureFiles =/,/;/p' \
+	"$HAIKU_TOP/graviton/ssh/UserBuildConfig" \
+	| sed -e 's/^[[:space:]]*local pythonClosureFiles =//' -e 's/;[[:space:]]*$//' \
+	| tr -s '[:space:]' '\n' | grep -E '\.hpkg$' || true)
+if [ -z "$closurePins" ]; then
+	echo "FATAL: could not read 'local pythonClosureFiles = ... ;' out of graviton/ssh/UserBuildConfig (#1190)." >&2
+	exit 1
+fi
+for closurePin in $closurePins; do
+	[ -f "$HG_POOL_DIR/$closurePin" ] || missing="$missing $closurePin"
 done
 if [ -n "$missing" ]; then
 	echo "FATAL: hpkg pool s3://$WORK_BUCKET/hpkg-pool/ did not provide required package(s):$missing" >&2
