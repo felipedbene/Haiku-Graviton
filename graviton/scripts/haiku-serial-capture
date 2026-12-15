@@ -6,9 +6,10 @@ Usage: haiku-serial-capture INSTANCE-ID OUT [SECONDS]
 Appends the serial console of INSTANCE-ID (port 0) to OUT, each line prefixed
 with its UTC arrival time (HH:MM:SS.mmm), and reconnects whenever the session
 drops -- a reboot or stop/start closes it -- until SECONDS (default 5400) have
-passed. Every (re)connect is marked with a "# sercap connect HH:MM:SS" line and
-every drop with "# serial session ended <iso time>", so a reader can tell where
-output may be missing.
+passed, also when the console is silent. Every (re)connect is marked with a
+"# sercap connect HH:MM:SS" line and every drop with
+"# serial session ended <iso time>", so a reader can tell where output may be
+missing.
 
 This is the capture haiku-boot-cycle classifies boots from. Lines received
 while it is reconnecting are lost; haiku-boot-cycle accounts for that.
@@ -20,14 +21,23 @@ Needs the EC2 serial console enabled for the account (it is, in us-east-2).
 import datetime
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 
 def now():
 	return datetime.datetime.now(datetime.timezone.utc)
+
+
+def kill_session(p):
+	try:
+		os.killpg(p.pid, signal.SIGKILL)
+	except ProcessLookupError:
+		pass
 
 
 def main():
@@ -66,13 +76,20 @@ def main():
 					f"{iid}.port0@serial-console.ec2-instance-connect."
 					f"{region}.aws"],
 					stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-					stderr=subprocess.STDOUT)
+					stderr=subprocess.STDOUT, start_new_session=True)
+				# A silent console sends nothing, so the deadline cannot be
+				# checked per line alone: a timer ends the session at the
+				# deadline whether or not output is arriving.
+				# Kill the whole session so that nothing holding the pipe
+				# keeps the read below blocked.
+				watchdog = threading.Timer(max(0.0, deadline - time.time()),
+					kill_session, (p,))
+				watchdog.daemon = True
+				watchdog.start()
 				for raw in p.stdout:
 					ts = now().strftime("%H:%M:%S.%f")[:-3]
 					f.write(ts.encode() + b" " + raw.rstrip(b"\r\n") + b"\n")
-					if time.time() > deadline:
-						p.kill()
-						break
+				watchdog.cancel()
 				p.wait()
 				f.write(b"# serial session ended "
 					+ now().isoformat(timespec="seconds").encode() + b"\n")

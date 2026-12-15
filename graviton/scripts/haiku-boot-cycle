@@ -19,8 +19,10 @@
 # Results go to SERIAL.results, one line per boot:
 #     HH:MM:SS <iid> boot <k> via <how>: <good|no-ssm|PANIC|HANG|timeout>
 #       | trigger HH:MM:SS (<api|local>) | ssm <Online@HH:MM:SS|...>
-#       | login <yes|no|-> | boot-to-app_server <s|n/a> | rwp-lines N
-#       | guard-lines N | capture <full|partial: ...>
+#       | login <yes|no|-> | boot-to-app_server <s|n/a> | rwp-lines <N|unseen>
+#       | guard-lines <N|unseen> | capture <full|partial: ...>
+# rwp-lines and guard-lines are "unseen" when GIC init (the "gicv3: gicd" line)
+# is not in the boot's captured segment: a 0 is printed only when it was seen.
 # The cycle stops at the first boot that is not good.
 #
 # A boot is good when its serial reaches app_server (or, if the console was
@@ -36,9 +38,14 @@
 # HANGs on c8g.4xlarge in the #1219 runs). get-console-output is saved next to
 # the results as supplementary evidence only, for boots without a banner.
 #
+# The instance must carry the tags haiku-launch sets on its boxes,
+# Project=haiku-graviton and ephemeral=true; anything else is refused (exit 2)
+# before any reboot, stop or start.
+#
 # Trigger times (#1224): for launch and stop/start the time is the instance's
 # LaunchTime from DescribeInstances, which EC2 sets when the start is accepted;
-# a workstation clock read around the API call can be late. reboot and guest
+# a workstation clock read around the API call can be late. After a
+# start-instances, LaunchTime is re-read until it is not older than the call. reboot and guest
 # have no API timestamp, so the local time just before the call is used. The
 # results line says which.
 #
@@ -71,6 +78,8 @@ UP_RE="app_server"
 # fell into a console reattach gap.
 LATE_RE="remote_broker\|launch_daemon.*started\|ssm-agent"
 PANIC_RE="PANIC:\|Welcome to Kernel Debugging Land"
+# The GIC driver's first line; its presence means GIC init is in the segment.
+GIC_RE="gicv3: gicd "
 GUARD_RE="gicv3: cpu \|is disabled on\|call_all_cpus_early:\|gicv3: test:\|smp: test:"
 touch "$OUT"
 
@@ -82,6 +91,20 @@ launch_time() {	# epoch of the instance's last start, from the API
 	date -d "$(aws ec2 describe-instances --instance-ids "$I" \
 		--query 'Reservations[0].Instances[0].LaunchTime' --output text)" +%s
 }
+# The LaunchTime of a start issued at local epoch $1. DescribeInstances is
+# eventually consistent and can still return the previous start for a moment;
+# that would put the trigger before the stop, and an SSM ping from the old boot
+# would then count. So wait until LaunchTime is not older than the call (with a
+# few seconds for clock skew). Falls back to $1 if the API never catches up.
+launch_time_after() {
+	local t0=$1 n lt
+	for n in $(seq 1 30); do
+		lt=$(launch_time 2>/dev/null || echo 0)
+		if [ "$lt" -ge $((t0 - 10)) ]; then echo "$lt"; return 0; fi
+		sleep 2
+	done
+	echo "$t0"; return 1
+}
 hs() {
 	local proxy="aws --region us-east-2 ec2-instance-connect open-tunnel --instance-id $I"
 	[ -n "${HG_EICE_ID:-}" ] && proxy="$proxy --instance-connect-endpoint-id $HG_EICE_ID"
@@ -91,13 +114,15 @@ hs() {
 }
 size() { stat -c %s "$OUT"; }
 # The current boot's part of the capture: from the trigger on, starting at the
-# loader banner when it was captured, else at the last console (re)attach, so
-# that the previous boot's shutdown output is never read as this boot.
+# loader banner when it was captured, else at the FIRST console (re)attach after
+# the trigger. Everything before that attach is the previous session (the old
+# boot's shutdown); everything after it is this boot, including what came
+# before any later reattach -- dropping that would hide the GIC bring-up.
 seg() {
 	tail -c +$((OFF + 1)) "$OUT" | awk -v b="$BANNER" '
 		{ l[NR] = $0 }
 		!s && index($0, b) { s = NR }
-		/^# sercap connect/ { c = NR }
+		!c && /^# sercap connect/ { c = NR }
 		END { f = s ? s : (c ? c : 1); for (i = f; i <= NR; i++) print l[i] }'
 }
 # Whether this boot has started in the capture: its banner, or a reattach.
@@ -118,6 +143,20 @@ ssm_ok() {	# $1 = trigger epoch; prints Online@time or no(...)
 	echo "no(${st:-none}@${lp:-none})"; return 1
 }
 hms2s() { awk -F: '{ printf "%.3f", $1 * 3600 + $2 * 60 + $3 }' <<< "$1"; }
+
+# Only ever reboot or stop a throwaway test box: haiku-launch tags every box it
+# makes Project=haiku-graviton and ephemeral=true. A builder, a publisher or
+# the PVRE monitor box carries no ephemeral=true, so a wrong id is refused
+# before anything is triggered.
+tags=$(aws ec2 describe-instances --instance-ids "$I" \
+	--query 'Reservations[0].Instances[0].Tags[?Key==`Project`||Key==`ephemeral`].[Key,Value]' \
+	--output text 2>/dev/null)
+if ! grep -qx "Project[[:space:]]*haiku-graviton" <<< "$tags" \
+	|| ! grep -qx "ephemeral[[:space:]]*true" <<< "$tags"; then
+	echo "haiku-boot-cycle: refusing $I: it is not tagged Project=haiku-graviton" \
+		"and ephemeral=true (haiku-launch test boxes are)" >&2
+	exit 2
+fi
 
 k=0
 for how in ${SCHED//,/ }; do
@@ -144,9 +183,9 @@ for how in ${SCHED//,/ }; do
 		stop)
 			aws ec2 stop-instances --instance-ids "$I" >/dev/null
 			until [ "$(state)" = stopped ]; do sleep 10; done
-			OFF=$(size)
+			OFF=$(size); ts=$(date +%s)
 			aws ec2 start-instances --instance-ids "$I" >/dev/null
-			tt=$(launch_time); src=api ;;
+			tt=$(launch_time_after "$ts") && src=api || src="local, API LaunchTime stale" ;;
 		*)
 			echo "unknown schedule step: $how" >&2; exit 2 ;;
 	esac
@@ -173,8 +212,10 @@ for how in ${SCHED//,/ }; do
 	S=$(seg)
 	capture=full
 	if ! grep -aq "$BANNER" <<< "$S"; then
-		attach=$(grep -a "^# sercap connect" <<< "$S" | tail -n 1 | cut -d' ' -f4)
+		attach=$(grep -a "^# sercap connect" <<< "$S" | head -n 1 | cut -d' ' -f4)
+		reattach=$(grep -ac "^# sercap connect" <<< "$S")
 		capture="partial: no loader banner, console attached ${attach:-before trigger}"
+		[ "$reattach" -gt 1 ] && capture="$capture, reattached $((reattach - 1))x"
 		aws ec2 get-console-output --instance-id "$I" --latest --output text \
 			> "$OUT.boot$k.console" 2>/dev/null
 	fi
@@ -201,7 +242,14 @@ for how in ${SCHED//,/ }; do
 		bt=$(awk -v a="$(hms2s "$t1")" -v b="$(hms2s "$t2")" \
 			'BEGIN { d = b - a; if (d < 0) d += 86400; printf "%.1fs", d }')
 	fi
-	rwp=$(grep -ac "GICR_CTLR.RWP" <<< "$S"); grd=$(grep -ac "$GUARD_RE" <<< "$S")
+	# The RWP and guard lines can only appear during GIC init. A count is only
+	# evidence if that part of the boot was captured; otherwise say so rather
+	# than print a 0 that was never observed.
+	if grep -aq "$GIC_RE" <<< "$S"; then
+		rwp=$(grep -ac "GICR_CTLR.RWP" <<< "$S"); grd=$(grep -ac "$GUARD_RE" <<< "$S")
+	else
+		rwp=unseen; grd=unseen
+	fi
 	echo "$(date -u +%T) $I boot $k via $how: $r | trigger $(date -u -d "@$tt" +%T) ($src)" \
 		"| ssm $ssm | login $login | boot-to-app_server $bt | rwp-lines $rwp" \
 		"| guard-lines $grd | capture $capture" >> "$RES"
