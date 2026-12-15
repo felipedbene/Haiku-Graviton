@@ -7,24 +7,35 @@ is part 3 of issue #1190 — replacing the interim `debeos-aws` S3/CloudFront
 client with the real CLI. The layout and build mirror the SSM agent package
 (`../../ssm-agent/package/`).
 
-## Status — built and proven on the CRT transfer client (#1190 part 3+5, #1203)
+## Status — built, proven and published on the CRT transfer client (#1190 part 3+5+7, #1203)
 
-The hpkg is **built from the pinned forks and proven** on a DeBeOS arm64 box,
-with the **CRT transfer client as the default** — the aws-c-io `poll()`
-event-loop backend (#1203) makes CRT work on Haiku. Evidence (verb list,
-`--debug` CRT-active proof, CRT-vs-classic benchmark incl. multipart, sizes,
-shas) is in `graviton/evidence/1190/` (CRT evidence sits beside the earlier
-classic evidence; the comparison is the point).
+The hpkg is **built from the pinned forks, proven, and published to the green
+repo pool** on a DeBeOS arm64 box, with the **CRT transfer client as the
+default** — the aws-c-io `poll()` event-loop backend (#1203) makes CRT work on
+Haiku, and the `-3` revision removes its download POLLOUT busy-spin. Evidence
+for `-2` (verb list, `--debug` CRT-active proof, CRT-vs-classic benchmark incl.
+multipart, sizes, shas) is in `graviton/evidence/1190/`; the `-3` pin, build,
+poll()-count, verb and publish evidence is in
+`graviton/evidence/1203/wakeups-pin-v3/`.
 
-- `aws_cli-2.44.0-2-arm64.hpkg`, zlib, 34,609,426 bytes, sha256
-  `9990dfa9dc9ba740bed06cb0eb3eead1b2a725286fe939e83f3532fa5791b773`, source digest `sha256:40ab04a6dab09f2150b0c9d8fe0cf3c99dcdb58e8a99f0ff0a367b89de3564e1`.
+- `aws_cli-2.44.0-3-arm64.hpkg`, zlib, 34,623,917 bytes (as built), sha256
+  `30a90c4532cfd83ded565608893c2561cbaee341a1f6dda55397b4b1e20898a0`, source digest `sha256:c6a5a34ede54f125518b541cd94d330f070ed114c080614717f95045d46c0417`.
+  Published to the green pool as `debeos-repo-green/arm64/packages/aws_cli-2.44.0-3-arm64.hpkg`
+  (34,623,915 bytes after the single-packager re-stamp; contents and source
+  digest unchanged). Resolves via `pkgman install aws_cli` from
+  `packages.debene.dev`.
 - Installed `aws --version`:
   `aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64`.
 - Pins (`SOURCE`): aws-cli fork `haiku/2.44.0` (3c84704), aws-crt-python fork
-  `haiku/build-poll` (b782d30), aws-c-io sub-fork `haiku/poll-event-loop`
-  (c7ad2fe), upstream aws/aws-cli 2.44.0. The `-2` revision is the CRT-default
-  rebuild of the `-1` classic build; the binary changed (new aws-c-io backend),
-  so the revision moved.
+  `haiku/build-poll-wakeups` (7560d35), aws-c-io sub-fork
+  `haiku/poll-reduce-wakeups` (be485e4), upstream aws/aws-cli 2.44.0. The `-3`
+  revision advances the aws-c-io pin from `haiku/poll-event-loop` (c7ad2fe) to
+  `haiku/poll-reduce-wakeups` (be485e4): the posix socket drops idle
+  `POLLOUT`/`WRITABLE` interest on the level-triggered poll() backend, so a 2 GiB
+  download's poll() calls fall from ~5.6M to ~12k and system CPU from ~55 s to
+  ~3 s. The `-2` revision (aws-crt-python `haiku/build-poll` b782d30, aws-c-io
+  c7ad2fe) was the CRT-default rebuild of the `-1` classic build. Each revision
+  moved because the aws-c-io backend binary changed.
 - The install tree is produced natively by `build-install-tree.sh` (it clones
   both forks at the pinned commits, builds `awscrt` with the poll backend and
   the AWS CLI v2 tree on the system `python3.14`, and writes
@@ -46,7 +57,7 @@ Still a separate integration step (not in this PR):
 
 ## The package
 
-`aws_cli-2.44.0-2-arm64.hpkg` (zlib-compressed). Package root maps to
+`aws_cli-2.44.0-3-arm64.hpkg` (zlib-compressed). Package root maps to
 `/boot/system`:
 
 ```
@@ -86,10 +97,11 @@ caller already chose.
 `preferred_transfer_client` is `auto` (the v2 default). The CRT client is
 multi-part and multi-connection and is normally the faster path. On Haiku it now
 works: the aws-c-io `poll()` event-loop backend (`felipedbene/aws-c-io` branch
-`haiku/poll-event-loop`, pinned via `SOURCE`, #1203) makes the CRT client
+`haiku/poll-reduce-wakeups`, pinned via `SOURCE`, #1203) makes the CRT client
 connect (~0.013 s, vs the earlier kqueue 5 s `AWS_IO_SOCKET_NOT_CONNECTED`
-timeout) and transfer. CRT passes the full verb list and the publish path, and
-measured faster than classic for the small-file publish set:
+timeout) and transfer, and (from `-3`) withdraws idle `POLLOUT` interest so a
+download no longer busy-spins the loop. CRT passes the full verb list and the
+publish path, and measured faster than classic for the small-file publish set:
 
 | transfer, 500 × 128 KiB | up | down |
 |---|---|---|
