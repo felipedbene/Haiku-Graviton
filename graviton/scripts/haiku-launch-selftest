@@ -260,12 +260,16 @@ def main():
 
     print()
     print("== haiku-launch walks AZs on a capacity error, executed (issue 1184)")
-    walk = extract_branch(launch, "launch_in_subnets() {", end="\n}\n")
+    walk = extract_branch(launch, 'LAUNCH_ERR=""', end="\nlaunch_cleanup() {")
+    clean = extract_branch(launch, "launch_cleanup() {", end="\n}\n")
+    walk = walk and clean and walk[:-len("launch_cleanup() {")] + clean
     check(walk is not None, "the launch_in_subnets walk is still recognisable")
     if walk:
-        for name, script, want_rc, want_id, want_calls in WALK_CASES:
+        for name, script, want_rc, want_id, want_calls, want_msg in WALK_CASES:
             rc, out, err = run_walk(walk, script)
             got_id, _, got_calls = out.partition("|")
+            if want_msg:
+                check(want_msg in err, "%s: says %r" % (name, want_msg))
             check(rc == want_rc and got_id == want_id
                   and got_calls == want_calls,
                   "%s -> rc %d, INSTANCE=%r, subnets tried %r (got rc %d, "
@@ -311,28 +315,32 @@ AUTH = ("An error occurred (UnauthorizedOperation) when calling the "
         "RunInstances operation: You are not authorized to perform this "
         "operation.")
 
-# (name, {subnet: error-or-None}, rc, INSTANCE, subnets the fake saw).
+# (name, {subnet: error-or-None}, rc, INSTANCE, subnets the fake saw, a
+# message stderr must carry or "").
 # The fake `aws` answers by subnet; None means "launch succeeds".
 WALK_CASES = [
     ("first AZ has capacity", {"subnet-a": None, "subnet-b": None},
-     0, "i-subnet-a", "subnet-a"),
+     0, "i-subnet-a", "subnet-a", ""),
     ("ICE in the first AZ, second works",
      {"subnet-a": ICE, "subnet-b": None, "subnet-c": None},
-     0, "i-subnet-b", "subnet-a subnet-b"),
+     0, "i-subnet-b", "subnet-a subnet-b", "trying the next AZ"),
     ("ICE then Unsupported, third works",
      {"subnet-a": ICE, "subnet-b": UNSUP, "subnet-c": None},
-     0, "i-subnet-c", "subnet-a subnet-b subnet-c"),
+     0, "i-subnet-c", "subnet-a subnet-b subnet-c", ""),
     ("ICE everywhere fails after trying every AZ",
      {"subnet-a": ICE, "subnet-b": ICE, "subnet-c": ICE},
-     1, "", "subnet-a subnet-b subnet-c"),
+     1, "", "subnet-a subnet-b subnet-c", "(3 no capacity, 0 unsupported)"),
+    ("Unsupported everywhere names the configuration, not capacity",
+     {"subnet-a": UNSUP, "subnet-b": UNSUP},
+     1, "", "subnet-a subnet-b", "every candidate subnet answered Unsupported"),
     ("a non-capacity error fails at once, no walk",
      {"subnet-a": AUTH, "subnet-b": None},
-     1, "", "subnet-a"),
+     1, "", "subnet-a", "not a capacity error"),
     ("a capacity code only in prose is not a capacity error",
      {"subnet-a": "An error occurred (InvalidParameterValue): "
                   "InsufficientInstanceCapacity mentioned in text",
       "subnet-b": None},
-     1, "", "subnet-a"),
+     1, "", "subnet-a", "not a capacity error"),
 ]
 
 
@@ -347,7 +355,9 @@ def run_walk(walk, script):
         for sub, e in script.items())
     order = " ".join(script)
     prog = (
-        'set -u\n'
+        # The real script's shell options, so an edit that trips errexit or
+        # pipefail inside the walk fails here too.
+        'set -euo pipefail\n'
         'CALLS_F="$(mktemp)"\n'
         'aws() {\n'
         '\tlocal sub="" prev=""\n'
@@ -408,7 +418,7 @@ def mutate_walk():
             ".git", "node_modules", "evidence"))
         target = os.path.join(dst, "scripts", "haiku-launch")
         src = open(target, encoding="utf-8").read()
-        needle = 'trying the next AZ" >&2\n'
+        needle = 'trying the next AZ" >&2\n'  # then the walk's `continue`
         i = src.find(needle)
         j = src.find("continue", i)
         if i == -1 or j == -1:

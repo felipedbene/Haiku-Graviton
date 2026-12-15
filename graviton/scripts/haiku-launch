@@ -250,7 +250,7 @@ CANDIDATES="${CANDIDATES# }"
 SUBNET="${CANDIDATES%% *}"
 VPC="$(aws ec2 describe-subnets --region "$REGION" --subnet-ids "$SUBNET" \
 	--query 'Subnets[0].VpcId' --output text)"
-echo "haiku-launch: subnet $SUBNET in vpc $VPC ($TYPE); capacity fallback: $CANDIDATES" >&2
+echo "haiku-launch: subnet $SUBNET in vpc $VPC ($TYPE); candidates in order: $CANDIDATES" >&2
 
 # ------ pick a security group in that VPC ----------------------------------
 # Same class of bug as the subnet filter fixed for #128: `haiku-graviton-ssh`
@@ -353,9 +353,13 @@ fi
 # Any other error (bad AMI, IAM, quota, malformed tag) would fail the same way
 # in every AZ, so it fails at once with the CLI's own message. The SG and EICE
 # resolved above belong to the VPC; every BuildVpc builder subnet is in it.
+LAUNCH_ERR=""   # global, so the traps below can still name it after an interrupt
 launch_in_subnets() {
-	local subnet err out rc tried=""
-	err="$(mktemp)"
+	local subnet out rc tried="" ice=0 unsup=0
+	LAUNCH_ERR="$(mktemp)"
+	# A Ctrl-C mid run-instances must not leave the temp file behind.
+	trap 'rm -f "$LAUNCH_ERR"' EXIT
+	trap 'rm -f "$LAUNCH_ERR"; exit 130' INT TERM
 	for subnet in $CANDIDATES; do
 		rc=0
 		out="$(aws ec2 run-instances --region "$REGION" \
@@ -370,26 +374,38 @@ launch_in_subnets() {
 			${SPOT_ARG:+"$SPOT_ARG"} \
 			${USER_DATA_ARG:+"$USER_DATA_ARG"} \
 			--tag-specifications "ResourceType=instance,Tags=[{Key=Project,Value=haiku-graviton},{Key=Name,Value=$NAME},{Key=ephemeral,Value=true}${NOSTOP_TAG}${PATCH_GROUP_TAG}${MARKET_TAG}]" \
-			--query 'Instances[0].InstanceId' --output text 2>"$err")" || rc=$?
+			--query 'Instances[0].InstanceId' --output text 2>"$LAUNCH_ERR")" || rc=$?
 		if [ "$rc" -eq 0 ]; then
 			case "$out" in
-				i-*) SUBNET="$subnet"; INSTANCE="$out"; rm -f "$err"; return 0 ;;
+				i-*) SUBNET="$subnet"; INSTANCE="$out"; launch_cleanup; return 0 ;;
 			esac
 			echo "haiku-launch: run-instances in $subnet returned no instance id: $out" >&2
-			rm -f "$err"; return 1
+			launch_cleanup; return 1
 		fi
 		tried="$tried $subnet"
-		if grep -Eq '\((InsufficientInstanceCapacity|Unsupported)\)' "$err"; then
-			echo "haiku-launch: no $TYPE capacity in $subnet; trying the next AZ" >&2
-			sed 's/^/haiku-launch:   /' "$err" >&2
+		if grep -q '(InsufficientInstanceCapacity)' "$LAUNCH_ERR"; then ice=$((ice + 1)); fi
+		if grep -q '(Unsupported)' "$LAUNCH_ERR"; then unsup=$((unsup + 1)); fi
+		if grep -Eq '\((InsufficientInstanceCapacity|Unsupported)\)' "$LAUNCH_ERR"; then
+			echo "haiku-launch: $subnet cannot place $TYPE now; trying the next AZ" >&2
+			sed 's/^/haiku-launch:   /' "$LAUNCH_ERR" >&2
 			continue
 		fi
-		cat "$err" >&2
+		cat "$LAUNCH_ERR" >&2
 		echo "haiku-launch: run-instances failed in $subnet (not a capacity error, not retrying)" >&2
-		rm -f "$err"; return 1
+		launch_cleanup; return 1
 	done
-	echo "haiku-launch: no $TYPE capacity in any candidate subnet:$tried" >&2
-	rm -f "$err"; return 1
+	if [ "$ice" -eq 0 ]; then
+		# Every AZ said Unsupported: the configuration itself (spot on a type
+		# that has no spot, say) is the likelier cause than capacity.
+		echo "haiku-launch: every candidate subnet answered Unsupported for this $TYPE launch:$tried (see the errors above; check the launch options, e.g. --spot)" >&2
+	else
+		echo "haiku-launch: no candidate subnet accepted the $TYPE launch ($ice no capacity, $unsup unsupported):$tried" >&2
+	fi
+	launch_cleanup; return 1
+}
+launch_cleanup() {
+	rm -f "$LAUNCH_ERR"
+	trap - EXIT INT TERM
 }
 
 INSTANCE=""
