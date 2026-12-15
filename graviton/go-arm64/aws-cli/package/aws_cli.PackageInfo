@@ -1,8 +1,8 @@
 name			aws_cli
-version			2.44.0-1
+version			2.44.0-2
 architecture		arm64
 summary			"Official AWS CLI v2 (aws) for DeBeOS on Graviton"
-description		"The official AWS CLI v2 (github.com/aws/aws-cli, tag 2.44.0, Apache-2.0), built for DeBeOS (Haiku) arm64 from the pinned Haiku port forks felipedbene/aws-cli (branch haiku/2.44.0) and felipedbene/aws-crt-python (Haiku event-loop/keepalive/link fixes), see ../SOURCE. Provides the real `aws` command (cmd:aws), replacing the interim debeos-aws S3/CloudFront client (issue #1190). Ships a packaged default config that selects preferred_transfer_client=classic on Haiku, because the CRT transfer client's kqueue event loop does not drive Haiku sockets (AWS_IO_SOCKET_NOT_CONNECTED); see package/aws-config and README.md. Runs on the system python3.14 interpreter."
+description		"The official AWS CLI v2 (github.com/aws/aws-cli, tag 2.44.0, Apache-2.0), built for DeBeOS (Haiku) arm64 from the pinned Haiku port forks felipedbene/aws-cli (branch haiku/2.44.0) and felipedbene/aws-crt-python (branch haiku/build-poll, which pins the aws-c-io poll() event-loop backend), see ../SOURCE. Provides the real `aws` command (cmd:aws), replacing the interim debeos-aws S3/CloudFront client (issue #1190). Ships a packaged default config that selects preferred_transfer_client=crt on Haiku: the poll() event-loop backend (issue #1203) makes the CRT S3 transfer client work and it is faster than classic for small-file transfers. classic remains available as a documented fallback knob; see package/aws-config and README.md. Runs on the system python3.14 interpreter."
 packager		"DeBeOS <debeos@debene.dev>"
 vendor			"DeBeOS"
 licenses {

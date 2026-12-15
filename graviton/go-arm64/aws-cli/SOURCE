@@ -21,16 +21,21 @@ repo https://github.com/felipedbene/aws-cli
 tag haiku/2.44.0
 commit 3c84704e8028d6ec622d8827913f8fbeaae950e5
 
-# --- aws-crt-python Haiku build fork (branch haiku/build): no -lrt on Haiku, and
-#     the crt/aws-c-io submodule repointed to the aws-c-io fork below. ---
+# --- aws-crt-python Haiku build fork (branch haiku/build-poll): no -lrt on Haiku,
+#     and the crt/aws-c-io submodule repointed to the poll() event-loop sub-fork
+#     below so the CRT S3 transfer client works on Haiku. ---
 crt_repo https://github.com/felipedbene/aws-crt-python
-crt_tag haiku/build
-crt_commit 1ed6acf06a1f92aace3215f970c64e624e959e75
+crt_tag haiku/build-poll
+crt_commit b782d3052d38f656276e53cfed6a7663564dab5f
 
-# --- aws-c-io sub-fork (branch haiku/event-loop) that aws-crt-python vendors as
-#     its crt/aws-c-io submodule: the Haiku CMake platform branch + kqueue backend
-#     and the TCP_KEEPIDLE/INTVL/CNT guard. Pinned off upstream aws-c-io
-#     250131216fd52930cee06f15d52463ca96d017cd. ---
+# --- aws-c-io sub-fork (branch haiku/poll-event-loop) that aws-crt-python vendors
+#     as its crt/aws-c-io submodule: the Haiku CMake platform branch selecting a
+#     level-triggered poll() event-loop backend (source/haiku/poll_event_loop.c),
+#     the POSIX socket impl enabled under AWS_ENABLE_POLL, and the
+#     TCP_KEEPIDLE/INTVL/CNT guard. This is the backend that makes the CRT
+#     transfer client connect on Haiku (the earlier haiku/event-loop kqueue
+#     backend, cfc0285, built but did not drive sockets). Pinned off upstream
+#     aws-c-io 250131216fd52930cee06f15d52463ca96d017cd. ---
 crt_io_repo https://github.com/felipedbene/aws-c-io
-crt_io_tag haiku/event-loop
-crt_io_commit cfc028578616bed2280b62de0435f4b8a73bd8ed
+crt_io_tag haiku/poll-event-loop
+crt_io_commit c7ad2fe1baa0b0fae57cfe15e36b947c5d59b2a4
