@@ -13,7 +13,8 @@
 #                        [--keep N]      #   (default N=3; dry-run unless --apply)
 #                        [--tag K=V]     #   select on K=V instead of candidate=true
 #
-# Protection (issue #1225). prune NEVER retires an AMI that is canonical, carries
+# Protection (issue #1225). prune NEVER retires an AMI that is canonical (every
+# one of them, if the invariant is broken and several are -- #1228), carries
 # a rollback-for tag, or has any auto-delete value other than yes/true (fail-safe:
 # no, off, never, a date, ... all stop prune; only auto-delete=no also stops
 # SpringClean); such images print as
@@ -31,7 +32,9 @@
 # auto-delete=no (the only value SpringClean spares) + rollback-for, no marker.
 # If a protection tag read or write fails, or an image's snapshots cannot be
 # listed, promote releases no older pin and skips its closing prune
-# rather than risk retiring an unprotected rollback.
+# rather than risk retiring an unprotected rollback. An older pin whose own
+# snapshots cannot be listed is simply not released (it stays protected); the
+# warning prints the delete-tags command to release it by hand.
 #
 # `promote` accepts ANY self-owned AMI id, deliberately. Images from the test-only
 # "oven" pipeline (tagged oven=true, and candidate=true like every other bake) are
@@ -127,19 +130,30 @@ cmd_prune() {
 	# leave trunk candidates alone. The canonical protection below is unconditional
 	# and applies whatever the selector is.
 	local sel_key="${3:-$CAND_KEY}" sel_val="${4:-$CAND_VAL}"
-	local canonical rows candidates=() protect_note
+	local canonical rows candidates=() protect_note ncanon
 
-	canonical="$(list_canonical)"
+	# Every canonical is protected. list_canonical prints one tab-separated line
+	# when the invariant is broken and several images are canonical; compare
+	# against each id, never the whole string (issue #1228), and also honour the
+	# row's own canonical tag below.
+	canonical="$(list_canonical | tr -s '[:space:]' ' ')"
+	canonical="${canonical# }"
+	canonical="${canonical% }"
+	ncanon="$(printf '%s\n' $canonical | grep -c . || true)"
+	if [ "$ncanon" -gt 1 ]; then
+		echo "warning: ${ncanon} AMIs are tagged ${TAG_KEY}=${TAG_VAL} (invariant broken);" \
+			"prune keeps all of them. Fix with 'haiku-canonical promote <ami-id>'" >&2
+	fi
 
 	# newest-first list of candidate images with their creation date, protection
 	# tags and snaps. One row per image:
-	#   <CreationDate> <ImageId> ad=<auto-delete> rf=<rollback-for> <snap,snap,...>
-	# The two tag fields carry a fixed prefix so they are never empty: `read`
+	#   <CreationDate> <ImageId> cn=<canonical> ad=<auto-delete> rf=<rollback-for> <snap,snap,...>
+	# The three tag fields carry a fixed prefix so they are never empty: `read`
 	# with a tab IFS collapses consecutive tabs, which would shift an empty
 	# field's neighbours into the wrong variables.
 	rows="$(aws ec2 describe-images --region "$REGION" --owners self \
 		--filters "Name=tag:${sel_key},Values=${sel_val}" \
-		--query 'reverse(sort_by(Images,&CreationDate))[].[CreationDate,ImageId,join(`""`,[`"ad="`,Tags[?Key==`auto-delete`].Value|[0]||`""`]),join(`""`,[`"rf="`,Tags[?Key==`rollback-for`].Value|[0]||`""`]),join(`,`,BlockDeviceMappings[?Ebs].Ebs.SnapshotId)]' \
+		--query 'reverse(sort_by(Images,&CreationDate))[].[CreationDate,ImageId,join(`""`,[`"cn="`,Tags[?Key==`canonical`].Value|[0]||`""`]),join(`""`,[`"ad="`,Tags[?Key==`auto-delete`].Value|[0]||`""`]),join(`""`,[`"rf="`,Tags[?Key==`rollback-for`].Value|[0]||`""`]),join(`,`,BlockDeviceMappings[?Ebs].Ebs.SnapshotId)]' \
 		--output text)"
 
 	if [ -z "$rows" ]; then
@@ -155,12 +169,16 @@ cmd_prune() {
 	# images; retire the remainder. The canonical and every protected image
 	# (auto-delete=no or rollback-for) are always kept and do not consume a
 	# keep slot.
-	local line date ami ad rf snaps
-	while IFS=$'\t' read -r date ami ad rf snaps; do
+	local line date ami cn ad rf snaps
+	while IFS=$'\t' read -r date ami cn ad rf snaps; do
 		[ -n "$ami" ] || continue
+		cn="${cn#cn=}"
 		ad="${ad#ad=}"
 		rf="${rf#rf=}"
-		if [ "$ami" = "$canonical" ]; then
+		case " ${canonical} " in
+			*" ${ami} "*) cn="$TAG_VAL" ;;
+		esac
+		if [ "$cn" = "$TAG_VAL" ]; then
 			echo "  KEEP  ${ami}  ${date}  (canonical)"
 			continue
 		fi
@@ -274,6 +292,16 @@ cmd_promote() {
 					--tags "${pin_tags[@]}" \
 					>/dev/null 2>&1; then
 				echo "rollback (${pin_desc}): ${id} ${old_snaps}"
+				# A hand pin carries no marker. Its snapshots may still hold a
+				# stale pinned-by from an earlier promote back to this image whose
+				# snapshot lookup failed (issue #1228; the stale rollback-for was
+				# overwritten just above). Drop it so the AMI and its snapshots
+				# agree. Removing the marker can only make a release less likely.
+				if [ "$hand" = 1 ]; then
+					aws ec2 delete-tags --region "$REGION" --resources "$id" ${old_snaps} \
+						--tags "Key=${PIN_KEY}" >/dev/null 2>&1 \
+						|| echo "warning: could not clear a stale ${PIN_KEY} tag on ${id} ${old_snaps}" >&2
+				fi
 			else
 				pinned_ok=0
 				echo "warning: failed to tag ${id} rollback-for=${target}; protect it by hand" \
@@ -298,7 +326,9 @@ cmd_promote() {
 		target_ok=0
 		echo "warning: could not list the snapshots of ${target}; protecting the AMI only," \
 			"releasing no older pin and skipping the closing prune." \
-			"Tag its snapshots auto-delete=no by hand" >&2
+			"By hand, tag its snapshots auto-delete=no and delete any rollback-for and" \
+			"${PIN_KEY} tags left on them, or re-run 'haiku-canonical promote ${target}'" \
+			"once its snapshots list, which does both" >&2
 	fi
 	if aws ec2 create-tags --region "$REGION" \
 			--resources "$target" ${protect_snaps} \
@@ -331,7 +361,10 @@ cmd_promote() {
 			case " ${demoted} " in *" ${rid} "*) continue ;; esac
 			[ "$rfor" != "$target" ] || continue
 			if ! old_snaps="$(image_snaps "$rid")"; then
-				echo "warning: could not list the snapshots of ${rid}; not releasing it" >&2
+				echo "warning: could not list the snapshots of ${rid}; not releasing it (it stays" \
+					"protected). Once its snapshots are known, release it by hand:" \
+					"aws ec2 delete-tags --region ${REGION} --resources ${rid} <snap...>" \
+					"--tags Key=rollback-for Key=auto-delete Key=${PIN_KEY}" >&2
 				continue
 			fi
 			if aws ec2 delete-tags --region "$REGION" \
@@ -339,7 +372,9 @@ cmd_promote() {
 					--tags Key=rollback-for Key=auto-delete "Key=${PIN_KEY}" >/dev/null 2>&1; then
 				echo "released older rollback pin (was rollback-for=${rfor}): ${rid} ${old_snaps}"
 			else
-				echo "warning: failed to release rollback tags on ${rid}" >&2
+				echo "warning: failed to release rollback tags on ${rid} (it stays protected);" \
+					"release it by hand: aws ec2 delete-tags --region ${REGION} --resources ${rid}" \
+					"${old_snaps} --tags Key=rollback-for Key=auto-delete Key=${PIN_KEY}" >&2
 			fi
 		done <<< "$(aws ec2 describe-images --region "$REGION" --owners self \
 			--filters "Name=tag:${PIN_KEY},Values=${PIN_VAL}" \
@@ -383,7 +418,8 @@ cmd_promote() {
 	# failed: the outgoing canonical may then carry no protection at all (a
 	# legacy canonical with no auto-delete), and this very prune would retire it.
 	if [ "$pinned_ok" != 1 ] || [ "$target_ok" != 1 ] || [ "$read_ok" != 1 ]; then
-		echo "warning: candidate retention prune SKIPPED because a protection tag read or write failed;" \
+		echo "warning: candidate retention prune SKIPPED because a protection tag read or write," \
+			"or a snapshot lookup, failed;" \
 			"fix the tags (rollback-for/auto-delete on the old canonical, auto-delete=no on ${target})," \
 			"check with 'haiku-canonical prune', then run 'haiku-canonical prune --apply' by hand" >&2
 	elif [ "${HG_SKIP_PRUNE:-0}" != "1" ]; then
