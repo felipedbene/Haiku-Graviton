@@ -192,6 +192,15 @@ the device is reset **even with traffic flowing**, because a device that
 moves frames while its management path is dead is a partial wedge and is precisely
 what a watchdog exists to catch. Traffic buys patience, never immunity.
 
+This is the standing answer to #1226 item 4 ("should the 6000 ms timeout fire at
+all while the datapath is moving?"): yes, still, because the traffic-conditioned
+bound already *is* the "be more patient while frames move" mechanism, and
+removing the reset entirely while moving would blind the watchdog to the partial
+wedge above. #1226's own case did not even exercise this — the frame counters had
+plateaued, so `moving` was false and the idle bound applied — which is why the
+fix for that report was the recoverable reset path (§5) and the honest trace
+(§3), not a change to this policy.
+
 `ENA_KEEP_ALIVE_MISSES_WITH_TRAFFIC` is the single constant to raise if a heavier
 load than anything measured so far overruns it — and one did: an 8×8 GiB load test
 saw the gap reach ~13 s on a healthy NIC, which the old 8-miss (~13 s) bound reset,

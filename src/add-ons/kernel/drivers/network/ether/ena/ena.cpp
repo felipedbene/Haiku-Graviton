@@ -2413,16 +2413,36 @@ ena_watchdog_check_admin_state(ena_haiku_device* device)
 }
 
 
-/*!	The original keep-alive liveness check, unchanged but now one of several.
+/*!	The keep-alive liveness check, now one of several.
 
-	\a moving is whether the datapath advanced in the interval just ended.
-	Returns true when a reset was performed. A device that asked (via a hardware
-	hint) not to be keep-alive-watchdogged is skipped here but still covered by
-	the admin, fatal and transmit checks -- honouring the hint can only reduce
-	resets, which is the conservative direction.
+	\a moving is whether the datapath advanced in the interval just ended; \a
+	trafficDelta is by how many rx+tx frames, so the trace can report what the
+	watchdog actually sampled rather than a bare idle/moving label. Returns true
+	when a reset was performed. A device that asked (via a hardware hint) not to
+	be keep-alive-watchdogged is skipped here but still covered by the admin,
+	fatal and transmit checks -- honouring the hint can only reduce resets, which
+	is the conservative direction.
+
+	On whether the 6000 ms timeout should fire at all while the datapath is
+	moving (#1226 item 4): it still does, deliberately. Traffic buys patience,
+	not immunity -- a device that moves frames while its management path is dead
+	is a partial wedge and is exactly what the watchdog exists to catch
+	(docs/watchdog-design.md §4). What moving traffic earns is the far larger
+	ENA_KEEP_ALIVE_MISSES_WITH_TRAFFIC bound before the reset, not an exemption
+	from it. The #1226 confusion was a reporting defect, not a policy one: the
+	log read "(datapath idle)" on miss 1 while the operator believed the datapath
+	was still moving, because \a moving is sampled from the rx+tx FRAME counters,
+	which plateau the moment completions and submissions stall under memory
+	pressure even though the device is under active load. The counters genuinely
+	did not advance in that interval, so the idle bound (and the reset) were
+	defensible; the bare word "idle" was not. The trace below now prints the
+	frame delta and says "this interval", so a quiet link (delta 0, nothing
+	arriving) is distinguishable from a load-induced plateau (delta 0 while the
+	box is saturated) in the log instead of being guessed at.
 */
 static bool
-ena_watchdog_check_keep_alive(ena_haiku_device* device, bool moving)
+ena_watchdog_check_keep_alive(ena_haiku_device* device, bool moving,
+	uint64 trafficDelta)
 {
 	if (device->hwHintNoKeepAliveTimeout) {
 		device->keepAliveMisses = 0;
@@ -2470,23 +2490,27 @@ ena_watchdog_check_keep_alive(ena_haiku_device* device, bool moving)
 	if (device->keepAliveMisses < required) {
 		TRACE_ALWAYS("keep-alive deadline missed (%" B_PRId64 " ms since the "
 			"last event, limit %d ms, reason %s); miss %" B_PRIu32 " of %"
-			B_PRIu32 "%s, not resetting yet\n", age / 1000,
+			B_PRIu32 " (datapath %s this interval: %+" B_PRId64 " rx+tx "
+			"frames), not resetting yet\n", age / 1000,
 			ENA_KEEP_ALIVE_TIMEOUT_US / 1000,
 			reason == ENA_REGS_RESET_MISSING_ADMIN_INTERRUPT
 				? "missing admin interrupt" : "keep-alive timeout",
 			device->keepAliveMisses, required,
-			moving ? " (datapath still moving)" : " (datapath idle)");
+			moving ? "moving" : "made no progress", (int64)trafficDelta);
 		return false;
 	}
 
 	ERROR("keep-alive watchdog timeout: %" B_PRId64 " ms since the last "
 		"event (limit %d ms), reason %s, after %" B_PRIu32 " consecutive "
-		"missed deadlines%s\n", age / 1000,
+		"missed deadlines (datapath %s over the run: %+" B_PRId64 " rx+tx "
+		"frames in the last interval%s)\n", age / 1000,
 		ENA_KEEP_ALIVE_TIMEOUT_US / 1000,
 		reason == ENA_REGS_RESET_MISSING_ADMIN_INTERRUPT
 			? "missing admin interrupt" : "keep-alive timeout",
 		device->keepAliveMisses,
-		moving ? " (datapath still moving -- resetting anyway)" : "");
+		moving ? "still moving" : "made no progress", (int64)trafficDelta,
+		moving ? " -- resetting anyway, a frame-moving device with a dead "
+			"management path is a partial wedge" : "");
 
 	device->keepAliveMisses = 0;
 	ena_watchdog_reset(device, reason);
@@ -2722,10 +2746,16 @@ ena_watchdog(void* arg)
 		   not a deadline was missed during it. Shared by the keep-alive and
 		   receive-stall checks. */
 		const uint64 traffic = device->rxFrames + device->txFrames;
-		const bool moving = traffic != device->watchdogLastTraffic;
+		/* Unsigned, and guarded against a counter reset (a reset zeroes neither
+		   rxFrames nor txFrames today, but watchdogLastTraffic is cleared on the
+		   way through one, which can make `traffic` smaller than the stored
+		   value for one tick). A wrap would otherwise print a nonsense delta. */
+		const uint64 trafficDelta = traffic >= device->watchdogLastTraffic
+			? traffic - device->watchdogLastTraffic : 0;
+		const bool moving = trafficDelta != 0;
 		device->watchdogLastTraffic = traffic;
 
-		if (ena_watchdog_check_keep_alive(device, moving))
+		if (ena_watchdog_check_keep_alive(device, moving, trafficDelta))
 			continue;
 
 		/* Datapath-progress checks the keep-alive liveness test is blind to. */
