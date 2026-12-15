@@ -45,6 +45,8 @@
 #   bake.log  everything, with `=== <UTC> <step>` markers (stdout of the caller).
 #   timings   `<step> <seconds>` per finished step.
 #   result    `raw_s3_key=` and `raw_bytes=` once the upload succeeded.
+#   log_s3_key  on a failure only, the s3:// URL of the gzipped bake.log once
+#             it is uploaded (see on_exit).
 set -euo pipefail
 
 : "${HAIKU_TOP:?HAIKU_TOP (the checkout to bake)}"
@@ -73,8 +75,36 @@ rm -f "$RESULT"
 printf 'running %s %s\n' "$$" "$(date -u +%s)" > "$STATE"
 # The trap is what tells the driver how this ended. It writes state LAST and
 # atomically (rename), so the driver never reads a half-written line.
+#
+# On a failure it first ships the whole bake.log to S3 (issue 1185): the driver
+# terminates the builder right after it reads the tail, so without this copy
+# the real error line, often far above the last 200 lines of a parallel make,
+# is lost with the box. The key is the raw's key with .bake.log.gz for .raw,
+# under the import/ prefix the builder role may PutObject to (ops-stack.ts),
+# which expires in 14 days. Best effort and bounded: a failed or hung upload
+# must not stop the state line from being written.
+LOG_S3_KEY="${RAW_S3_KEY%.raw}.bake.log.gz"
+LOG_UPLOAD_SECS="${HG_LOG_UPLOAD_SECS:-180}"
+upload_log() {
+	local gz="$WORK/bake.log.gz" to=""
+	rm -f "$WORK/log_s3_key"
+	[ -f "$WORK/bake.log" ] || return 0
+	gzip -c "$WORK/bake.log" > "$gz" 2>/dev/null || return 0
+	command -v timeout >/dev/null 2>&1 && to="timeout $LOG_UPLOAD_SECS"
+	if $to aws s3 cp "$gz" "s3://$WORK_BUCKET/$LOG_S3_KEY" --region "$REGION" --only-show-errors; then
+		printf 's3://%s/%s\n' "$WORK_BUCKET" "$LOG_S3_KEY" > "$WORK/log_s3_key"
+		echo "bake.log uploaded to s3://$WORK_BUCKET/$LOG_S3_KEY"
+	else
+		echo "WARNING: could not upload bake.log to s3://$WORK_BUCKET/$LOG_S3_KEY" >&2
+	fi
+	return 0
+}
 on_exit() {
 	local rc=$?
+	if [ "$rc" -ne 0 ]; then
+		echo "!!! $(date -u +%FT%TZ) FAILED in step '${STEP:-?}' rc=$rc"
+		upload_log || true
+	fi
 	printf 'done %s %s\n' "$rc" "$(date -u +%s)" > "$STATE.tmp" && mv -f "$STATE.tmp" "$STATE"
 	return 0
 }

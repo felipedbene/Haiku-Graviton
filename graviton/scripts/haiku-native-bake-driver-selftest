@@ -44,6 +44,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DRIVER = os.path.join(HERE, "haiku-native-bake-driver")
@@ -300,8 +301,46 @@ def case_bake_failed(driver):
     check(p.returncode == 1, "bake fails: exit 1 when the on-box bake exits 3")
     check("RAW_S3_KEY" not in res, "bake fails: no RAW_S3_KEY is handed on")
     tails = [c for c in calls if c.get("kind") == "tail"]
-    check(bool(tails) and "tail -n 200" in tails[0]["script"], "bake fails: the long log tail is printed")
+    check(bool(tails) and "failed step's section" in tails[0]["script"],
+          "bake fails: the failure report (not a bare tail) is printed")
     check(terminated(calls, "i-0000000000000bake"), "bake fails: the builder is terminated")
+    if tails:
+        failure_report_executed(tails[0]["script"])
+
+
+def failure_report_executed(script):
+    """Run the driver's failure report, as the box would, against a fake
+    bake.log whose real error is 3000 lines above the end of the failed step
+    (issue 1185: tail -n 200 lost it)."""
+    w = tempfile.mkdtemp(prefix="nbd-report-")
+    lines = (["=== t0 tools", "  jam /bin/jam", "=== t1 pass1"] + ["cc x.o"] * 50
+             + ["=== t2 openssh",
+                "openbsd-compat/port-haiku.c:12: error: 'foo' undeclared",
+                "make[1]: *** [Makefile:200: port-haiku.o] Error 1"]
+             + ["sed -e s/x/y/ ssh.1.out"] * 3500
+             + ["!!! t3 FAILED in step 'openssh' rc=2"])
+    open(os.path.join(w, "bake.log"), "w").write("\n".join(lines) + "\n")
+    open(os.path.join(w, "timings"), "w").write("pass1 193\n")
+    open(os.path.join(w, "log_s3_key"), "w").write("s3://work-bucket/import/x.bake.log.gz\n")
+    p = subprocess.run(["bash", "-c", script.replace("/boot/home/native-bake", w)],
+                       capture_output=True, text=True)
+    out = p.stdout
+    shutil.rmtree(w, ignore_errors=True)
+    check(p.returncode == 0, "failure report: runs cleanly (%s)" % p.stderr[-200:])
+    check("s3://work-bucket/import/x.bake.log.gz" in out,
+          "failure report: names the uploaded full log")
+    errs = out.split("--- error lines", 1)[-1].split("--- the failed step", 1)[0]
+    check("error: 'foo' undeclared" in errs and "Error 1" in errs and "cc x.o" not in errs,
+          "failure report: the error lines far above the tail are listed")
+    check("the failed step's section (=== t2 openssh)" in out,
+          "failure report: names the failed step")
+    sec = out.split("the failed step's section", 1)[-1]
+    check("lines omitted" in sec and "error: 'foo' undeclared" in sec
+          and sec.rstrip().endswith("FAILED in step 'openssh' rc=2")
+          and "=== t1 pass1" not in sec,
+          "failure report: a huge step section is cut to head + tail, from its own marker")
+    n = len(sec.splitlines())
+    check(n < 3200, "failure report: the section is bounded (%d lines)" % n)
 
 
 def case_bake_budget(driver):
@@ -674,6 +713,40 @@ def case_image_bake_lists():
     st = open(os.path.join(work, "state")).read().split() if os.path.exists(os.path.join(work, "state")) else []
     check(p.returncode == 1 and st[:2] == ["done", "1"] and "lacks" in p.stderr,
           "image bake: a missing builder tool fails with `done 1` in the state file (%s)" % st)
+    # Issue 1185: a failed bake ships its whole bake.log before writing state.
+    for label, aws_body, want_key in (
+            ("upload ok", 'cp "$3" "$FAKE_DIR/uploaded.gz"; echo "$@" > "$FAKE_DIR/argv"', True),
+            ("upload fails", 'echo denied >&2; exit 1', False),
+            ("upload hangs", 'exec sleep 30', False)):
+        work = tempfile.mkdtemp()
+        fakebin = tempfile.mkdtemp()
+        open(os.path.join(work, "bake.log"), "w").write("=== t openssh\nmake: *** Error 2\n")
+        open(os.path.join(fakebin, "aws"), "w").write("#!/bin/bash\n%s\n" % aws_body)
+        os.chmod(os.path.join(fakebin, "aws"), 0o755)
+        e = dict(env, WORK=work, RAW_S3_KEY="import/x.raw", FAKE_DIR=fakebin,
+                 HG_LOG_UPLOAD_SECS="2", PATH=fakebin + os.pathsep + "/usr/bin:/bin")
+        t0 = time.time()
+        p = subprocess.run(["bash", IMAGE_BAKE], env=e, capture_output=True, text=True, timeout=60)
+        took = time.time() - t0
+        sp = os.path.join(work, "state")
+        st = open(sp).read().split() if os.path.exists(sp) else []
+        check(p.returncode == 1 and st[:2] == ["done", "1"] and took < 20,
+              "image bake (%s): state is still `done 1`, in %.0fs (%s)" % (label, took, st))
+        kp = os.path.join(work, "log_s3_key")
+        if want_key:
+            argv = open(os.path.join(fakebin, "argv")).read() if os.path.exists(os.path.join(fakebin, "argv")) else ""
+            got = ""
+            if os.path.exists(os.path.join(fakebin, "uploaded.gz")):
+                import gzip
+                got = gzip.open(os.path.join(fakebin, "uploaded.gz"), "rt").read()
+            check("s3://b/import/x.bake.log.gz" in argv and "make: *** Error 2" in got
+                  and os.path.exists(kp) and open(kp).read().strip() == "s3://b/import/x.bake.log.gz",
+                  "image bake (%s): the whole bake.log goes to import/<raw>.bake.log.gz" % label)
+        else:
+            check(not os.path.exists(kp) and "could not upload bake.log" in p.stderr,
+                  "image bake (%s): no log_s3_key, and a WARNING" % label)
+        shutil.rmtree(work, ignore_errors=True)
+        shutil.rmtree(fakebin, ignore_errors=True)
 
 
 def mutate():

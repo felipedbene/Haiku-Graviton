@@ -217,7 +217,20 @@ grep -q '^#define HAVE_SYS_MMAN_H' config.h || {
 	echo "rebuilding the package staging dirs while this ran?)" >&2
 	exit 1
 }
-make -j"$(nproc)"
+# Parallelism is capped at 16 (SOP 13.6: Haiku arm64 has an ECHILD reaping race
+# under many short-lived children, #262) and a failed parallel make is re-run
+# once serially (issue 1185). The oven's openssh step failed once with rc 2 and
+# passed unchanged on the stage retry. The serial run is a cheap retry of a
+# racy failure, and if the failure is real it is reported again with its error
+# as the last thing in the log instead of buried in -j output. The first
+# failure stays visible: the bake log carries the OPENSSH-MAKE-RETRY line.
+J="$(nproc)"; [ "$J" -le 16 ] || J=16
+make_rc=0
+make -j"$J" || make_rc=$?
+if [ "$make_rc" -ne 0 ]; then
+	echo "OPENSSH-MAKE-RETRY: make -j$J failed rc=$make_rc; re-running serially (make -j1)" >&2
+	make -j1
+fi
 
 rm -rf "$OUT/pkgroot"
 make install-nokeys DESTDIR="$OUT/pkgroot"
