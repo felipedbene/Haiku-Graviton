@@ -5,7 +5,8 @@
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 VER=$(sed -n '1s/^go//p' "$HERE/root/develop/lib/go/VERSION")
-HPKG="$HERE/golang-${VER}-2-arm64.hpkg"
+PKGVER=$(sed -n 's/^version[[:space:]]*//p' "$HERE/root/.PackageInfo" | head -1)
+HPKG="$HERE/golang-${PKGVER}-arm64.hpkg"
 
 echo "############## INSTALL ##############"
 INSTALLED=no
