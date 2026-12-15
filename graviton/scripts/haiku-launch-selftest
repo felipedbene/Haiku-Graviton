@@ -278,6 +278,22 @@ def main():
         check("launch_in_subnets || exit 1" in
               open(launch, encoding="utf-8").read(),
               "haiku-launch calls the walk and fails when it does")
+    print("== haiku-launch --help prints the whole header")
+    hdr = []
+    for i, line in enumerate(open(launch, encoding="utf-8")):
+        if i == 0:
+            continue
+        if not line.startswith("#"):
+            break
+        hdr.append(re.sub(r"^# ?", "", line.rstrip("\n")))
+    env = dict(os.environ, AWS_PROFILE="selftest")
+    h = subprocess.run(["bash", launch, "--help"], capture_output=True,
+                       text=True, env=env, timeout=30)
+    got = h.stdout.splitlines()
+    check(h.returncode == 0 and got == hdr and len(hdr) > 100,
+          "--help is the %d-line header, ending %r (got rc %d, %d lines, "
+          "ending %r)" % (len(hdr), hdr[-1] if hdr else "", h.returncode,
+                         len(got), got[-1] if got else ""))
 
     print()
     print("== shell launchers still parse")
