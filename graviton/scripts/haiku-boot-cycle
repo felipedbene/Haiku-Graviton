@@ -21,12 +21,13 @@
 #       | trigger HH:MM:SS (<api|local>) | ssm <Online@HH:MM:SS|...>
 #       | login <yes|no|-> | boot-to-app_server <s|n/a> | rwp-lines <N|unseen>
 #       | guard-lines <N|unseen> | capture <full|partial: ...>
-# rwp-lines and guard-lines are "unseen" unless the whole stretch they can
-# appear in was captured: from the kernel's first line ("Welcome to kernel
-# debugger output!", before the test hooks and GIC init) to the first
-# app_server line (or the end of the capture), with no "# serial session
-# ended" in between. A 0 is printed only when it was seen. capture reports
-# every console reattach within the boot, banner or not.
+# rwp-lines and guard-lines count only the stretch from the kernel's first
+# line ("Welcome to kernel debugger output!", before the test hooks and GIC
+# init) to the first app_server line (or the end of the capture); lines after
+# app_server are not counted. They are "unseen" unless that whole stretch was
+# captured, with no "# serial session ended" or "# sercap connect" (a capture
+# restart) in it. A 0 is printed only when it was seen. capture reports every
+# console reattach within the boot, banner or not.
 # The cycle stops at the first boot that is not good.
 #
 # A boot is good when its serial reaches app_server (or, if the console was
@@ -255,17 +256,20 @@ for how in ${SCHED//,/ }; do
 			'BEGIN { d = b - a; if (d < 0) d += 86400; printf "%.1fs", d }')
 	fi
 	# The RWP and guard lines come between the kernel's first line (KSTART_RE)
-	# and userland (UP_RE). A count is only evidence if all of that stretch was
-	# captured: the start line is there and the session did not drop before
-	# app_server (or before the end of the capture if app_server never came).
-	# Otherwise say so rather than print a count that may be short.
-	gap=$(awk -v k="$KSTART_RE" -v u="$UP_RE" '
-		!a && index($0, k) { a = 1; next }
+	# and userland (UP_RE), and only that stretch is counted. A count is only
+	# evidence if all of it was captured: the start line is there and the
+	# capture did not drop or restart before app_server (or before the end of
+	# the capture if app_server never came). Otherwise say so rather than
+	# print a count that may be short.
+	stretch=$(awk -v k="$KSTART_RE" -v u="$UP_RE" '
+		!a && index($0, k) { a = 1 }
 		a && index($0, u) { exit }
-		a && /^# serial session ended/ { g = 1; exit }
-		END { print (a && !g) ? "seen" : "unseen" }' <<< "$S")
-	if [ "$gap" = seen ]; then
-		rwp=$(grep -ac "GICR_CTLR.RWP" <<< "$S"); grd=$(grep -ac "$GUARD_RE" <<< "$S")
+		a && /^# (serial session ended|sercap connect)/ { g = 1; exit }
+		a { print }
+		END { if (!a || g) print "#UNSEEN" }' <<< "$S")
+	if ! grep -q "^#UNSEEN$" <<< "$stretch"; then
+		rwp=$(grep -ac "GICR_CTLR.RWP" <<< "$stretch")
+		grd=$(grep -ac "$GUARD_RE" <<< "$stretch")
 	else
 		rwp=unseen; grd=unseen
 	fi

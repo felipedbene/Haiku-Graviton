@@ -42,17 +42,25 @@ def kill_session(p):
 		pass
 
 
+# prctl(PR_SET_PDEATHSIG), resolved here in the parent: the child between
+# fork and exec must not import modules or load libraries. Linux only; where
+# it is unavailable the finally blocks are all there is.
+PR_SET_PDEATHSIG = 1
+try:
+	import ctypes
+	_prctl = ctypes.CDLL(None, use_errno=True).prctl
+	_prctl.argtypes = (ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong,
+		ctypes.c_ulong, ctypes.c_ulong)
+	_prctl.restype = ctypes.c_int
+except (ImportError, OSError, AttributeError):
+	_prctl = None
+
+
 def die_with_parent():
 	# Runs in the ssh child before exec: have the kernel SIGKILL it if this
-	# script dies, even by SIGKILL, when no finally block gets to run. Linux
-	# only; anywhere else the finally blocks are all there is.
-	try:
-		import ctypes
-		PR_SET_PDEATHSIG = 1
-		ctypes.CDLL(None, use_errno=True).prctl(PR_SET_PDEATHSIG,
-			signal.SIGKILL)
-	except Exception:
-		pass
+	# script dies, even by SIGKILL, when no finally block gets to run.
+	if _prctl is not None:
+		_prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)
 
 
 def exit_on_signal(signum, frame):
@@ -129,10 +137,14 @@ def main():
 					# only at the deadline.
 					if watchdog is not None:
 						watchdog.cancel()
-					kill_session(p)
-				p.wait()
-				f.write(b"# serial session ended "
-					+ now().isoformat(timespec="seconds").encode() + b"\n")
+					if p is not None:
+						kill_session(p)
+						p.wait()
+						# Also on a signal exit, so that a reader (and
+						# haiku-boot-cycle) can see the capture stopped here.
+						f.write(b"# serial session ended "
+							+ now().isoformat(timespec="seconds").encode()
+							+ b"\n")
 				time.sleep(3)
 	finally:
 		shutil.rmtree(keydir, ignore_errors=True)
