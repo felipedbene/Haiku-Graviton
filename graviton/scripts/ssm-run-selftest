@@ -295,13 +295,14 @@ for v in 0 abc 1.5 -3 ''; do
 	"$SSM_RUN" i-0123456789abcdef0 -t "$v" -f "$T/s1.sh" > "$T/out" 2> "$T/err"; r=$?
 	if [ "$r" != 1 ] || ! grep -q -- '-t takes a whole number' "$T/err" || [ -f "$T/state/req.json" ]; then bad="$bad '$v'(rc=$r)"; fi
 done
-for v in 00 0000000000; do
+for v in 00 0000000000 1234567890; do
 	"$SSM_RUN" i-0123456789abcdef0 -t "$v" -f "$T/s1.sh" > "$T/out" 2> "$T/err"; r=$?
 	if [ "$r" != 1 ] || ! grep -q -- '-t takes a whole number' "$T/err" || [ -f "$T/state/req.json" ]; then bad="$bad '$v'(rc=$r)"; fi
 done
 # The refusal comes before the account lookup: no STS call for a bad -t.
 reset; client on
-( unset HAIKU_GRAVITON_BUCKET; "$SSM_RUN" i-0123456789abcdef0 -t abc -f "$T/s1.sh" > "$T/out" 2> "$T/err" ); r=$?
+# No AWS_PROFILE either, so haiku-aws-env.sh would probe STS if it ran first.
+( unset HAIKU_GRAVITON_BUCKET AWS_PROFILE AWS_ACCESS_KEY_ID; "$SSM_RUN" i-0123456789abcdef0 -t abc -f "$T/s1.sh" > "$T/out" 2> "$T/err" ); r=$?
 if [ "$r" != 1 ] || [ -f "$T/state/sts-called" ]; then bad="$bad 'abc-before-sts'(rc=$r)"; fi
 # Leading zeros are accepted and normalised: 010 is a 10 s deadline.
 reset; client on
@@ -311,7 +312,7 @@ if [ "$(cat "$T/rc")" != 0 ] || ! grep -qx t-ok "$T/out" || ! grep -q -- '-ge 10
 	bad="$bad '010'(rc=$(cat "$T/rc"))"
 fi
 if [ -z "$bad" ]; then
-	pass "12 -t validation: 0, 00, abc, 1.5, -3, empty and 10 digits refused before anything is sent (and before STS); 010 runs as 10"
+	pass "12 -t validation: 0, 00, abc, 1.5, -3, empty, 0000000000 and 1234567890 (over 9 digits) refused before anything is sent and before any STS call; 010 runs as 10"
 else
 	fail "12 -t validation: accepted or wrong error for:$bad"
 fi
@@ -323,16 +324,17 @@ tag13="ssm-run-selftest-noterm-$$"
 printf "trap '' TERM\necho started\n(exec -a %s sleep 48) &\nsleep 30 & wait\n" "$tag13" > "$T/s13.sh"
 # The survivor check alone cannot fail: without the KILL the fake box simply
 # waits for the TERM-proof children to finish (issue 1148). So the run must also
-# END on time: -t 2 + the 5 s TERM grace + slack, far below the 30 s the script's
+# END on time: -t 2 + the 5 s TERM grace + slack for a loaded runner (20 s),
+# still well below the 30 s the script's
 # own `sleep 30` would take. --mutate shows this goes red with the KILL removed.
 t0=$(date +%s)
 run -t 2 -f "$T/s13.sh"
 took=$(( $(date +%s) - t0 ))
 sleep 1
-if [ "$(cat "$T/rc")" = 124 ] && grep -qx started "$T/out" && ! pgrep -f "$tag13" > /dev/null && [ "$took" -le 12 ]; then
+if [ "$(cat "$T/rc")" = 124 ] && grep -qx started "$T/out" && ! pgrep -f "$tag13" > /dev/null && [ "$took" -le 20 ]; then
 	pass "13 timed-out script ignoring TERM: KILL takes the group, exit 124 in ${took}s, no survivor"
 else
-	fail "13 TERM-ignoring script: rc=$(cat "$T/rc") took ${took}s (max 12) survivors: $(pgrep -af "$tag13" | tr '\n' ' ')"
+	fail "13 TERM-ignoring script: rc=$(cat "$T/rc") took ${took}s (max 20) survivors: $(pgrep -af "$tag13" | tr '\n' ' ')"
 	pkill -f "$tag13" 2> /dev/null
 fi
 

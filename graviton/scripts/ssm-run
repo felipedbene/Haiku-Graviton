@@ -52,12 +52,6 @@
 
 set -uo pipefail
 
-# Resolve this account's credentials the same way every tool here does: obey an
-# explicit choice, keep working ambient credentials, else adopt the project
-# profile. Shared so a tool cannot report "no AWS credentials" while valid ones
-# sit one variable away.
-. "$(cd -- "$(dirname -- "$0")" && pwd)/haiku-aws-env.sh"
-
 REGION="${HAIKU_GRAVITON_REGION:-${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-2}}}"
 BUCKET="${HAIKU_GRAVITON_BUCKET:-}"
 PREFIX="${HAIKU_GRAVITON_SSM_PREFIX:-ssm-out}"
@@ -84,8 +78,8 @@ done
 # fails every test, so the script would never time out, and 0 would fire before
 # the launcher has written the script's process group.
 # Leading zeros are accepted and dropped (010 is 10 s, not octal 8); the value
-# that reaches the box is the normalised one. Checked before the account lookup
-# below, so a bad -t costs no AWS call (issue 1148). Nine digits at most, so the
+# that reaches the box is the normalised one. Checked before the credential
+# probe and the account lookup below, so a bad -t costs no AWS call (#1148). Nine digits at most, so the
 # box's shell arithmetic cannot overflow.
 case "$DEADLINE_SECS" in
 	''|*[!0-9]*) die "-t takes a whole number of seconds >= 1 (got '$DEADLINE_SECS')" ;;
@@ -93,6 +87,13 @@ esac
 _t="${DEADLINE_SECS#"${DEADLINE_SECS%%[!0]*}"}"
 [ -n "$_t" ] && [ "${#_t}" -le 9 ] || die "-t takes a whole number of seconds >= 1 (got '$DEADLINE_SECS')"
 DEADLINE_SECS="$_t"
+
+# Resolve this account's credentials the same way every tool here does: obey an
+# explicit choice, keep working ambient credentials, else adopt the project
+# profile. Shared so a tool cannot report "no AWS credentials" while valid ones
+# sit one variable away. Sourced only after the arguments are checked: it may
+# probe STS (haiku-aws-env.sh), and a bad -t must cost no AWS call (issue 1148).
+. "$(cd -- "$(dirname -- "$0")" && pwd)/haiku-aws-env.sh"
 
 # The bucket this project routes command output through is named
 # haiku-graviton-<account>-<region>. The account id is not written down anywhere
