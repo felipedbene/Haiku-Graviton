@@ -45,6 +45,8 @@
 #   bake.log  everything, with `=== <UTC> <step>` markers (stdout of the caller).
 #   timings   `<step> <seconds>` per finished step.
 #   result    `raw_s3_key=` and `raw_bytes=` once the upload succeeded.
+#   log_s3_key  on a failure or a MAKE-RETRY only, the s3:// URL of the gzipped bake.log once
+#             it is uploaded (see on_exit).
 set -euo pipefail
 
 : "${HAIKU_TOP:?HAIKU_TOP (the checkout to bake)}"
@@ -73,8 +75,58 @@ rm -f "$RESULT"
 printf 'running %s %s\n' "$$" "$(date -u +%s)" > "$STATE"
 # The trap is what tells the driver how this ended. It writes state LAST and
 # atomically (rename), so the driver never reads a half-written line.
+#
+# On a failure, or after a make retry, it first ships the whole bake.log to S3
+# (issue 1185): the driver
+# terminates the builder right after it reads the tail, so without this copy
+# the real error line, often far above the last 200 lines of a parallel make,
+# is lost with the box. The key is the raw's key with .bake.log.gz for .raw,
+# under the import/ prefix the builder role may PutObject to (ops-stack.ts),
+# which expires in 14 days. Best effort and bounded: a failed or hung upload
+# must not stop the state line from being written.
+LOG_S3_KEY="${RAW_S3_KEY%.raw}.bake.log.gz"
+LOG_UPLOAD_SECS="${HG_LOG_UPLOAD_SECS:-180}"
+upload_log() {
+	local gz="$WORK/bake.log.gz" pid i=0 rc=0
+	rm -f "$WORK/log_s3_key"
+	[ -f "$WORK/bake.log" ] || return 0
+	gzip -c "$WORK/bake.log" > "$gz" 2>/dev/null || return 0
+	# Bounded by hand rather than with timeout(1), so the bound holds on a
+	# builder AMI that lacks it.
+	aws s3 cp "$gz" "s3://$WORK_BUCKET/$LOG_S3_KEY" --region "$REGION" --only-show-errors &
+	pid=$!
+	while kill -0 "$pid" 2>/dev/null && [ "$i" -lt "$LOG_UPLOAD_SECS" ]; do
+		sleep 1; i=$((i + 1))
+	done
+	local killed=0
+	if kill -0 "$pid" 2>/dev/null; then
+		kill "$pid" 2>/dev/null; sleep 1; kill -9 "$pid" 2>/dev/null
+		killed=1
+	fi
+	wait "$pid" 2>/dev/null || rc=$?
+	if [ "$killed" = 1 ]; then
+		echo "WARNING: could not upload bake.log to s3://$WORK_BUCKET/$LOG_S3_KEY: not done in ${LOG_UPLOAD_SECS}s, killed" >&2
+	elif [ "$rc" -eq 0 ]; then
+		printf 's3://%s/%s\n' "$WORK_BUCKET" "$LOG_S3_KEY" > "$WORK/log_s3_key"
+		echo "bake.log uploaded to s3://$WORK_BUCKET/$LOG_S3_KEY"
+	else
+		echo "WARNING: could not upload bake.log to s3://$WORK_BUCKET/$LOG_S3_KEY" >&2
+	fi
+	return 0
+}
+# A step that retried a failed make (build-openssh-arm64.sh's MAKE-RETRY) may
+# end the bake with rc 0, but its first failure is exactly the flake #1185 is
+# about, so its log is shipped too: otherwise the serial retry would erase the
+# evidence the upload exists to keep.
 on_exit() {
 	local rc=$?
+	if [ "$rc" -ne 0 ]; then
+		echo "!!! $(date -u +%FT%TZ) FAILED in step '${STEP:-?}' rc=$rc"
+		upload_log || true
+	elif grep -q 'MAKE-RETRY' "$WORK/bake.log" 2>/dev/null; then
+		echo "!!! $(date -u +%FT%TZ) a step retried a failed make (MAKE-RETRY); shipping the log"
+		upload_log || true
+	fi
 	printf 'done %s %s\n' "$rc" "$(date -u +%s)" > "$STATE.tmp" && mv -f "$STATE.tmp" "$STATE"
 	return 0
 }
@@ -127,12 +179,21 @@ RAW="$WORK/haiku-ec2.raw"
 # because the box's default region is whatever its config says.
 step pool
 mkdir -p "$HG_POOL_DIR"
+# The aws_cli + python3.14 entries are issue #1190: UserBuildConfig force-adds
+# the real `aws` and the interpreter it runs on. Omitting them here does NOT
+# fail this bake -- the jam block takes its `no aws_cli hpkg in pool (skipping)`
+# branch and produces a complete image with no `aws` -- which is exactly how the
+# first retry shipped a native image the parity gate then rejected against a
+# CodeBuild image that had all 13 packages. Keep this list in step with
+# cross-build.yml's sync filter; a jest test asserts both cover every force-add.
 POOL_INCLUDES=(
 	ncurses6-* icu74-* openssl3-* openssl3_devel-* openssl3_man-* zstd-* zstd_devel-*
 	zstd_source-* zlib-* zlib_devel-* ca_root_certificates-* amazon_ssm_agent-*
 	debeos_cloudwatch-* fluidlite-* fluidlite_devel-* libvorbis-* libvorbis_devel-*
 	libpng16-* libpng16_devel-* libjpeg_turbo-* libjpeg_turbo_devel-* jasper-*
 	jasper_devel-* tiff-* tiff_devel-*
+	aws_cli-* python3.14-* file-* file_data-* bzip2-* libedit-* libffi-*
+	xz_utils-* sqlite-* readline-* gettext_libintl-* libiconv-*
 )
 include_args=()
 for pat in "${POOL_INCLUDES[@]}"; do include_args+=(--include "$pat"); done
@@ -181,6 +242,37 @@ for var in ncursesFileName icuFileName; do
 		exit 1
 	fi
 	[ -f "$HG_POOL_DIR/$pinfile" ] || missing="$missing $pinfile"
+done
+# aws_cli + the python3.14 closure (#1190), read out of UserBuildConfig the same
+# way cross-build.yml reads them, so this script cannot drift from the jam
+# config. These are must-haves on the SAME footing as the two pins above: a
+# missing closure entry does not degrade the image, it ships one whose `aws`
+# cannot start, and a missing aws_cli ships one with no `aws` at all -- silently,
+# because the jam block's else branch is not an error.
+awsCliPattern=$(sed -n 's/^[[:space:]]*local awsCliGlobPattern = \(aws_cli-[^ ]*\.hpkg\) ;.*/\1/p' \
+	"$HAIKU_TOP/graviton/ssh/UserBuildConfig" | head -1)
+if [ -z "$awsCliPattern" ]; then
+	echo "FATAL: could not read 'local awsCliGlobPattern = ...' out of graviton/ssh/UserBuildConfig (#1190)." >&2
+	exit 1
+fi
+awsCliCount=$(ls -1 "$HG_POOL_DIR"/aws_cli-*-arm64.hpkg 2>/dev/null | wc -l | tr -d '[:blank:]')
+if [ "$awsCliCount" = "0" ]; then
+	missing="$missing $awsCliPattern"
+elif [ "$awsCliCount" != "1" ]; then
+	echo "FATAL: $awsCliCount aws_cli hpkgs in the pool; UserBuildConfig Globs by readdir order and requires exactly one." >&2
+	ls -1 "$HG_POOL_DIR"/aws_cli-*-arm64.hpkg >&2
+	exit 1
+fi
+closurePins=$(sed -n '/^[[:space:]]*local pythonClosureFiles =/,/;/p' \
+	"$HAIKU_TOP/graviton/ssh/UserBuildConfig" \
+	| sed -e 's/^[[:space:]]*local pythonClosureFiles =//' -e 's/;[[:space:]]*$//' \
+	| tr -s '[:space:]' '\n' | grep -E '\.hpkg$' || true)
+if [ -z "$closurePins" ]; then
+	echo "FATAL: could not read 'local pythonClosureFiles = ... ;' out of graviton/ssh/UserBuildConfig (#1190)." >&2
+	exit 1
+fi
+for closurePin in $closurePins; do
+	[ -f "$HG_POOL_DIR/$closurePin" ] || missing="$missing $closurePin"
 done
 if [ -n "$missing" ]; then
 	echo "FATAL: hpkg pool s3://$WORK_BUCKET/hpkg-pool/ did not provide required package(s):$missing" >&2

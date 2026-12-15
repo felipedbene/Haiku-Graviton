@@ -1,0 +1,47 @@
+# fresh box i-0b9c0f0fed2b9d11a (c7g.large) from the canonical AMI ami-08bc39d16d7704259, via ssm-run; terminated after
+# ---- before ----
+Haiku ip-10-129-5-93.us-east-2.comput R1~beta6+development hrev59996 Dec 15 2026 14:46:16 arm64 other Haiku
+--- before: installed gptfdisk
+No matching packages found.
+sgdisk: not on PATH
+# ---- script ----
+# | echo "--- pkgman refresh"; pkgman refresh 2>&1 | tail -n 2
+# | echo "--- pkgman search gptfdisk (repo)"; pkgman search -D gptfdisk 2>&1 | tail -n 2
+# | echo "--- pkgman install gptfdisk"; printf '1\ny\n' | pkgman install gptfdisk 2>&1 | tail -n 6
+# | echo "--- installed"; pkgman search -i -D gptfdisk 2>&1 | tail -n 1
+# | sha256sum /boot/system/packages/gptfdisk-1.0.9-5-arm64.hpkg 2>&1
+# | command -v sgdisk; sgdisk --version 2>&1 | head -n 1
+# | echo "--- sgdisk -p /dev/disk/nvme/0/raw"; sgdisk -p /dev/disk/nvme/0/raw 2>/tmp/sg.err; echo "rc=$? stderr bytes=$(wc -c < /tmp/sg.err)"; cat /tmp/sg.err
+# ---- output ----
+--- pkgman refresh
+Validating checksum for DeBeOS ...
+Activating repository cache for DeBeOS ...
+--- pkgman search gptfdisk (repo)
+------------------------------------
+DeBeOS      gptfdisk  1.0.9-5  arm64
+--- pkgman install gptfdisk
+  100% gptfdisk-1.0.9-5-arm64.hpkg [326.74 KiB]
+Validating checksum for http://packages.debene.dev/arm64/packages/gptfdisk-1.0.9-5-arm64.hpkg...done.
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-15_20:43:24"
+[system] Cleaning up ...
+[system] Done.
+--- installed
+<system>    gptfdisk  1.0.9-5  arm64
+a74ded5f1a5fdcad845af5f38bba82512057ac2069863687469098a8a9982868  /boot/system/packages/gptfdisk-1.0.9-5-arm64.hpkg
+/boot/system/bin/sgdisk
+GPT fdisk (sgdisk) version 1.0.9
+--- sgdisk -p /dev/disk/nvme/0/raw
+Disk /dev/disk/nvme/0/raw: 41943040 sectors, 20.0 GiB
+Sector size (logical/physical): 512/512 bytes
+Disk identifier (GUID): 35565F41-007B-4156-ACCF-7A1B0048CEB2
+Partition table holds up to 128 entries
+Main partition table begins at sector 2 and ends at sector 33
+First usable sector is 34, last usable sector is 41943006
+Partitions will be aligned on 2048-sector boundaries
+Total free space is 8158 sectors (4.0 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            8192           73727   32.0 MiB    EF00  EFI system partition
+   2           73728        41943006   20.0 GiB    EB00  Haiku BFS
+rc=0 stderr bytes=0

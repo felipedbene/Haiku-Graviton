@@ -217,7 +217,27 @@ grep -q '^#define HAVE_SYS_MMAN_H' config.h || {
 	echo "rebuilding the package staging dirs while this ran?)" >&2
 	exit 1
 }
-make -j"$(nproc)"
+# On a DeBeOS builder only (issue 1185): parallelism is capped at 16 (SOP 13.6:
+# Haiku arm64 has an ECHILD reaping race under many short-lived children, #262)
+# and a failed parallel make is re-run once serially. The oven's openssh step
+# failed once with rc 2 and passed unchanged on the stage retry. The serial run
+# is a cheap retry of a racy failure, and a real failure is reported again
+# with its error last in the log. On the oven's 16-vCPU builder the cap
+# changes nothing, so there only the retry is in effect. The first failure
+# stays visible: the OPENSSH-MAKE-RETRY line makes the native bake ship its log
+# and list the error lines even when the retry passes. The Linux CodeBuild
+# cross-build has no such race and keeps plain -j$(nproc).
+if [ "$(uname -s)" = Haiku ]; then
+	J="$(nproc)"; [ "$J" -le 16 ] || J=16
+	make_rc=0
+	make -j"$J" || make_rc=$?
+	if [ "$make_rc" -ne 0 ]; then
+		echo "OPENSSH-MAKE-RETRY: make -j$J failed rc=$make_rc; re-running serially (make -j1)" >&2
+		make -j1
+	fi
+else
+	make -j"$(nproc)"
+fi
 
 rm -rf "$OUT/pkgroot"
 make install-nokeys DESTDIR="$OUT/pkgroot"

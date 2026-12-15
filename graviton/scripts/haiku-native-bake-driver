@@ -370,6 +370,35 @@ ud_result() {
 	esac
 }
 
+# The on-box script that reports a FAILED bake (issue 1185). A function so the
+# selftest can run it against a fake $BOX_WORK on the host.
+# What counts as an error line in the bake log: make's and the compiler's own
+# markers, the ECHILD race (SOP 13.6), and the bake's own markers. Not a bare
+# "cannot" or "fatal", which configure prints in its checks. No single quote in
+# it: it is pasted into the on-box scripts inside '...'.
+ERR_RE='Error [0-9]+|\*\*\*|error:|fatal error|^fatal:|No child process|Stop\.|command not found|Permission denied|Killed|FAILED in step|MAKE-RETRY'
+FAIL_SECTION_HEAD="${HG_FAIL_SECTION_HEAD:-400}"
+FAIL_SECTION_TAIL="${HG_FAIL_SECTION_TAIL:-2600}"
+failure_report_script() {
+	cat <<-EOF
+	W='$BOX_WORK'; L="\$W/bake.log"
+	echo '--- timings (s)'; cat "\$W/timings" 2>/dev/null
+	echo '--- full log'; cat "\$W/log_s3_key" 2>/dev/null || echo '(not uploaded; see the bake.log WARNING)'
+	echo '--- error lines in the whole log (last 100)'
+	grep -n -E '$ERR_RE' "\$L" 2>/dev/null | tail -n 100
+	n=\$(grep -n '^=== ' "\$L" 2>/dev/null | tail -n 1 | cut -d: -f1)
+	echo "--- the failed step's section (\$(sed -n "\${n:-1}p" "\$L"))"
+	total=\$(tail -n +"\${n:-1}" "\$L" | wc -l | tr -d ' ')
+	if [ "\$total" -le $((FAIL_SECTION_HEAD + FAIL_SECTION_TAIL)) ]; then
+		tail -n +"\${n:-1}" "\$L"
+	else
+		tail -n +"\${n:-1}" "\$L" | head -n $FAIL_SECTION_HEAD
+		echo "... (\$((total - $((FAIL_SECTION_HEAD + FAIL_SECTION_TAIL)))) lines omitted; the full log is at the S3 URL above) ..."
+		tail -n $FAIL_SECTION_TAIL "\$L"
+	fi
+	EOF
+}
+
 # ======================================================================= bake
 do_bake() {
 	local ami iid key out state rc t0 elapsed fails=0 started_at starting_since=""
@@ -464,13 +493,35 @@ do_bake() {
 		esac
 	done
 
-	say "bake finished rc=$rc; step timings and the log tail:"
-	"$SSM_RUN" "$iid" -t 300 -q <<-EOF | sed 's/^/  /'
-	echo '--- timings (s)'; cat '$BOX_WORK/timings' 2>/dev/null
-	echo '--- result'; cat '$BOX_WORK/result' 2>/dev/null
-	echo '--- log tail'; tail -n $([ "$rc" = 0 ] && echo 40 || echo 200) '$BOX_WORK/bake.log'
-	EOF
-	[ "$rc" = 0 ] || die "the native bake failed (rc $rc); the log tail is above"
+	if [ "$rc" = 0 ]; then
+		say "bake finished rc=0; step timings and the log tail:"
+		"$SSM_RUN" "$iid" -t 300 -q <<-EOF | sed 's/^/  /'
+		echo '--- timings (s)'; cat '$BOX_WORK/timings' 2>/dev/null
+		echo '--- result'; cat '$BOX_WORK/result' 2>/dev/null
+		if grep -q 'MAKE-RETRY' '$BOX_WORK/bake.log' 2>/dev/null; then
+		# A retried make passed, but its first failure is the evidence #1185
+		# needs: report where the shipped log is and its error lines.
+		echo '--- retried steps: a make failed and was retried'
+		echo '--- full log'; cat '$BOX_WORK/log_s3_key' 2>/dev/null || echo '(not uploaded; see the bake.log WARNING)'
+		echo '--- error lines in the whole log (last 100)'
+		grep -n -E '$ERR_RE' '$BOX_WORK/bake.log' 2>/dev/null | tail -n 100
+		else
+		echo '--- retried steps'; echo none
+		fi
+		echo '--- log tail'; tail -n 40 '$BOX_WORK/bake.log'
+		EOF
+	else
+		# The builder is terminated as soon as this returns, so print enough
+		# to diagnose it from the CodeBuild log alone (issue 1185): the error
+		# lines of the whole log, then the failed step's whole section (head
+		# and tail when it is huge), not just the last 200 lines, where a
+		# parallel make's real error is usually long scrolled away. ssm-run
+		# returns the full output (through S3), so the size is not capped by
+		# SSM's 24 KB inline limit. The bake also uploaded the whole log.
+		say "bake finished rc=$rc; failure report:"
+		"$SSM_RUN" "$iid" -t 300 -q < <(failure_report_script) | sed 's/^/  /'
+	fi
+	[ "$rc" = 0 ] || die "the native bake failed (rc $rc); the failure report is above"
 
 	# The upload is the bake's last step, so trust only S3 for whether it landed:
 	# the object must exist and be exactly ROOT_VOLUME_BYTES (make-gpt-image.sh

@@ -146,8 +146,10 @@ running on no known platform!" and "Error 0 when determining sector
 size!", every write printed "Warning: Platform not recognized!", and a
 real device was sized only by fstat(). Read the driver's device_geometry
 for the sizes, and on sync fsync() and, for a device, B_FLUSH_DRIVE_CACHE.
-A regular file (a disk image) fails the ioctl with B_DEV_INVALID_IOCTL and
-keeps the fstat() path, quietly; any other ioctl failure is still reported.
+A regular file (a disk image) fails the ioctl with ENOTTY -- the kernel's
+fd_ioctl() turns the file system's B_DEV_INVALID_IOCTL into it
+(src/system/kernel/fs/fd.cpp:527-528) -- which upstream already treats as
+quiet, so it keeps the fstat() path; any other ioctl failure is reported.
 A zero bytes_per_sector falls back to 512, as DiskSize() already guards.
 ---
  diskio-unix.cc | 48 ++++++++++++++++++++++++++++++++++++++++++++++++
@@ -181,11 +183,11 @@ index 7943ce9..6dcd238 100644
 +         // as DiskSize() does.
 +         err = -1;
 +         errno = EINVAL;
-+      } else if (errno == B_DEV_INVALID_IOCTL) {
-+         // A regular file (a disk image), not a device: stay quiet below.
-+         // Any other failure (no media, I/O error) is still reported.
-+         errno = ENOTTY;
 +      } // if/else
++      // A regular file (a disk image) fails with ENOTTY, because fd_ioctl()
++      // maps the file system's B_DEV_INVALID_IOCTL to it (DeBeOS
++      // src/system/kernel/fs/fd.cpp:527). Upstream's rule below keeps ENOTTY
++      // quiet; any other failure (no media, I/O error) is reported.
 +#endif
  
        if (err == -1) {

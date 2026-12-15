@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""haiku-serial-capture -- timestamped EC2 serial console capture.
+
+Usage: haiku-serial-capture INSTANCE-ID OUT [SECONDS]
+
+Appends the serial console of INSTANCE-ID (port 0) to OUT, each line prefixed
+with its UTC arrival time (HH:MM:SS.mmm), and reconnects whenever the session
+drops -- a reboot or stop/start closes it -- until SECONDS (default 5400) have
+passed, also when the console is silent. Every (re)connect is marked with a
+"# sercap connect HH:MM:SS" line and every drop with
+"# serial session ended <iso time>", so a reader can tell where output may be
+missing.
+
+This is the capture haiku-boot-cycle classifies boots from. Lines received
+while it is reconnecting are lost; haiku-boot-cycle accounts for that.
+
+A throwaway ed25519 key is generated per run in a private temporary directory
+and pushed with send-serial-console-ssh-public-key; it is deleted on exit.
+Needs the EC2 serial console enabled for the account (it is, in us-east-2).
+"""
+import datetime
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+
+def now():
+	return datetime.datetime.now(datetime.timezone.utc)
+
+
+def kill_session(p):
+	if p is None:
+		return
+	try:
+		os.killpg(p.pid, signal.SIGKILL)
+	except ProcessLookupError:
+		pass
+
+
+# prctl(PR_SET_PDEATHSIG), resolved here in the parent: the child between
+# fork and exec must not import modules or load libraries. Linux only; where
+# it is unavailable the finally blocks are all there is.
+PR_SET_PDEATHSIG = 1
+try:
+	import ctypes
+	_prctl = ctypes.CDLL(None, use_errno=True).prctl
+	_prctl.argtypes = (ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong,
+		ctypes.c_ulong, ctypes.c_ulong)
+	_prctl.restype = ctypes.c_int
+except (ImportError, OSError, AttributeError):
+	_prctl = None
+
+
+def die_with_parent():
+	# Runs in the ssh child before exec: have the kernel SIGKILL it if this
+	# script dies, even by SIGKILL, when no finally block gets to run.
+	if _prctl is not None:
+		_prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0)
+
+
+def exit_on_signal(signum, frame):
+	sys.exit(128 + signum)
+
+
+def main():
+	if len(sys.argv) not in (3, 4):
+		sys.stderr.write(__doc__)
+		return 2
+	iid, out = sys.argv[1], sys.argv[2]
+	deadline = time.time() + (float(sys.argv[3]) if len(sys.argv) == 4 else 5400)
+	region = os.environ.get("AWS_REGION") or "us-east-2"
+	if region != "us-east-2" and not os.environ.get("HG_ALLOW_REGION"):
+		# A Bedrock session exports us-west-2 for the model endpoint (AGENTS.md).
+		region = "us-east-2"
+	env = dict(os.environ, AWS_REGION=region)
+	# Turn SIGTERM (kill, kill %1), SIGHUP (the terminal of a backgrounded
+	# capture closing) and SIGQUIT into SystemExit, so the finally blocks below
+	# run and take the ssh session down with the script. ssh runs in its own
+	# session, so none of these reach it directly. SIGINT already raises
+	# KeyboardInterrupt.
+	for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT):
+		signal.signal(sig, exit_on_signal)
+	keydir = tempfile.mkdtemp(prefix="sercap.")
+	key = os.path.join(keydir, "k")
+	try:
+		subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key],
+			check=True)
+		with open(out, "ab", buffering=0) as f:
+			while time.time() < deadline:
+				pushed = subprocess.run(["aws", "ec2-instance-connect",
+					"send-serial-console-ssh-public-key", "--instance-id", iid,
+					"--serial-port", "0", "--ssh-public-key",
+					"file://" + key + ".pub"], env=env, capture_output=True)
+				if pushed.returncode != 0:
+					# Not running yet, or the console is still held by the
+					# previous session: try again shortly.
+					time.sleep(3)
+					continue
+				f.write(b"# sercap connect "
+					+ now().strftime("%H:%M:%S").encode() + b"\n")
+				# Everything that can leave ssh running is inside the try, from
+				# the Popen on, so no signal can slip between starting ssh and
+				# the cleanup that ends it.
+				p = None
+				watchdog = None
+				try:
+					p = subprocess.Popen(["ssh", "-tt", "-F", "/dev/null",
+						"-i", key, "-o", "StrictHostKeyChecking=no",
+						"-o", "UserKnownHostsFile=/dev/null",
+						"-o", "ServerAliveInterval=20", "-o", "LogLevel=ERROR",
+						f"{iid}.port0@serial-console.ec2-instance-connect."
+						f"{region}.aws"],
+						stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+						stderr=subprocess.STDOUT, start_new_session=True,
+						preexec_fn=die_with_parent)
+					# A silent console sends nothing, so the deadline cannot
+					# be checked per line alone: a timer ends the session at
+					# the deadline whether or not output is arriving. Kill the
+					# whole session so that nothing holding the pipe keeps the
+					# read below blocked.
+					watchdog = threading.Timer(
+						max(0.0, deadline - time.time()), kill_session, (p,))
+					watchdog.daemon = True
+					watchdog.start()
+					for raw in p.stdout:
+						ts = now().strftime("%H:%M:%S.%f")[:-3]
+						f.write(ts.encode() + b" " + raw.rstrip(b"\r\n")
+							+ b"\n")
+				finally:
+					# ssh runs in its own session, so a signal to this script
+					# does not reach it: end it here on every way out, not
+					# only at the deadline.
+					if watchdog is not None:
+						watchdog.cancel()
+					if p is not None:
+						kill_session(p)
+						p.wait()
+						# Also on a signal exit, so that a reader (and
+						# haiku-boot-cycle) can see the capture stopped here.
+						f.write(b"# serial session ended "
+							+ now().isoformat(timespec="seconds").encode()
+							+ b"\n")
+				time.sleep(3)
+	finally:
+		shutil.rmtree(keydir, ignore_errors=True)
+	return 0
+
+
+if __name__ == "__main__":
+	try:
+		sys.exit(main())
+	except KeyboardInterrupt:
+		# Ctrl-C: the finally blocks have already ended ssh; exit quietly.
+		sys.exit(130)

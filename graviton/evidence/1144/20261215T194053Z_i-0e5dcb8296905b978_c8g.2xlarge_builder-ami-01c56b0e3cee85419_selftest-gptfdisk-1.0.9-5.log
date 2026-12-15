@@ -1,0 +1,84 @@
+# ---- script ----
+# | set -u
+# | cd /boot/home/t1144
+# | S=/boot/home/t1144/src; H=/boot/home/haikuports/packages/gptfdisk-1.0.9-5-arm64.hpkg
+# | echo "source commit $(git -C "$S" rev-parse HEAD)"
+# | sha256sum "$S/graviton/builder/make-gpt-image.sh" "$S/graviton/builder/make-gpt-image-selftest" "$H"
+# | echo "--- the built diskio-unix.cc GetBlockSize() Haiku branch (no B_DEV_INVALID_IOCTL arm):"
+# | D=/boot/home/haikuports/sys-apps/gptfdisk/work-1.0.9/sources/gptfdisk-1.0.9/diskio-unix.cc
+# | grep -n 'B_DEV_INVALID_IOCTL' "$D"; echo "B_DEV_INVALID_IOCTL code lines: $(grep -v '^\s*//' "$D" | grep -c 'B_DEV_INVALID_IOCTL')"
+# | n=$(grep -n 'B_GET_GEOMETRY' "$D" | head -1 | cut -d: -f1); sed -n "$((n-4)),$((n+16))p" "$D"
+# | echo "installed sgdisk: $(pkgman search -i -D gptfdisk 2>&1 | tail -n 1)"
+# | rm -rf x5 && mkdir x5 && (cd x5 && package extract "$H") && ls x5/bin
+# | echo "=== gptfdisk-1.0.9-5, extracted from the build, not installed"
+# | PATH=$PWD/x5/bin:$PATH bash "$S/graviton/builder/make-gpt-image-selftest" --script "$S/graviton/builder/make-gpt-image.sh"; echo "selftest rc=$?"
+# | echo "--- real device, read-only print with 1.0.9-5 (B_GET_GEOMETRY success path):"
+# | ./x5/bin/sgdisk -p /dev/disk/nvme/0/raw; echo "rc=$?"
+# | echo "--- stderr of sgdisk -p on an image file and on the device (expect empty):"
+# | dd if=/dev/zero of=img bs=1M count=8 2>/dev/null; ./x5/bin/sgdisk -p img 2>e1 >/dev/null; echo "img rc=$? stderr bytes=$(wc -c < e1)"
+# | ./x5/bin/sgdisk -p /dev/disk/nvme/0/raw 2>e2 >/dev/null; echo "dev rc=$? stderr bytes=$(wc -c < e2)"
+# ---- output ----
+source commit 15aa6b3045f913ab892ab7c4c3e34490fa59c915
+b7c002c408382312fb436fbe1c26d9524f912e1b2391995a1f2b080b30e92533  /boot/home/t1144/src/graviton/builder/make-gpt-image.sh
+2a6ffdd692d2c9688d5bf08ce00687cde53ed73d57d25ba222ebafb403e41954  /boot/home/t1144/src/graviton/builder/make-gpt-image-selftest
+dbf5e74b6641c40d7585a8b2e3a5bd930bf4ee282238cd6a0df3525c0e79499c  /boot/home/haikuports/packages/gptfdisk-1.0.9-5-arm64.hpkg
+--- the built diskio-unix.cc GetBlockSize() Haiku branch (no B_DEV_INVALID_IOCTL arm):
+195:      // maps the file system's B_DEV_INVALID_IOCTL to it (DeBeOS
+B_DEV_INVALID_IOCTL code lines: 0
+      err = ioctl(fd, BLKSSZGET, &blockSize);
+#endif
+#ifdef __HAIKU__
+      device_geometry geometry;
+      err = ioctl(fd, B_GET_GEOMETRY, &geometry, sizeof(geometry));
+      if (err == 0 && geometry.bytes_per_sector != 0) {
+         blockSize = geometry.bytes_per_sector;
+      } else if (err == 0) {
+         // No usable sector size: take the 512 default below, quietly,
+         // as DiskSize() does.
+         err = -1;
+         errno = EINVAL;
+      } // if/else
+      // A regular file (a disk image) fails with ENOTTY, because fd_ioctl()
+      // maps the file system's B_DEV_INVALID_IOCTL to it (DeBeOS
+      // src/system/kernel/fs/fd.cpp:527). Upstream's rule below keeps ENOTTY
+      // quiet; any other failure (no media, I/O error) is reported.
+#endif
+
+      if (err == -1) {
+         blockSize = SECTOR_SIZE;
+installed sgdisk: <system>    gptfdisk  1.0.9-4  arm64
+cgdisk
+fixparts
+gdisk
+sgdisk
+=== gptfdisk-1.0.9-5, extracted from the build, not installed
+sgdisk: /boot/home/t1144/x5/bin/sgdisk (GPT fdisk (sgdisk) version 1.0.9)
+PASS: MBR input took the convert path
+PASS: conversion printed no warnings
+PASS: partition table: 1 8192 73727 EF00 2 73728 98303 EB00
+PASS: partition 1 is the EFI system partition
+PASS: partition 2 has the Haiku BFS type GUID
+PASS: image grown to 67108864 bytes
+PASS: last usable sector 131038 (backup header at the end of the grown disk)
+PASS: sgdisk -v: no problems found
+PASS: sgdisk -p on an image file writes nothing to stderr
+PASS: re-run on a GPT image relocates the backup header and keeps the table
+all checks passed
+selftest rc=0
+--- real device, read-only print with 1.0.9-5 (B_GET_GEOMETRY success path):
+Disk /dev/disk/nvme/0/raw: 41943040 sectors, 20.0 GiB
+Sector size (logical/physical): 512/512 bytes
+Disk identifier (GUID): B3E3B171-9937-4613-8AD1-0A727199C6D4
+Partition table holds up to 128 entries
+Main partition table begins at sector 2 and ends at sector 33
+First usable sector is 34, last usable sector is 41943006
+Partitions will be aligned on 2048-sector boundaries
+Total free space is 8158 sectors (4.0 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            8192           73727   32.0 MiB    EF00  EFI system partition
+   2           73728        41943006   20.0 GiB    EB00  Haiku BFS
+rc=0
+--- stderr of sgdisk -p on an image file and on the device (expect empty):
+img rc=0 stderr bytes=0
+dev rc=0 stderr bytes=0

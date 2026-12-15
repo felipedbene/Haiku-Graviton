@@ -1,0 +1,130 @@
+# instance: i-0e5dcb8296905b978 (c8g.2xlarge, builder AMI ami-01c56b0e3cee85419), us-east-2, via graviton/scripts/ssm-run
+# launch:
+i-0e5dcb8296905b978
+haiku-launch: using AMI ami-01c56b0e3cee85419
+haiku-launch: subnet subnet-0f6d62f98eda8c2e8 in vpc vpc-0470f42b90f4f19d1 (c8g.2xlarge)
+haiku-launch: sg sg-005169c338d6cb51b
+haiku-launch: --reapable: no auto-stop=no tag; SpringClean may stop this box at shift end
+haiku-launch: --no-patch-group: no Patch Group tag; PVRE will not inventory this box and the nightly patch window skips it
+haiku-launch: launched i-0e5dcb8296905b978 (c8g.2xlarge, ami ami-01c56b0e3cee85419) in subnet-0f6d62f98eda8c2e8
+# ---- attempt 1 script ----
+# | set -u
+# | C=15aa6b3045f913ab892ab7c4c3e34490fa59c915
+# | S=/boot/home/t1144/src; rm -rf /boot/home/t1144; mkdir -p "$S"
+# | git -C "$S" init -q && git -C "$S" remote add origin https://github.com/felipedbene/Haiku-Graviton.git
+# | git -C "$S" fetch -q --depth 1 origin "$C" && git -C "$S" checkout -q FETCH_HEAD || { echo "fetch failed"; exit 1; }
+# | echo "checked out $(git -C "$S" rev-parse HEAD)"
+# | P=/boot/home/haikuports/sys-apps/gptfdisk
+# | cp "$S/graviton/haikuports-patches/recipes/gptfdisk-1.0.9.recipe" "$P/"
+# | cp "$S/graviton/haikuports-patches/recipes/gptfdisk-1.0.9.patchset" "$P/patches/"
+# | sha256sum "$S/graviton/haikuports-patches/recipes/gptfdisk-1.0.9."* "$P/gptfdisk-1.0.9.recipe" "$P/patches/gptfdisk-1.0.9.patchset"
+# | grep '^REVISION' "$P/gptfdisk-1.0.9.recipe"
+# | rm -rf "$P/work-1.0.9"
+# | mkdir -p /boot/home/config/settings
+# | [ -f /boot/home/config/settings/haikuports.conf ] || cp /boot/home/haikuports.conf /boot/home/config/settings/haikuports.conf
+# | export PATH=/boot/home/config/non-packaged/bin:$PATH
+# | cd /boot/home/haikuports
+# | haikuporter -y -j8 gptfdisk > /boot/home/t1144/haikuporter.log 2>&1; echo "haikuporter rc=$?"
+# | tail -n 40 /boot/home/t1144/haikuporter.log
+# | ls -la /boot/home/haikuports/packages/ | grep -i gptfdisk
+# ---- attempt 1 output (build-requires not installed) ----
+checked out 15aa6b3045f913ab892ab7c4c3e34490fa59c915
+7005581d0c014aa0eb090c3eedfaad743cd64b8ad593ac68fefeb6d3323e5660  /boot/home/t1144/src/graviton/haikuports-patches/recipes/gptfdisk-1.0.9.patchset
+230f5a995b2f9e35e067832ad31962598397c869841b11fd2dcb2d4f3a4300eb  /boot/home/t1144/src/graviton/haikuports-patches/recipes/gptfdisk-1.0.9.recipe
+230f5a995b2f9e35e067832ad31962598397c869841b11fd2dcb2d4f3a4300eb  /boot/home/haikuports/sys-apps/gptfdisk/gptfdisk-1.0.9.recipe
+7005581d0c014aa0eb090c3eedfaad743cd64b8ad593ac68fefeb6d3323e5660  /boot/home/haikuports/sys-apps/gptfdisk/patches/gptfdisk-1.0.9.patchset
+REVISION="5"
+haikuporter rc=1
+
+Downloading: https://downloads.sf.net/gptfdisk/gptfdisk-1.0.9.tar.gz ...
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100    162 100    162   0      0   1054      0                              0100    162 100    162   0      0   1054      0                              0
+  0      0   0      0   0      0      0      0                              0100    386 100    386   0      0   1271      0                              0100    386 100    386   0      0   1271      0                              0
+  0      0   0      0   0      0      0      0                              0100    517 100    517   0      0   1280      0                              0100    517 100    517   0      0   1280      0                              0
+  0      0   0      0   0      0      0      0                              0100 210.0k 100 210.0k   0      0 260.2k      0                              0100 210.0k 100 210.0k   0      0 260.2k      0                              0100 210.0k 100 210.0k   0      0 260.2k      0                              0
+[srccache] MISS https://downloads.sf.net/gptfdisk/gptfdisk-1.0.9.tar.gz (215065 bytes)
+Validating checksum of gptfdisk-1.0.9.tar.gz
+Unpacking source of gptfdisk-1.0.9.tar.gz
+Initialized empty Git repository in /boot/home/haikuports/sys-apps/gptfdisk/work-1.0.9/sources/gptfdisk-1.0.9/.git/
+Applying patchset "/boot/home/haikuports/sys-apps/gptfdisk/patches/gptfdisk-1.0.9.patchset" ...
+warning: quoted CRLF detected
+Applying: Preliminary Haiku support.
+Applying: Accept character devices on Haiku.
+Applying: Use the correct CRC32 polynom on big-endian architectures.
+Applying: More build fixes
+Applying: Haiku: give diskio-unix.cc a Haiku backend (B_GET_GEOMETRY).
+build-requires "devel:libuuid >= 1.3.1" of package "gptfdisk-1.0.9" could not be resolved
+Checking if any dependency-infos need to be updated ...
+	updating dependency infos of gptfdisk-1.0.9
+Looking for stale dependency-infos ...
+Looking for stale cached recipes ...
+----------------------------------------------------------------------
+sys-apps::gptfdisk-1.0.9
+	/boot/home/haikuports/sys-apps/gptfdisk/gptfdisk-1.0.9.recipe
+----------------------------------------------------------------------
+Error: unable to resolve required packages for build for gptfdisk-1.0.9
+Error: 	dependency-infos:
+Error: 		/boot/home/haikuports/repository/gptfdisk-1.0.9.DependencyInfo
+Error: 	repositories:
+Error: 		['/boot/home/haikuports/packages', '/boot/system/packages']
+Error: 	Reason: build-requires "devel:libuuid >= 1.3.1" of package "gptfdisk-1.0.9" could not be resolved
+failed to run commands: exit status 1# ---- attempt 2 script ----
+# | set -u
+# | for r in haiku_devel 'devel:libuuid' 'devel:libncursesw' 'devel:libpopt'; do
+# | 	echo "--- pkgman install $r"; printf '1\ny\n' | pkgman install "$r" 2>&1 | tail -n 2
+# | done
+# | export PATH=/boot/home/config/non-packaged/bin:$PATH
+# | P=/boot/home/haikuports/sys-apps/gptfdisk; rm -rf "$P/work-1.0.9"
+# | cd /boot/home/haikuports
+# | haikuporter -y -j8 gptfdisk > /boot/home/t1144/haikuporter.log 2>&1; echo "haikuporter rc=$?"
+# | grep -n -E 'Applying|warning:|error|Error' /boot/home/t1144/haikuporter.log | grep -v -E 'Werror|-error' | head -30
+# | tail -n 15 /boot/home/t1144/haikuporter.log
+# | ls -la /boot/home/haikuports/packages/ | grep -i gptfdisk
+# ---- attempt 2 output ----
+--- pkgman install haiku_devel
+Nothing to do.
+Validating checksum for DeBeOS...done.
+--- pkgman install devel:libuuid
+[system] Cleaning up ...
+[system] Done.
+--- pkgman install devel:libncursesw
+[system] Cleaning up ...
+[system] Done.
+--- pkgman install devel:libpopt
+[system] Cleaning up ...
+[system] Done.
+haikuporter rc=0
+5:Applying patchset "/boot/home/haikuports/sys-apps/gptfdisk/patches/gptfdisk-1.0.9.patchset" ...
+6:warning: quoted CRLF detected
+7:Applying: Preliminary Haiku support.
+8:Applying: Accept character devices on Haiku.
+9:Applying: Use the correct CRC32 polynom on big-endian architectures.
+10:Applying: More build fixes
+11:Applying: Haiku: give diskio-unix.cc a Haiku backend (B_GET_GEOMETRY).
+73:diskio-unix.cc:286:8: warning: variable 'i' set but not used [-Wunused-but-set-variable]
+81:gptcurses.cc:336:29: warning: format '%lld' expects argument of type 'long long int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+87:gptcurses.cc:338:28: warning: format '%lld' expects argument of type 'long long int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+93:gptcurses.cc:341:31: warning: format '%lld' expects argument of type 'long long int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+99:gptcurses.cc:342:35: warning: format '%llx' expects argument of type 'long long unsigned int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+106:gptcurses.cc:450:32: warning: format '%lld' expects argument of type 'long long int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+112:gptcurses.cc:450:37: warning: format '%lld' expects argument of type 'long long int', but argument 3 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+118:gptcurses.cc:450:53: warning: format '%lld' expects argument of type 'long long int', but argument 4 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+124:gptcurses.cc:464:56: warning: format '%lld' expects argument of type 'long long int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+173:mimeset: warning: application init failed (General system error); continuing without it.
+heap size:                   334517
+TOC size:                       842
+package attributes size:       1122
+total size:                  334597
+-----------------------------------
+waiting for build package gptfdisk-1.0.9-5 to be deactivated
+cleaning chroot folder
+grabbing gptfdisk-1.0.9-5-arm64.hpkg and moving it to /boot/home/haikuports/packages/gptfdisk-1.0.9-5-arm64.hpkg
+Checking if any dependency-infos need to be updated ...
+Looking for stale dependency-infos ...
+Looking for stale cached recipes ...
+----------------------------------------------------------------------
+sys-apps::gptfdisk-1.0.9
+	/boot/home/haikuports/sys-apps/gptfdisk/gptfdisk-1.0.9.recipe
+----------------------------------------------------------------------
+-rw-r--r-- 1 baron root 334597 Dec 15 19:40 gptfdisk-1.0.9-5-arm64.hpkg

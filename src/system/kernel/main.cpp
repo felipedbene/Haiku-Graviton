@@ -207,6 +207,7 @@ _start(kernel_args *bootKernelArgs, int currentCPU)
 		TRACE("init driver_settings\n");
 		driver_settings_init(&sKernelArgs);
 		debug_init_post_settings(&sKernelArgs);
+		smp_init_test_hooks();
 		TRACE("init notification services\n");
 		notifications_init();
 		TRACE("init teams\n");
