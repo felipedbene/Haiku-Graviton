@@ -1,0 +1,67 @@
+# ssm-run-inject (the wrapper):
+#!/bin/bash
+# Evidence wrapper for #1185: passes every call to the real ssm-run unchanged,
+# except the bootstrap (the one that prints BAKE-STARTED). Into that one it
+# inserts, before the bake starts, (a) a report of `command -v timeout` and
+# (b) the repo aws_cli (absent from the pinned builder AMI) and (c) an aws shim first on PATH that refuses ONLY `aws s3 sync` (the pool
+# step), so the bake fails for real in step `pool` while the bake.log upload
+# (`aws s3 cp`) still goes to the real CLI.
+REAL=/workplace/benfelip/kirocrew-workspace/subagent_477d4f36757685c8/wt/1185/graviton/scripts/ssm-run
+in=$(mktemp); cat > "$in"
+echo "ssm-run $*" >> /tmp/ev/1185/ssm-calls.log
+if grep -q 'BAKE-STARTED' "$in"; then
+	inj=$(mktemp)
+	cat > "$inj" <<'INJ'
+echo "builder timeout(1): $(command -v timeout || echo MISSING)"
+# The pinned builder AMI (2026-12-11) predates the aws_cli hpkg (#1190): give
+# this ephemeral box the repo's aws_cli so the bake has a real S3 client.
+pkgman refresh >/dev/null 2>&1 || true
+printf '1\ny\n' | pkgman install aws_cli 2>&1 | tail -n 3 || true
+REAL_AWS=$(command -v aws || true)
+[ -n "$REAL_AWS" ] || { echo "no aws after pkgman install aws_cli" >&2; exit 1; }
+echo "builder aws: $REAL_AWS ($("$REAL_AWS" --version 2>&1 | head -n 1))"
+mkdir -p "$W/forcefail"
+printf '#!/bin/bash\nif [ "$1 $2" = "s3 sync" ]; then echo "fatal error: forced failure for #1185 evidence (aws s3 sync refused by shim)" >&2; exit 1; fi\nexec %s "$@"\n' "$REAL_AWS" > "$W/forcefail/aws"
+chmod +x "$W/forcefail/aws"
+export PATH="$W/forcefail:$PATH"
+echo "forced-failure shim armed: $(command -v aws)"
+INJ
+	awk -v f="$inj" '/^echo "starting /{ while ((getline l < f) > 0) print l } { print }' "$in" > "$in.2"
+	cp "$in.2" /tmp/ev/1185/bootstrap-as-sent.sh
+	exec "$REAL" "$@" < "$in.2"
+fi
+exec "$REAL" "$@" < "$in"
+
+# the bootstrap as sent to the box:
+set -euo pipefail
+if [ -f '/boot/home/native-bake/watchdog-userdata' ]; then echo "USERDATA-WATCHDOG $(cat '/boot/home/native-bake/watchdog-userdata')"; else echo 'USERDATA-WATCHDOG absent'; fi
+mkdir -p '/boot/home/native-bake'
+python3 -c 'import subprocess; subprocess.Popen(["bash", "-c", "sleep 4500; echo watchdog fired; shutdown -q"], stdout=open("/boot/home/native-bake/watchdog-bootstrap.log", "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)'
+echo "armed $(date +%s) 4500" > '/boot/home/native-bake/watchdog-bootstrap'
+echo "watchdog (bootstrap) armed: power-off in 4500 s"
+W='/boot/home/native-bake'
+rm -rf "$W/haiku"
+git init -q "$W/haiku"
+git -C "$W/haiku" remote add origin 'https://github.com/felipedbene/Haiku-Graviton.git'
+git -C "$W/haiku" fetch -q --depth 1 origin 'f4ba29f007f0ca36bbb3cddae3f95a7649048bde'
+git -C "$W/haiku" checkout -q FETCH_HEAD
+got=$(git -C "$W/haiku" rev-parse HEAD)
+[ "$got" = 'f4ba29f007f0ca36bbb3cddae3f95a7649048bde' ] || { echo "checked out $got, wanted f4ba29f007f0ca36bbb3cddae3f95a7649048bde" >&2; exit 1; }
+export HAIKU_TOP="$W/haiku" WORK="$W" WORK_BUCKET='haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw' RAW_S3_KEY='import/haiku-ec2-native-1797363486-local-3897049.raw'
+export ROOT_VOLUME_BYTES='21474836480' HAIKU_REVISION='hrev59996' AWS_REGION='us-east-2'
+echo "builder timeout(1): $(command -v timeout || echo MISSING)"
+# The pinned builder AMI (2026-12-11) predates the aws_cli hpkg (#1190): give
+# this ephemeral box the repo's aws_cli so the bake has a real S3 client.
+pkgman refresh >/dev/null 2>&1 || true
+printf '1\ny\n' | pkgman install aws_cli 2>&1 | tail -n 3 || true
+REAL_AWS=$(command -v aws || true)
+[ -n "$REAL_AWS" ] || { echo "no aws after pkgman install aws_cli" >&2; exit 1; }
+echo "builder aws: $REAL_AWS ($("$REAL_AWS" --version 2>&1 | head -n 1))"
+mkdir -p "$W/forcefail"
+printf '#!/bin/bash\nif [ "$1 $2" = "s3 sync" ]; then echo "fatal error: forced failure for #1185 evidence (aws s3 sync refused by shim)" >&2; exit 1; fi\nexec %s "$@"\n' "$REAL_AWS" > "$W/forcefail/aws"
+chmod +x "$W/forcefail/aws"
+export PATH="$W/forcefail:$PATH"
+echo "forced-failure shim armed: $(command -v aws)"
+echo "starting $got" > "$W/state"
+python3 -c 'import subprocess, os; W = os.environ["WORK"]; subprocess.Popen(["bash", os.environ["HAIKU_TOP"] + "/graviton/scripts/haiku-native-image-bake"], stdout=open(W + "/bake.log", "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, cwd=W)'
+echo "BAKE-STARTED $got"

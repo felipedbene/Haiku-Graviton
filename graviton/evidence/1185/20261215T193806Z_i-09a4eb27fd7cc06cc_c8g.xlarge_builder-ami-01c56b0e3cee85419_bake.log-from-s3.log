@@ -1,0 +1,22 @@
+=== 2026-12-15T19:40:01Z tools
+  jam        /boot/system/bin/jam
+  git        /boot/system/bin/git
+  gcc        /boot/system/bin/gcc
+  g++        /boot/system/bin/g++
+  ld         /boot/system/bin/ld
+  make       /boot/system/bin/make
+  sgdisk     /boot/system/bin/sgdisk
+  aws        /boot/home/native-bake/forcefail/aws
+  nasm       /boot/system/bin/nasm
+  perl       /boot/system/bin/perl
+  bison      /boot/system/bin/bison
+  flex       /boot/system/bin/flex
+  tar        /boot/system/bin/tar
+  gzip       /boot/system/bin/gzip
+  rsync      /boot/system/bin/rsync
+  zstd       /boot/system/bin/zstd
+  python3    /boot/system/bin/python3
+  HEAD f4ba29f007f0ca36bbb3cddae3f95a7649048bde  NPROC=4  key s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797363486-local-3897049.raw
+=== 2026-12-15T19:40:01Z pool
+fatal error: forced failure for #1185 evidence (aws s3 sync refused by shim)
+!!! 2026-12-15T19:40:01Z FAILED in step 'pool' rc=1
