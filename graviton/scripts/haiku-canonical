@@ -25,7 +25,10 @@
 # rollback-for names a superseded canonical -- by removing all three tags (AMI +
 # snapshots), so the released image ages out through the normal keep-N
 # retention. A pin set by hand (no pinned-by marker) is NEVER released, whatever
-# its rollback-for says.
+# its rollback-for says; a canonical hand-tagged with an auto-delete value other
+# than "no" keeps that value on demotion and stays a hand pin. If a protection
+# tag call fails, promote skips its closing prune rather than risk retiring an
+# unprotected rollback.
 #
 # `promote` accepts ANY self-owned AMI id, deliberately. Images from the test-only
 # "oven" pipeline (tagged oven=true, and candidate=true like every other bake) are
@@ -210,12 +213,29 @@ cmd_promote() {
 				--tags "Key=${TAG_KEY},Value=${TAG_VAL}"
 			demoted="${demoted} ${id}"
 			old_snaps="$(image_snaps "$id")"
+			# A canonical whose auto-delete was set by hand to a protective value
+			# other than the script's own "no" (never, a date, off, ...) stays a
+			# HAND pin: keep that value and add no pinned-by marker, so no later
+			# promote releases it. Otherwise it becomes the script's pin.
+			local old_ad pin_tags pin_desc
+			old_ad="$(aws ec2 describe-images --region "$REGION" --image-ids "$id" \
+				--query 'Images[0].Tags[?Key==`auto-delete`].Value|[0]' \
+				--output text 2>/dev/null || true)"
+			[ "$old_ad" != "None" ] || old_ad=""
+			case "$(printf '%s' "$old_ad" | tr '[:upper:]' '[:lower:]')" in
+				''|no|yes|true)
+					pin_tags=("Key=rollback-for,Value=${target}" Key=auto-delete,Value=no
+						"Key=${PIN_KEY},Value=${PIN_VAL}")
+					pin_desc="rollback-for=${target}, auto-delete=no, ${PIN_KEY}=${PIN_VAL}" ;;
+				*)
+					pin_tags=("Key=rollback-for,Value=${target}" "Key=auto-delete,Value=${old_ad}")
+					pin_desc="rollback-for=${target}, hand auto-delete=${old_ad} kept, no ${PIN_KEY}" ;;
+			esac
 			if aws ec2 create-tags --region "$REGION" \
 					--resources "$id" ${old_snaps} \
-					--tags "Key=rollback-for,Value=${target}" Key=auto-delete,Value=no \
-						"Key=${PIN_KEY},Value=${PIN_VAL}" \
+					--tags "${pin_tags[@]}" \
 					>/dev/null 2>&1; then
-				echo "rollback (rollback-for=${target}, auto-delete=no, ${PIN_KEY}=${PIN_VAL}): ${id} ${old_snaps}"
+				echo "rollback (${pin_desc}): ${id} ${old_snaps}"
 			else
 				pinned_ok=0
 				echo "warning: failed to tag ${id} rollback-for=${target}; protect it by hand" \
@@ -311,7 +331,15 @@ cmd_promote() {
 	# a prune failure must never fail the promote (the tag move already
 	# succeeded). Skipped in the in-pipeline Promote stage, which sets
 	# HG_SKIP_PRUNE=1 so that CodeBuild role needs no deregister/delete rights.
-	if [ "${HG_SKIP_PRUNE:-0}" != "1" ]; then
+	#
+	# Also skipped when pinning the outgoing canonical or protecting the target
+	# failed: the outgoing canonical may then carry no protection at all (a
+	# legacy canonical with no auto-delete), and this very prune would retire it.
+	if [ "$pinned_ok" != 1 ] || [ "$target_ok" != 1 ]; then
+		echo "warning: candidate retention prune SKIPPED because a protection tag call failed;" \
+			"fix the tags (rollback-for/auto-delete on the old canonical, auto-delete=no on ${target})," \
+			"check with 'haiku-canonical prune', then run 'haiku-canonical prune --apply' by hand" >&2
+	elif [ "${HG_SKIP_PRUNE:-0}" != "1" ]; then
 		echo "== enforcing candidate retention (keep ${CANDIDATE_KEEP}) =="
 		cmd_prune 1 "$CANDIDATE_KEEP" \
 			|| echo "warning: prune did not complete; run haiku-canonical prune --apply by hand" >&2

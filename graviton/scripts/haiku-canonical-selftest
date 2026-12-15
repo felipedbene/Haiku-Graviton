@@ -35,6 +35,10 @@ What it checks:
   6. a failing tag call mid-promote (the rollback pin, the target's
      canonical=true, the target's auto-delete=no): no older pin is released,
      nothing is deregistered, the old canonical stays auto-delete=no.
+  7. a legacy canonical with NO auto-delete + a failing rollback pin + keep 0:
+     the closing prune is skipped (with a warning), nothing is deregistered.
+  8. across two promotes, a canonical hand-tagged auto-delete=never keeps that
+     value, gets no pinned-by marker, and survives the second promote + prune.
 
   --script PATH  the haiku-canonical to test (default: the sibling). Pointing it
                  at the pre-fix script must make this FAIL.
@@ -414,12 +418,63 @@ def t_promote_tag_failures(script):
               "[%s] old canonical (AMI + snaps) still auto-delete=no" % name)
 
 
+def t_promote_failed_pin_skips_prune(script):
+    print("failed pin on a legacy unprotected canonical: closing prune skipped, nothing deregistered")
+    st = account({
+        "ami-next": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}),
+        "ami-free": image("2026-12-15T11:00:00.000Z", {"candidate": "true"}),
+        "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true"}),
+    })
+    r = Run(script, st, ["promote", "ami-next"],
+            {"HG_CANDIDATE_KEEP": "0",
+             "HCST_FAIL": json.dumps([["create-tags", "Key=rollback-for,Value=ami-next"]])})
+    show(r)
+    check(r.rc == 0, "exit 0 (canonical moved)")
+    check(r.tags("ami-next").get("canonical") == "true", "target is canonical")
+    check(not [c for c in r.calls if c[1] in ("deregister-image", "delete-snapshot")],
+          "nothing deregistered or deleted")
+    check({"ami-next", "ami-free", "ami-cur"} == set(r.state["images"]), "all three images still registered")
+    check("prune SKIPPED" in r.out, "warning says the closing prune was skipped")
+
+
+def t_promote_hand_value_two_promotes(script):
+    print("two promotes: a canonical hand-tagged auto-delete=never stays a hand pin")
+    st = account({
+        "ami-b": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}),
+        "ami-a": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "never"}),
+    })
+    r1 = Run(script, st, ["promote", "ami-b"], {"HG_CANDIDATE_KEEP": "0"})
+    show(r1)
+    check(r1.rc == 0, "promote 1: exit 0")
+    for rid in ["ami-a"] + st["images"]["ami-a"]["snaps"]:
+        t = r1.tags(rid)
+        check(t.get("auto-delete") == "never" and t.get("rollback-for") == "ami-b" and "pinned-by" not in t,
+              "promote 1: %s keeps auto-delete=never, rollback-for=ami-b, no pinned-by (got %s)" % (rid, t))
+    st2 = r1.state
+    st2["images"]["ami-x"] = {"date": "2026-12-16T10:00:00.000Z", "tags": {"candidate": "true"},
+                              "snaps": ["snap-x-0"]}
+    st2["snaps"]["snap-x-0"] = {"tags": {}}
+    r2 = Run(script, st2, ["promote", "ami-x"], {"HG_CANDIDATE_KEEP": "0"})
+    show(r2)
+    check(r2.rc == 0, "promote 2: exit 0")
+    check("ami-a" in r2.state["images"], "promote 2: hand pin ami-a still registered after prune (keep 0)")
+    check(r2.tags("ami-a") == {"candidate": "true", "auto-delete": "never", "rollback-for": "ami-b"},
+          "promote 2: ami-a tags unchanged (got %s)" % r2.tags("ami-a"))
+    check(not any("ami-a" in c for c in r2.mutations()), "promote 2: no mutating call names ami-a")
+    t = r2.tags("ami-b")
+    check(t.get("pinned-by") == "haiku-canonical" and t.get("rollback-for") == "ami-x",
+          "promote 2: ami-b (script-protected canonical) becomes the script pin (got %s)" % t)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--script", default=os.path.join(HERE, "haiku-canonical"))
     a = ap.parse_args()
+    # Run() executes the script from a temp cwd, so a relative path must be resolved here.
+    a.script = os.path.abspath(a.script)
     for t in (t_prune_dry_run, t_prune_apply, t_promote, t_promote_back,
-              t_promote_live_hand_pin, t_promote_tag_failures):
+              t_promote_live_hand_pin, t_promote_tag_failures,
+              t_promote_failed_pin_skips_prune, t_promote_hand_value_two_promotes):
         t(a.script)
     if FAILURES:
         print("haiku-canonical-selftest: %d FAILED" % len(FAILURES))

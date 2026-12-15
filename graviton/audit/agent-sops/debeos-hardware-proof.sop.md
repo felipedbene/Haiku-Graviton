@@ -92,7 +92,7 @@ Summarize results and stop for explicit approval before advancing the pipeline's
 **Constraints:**
 - You MUST present, per fix: the diff, the CrossBuild result, and the hardware evidence, with a clear recommendation (promote / hold / reject).
 - You MUST NOT approve the pipeline's Approve stage (which triggers Promote → `haiku-canonical promote`), push to `graviton`, or open a CR unless the user gives an explicit affirmative approval for that specific candidate — `approve_promotion` defaulting to anything other than a live human "yes" MUST be treated as "no", because promotion changes what every future instance boots.
-- On approval, You MUST advance the Approve stage (`aws codepipeline put-approval-result`) and let Promote run, then MUST verify the single-canonical invariant (`haiku-canonical check`), that the old canonical was un-canonicaled, and that the new canonical carries `auto-delete=no`/`auto-stop=no` so the reaper cannot take it.
+- On approval, You MUST advance the Approve stage (`aws codepipeline put-approval-result`) and let Promote run, then MUST verify the single-canonical invariant (`haiku-canonical check`), that the new canonical carries `auto-delete=no` so the reaper cannot take it, and that the old canonical was un-canonicaled and pinned as the rollback: it MUST carry `rollback-for=<new canonical>` and either `auto-delete=no` + `pinned-by=haiku-canonical` (script pin) or its earlier hand-set `auto-delete` value with no `pinned-by` (hand pin), on the AMI and its snapshots.
 - On approval to land the code, You MAY merge the topic branch to `graviton` via review per `crux-code-reviews`; You MUST NOT bypass review, because trunk changes land through code review, not an automated runbook.
 
 ### 7. Teardown and report

@@ -654,7 +654,14 @@ rollback (`rollback-for=<new canonical>`, `auto-delete=no` kept,
 is tagged and protected, it releases the older pin that carries
 `pinned-by=haiku-canonical`, so one script pin exists at a time and the released one
 ages out through normal retention. A pin set by hand (no `pinned-by` marker) is never
-released, whatever its `rollback-for` says. Offline test:
+released, whatever its `rollback-for` says. A canonical hand-tagged with an
+`auto-delete` value other than `no` keeps that value when demoted and stays a hand
+pin. Hand pins are permanent until a person releases one, by deleting its
+`rollback-for` and `auto-delete` tags from the AMI and its snapshots
+(`aws ec2 delete-tags --region us-east-2 --resources <ami> <snap...> --tags Key=rollback-for Key=auto-delete`).
+After that the image ages out through normal retention. If a protection tag call
+fails mid-promote, promote skips its closing prune and says so. Fix the tags, then
+run `prune` (dry run) and `prune --apply` by hand. Offline test:
 `graviton/scripts/haiku-canonical-selftest`.
 
 ### A failing perf gate still fails an oven bake
