@@ -122,6 +122,12 @@ private:
 			// briefly per command underneath.
 			spinlock			fCommandLock;
 
+			// Set once a command stalls or times out. After either, CWRITER
+			// already points past a command the ITS never consumed, so nothing
+			// later on this ring can complete: every further submission fails at
+			// once instead of spinning out another timeout with interrupts off.
+			bool				fCommandQueueDead;
+
 			addr_t				fRegs;
 			phys_addr_t			fTranslaterPhysical;
 			uint32				fTranslationID;
@@ -135,9 +141,10 @@ private:
 
 			// What Init() actually programmed, so Teardown() only ever writes
 			// back registers the kernel set (never firmware's), and only on an
-			// ITS that was seen quiescent. fBaserProgrammed has bit n set while
-			// GITS_BASER<n> holds a valid table of ours.
-			bool				fQuiescent;
+			// ITS that was seen quiescent. fSeenQuiescent is "was quiescent once,
+			// so safe to program", not the live state. fBaserProgrammed has bit
+			// n set while GITS_BASER<n> holds a valid table of ours.
+			bool				fSeenQuiescent;
 			uint8				fBaserProgrammed;
 			bool				fCommandQueueProgrammed;
 

@@ -108,7 +108,8 @@ GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 	fRegsArea = -1;
 	fCommandQueueArea = -1;
 	fTableAreaCount = 0;
-	fQuiescent = false;
+	fSeenQuiescent = false;
+	fCommandQueueDead = false;
 	fBaserProgrammed = 0;
 	fCommandQueueProgrammed = false;
 
@@ -178,7 +179,7 @@ GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 		}
 		arch_cpu_pause();
 	}
-	fQuiescent = true;
+	fSeenQuiescent = true;
 
 	status_t status = _InitTables();
 	if (status != B_OK)
@@ -209,7 +210,7 @@ void
 GICv3ITSUnit::Teardown()
 {
 	bool release = true;
-	if (fRegs != 0 && fQuiescent
+	if (fRegs != 0 && fSeenQuiescent
 		&& (fBaserProgrammed != 0 || fCommandQueueProgrammed)) {
 		gic_write32(fRegs + GITS_CTLR, 0);
 		const bigtime_t start = system_time();
@@ -851,6 +852,9 @@ GICv3ITSUnit::_SubmitCommand(const uint64* command)
 	// interrupts are off, so a concurrent submit cannot interleave the ring.
 	InterruptsSpinLocker locker(fCommandLock);
 
+	if (fCommandQueueDead)
+		return B_ERROR;
+
 	const addr_t slot = fCommandQueue + fCommandIndex * GITS_CMD_SIZE;
 	for (int i = 0; i < 4; i++)
 		gic_write64(slot + i * 8, command[i]);
@@ -867,13 +871,18 @@ GICv3ITSUnit::_SubmitCommand(const uint64* command)
 		if ((readr & ~0x1full) == target)
 			return B_OK;
 		if ((readr & 1) != 0) {
-			ERROR("command queue stalled at %#" B_PRIx64 " on command %#"
-				B_PRIx64 "\n", readr, command[0]);
+			ERROR("ITS id %" B_PRIu32 ": command queue stalled at %#" B_PRIx64
+				" on command %#" B_PRIx64 "; no further commands will be sent "
+				"to it\n", fTranslationID, readr, command[0]);
+			fCommandQueueDead = true;
 			return B_ERROR;
 		}
 	}
 
-	ERROR("timed out waiting for the command queue to drain\n");
+	ERROR("ITS id %" B_PRIu32 ": timed out waiting for the command queue to "
+		"drain on command %#" B_PRIx64 "; no further commands will be sent to "
+		"it\n", fTranslationID, command[0]);
+	fCommandQueueDead = true;
 	return B_TIMED_OUT;
 }
 
@@ -983,20 +992,30 @@ GICv3ITSUnit::_InvalidateCollection(uint32 collection)
 
 // After a change to the shared LPI property table, every collection on this
 // ITS is invalidated rather than only the ones the changed LPIs are routed to
-// now: SetVectorAffinity() may have moved a vector since it was mapped, and a
-// redistributor may cache an LPI's configuration before it is ever delivered.
+// now: a redistributor may cache an LPI's configuration before it is ever
+// delivered.
+//
+// Linux changes one LPI with INV (lpi_update_config() -> its_send_inv()) and
+// keeps INVALL for its_cpu_init_collection(). INVALL of every collection is
+// deliberately a superset of that here; do not "optimise" it to INV:
+//  - INV reaches only the redistributor of the event's *current* collection,
+//    so after SetVectorAffinity() (MOVI) the old CPU's redistributor keeps
+//    whatever it cached;
+//  - on free, INV needs the ITT entry, so it would have to precede DISCARD.
 // It costs one INVALL and one SYNC per CPU, and is only paid when vectors are
 // allocated or freed, never on the interrupt path.
+//
+// Stops at the first failure: the queue is then dead (see fCommandQueueDead),
+// and carrying on would only cost more failures.
 status_t
 GICv3ITSUnit::_InvalidateCollections()
 {
-	status_t result = B_OK;
 	for (uint32 collection = 0; collection < fCollectionCount; collection++) {
 		const status_t status = _InvalidateCollection(collection);
-		if (status != B_OK && result == B_OK)
-			result = status;
+		if (status != B_OK)
+			return status;
 	}
-	return result;
+	return B_OK;
 }
 
 
@@ -1015,8 +1034,15 @@ GICv3ITS::_ReleaseVector(uint32 index)
 	((volatile uint8*)fPropertyTable)[lpi - GIC_LPI_BASE]
 		= GIC_PRIORITY_DEFAULT;
 
-	fUnits[fVectorUnit[index]]->_Discard(fVectorDevice[index],
-		fVectorEvent[index]);
+	// If the DISCARD did not go through, the ITT entry may still translate
+	// the device's writes into this LPI, so the vector is kept allocated (its
+	// LPI stays disabled) rather than handed to another device.
+	if (fUnits[fVectorUnit[index]]->_Discard(fVectorDevice[index],
+			fVectorEvent[index]) != B_OK) {
+		ERROR("vector %" B_PRIu32 " (LPI %" B_PRIu32 ") could not be "
+			"discarded; not reusing it\n", fVectorBase + index, lpi);
+		return;
+	}
 
 	fAllocated[index / 32] &= ~(1u << (index % 32));
 }
@@ -1258,11 +1284,14 @@ GICv3ITS::AllocateVectors(uint32 controllerID, uint32 requesterID,
 			// them for the rest of the boot -- FreeVectors() is never called
 			// for a request that failed -- and leave their LPIs enabled in the
 			// shared property table with nothing mapped behind them. This one
-			// never reached the ITT, so it gets its bookkeeping cleared but no
-			// DISCARD.
+			// gets its LPI disabled but no DISCARD. A stalled MAPTI was not
+			// executed, so its vector is free again; one that timed out may
+			// still be executed by an ITS that is merely slow, so its vector
+			// is kept, like one whose DISCARD fails.
 			((volatile uint8*)fPropertyTable)[lpi - GIC_LPI_BASE]
 				= GIC_PRIORITY_DEFAULT;
-			fAllocated[index / 32] &= ~(1u << (index % 32));
+			if (status != B_TIMED_OUT)
+				fAllocated[index / 32] &= ~(1u << (index % 32));
 
 			for (uint32 j = 0; j < i; j++)
 				_ReleaseVector((uint32)found + j);
@@ -1296,9 +1325,9 @@ GICv3ITS::FreeVectors(uint32 count, uint32 startVector)
 	MutexLocker locker(fLock);
 
 	// Every ITS a released vector was mapped on needs its collections
-	// invalidated; a
-	// run of vectors normally belongs to one device, and so to one ITS. With
-	// nothing released, the first ITS gets them, as it always did.
+	// invalidated; a run of vectors normally belongs to one device, and so to
+	// one ITS. With nothing released, the first ITS gets them, as it always
+	// did.
 	uint32 unitMask = 0;
 	int32 index = (int32)startVector - fVectorBase;
 	while (count > 0 && index >= 0 && index < GIC_ITS_MAX_VECTORS) {
