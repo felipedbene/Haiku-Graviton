@@ -56,6 +56,9 @@
 
 // Redistributor, RD_base frame
 #define GICR_CTLR				0x0000
+// Register Write Pending: a GICR_ICENABLER0/ICENABLER<n>E write has yet to take
+// effect (Arm IHI 0069, GICR_CTLR).
+#define GICR_CTLR_RWP			(1u << 3)
 #define GICR_TYPER				0x0008
 #define GICR_WAKER				0x0014
 
