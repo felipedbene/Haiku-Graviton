@@ -101,7 +101,6 @@ GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 
 	memset(fDevices, 0, sizeof(fDevices));
 	memset(fCollectionTargets, 0, sizeof(fCollectionTargets));
-	fCollectionTarget = 0;
 	fCollectionCount = 0;
 	fCommandIndex = 0;
 	fTranslationID = translationID;
@@ -265,7 +264,7 @@ GICv3ITSUnit::Teardown()
 // TYPER.PTA) is this ITS's own.
 status_t
 GICv3ITSUnit::MapCollections(const its_redistributor_target* targets,
-	uint32 targetCount, const its_redistributor_target& boot)
+	uint32 targetCount)
 {
 	// One collection per CPU, so long as the ITS can hold that many. If it
 	// holds fewer, the round-robin folds the extra CPUs back onto the ones it
@@ -282,15 +281,18 @@ GICv3ITSUnit::MapCollections(const its_redistributor_target* targets,
 		fCollectionTargets[cpu] = fPhysicalTargetAddress
 			? (targets[cpu].physical >> 16) : targets[cpu].processor;
 	}
-	fCollectionTarget = fPhysicalTargetAddress
-		? (boot.physical >> 16) : boot.processor;
 
+	// A redistributor may hold LPI configuration it cached before this ITS
+	// targeted it, so each new collection is invalidated as it is mapped
+	// (Linux its_cpu_init_collection(): MAPC, then INVALL of that collection).
 	for (uint32 collection = 0; collection < fCollectionCount; collection++) {
 		status_t status = _MapCollection(collection,
 			fCollectionTargets[collection], true);
 		if (status != B_OK)
 			return status;
-		_Sync(fCollectionTargets[collection]);
+		status = _InvalidateCollection(collection);
+		if (status != B_OK)
+			return status;
 	}
 
 	return B_OK;
@@ -365,8 +367,7 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 	uint32 kept = 0;
 	for (uint32 i = 0; i < fUnitCount; i++) {
 		GICv3ITSUnit* unit = fUnits[i];
-		status = unit->MapCollections(fTargets, GIC_ITS_MAX_COLLECTIONS,
-			fBootTarget);
+		status = unit->MapCollections(fTargets, GIC_ITS_MAX_COLLECTIONS);
 		if (status != B_OK) {
 			ERROR("ITS id %" B_PRIu32 ": mapping its collections failed: %s; "
 				"devices wired to it get no MSIs\n", unit->fTranslationID,
@@ -877,13 +878,6 @@ GICv3ITSUnit::_SubmitCommand(const uint64* command)
 }
 
 
-status_t
-GICv3ITSUnit::_Sync()
-{
-	return _Sync(fCollectionTarget);
-}
-
-
 // SYNC ensures earlier commands affecting a given redistributor have completed.
 // A MAPTI to a new collection has to be synced against that collection's
 // target, not always the boot CPU's.
@@ -968,16 +962,46 @@ GICv3ITSUnit::_Discard(uint32 deviceID, uint32 eventID)
 }
 
 
+// INVALL names one collection (ICID, DW2[15:0]) and makes the redistributor
+// that collection targets drop the LPI configuration it has cached, so it
+// re-reads the property table. The SYNC against that same redistributor waits
+// for it to finish (Linux its_send_invall(), whose SYNC goes to the
+// collection's target). Each CPU has its own collection, and so its own
+// redistributor and cache, on every ITS: invalidating collection 0 alone left
+// every other CPU holding whatever it had cached (#1207).
 status_t
-GICv3ITSUnit::_InvalidateAll()
+GICv3ITSUnit::_InvalidateCollection(uint32 collection)
 {
-	uint64 command[4] = { GITS_CMD_INVALL, 0, 0, 0 };
-	return _SubmitCommand(command);
+	uint64 command[4] = { GITS_CMD_INVALL, 0, (uint64)(collection & 0xffff),
+		0 };
+	status_t status = _SubmitCommand(command);
+	if (status != B_OK)
+		return status;
+	return _Sync(fCollectionTargets[collection]);
 }
 
 
-// Undoes one vector's worth of AllocateVectors(). The caller owns the INVALL and
-// the SYNC that have to follow, since releasing a run of vectors needs only one
+// After a change to the shared LPI property table, every collection on this
+// ITS is invalidated rather than only the ones the changed LPIs are routed to
+// now: SetVectorAffinity() may have moved a vector since it was mapped, and a
+// redistributor may cache an LPI's configuration before it is ever delivered.
+// It costs one INVALL and one SYNC per CPU, and is only paid when vectors are
+// allocated or freed, never on the interrupt path.
+status_t
+GICv3ITSUnit::_InvalidateCollections()
+{
+	status_t result = B_OK;
+	for (uint32 collection = 0; collection < fCollectionCount; collection++) {
+		const status_t status = _InvalidateCollection(collection);
+		if (status != B_OK && result == B_OK)
+			result = status;
+	}
+	return result;
+}
+
+
+// Undoes one vector's worth of AllocateVectors(). The caller owns the INVALLs
+// and SYNCs that have to follow, since releasing a run of vectors needs only one
 // of each. Nothing happens for a vector that is not allocated: fVectorDevice and
 // fVectorEvent are only meaningful while the bit is set, so a stray DISCARD
 // built from them could unmap an event belonging to some other device.
@@ -1245,8 +1269,7 @@ GICv3ITS::AllocateVectors(uint32 controllerID, uint32 requesterID,
 
 			__asm__ __volatile__("dsb sy" ::: "memory");
 
-			unit->_InvalidateAll();
-			unit->_Sync();
+			unit->_InvalidateCollections();
 
 			return status;
 		}
@@ -1254,8 +1277,7 @@ GICv3ITS::AllocateVectors(uint32 controllerID, uint32 requesterID,
 
 	__asm__ __volatile__("dsb sy" ::: "memory");
 
-	unit->_InvalidateAll();
-	unit->_Sync();
+	unit->_InvalidateCollections();
 
 	startVector = fVectorBase + found;
 	address = unit->fTranslaterPhysical;
@@ -1273,7 +1295,8 @@ GICv3ITS::FreeVectors(uint32 count, uint32 startVector)
 {
 	MutexLocker locker(fLock);
 
-	// Every ITS a released vector was mapped on needs the INVALL and SYNC; a
+	// Every ITS a released vector was mapped on needs its collections
+	// invalidated; a
 	// run of vectors normally belongs to one device, and so to one ITS. With
 	// nothing released, the first ITS gets them, as it always did.
 	uint32 unitMask = 0;
@@ -1301,8 +1324,7 @@ GICv3ITS::_InvalidateUnits(uint32 unitMask)
 	for (uint32 i = 0; i < fUnitCount; i++) {
 		if ((unitMask & (1u << i)) == 0)
 			continue;
-		fUnits[i]->_InvalidateAll();
-		fUnits[i]->_Sync();
+		fUnits[i]->_InvalidateCollections();
 	}
 }
 

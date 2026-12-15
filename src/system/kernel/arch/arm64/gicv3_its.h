@@ -81,8 +81,7 @@ public:
 			// are set up.
 			status_t			MapCollections(
 									const its_redistributor_target* targets,
-									uint32 targetCount,
-									const its_redistributor_target& boot);
+									uint32 targetCount);
 
 			// Releases everything Init() set up, for an ITS being given up on.
 			void				Teardown();
@@ -102,7 +101,6 @@ private:
 			status_t			_EnsureDeviceTableLevel2(uint32 deviceID);
 
 			status_t			_SubmitCommand(const uint64* command);
-			status_t			_Sync();
 			status_t			_Sync(uint64 target);
 			status_t			_MapDevice(uint32 deviceID, phys_addr_t itt,
 									uint32 eventIDBits, bool valid);
@@ -113,7 +111,8 @@ private:
 			status_t			_MoveInterrupt(uint32 deviceID, uint32 eventID,
 									uint32 collection);
 			status_t			_Discard(uint32 deviceID, uint32 eventID);
-			status_t			_InvalidateAll();
+			status_t			_InvalidateCollection(uint32 collection);
+			status_t			_InvalidateCollections();
 
 			// Guards a single command-ring submission (fCommandIndex, CWRITER,
 			// the CREADR drain). Held only across one _SubmitCommand(), never
@@ -163,9 +162,7 @@ private:
 
 			// One collection per CPU, each targeting that CPU's redistributor,
 			// so MSIs can be spread across cores. Collection id == cpu id.
-			// fCollectionTarget keeps the boot CPU's target for the plain
-			// _Sync(). fMaxCollections is what the ITS can hold.
-			uint64				fCollectionTarget;
+			// fMaxCollections is what the ITS can hold.
 			uint64				fCollectionTargets[GIC_ITS_MAX_COLLECTIONS];
 			uint32				fCollectionCount;
 			uint32				fMaxCollections;
