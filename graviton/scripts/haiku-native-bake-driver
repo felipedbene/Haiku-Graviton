@@ -84,9 +84,17 @@
 #   HG_NATIVE_VPC_NAME  VPC (Name tag) whose Private subnets the boxes go in;
 #                       HG_NATIVE_SUBNET pins one instead
 #   HG_NATIVE_TYPES     instance types to try, in order (default
-#                       c8g.4xlarge,c7g.4xlarge,m8g.4xlarge)
+#                       c9g.8xlarge,c8g.8xlarge,c8g.4xlarge,c7g.4xlarge,m8g.4xlarge).
+#                       The pipeline ALWAYS sets this from
+#                       NATIVE_BUILDER_TYPES in pipeline/lib/config.ts, so the
+#                       default here applies to a hand-run only.
 #   HG_PARITY_TYPES     the same for the parity host (default c8g.xlarge,c7g.xlarge)
 #   HG_NATIVE_DISK_GIB  builder root volume (default 150)
+#   HG_NATIVE_DISK_IOPS gp3 IOPS for that volume (default 16000, clamped to
+#                       500/GiB -- see gp3_iops)
+#   HG_NATIVE_DISK_MBPS gp3 throughput for it (default 1000, clamped to IOPS/4).
+#                       The parity volumes are NOT provisioned; see the note at
+#                       their block-device mapping.
 #   HG_SOURCE_REPO      https clone URL of this repository
 #   HG_SOURCE_COMMIT    commit to bake (default CODEBUILD_RESOLVED_SOURCE_VERSION)
 #   HAIKU_GRAVITON_BUCKET  ssm-run's output bucket
@@ -143,15 +151,48 @@ NATIVE_TYPES="${HG_NATIVE_TYPES:-c9g.8xlarge,c8g.8xlarge,c8g.4xlarge,c7g.4xlarge
 PARITY_TYPES="${HG_PARITY_TYPES:-c8g.xlarge,c7g.xlarge}"
 DISK_GIB="${HG_NATIVE_DISK_GIB:-150}"
 # gp3 provisioning for the bake root. The volume was created with VolumeType
-# gp3 and nothing else, i.e. the 3000 IOPS / 125 MB/s FLOOR, and the `gpt` step
-# copies the ~19 GiB mmc image into a 20 GiB raw across it -- a read plus a
-# write through 125 MB/s, which is the measured 352 s almost exactly. 1000 MB/s
-# is gp3's ceiling and needs >= 4000 IOPS (the 0.25 MB/s-per-IOPS rule); the
-# instance must also be able to carry it, and c9g.8xlarge/c8g.8xlarge offer
-# 12000/10000 Mbps of EBS bandwidth, so the volume is the binding limit, not
-# the host. Overridable for a smaller bake box, whose EBS ceiling may be lower.
+# gp3 and nothing else, i.e. the 3000 IOPS / 125 MB/s FLOOR, while the `gpt`
+# step copies the whole mmc image into the raw across it -- a read plus a write
+# through 125 MB/s. The per-run numbers that motivated this live in the PR and
+# in the bake's own `timings` output, not here, because a comment holding
+# measurements goes stale on the next run.
+#
+# These are gp3's ceiling values, and they are NOT used as given: see gp3_iops.
 DISK_IOPS="${HG_NATIVE_DISK_IOPS:-16000}"
 DISK_MBPS="${HG_NATIVE_DISK_MBPS:-1000}"
+
+# gp3_iops <requested> <volume GiB> -- the IOPS a gp3 volume of that size may
+# actually carry.
+#
+# gp3 allows at most 500 IOPS per GiB, and run-instances REJECTS a mapping that
+# asks for more (InvalidParameterValue), which fails the whole launch rather
+# than degrading. The bake root is 150 GiB, so 500 x 150 = 75000 leaves 16000
+# well inside the cap -- but HG_NATIVE_DISK_GIB is overridable, and a smaller
+# box would make the same literal invalid. Clamping here keeps the knob safe at
+# any size instead of making every caller remember the rule.
+#
+# Throughput has its own rule, at most 0.25 MB/s per IOPS, so the clamped IOPS
+# bounds the throughput too; 1000 MB/s needs 4000 IOPS, which 8 GiB already
+# covers.
+gp3_iops() {
+	local want="$1" gib="$2" cap
+	cap=$((gib * 500))
+	if [ "$want" -gt "$cap" ]; then
+		echo "$cap"
+	else
+		echo "$want"
+	fi
+}
+
+gp3_mbps() {
+	local want="$1" iops="$2" cap
+	cap=$((iops / 4))
+	if [ "$want" -gt "$cap" ]; then
+		echo "$cap"
+	else
+		echo "$want"
+	fi
+}
 SSM_WAIT="${HG_SSM_WAIT:-900}"
 BOOTSTRAP_BUDGET="${HG_BOOTSTRAP_BUDGET:-900}"
 BAKE_BUDGET="${HG_NATIVE_BAKE_BUDGET:-9000}"
@@ -437,8 +478,10 @@ do_bake() {
 	t0=$SECONDS
 	# The user-data watchdog spans every budget from launch: SSM, bootstrap,
 	# bake, the tail read, plus a margin.
+	bake_iops="$(gp3_iops "$DISK_IOPS" "$DISK_GIB")"
+	bake_mbps="$(gp3_mbps "$DISK_MBPS" "$bake_iops")"
 	launch haiku-native-bake "$NATIVE_TYPES" "${HG_NATIVE_PROFILE:?HG_NATIVE_PROFILE}" "$ami" \
-		"[{\"DeviceName\":\"$(root_device "$ami")\",\"Ebs\":{\"VolumeSize\":$DISK_GIB,\"VolumeType\":\"gp3\",\"Iops\":$DISK_IOPS,\"Throughput\":$DISK_MBPS,\"DeleteOnTermination\":true}}]" \
+		"[{\"DeviceName\":\"$(root_device "$ami")\",\"Ebs\":{\"VolumeSize\":$DISK_GIB,\"VolumeType\":\"gp3\",\"Iops\":$bake_iops,\"Throughput\":$bake_mbps,\"DeleteOnTermination\":true}}]" \
 		"$(user_data "$((SSM_WAIT + BOOTSTRAP_BUDGET + BAKE_BUDGET + 1800))")"
 	iid="$LAUNCHED"
 	result_put NATIVE_INSTANCE_ID "$iid"
@@ -641,13 +684,25 @@ do_parity() {
 	result_put PARITY_SNAPSHOT_SECS "$((SECONDS - t0))"
 
 	# Sizes still differ (harmless, and visible in the console).
-	# Both volumes carry the same gp3 provisioning as the bake root, for a
-	# second reason on top of raw throughput: a volume restored from a snapshot
-	# loads its blocks from S3 on first touch, and this stage's whole job is to
-	# walk two 20 GiB filesystems end to end, so every block is a first touch.
+	#
+	# The parity volumes stay at the gp3 DEFAULT, deliberately, and the bake
+	# root's provisioning is not copied here. Two reasons, both measured rather
+	# than assumed:
+	#
+	# 1. They are small. They are sized from the raw, so about 21 and 22 GiB,
+	#    and gp3's 500-IOPS-per-GiB cap puts their ceiling near 10500. Asking
+	#    for the root's 16000 would make run-instances REJECT the launch, which
+	#    fails this stage on every run (PR #1249 review).
+	# 2. It would not help anyway. The parity hosts are c8g.xlarge / c7g.xlarge,
+	#    whose EBS baseline is 156 MB/s, so the host is the limit well before
+	#    the volume is. And the real cost here is that a snapshot-restored
+	#    volume fetches each block from S3 on FIRST TOUCH, which this stage does
+	#    to every block -- provisioned IOPS does not change that. The knob for
+	#    it is VolumeInitializationRate, or Fast Snapshot Restore; neither is
+	#    used here and neither should be added without measuring it.
 	nat_gib=$((ROOT_GIB + 1)); ref_gib=$((ROOT_GIB + 2))
 	launch haiku-native-parity "$PARITY_TYPES" "${HG_PARITY_PROFILE:?HG_PARITY_PROFILE}" "$ami" \
-		"[{\"DeviceName\":\"/dev/sdf\",\"Ebs\":{\"SnapshotId\":\"$snap_native\",\"VolumeSize\":$nat_gib,\"VolumeType\":\"gp3\",\"Iops\":$DISK_IOPS,\"Throughput\":$DISK_MBPS,\"DeleteOnTermination\":true}},{\"DeviceName\":\"/dev/sdg\",\"Ebs\":{\"SnapshotId\":\"$snap_ref\",\"VolumeSize\":$ref_gib,\"VolumeType\":\"gp3\",\"Iops\":$DISK_IOPS,\"Throughput\":$DISK_MBPS,\"DeleteOnTermination\":true}}]" \
+		"[{\"DeviceName\":\"/dev/sdf\",\"Ebs\":{\"SnapshotId\":\"$snap_native\",\"VolumeSize\":$nat_gib,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}},{\"DeviceName\":\"/dev/sdg\",\"Ebs\":{\"SnapshotId\":\"$snap_ref\",\"VolumeSize\":$ref_gib,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
 		"$(user_data "$((SSM_WAIT + PARITY_BUDGET + 900))")"
 	iid="$LAUNCHED"
 	result_put PARITY_INSTANCE_ID "$iid"
