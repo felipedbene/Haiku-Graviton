@@ -267,7 +267,10 @@ def main():
     if walk:
         for name, script, want_rc, want_id, want_calls, want_msg in WALK_CASES:
             rc, out, err = run_walk(walk, script)
-            got_id, _, got_calls = out.partition("|")
+            got_id, got_calls, left, traps = (out.split("|", 3) + ["", "", ""])[:4]
+            check(left == "none" and traps == "",
+                  "%s: the walk removed its temp file and cleared its traps "
+                  "(left %r, traps %r)" % (name, left, traps))
             if want_msg:
                 check(want_msg in err, "%s: says %r" % (name, want_msg))
             check(rc == want_rc and got_id == want_id
@@ -278,6 +281,8 @@ def main():
         check("launch_in_subnets || exit 1" in
               open(launch, encoding="utf-8").read(),
               "haiku-launch calls the walk and fails when it does")
+
+    print()
     print("== haiku-launch --help prints the whole header")
     hdr = []
     for i, line in enumerate(open(launch, encoding="utf-8")):
@@ -346,6 +351,9 @@ WALK_CASES = [
     ("ICE everywhere fails after trying every AZ",
      {"subnet-a": ICE, "subnet-b": ICE, "subnet-c": ICE},
      1, "", "subnet-a subnet-b subnet-c", "(3 no capacity, 0 unsupported)"),
+    ("no capacity in one AZ, Unsupported in the other: counts both",
+     {"subnet-a": ICE, "subnet-b": UNSUP},
+     1, "", "subnet-a subnet-b", "(1 no capacity, 1 unsupported)"),
     ("Unsupported everywhere names the configuration, not capacity",
      {"subnet-a": UNSUP, "subnet-b": UNSUP},
      1, "", "subnet-a subnet-b", "every candidate subnet answered Unsupported"),
@@ -371,8 +379,9 @@ def run_walk(walk, script):
         for sub, e in script.items())
     order = " ".join(script)
     prog = (
-        # The real script's shell options, so an edit that trips errexit or
-        # pipefail inside the walk fails here too.
+        # The real script's shell options. Called with `||` as in the script,
+        # so errexit is suspended inside the walk in both; -u and pipefail are
+        # live.
         'set -euo pipefail\n'
         'CALLS_F="$(mktemp)"\n'
         'aws() {\n'
@@ -390,7 +399,10 @@ def run_walk(walk, script):
         '%s\n'
         'rc=0; launch_in_subnets || rc=$?\n'
         'CALLS="$(cat "$CALLS_F")"; rm -f "$CALLS_F"\n'
-        'printf "%%s|%%s" "$INSTANCE" "${CALLS%% }"\n'
+        # After the walk: is its temp file gone, and are its traps cleared?
+        'left=none; [ -n "$LAUNCH_ERR" ] && [ -e "$LAUNCH_ERR" ] && left=file\n'
+        'traps="$(trap -p EXIT INT TERM)"\n'
+        'printf "%%s|%%s|%%s|%%s" "$INSTANCE" "${CALLS%% }" "$left" "$traps"\n'
         'exit $rc\n' % (cases, shlex.quote(order), walk))
     r = subprocess.run(["bash", "-c", prog], capture_output=True, text=True)
     return r.returncode, r.stdout, r.stderr
