@@ -1,0 +1,9 @@
+07:58:38 i-05be081ba9c18e931 note: serial attached after the loader banner of boot 1
+07:58:41 i-05be081ba9c18e931 boot 1 via launch: good | login yes | boot-to-app_server -s | rwp-lines 0 | guard-lines 0
+08:07:36 i-05be081ba9c18e931 boot 2 via reboot: good | login yes | boot-to-app_server 276.3s | rwp-lines 0 | guard-lines 0
+08:16:58 i-05be081ba9c18e931 boot 3 via guest: good | login yes | boot-to-app_server 276.5s | rwp-lines 0 | guard-lines 0
+08:43:18 i-05be081ba9c18e931 boot 4 via stop: good | login yes | boot-to-app_server ~275s (start 08:21:21 -> first app_server 08:26:04; serial reattached 8 s after start, loader banner missed) | rwp-lines 0 | guard-lines 0
+08:43:25 i-05be081ba9c18e931 note: cycle resumed after boot 4; the next three lines are boots 5-7
+08:52:04 i-05be081ba9c18e931 boot 1 via reboot: good | login yes | boot-to-app_server 277.6s | rwp-lines 0 | guard-lines 0
+09:01:26 i-05be081ba9c18e931 boot 2 via guest: good | login yes | boot-to-app_server 277.3s | rwp-lines 0 | guard-lines 0
+09:11:07 i-05be081ba9c18e931 boot 7 via stop: good | login yes | boot-to-app_server ~285s (start 09:06:00 -> first app_server 09:10:44; serial reattached 5 s after start, loader banner missed) | rwp-lines 0 | guard-lines 0

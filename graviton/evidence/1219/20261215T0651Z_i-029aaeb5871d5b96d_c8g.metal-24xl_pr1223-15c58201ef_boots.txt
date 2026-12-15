@@ -1,0 +1,12 @@
+06:53:58 i-029aaeb5871d5b96d note: serial attached after the loader banner of boot 1
+06:55:35 i-029aaeb5871d5b96d boot 1 via launch: good | login yes | boot-to-app_server -s | rwp-lines 0 | guard-lines 0
+07:01:14 i-029aaeb5871d5b96d boot 2 via reboot: good | login yes | boot-to-app_server 96.3s | rwp-lines 0 | guard-lines 0
+07:06:39 i-029aaeb5871d5b96d boot 3 via guest: good | login yes | boot-to-app_server 96.5s | rwp-lines 0 | guard-lines 0
+07:12:55 i-029aaeb5871d5b96d boot 4 via stop: good | login yes | boot-to-app_server 96.7s | rwp-lines 0 | guard-lines 0
+07:18:19 i-029aaeb5871d5b96d boot 5 via reboot: good | login yes | boot-to-app_server 96.8s | rwp-lines 0 | guard-lines 0
+07:24:05 i-029aaeb5871d5b96d boot 6 via guest: good | login yes | boot-to-app_server 96.8s | rwp-lines 0 | guard-lines 0
+07:29:44 i-029aaeb5871d5b96d boot 7 via reboot: good | login yes | boot-to-app_server 96.9s | rwp-lines 0 | guard-lines 0
+07:35:49 i-029aaeb5871d5b96d boot 8 via stop: good | login yes | boot-to-app_server 97.0s | rwp-lines 0 | guard-lines 0
+07:41:29 i-029aaeb5871d5b96d boot 9 via guest: good | login yes | boot-to-app_server 96.9s | rwp-lines 0 | guard-lines 0
+07:47:13 i-029aaeb5871d5b96d boot 10 via reboot: good | login yes | boot-to-app_server 96.9s | rwp-lines 0 | guard-lines 0
+07:47:13 i-029aaeb5871d5b96d done

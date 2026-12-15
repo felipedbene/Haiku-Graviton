@@ -1,0 +1,6 @@
+07:54:44 i-08255eb9e99d7659d note: serial attached after the loader banner of boot 1
+07:54:46 i-08255eb9e99d7659d boot 1 via launch: good | login yes | boot-to-app_server -s | rwp-lines 0 | guard-lines 0
+08:00:00 i-08255eb9e99d7659d boot 2 via reboot: good | login yes | boot-to-app_server 29.0s | rwp-lines 0 | guard-lines 0
+08:05:25 i-08255eb9e99d7659d boot 3 via guest: good | login yes | boot-to-app_server 29.9s | rwp-lines 0 | guard-lines 0
+08:11:46 i-08255eb9e99d7659d boot 4 via stop: good | login yes | boot-to-app_server 29.4s | rwp-lines 0 | guard-lines 0
+08:11:46 i-08255eb9e99d7659d done
