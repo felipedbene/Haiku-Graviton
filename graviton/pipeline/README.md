@@ -645,13 +645,16 @@ The canonical AMI is protected whatever the selector is, and `--tag canonical=..
 is refused outright (it would select only the protected image — a guaranteed no-op
 that reads like a working command).
 
-`prune` also never retires an AMI tagged `auto-delete=no` or carrying a
-`rollback-for` tag. It lists them as `KEEP <ami> <date> (protected: <tag>)`, and
-they do not use a keep slot. `promote` turns the outgoing canonical into the pinned
-rollback (`rollback-for=<new canonical>`, `auto-delete=no` kept, on the AMI and its
-snapshots) and releases both tags from the older rollback, so one rollback is pinned
-at a time and the released one ages out through normal retention. An image pinned by
-hand with only `auto-delete=no` is never released. Offline test:
+`prune` also never retires an AMI that carries a `rollback-for` tag or any
+`auto-delete` value other than `yes`/`true` (`no`, `off`, `never`, a date: all
+protect). It lists them as `KEEP <ami> <date> (protected: <tag>)`, and they do not
+use a keep slot. `promote` turns the outgoing canonical into the script's pinned
+rollback (`rollback-for=<new canonical>`, `auto-delete=no` kept,
+`pinned-by=haiku-canonical`, on the AMI and its snapshots). Once the new canonical
+is tagged and protected, it releases the older pin that carries
+`pinned-by=haiku-canonical`, so one script pin exists at a time and the released one
+ages out through normal retention. A pin set by hand (no `pinned-by` marker) is never
+released, whatever its `rollback-for` says. Offline test:
 `graviton/scripts/haiku-canonical-selftest`.
 
 ### A failing perf gate still fails an oven bake

@@ -13,16 +13,19 @@
 #                        [--keep N]      #   (default N=3; dry-run unless --apply)
 #                        [--tag K=V]     #   select on K=V instead of candidate=true
 #
-# Protection (issue #1225). prune NEVER retires an AMI that is canonical, tagged
-# auto-delete=no, or carries a rollback-for tag; such images print as
-# `KEEP <ami> <date> (protected: <tag>)` and do not use a keep slot. promote does
-# not unprotect the outgoing canonical: it tags it (AMI + snapshots)
-# rollback-for=<new canonical> and keeps auto-delete=no, so the previous golden
-# image survives as the one pinned rollback. It then releases both tags (AMI +
-# snapshots) from any OLDER rollback whose rollback-for names a superseded
-# canonical, so exactly one rollback is pinned at a time and the released image
-# ages out through the normal keep-N retention. An AMI pinned by hand with only
-# auto-delete=no (no rollback-for) is never released by this script.
+# Protection (issue #1225). prune NEVER retires an AMI that is canonical, carries
+# a rollback-for tag, or has any auto-delete value other than yes/true (fail-safe:
+# no, off, never, a date, ... all protect); such images print as
+# `KEEP <ami> <date> (protected: <tag>)` and do not use a keep slot.
+# promote does not unprotect the outgoing canonical: it tags it (AMI + snapshots)
+# rollback-for=<new canonical>, auto-delete=no and pinned-by=haiku-canonical, so
+# the previous golden image survives as the script's one pinned rollback. Only
+# after the target is tagged canonical AND protected does it release the older
+# pin(s) it made itself -- images carrying pinned-by=haiku-canonical whose
+# rollback-for names a superseded canonical -- by removing all three tags (AMI +
+# snapshots), so the released image ages out through the normal keep-N
+# retention. A pin set by hand (no pinned-by marker) is NEVER released, whatever
+# its rollback-for says.
 #
 # `promote` accepts ANY self-owned AMI id, deliberately. Images from the test-only
 # "oven" pipeline (tagged oven=true, and candidate=true like every other bake) are
@@ -42,6 +45,10 @@ TAG_VAL="true"
 # Retention policy: keep the newest CANDIDATE_KEEP by CreationDate, deregister
 # the rest and delete their backing snapshots. The canonical AMI is ALWAYS
 # protected even though it also carries candidate=true.
+# Marker on rollback pins this script creates; promote only ever releases pins
+# that carry it, never a hand pin.
+PIN_KEY="pinned-by"
+PIN_VAL="haiku-canonical"
 CAND_KEY="candidate"
 CAND_VAL="true"
 CANDIDATE_KEEP="${HG_CANDIDATE_KEEP:-3}"
@@ -144,11 +151,17 @@ cmd_prune() {
 			echo "  KEEP  ${ami}  ${date}  (protected: rollback-for=${rf})"
 			continue
 		fi
-		if [ "$ad" = "no" ]; then
-			protected=$((protected + 1))
-			echo "  KEEP  ${ami}  ${date}  (protected: auto-delete=no)"
-			continue
-		fi
+		# Fail-safe: only an absent auto-delete or an explicit yes/true leaves
+		# the image reapable. Hand pins have used no, off and never; SpringClean
+		# reads no, but a typo must err towards keeping the image.
+		case "$(printf '%s' "$ad" | tr '[:upper:]' '[:lower:]')" in
+			''|yes|true) ;;
+			*)
+				protected=$((protected + 1))
+				echo "  KEEP  ${ami}  ${date}  (protected: auto-delete=${ad})"
+				continue
+				;;
+		esac
 		if [ "$kept" -lt "$keep" ]; then
 			kept=$((kept + 1))
 			echo "  KEEP  ${ami}  ${date}"
@@ -184,8 +197,9 @@ cmd_promote() {
 	fi
 	# Demote any prior holder(s) that are not the target. The outgoing canonical
 	# is NOT unprotected (issue #1225): it becomes the pinned rollback, tagged
-	# rollback-for=<target> with auto-delete=no kept, on the AMI AND its
-	# snapshots (SpringClean reaps snapshots separately). cmd_prune skips both
+	# rollback-for=<target> with auto-delete=no kept, plus the pinned-by marker
+	# that lets a later promote tell its own pin from a hand pin, on the AMI AND
+	# its snapshots (SpringClean reaps snapshots separately). cmd_prune skips both
 	# tags, so the previous golden image survives the prune at the end of this
 	# promote instead of being one keep-N slot away from deletion.
 	local id old_snaps demoted="" pinned_ok=1
@@ -199,8 +213,9 @@ cmd_promote() {
 			if aws ec2 create-tags --region "$REGION" \
 					--resources "$id" ${old_snaps} \
 					--tags "Key=rollback-for,Value=${target}" Key=auto-delete,Value=no \
+						"Key=${PIN_KEY},Value=${PIN_VAL}" \
 					>/dev/null 2>&1; then
-				echo "rollback (rollback-for=${target}, auto-delete=no): ${id} ${old_snaps}"
+				echo "rollback (rollback-for=${target}, auto-delete=no, ${PIN_KEY}=${PIN_VAL}): ${id} ${old_snaps}"
 			else
 				pinned_ok=0
 				echo "warning: failed to tag ${id} rollback-for=${target}; protect it by hand" \
@@ -208,34 +223,8 @@ cmd_promote() {
 			fi
 		fi
 	done
-	# Release the OLDER rollback(s): any image whose rollback-for names a
-	# canonical that is now superseded (anything but the target), so only one
-	# rollback is pinned at a time and protection does not accumulate on every
-	# promotion. Once released, the image is an ordinary candidate and cmd_prune
-	# retires it on the keep-N schedule. Skipped if pinning the new rollback
-	# failed, so a partial promote never leaves zero rollbacks. An image pinned
-	# with only auto-delete=no (no rollback-for) is not touched.
-	if [ "$pinned_ok" = 1 ]; then
-		local rid rfor
-		while IFS=$'\t' read -r rid rfor; do
-			[ -n "$rid" ] || continue
-			[ "$rid" != "$target" ] || continue
-			case " ${demoted} " in *" ${rid} "*) continue ;; esac
-			[ "$rfor" != "$target" ] || continue
-			old_snaps="$(image_snaps "$rid")"
-			if aws ec2 delete-tags --region "$REGION" \
-					--resources "$rid" ${old_snaps} \
-					--tags Key=rollback-for Key=auto-delete >/dev/null 2>&1; then
-				echo "released older rollback (was rollback-for=${rfor}): ${rid} ${old_snaps}"
-			else
-				echo "warning: failed to release rollback tags on ${rid}" >&2
-			fi
-		done <<< "$(aws ec2 describe-images --region "$REGION" --owners self \
-			--filters Name=tag-key,Values=rollback-for \
-			--query 'Images[].[ImageId,Tags[?Key==`rollback-for`].Value|[0]]' \
-			--output text)"
-	fi
-	# Set canonical on the target (idempotent).
+	# Set canonical on the target (idempotent). Under set -e a failure aborts
+	# promote here, before any older pin is released.
 	echo "canonical: ${target}"
 	aws ec2 create-tags --region "$REGION" --resources "$target" \
 		--tags "Key=${TAG_KEY},Value=${TAG_VAL}"
@@ -245,20 +234,53 @@ cmd_promote() {
 	# eventually deletes -- exactly how ami-05cf86c1c19e3ca58 ended up untagged.
 	# Tag the AMI AND its backing snapshot(s): SpringClean deletes a snapshot
 	# separately, and losing it corrupts the AMI even if the image record lives.
-	local protect_snaps
+	local protect_snaps target_ok=1
 	protect_snaps="$(image_snaps "$target")"
 	if aws ec2 create-tags --region "$REGION" \
 			--resources "$target" ${protect_snaps} \
 			--tags Key=auto-delete,Value=no >/dev/null 2>&1; then
 		echo "protected (auto-delete=no): ${target} ${protect_snaps}"
 	else
+		target_ok=0
 		echo "warning: failed to tag ${target} auto-delete=no; protect it by hand" \
 			"or SpringClean may reap the canonical" >&2
 	fi
 	# A target that was itself a rollback (promoting back to an older image) is
-	# canonical now, not a rollback: drop its rollback-for. auto-delete=no stays.
+	# canonical now, not a rollback: drop rollback-for and the script's pin
+	# marker. auto-delete=no stays.
 	aws ec2 delete-tags --region "$REGION" --resources "$target" ${protect_snaps} \
-		--tags Key=rollback-for >/dev/null 2>&1 || true
+		--tags Key=rollback-for "Key=${PIN_KEY}" >/dev/null 2>&1 || true
+	# Release the OLDER pin(s) this script made: images marked
+	# pinned-by=haiku-canonical whose rollback-for names a canonical that is now
+	# superseded (anything but the target), so only one script pin exists at a
+	# time and protection does not accumulate on every promotion. Once released
+	# the image is an ordinary candidate and cmd_prune retires it on the keep-N
+	# schedule. Hand pins (no marker) are never touched (review of #1227: the
+	# #1225 rollback was a hand pin). Runs only after the target is canonical and
+	# protected and the new rollback is pinned, so a partial promote never
+	# leaves fewer protected images than it found.
+	if [ "$pinned_ok" = 1 ] && [ "$target_ok" = 1 ]; then
+		local rid rfor
+		while IFS=$'\t' read -r rid rfor; do
+			[ -n "$rid" ] || continue
+			[ "$rid" != "$target" ] || continue
+			case " ${demoted} " in *" ${rid} "*) continue ;; esac
+			[ "$rfor" != "$target" ] || continue
+			old_snaps="$(image_snaps "$rid")"
+			if aws ec2 delete-tags --region "$REGION" \
+					--resources "$rid" ${old_snaps} \
+					--tags Key=rollback-for Key=auto-delete "Key=${PIN_KEY}" >/dev/null 2>&1; then
+				echo "released older rollback pin (was rollback-for=${rfor}): ${rid} ${old_snaps}"
+			else
+				echo "warning: failed to release rollback tags on ${rid}" >&2
+			fi
+		done <<< "$(aws ec2 describe-images --region "$REGION" --owners self \
+			--filters "Name=tag:${PIN_KEY},Values=${PIN_VAL}" \
+			--query 'Images[].[ImageId,Tags[?Key==`rollback-for`].Value|[0]]' \
+			--output text)"
+	else
+		echo "warning: not releasing older rollback pins (an earlier tag call failed)" >&2
+	fi
 	# Mirror the id into SSM so consumers can resolve the canonical AMI without a
 	# tag query. Non-fatal: the ec2 tag remains the source of truth.
 	if aws ssm put-parameter --region "$REGION" --name "$SSM_PARAM" \

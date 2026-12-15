@@ -16,16 +16,25 @@ What it checks:
   1. prune (dry-run) lists an older AMI tagged auto-delete=no, and one tagged
      rollback-for, as `KEEP ... (protected: <tag>)`, does not count them against
      the keep slots, and makes no mutating call.
+     Any auto-delete value other than yes/true (no, off, never) protects.
   2. prune --apply --keep 0 deregisters only unprotected images and deletes only
      their snapshots; canonical and protected images survive.
   3. promote <new>: the outgoing canonical keeps auto-delete=no and gains
-     rollback-for=<new> on the AMI and its snapshots; the older rollback (whose
-     rollback-for named the superseded canonical) loses both tags on the AMI and
-     snapshots, and the prune that ends the promote then retires it; an image
-     pinned only with auto-delete=no is untouched; the new canonical is tagged
-     canonical=true + auto-delete=no (AMI + snapshots) and mirrored to SSM.
-  4. promote back to the rollback: the target drops rollback-for, keeps
-     auto-delete=no, and the demoted canonical becomes the rollback.
+     rollback-for=<new> + pinned-by=haiku-canonical on the AMI and snapshots; the
+     older SCRIPT pin (marker present) loses all three tags on the AMI and
+     snapshots and the prune that ends the promote retires it; a HAND pin
+     (rollback-for + auto-delete=no, no marker) naming the same superseded
+     canonical is untouched and survives; an image pinned only with
+     auto-delete=no is untouched; the new canonical is tagged canonical=true +
+     auto-delete=no (AMI + snapshots) and mirrored to SSM.
+  4. promote back to the rollback: the target drops rollback-for and the marker,
+     keeps auto-delete=no, and the demoted canonical becomes the rollback.
+  5. the live shape (review of PR 1227): a hand pin pointing at the current
+     canonical, three newer candidates, promote with keep 0 -- the hand pin keeps
+     its tags and is not deregistered.
+  6. a failing tag call mid-promote (the rollback pin, the target's
+     canonical=true, the target's auto-delete=no): no older pin is released,
+     nothing is deregistered, the old canonical stays auto-delete=no.
 
   --script PATH  the haiku-canonical to test (default: the sibling). Pointing it
                  at the pre-fix script must make this FAIL.
@@ -57,6 +66,11 @@ log_path = os.environ["HCST_LOG"]
 argv = sys.argv[1:]
 with open(log_path, "a") as f:
     f.write(json.dumps(argv) + "\n")
+# Fault injection: HCST_FAIL is a JSON list of token lists; a call fails (exit
+# 255, no state change) when every token of one list is an exact argv element.
+for toks in json.loads(os.environ.get("HCST_FAIL", "[]")):
+    if all(t in argv for t in toks):
+        print("An error occurred (injected by selftest)", file=sys.stderr); sys.exit(255)
 st = json.load(open(state_path))
 
 def save():
@@ -173,7 +187,7 @@ def account(images):
         for s in snaps:
             # Snapshots mirror the AMI's protection tags, as promote/hand-pinning sets them.
             st["snaps"][s] = {"tags": {k: v for k, v in tags.items()
-                                       if k in ("auto-delete", "rollback-for")}}
+                                       if k in ("auto-delete", "rollback-for", "pinned-by")}}
         if tags.get("canonical") == "true":
             st["ssm"]["/haiku-graviton/canonical-ami-id"] = iid
     return st
@@ -232,8 +246,11 @@ def t_prune_dry_run(script):
         "ami-pin": image("2026-12-13T08:00:00.000Z", {"candidate": "true", "auto-delete": "no"}),
         "ami-new3": image("2026-12-12T08:00:00.000Z", {"candidate": "true"}),
         "ami-old": image("2026-12-11T08:00:00.000Z", {"candidate": "true"}),
-        # auto-delete with a value other than "no" is not protection.
+        # Fail-safe: any auto-delete value but yes/true protects.
+        "ami-adoff": image("2026-12-10T09:00:00.000Z", {"candidate": "true", "auto-delete": "off"}),
+        "ami-adnever": image("2026-12-10T08:30:00.000Z", {"candidate": "true", "auto-delete": "never"}),
         "ami-adyes": image("2026-12-10T08:00:00.000Z", {"candidate": "true", "auto-delete": "yes"}),
+        "ami-adtrue": image("2026-12-10T07:00:00.000Z", {"candidate": "true", "auto-delete": "True"}),
     })
     r = Run(script, st, ["prune", "--keep", "3"])
     show(r)
@@ -246,7 +263,10 @@ def t_prune_dry_run(script):
     for a in ("ami-new1", "ami-new2", "ami-new3"):
         check(any(l.strip().startswith("KEEP") and "protected" not in l for l in r.line(a)),
               "%s takes a keep slot (protected images did not use them)" % a)
-    for a in ("ami-old", "ami-adyes"):
+    for a, v in (("ami-adoff", "off"), ("ami-adnever", "never")):
+        check(any("KEEP" in l and "(protected: auto-delete=%s)" % v in l for l in r.line(a)),
+              "auto-delete=%s AMI is KEEP (protected)" % v)
+    for a in ("ami-old", "ami-adyes", "ami-adtrue"):
         check(any("RETIRE" in l and "would" in l for l in r.line(a)), "%s would be retired" % a)
     check(r.mutations() == [], "dry-run makes no mutating aws call")
 
@@ -279,7 +299,11 @@ def t_promote(script):
         "ami-next": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}, nsnaps=2),
         "ami-free": image("2026-12-15T11:00:00.000Z", {"candidate": "true"}),
         "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}, nsnaps=2),
-        "ami-roll": image("2026-12-14T08:00:00.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur"}, nsnaps=2),
+        # An older pin made by an earlier promote (carries the marker).
+        "ami-roll": image("2026-12-14T08:00:00.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur",
+                                                      "pinned-by": "haiku-canonical"}, nsnaps=2),
+        # A hand pin naming the same superseded canonical (no marker): the #1225 shape.
+        "ami-hand": image("2026-12-13T12:00:00.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur"}),
         "ami-pin": image("2026-12-13T08:00:00.000Z", {"candidate": "true", "auto-delete": "no"}),
     })
     r = Run(script, st, ["promote", "ami-next"], {"HG_CANDIDATE_KEEP": "1"})
@@ -288,22 +312,29 @@ def t_promote(script):
     cur = ["ami-cur"] + st["images"]["ami-cur"]["snaps"]
     for rid in cur:
         t = r.tags(rid) or {}
-        check(t.get("rollback-for") == "ami-next" and t.get("auto-delete") == "no",
-              "old canonical %s: rollback-for=ami-next, auto-delete=no (got %s)" % (rid, t))
+        check(t.get("rollback-for") == "ami-next" and t.get("auto-delete") == "no"
+              and t.get("pinned-by") == "haiku-canonical",
+              "old canonical %s: rollback-for=ami-next, auto-delete=no, pinned-by=haiku-canonical (got %s)" % (rid, t))
     check("canonical" not in r.tags("ami-cur"), "old canonical lost canonical=true")
     nxt = ["ami-next"] + st["images"]["ami-next"]["snaps"]
     check(r.tags("ami-next").get("canonical") == "true", "new canonical tagged canonical=true")
     for rid in nxt:
         t = r.tags(rid) or {}
-        check(t.get("auto-delete") == "no" and "rollback-for" not in t,
-              "new canonical %s: auto-delete=no, no rollback-for (got %s)" % (rid, t))
+        check(t.get("auto-delete") == "no" and "rollback-for" not in t and "pinned-by" not in t,
+              "new canonical %s: auto-delete=no, no rollback-for/pinned-by (got %s)" % (rid, t))
     check(r.state["ssm"].get("/haiku-graviton/canonical-ami-id") == "ami-next", "SSM mirror = ami-next")
     # The older rollback was released, and the promote's own prune (keep 1) retired it.
     rel = [c for c in r.calls if c[1] == "delete-tags" and "ami-roll" in c]
     check(rel and all(s in rel[0] for s in st["images"]["ami-roll"]["snaps"])
-          and "Key=rollback-for" in rel[0] and "Key=auto-delete" in rel[0],
-          "older rollback released: rollback-for + auto-delete removed from AMI and snapshots")
-    check("ami-roll" not in r.state["images"], "released older rollback retired by the promote's prune")
+          and "Key=rollback-for" in rel[0] and "Key=auto-delete" in rel[0] and "Key=pinned-by" in rel[0],
+          "older script pin released: rollback-for + auto-delete + pinned-by removed from AMI and snapshots")
+    check("ami-roll" not in r.state["images"], "released older script pin retired by the promote's prune")
+    check(r.state["images"].get("ami-hand", {}).get("tags")
+          == {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur"},
+          "hand pin (rollback-for=superseded canonical, no marker) keeps all its tags")
+    check(all(r.tags(s) == {"auto-delete": "no", "rollback-for": "ami-cur"}
+              for s in st["images"]["ami-hand"]["snaps"]), "hand pin snapshots keep their tags")
+    check(not any("ami-hand" in c for c in r.mutations()), "no mutating call names the hand pin")
     check("ami-cur" in r.state["images"] and "ami-next" in r.state["images"],
           "new canonical and new rollback survive the prune")
     check(r.state["images"].get("ami-pin", {}).get("tags") == {"candidate": "true", "auto-delete": "no"},
@@ -316,15 +347,16 @@ def t_promote_back(script):
     print("promote back to the rollback: roles swap, target drops rollback-for")
     st = account({
         "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}),
-        "ami-roll": image("2026-12-14T08:00:00.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur"}),
+        "ami-roll": image("2026-12-14T08:00:00.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur",
+                                                      "pinned-by": "haiku-canonical"}),
     })
     r = Run(script, st, ["promote", "ami-roll"])
     show(r)
     check(r.rc == 0, "exit 0")
     for rid in ["ami-roll"] + st["images"]["ami-roll"]["snaps"]:
         t = r.tags(rid) or {}
-        check(t.get("auto-delete") == "no" and "rollback-for" not in t,
-              "new canonical %s: auto-delete=no kept, rollback-for dropped (got %s)" % (rid, t))
+        check(t.get("auto-delete") == "no" and "rollback-for" not in t and "pinned-by" not in t,
+              "new canonical %s: auto-delete=no kept, rollback-for/pinned-by dropped (got %s)" % (rid, t))
     check(r.tags("ami-roll").get("canonical") == "true", "ami-roll is canonical")
     for rid in ["ami-cur"] + st["images"]["ami-cur"]["snaps"]:
         t = r.tags(rid) or {}
@@ -333,11 +365,61 @@ def t_promote_back(script):
     check(set(r.state["images"]) == {"ami-cur", "ami-roll"}, "nothing deregistered")
 
 
+def t_promote_live_hand_pin(script):
+    print("live shape: a hand pin on the current canonical survives promote + prune (keep 0)")
+    st = account({
+        "ami-next": image("2026-12-16T10:00:00.000Z", {"candidate": "true"}),
+        "ami-cur": image("2026-12-15T15:21:27.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}),
+        "ami-c1": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}),
+        "ami-c2": image("2026-12-15T11:00:00.000Z", {"candidate": "true"}),
+        "ami-c3": image("2026-12-14T21:40:06.000Z", {"candidate": "true"}),
+        "ami-hand": image("2026-12-14T20:45:46.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur"}),
+    })
+    r = Run(script, st, ["promote", "ami-next"], {"HG_CANDIDATE_KEEP": "0"})
+    show(r)
+    check(r.rc == 0, "exit 0")
+    check("ami-hand" in r.state["images"], "hand pin still registered after promote + prune")
+    check(r.state["images"].get("ami-hand", {}).get("tags")
+          == {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur"}, "hand pin tags intact")
+    check(all(s in r.state["snaps"] for s in st["images"]["ami-hand"]["snaps"]), "hand pin snapshot intact")
+    check({"ami-next", "ami-cur", "ami-hand"} <= set(r.state["images"]), "canonical + new rollback + hand pin kept")
+    check(not ({"ami-c1", "ami-c2", "ami-c3"} & set(r.state["images"])), "unprotected candidates retired (keep 0)")
+
+
+def t_promote_tag_failures(script):
+    print("failing tag call mid-promote: no pin released, nothing deregistered, old canonical protected")
+    base = {
+        "ami-next": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}),
+        "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}),
+        "ami-roll": image("2026-12-14T08:00:00.000Z", {"candidate": "true", "auto-delete": "no", "rollback-for": "ami-cur",
+                                                      "pinned-by": "haiku-canonical"}),
+    }
+    cases = (
+        ("rollback pin", [["create-tags", "Key=rollback-for,Value=ami-next"]], True),
+        ("target canonical=true", [["create-tags", "ami-next", "Key=canonical,Value=true"]], False),
+        ("target auto-delete=no", [["create-tags", "ami-next", "Key=auto-delete,Value=no"]], True),
+    )
+    for name, fail, expect_ok in cases:
+        print(" case: %s fails" % name)
+        st = account(base)
+        r = Run(script, st, ["promote", "ami-next"],
+                {"HG_CANDIDATE_KEEP": "0", "HCST_FAIL": json.dumps(fail)})
+        show(r)
+        check((r.rc == 0) == expect_ok, "[%s] exit status %s (got rc=%d)" % (name, "0" if expect_ok else "non-zero", r.rc))
+        check(not [c for c in r.calls if c[1] == "deregister-image"], "[%s] nothing deregistered" % name)
+        check(not [c for c in r.calls if c[1] == "delete-tags" and "ami-roll" in c],
+              "[%s] older script pin not released" % name)
+        check(r.tags("ami-roll").get("auto-delete") == "no", "[%s] older pin still auto-delete=no" % name)
+        check(all(r.tags(x).get("auto-delete") == "no" for x in ["ami-cur"] + st["images"]["ami-cur"]["snaps"]),
+              "[%s] old canonical (AMI + snaps) still auto-delete=no" % name)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--script", default=os.path.join(HERE, "haiku-canonical"))
     a = ap.parse_args()
-    for t in (t_prune_dry_run, t_prune_apply, t_promote, t_promote_back):
+    for t in (t_prune_dry_run, t_prune_apply, t_promote, t_promote_back,
+              t_promote_live_hand_pin, t_promote_tag_failures):
         t(a.script)
     if FAILURES:
         print("haiku-canonical-selftest: %d FAILED" % len(FAILURES))
