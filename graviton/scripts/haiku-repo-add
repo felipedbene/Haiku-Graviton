@@ -95,11 +95,12 @@ have_tool "${PACKAGE_REPO_TOOL:-}" || die "no 'package_repo' tool (set PACKAGE_R
 # ---- resolve the S3 / CloudFront client (#68) -----------------------------
 # Bulk S3 + CloudFront used to force this whole script onto an Ubuntu peer with
 # awscli. It now runs natively on Haiku by routing every `aws s3`/`aws cloudfront`
-# call through `haiku-aws`, which prefers the native `debeos-aws` client and
-# falls back to the stock `aws` when debeos-aws is absent (a Linux builder). The
+# call through `haiku-aws`, which prefers the real `aws` (aws-cli v2) and falls
+# back to the native `debeos-aws` client when `aws` is absent -- today's boxes
+# carry only debeos-aws, so this stays native until the #1190 aws hpkg lands. The
 # publish host ships haiku-aws beside this script; a Linux builder without it
-# falls straight through to the stock `aws`. (Pin the debeos-aws-vs-aws backend
-# via HG_AWS, which haiku-aws itself honours.)
+# falls straight through to the stock `aws`. (Pin the aws-vs-debeos-aws backend
+# via HG_AWS or HG_AWS_BACKEND=auto|aws|debeos, which haiku-aws itself honours.)
 HERE_RA="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo .)"
 if [ -x "$HERE_RA/haiku-aws" ]; then
 	AWS=("$HERE_RA/haiku-aws")

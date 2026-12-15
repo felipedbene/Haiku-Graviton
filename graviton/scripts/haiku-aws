@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 #
 # haiku-aws -- an `aws`-compatible front end for the exact S3 + CloudFront verbs
-# the DeBeOS repo-publish path calls, that prefers the NATIVE Haiku arm64 client
-# `debeos-aws` and falls back to the real `aws` CLI when it is not present.
+# the DeBeOS repo-publish path calls. On a Haiku box it PREFERS the real `aws`
+# (aws-cli v2, built from the #1190 hpkg) and falls back to the native arm64
+# client `debeos-aws` when `aws` is absent. Every current Haiku box carries
+# `debeos-aws` and NO `aws`, so this preference leaves their behaviour unchanged
+# until the aws hpkg lands -- the switch is a no-op until it is proven.
 #
 # Why it exists (DeBeOS #68 / #120): the publish flow needs bulk S3 (mirror the
 # whole published pool down, rebuild the index, mirror it back up with --delete)
@@ -16,20 +19,26 @@
 # stock `aws`, so the same scripts keep working there unchanged.
 #
 # Backend selection (first match wins):
-#   HG_AWS=<path>        explicit backend binary (debeos-aws OR aws); used as-is
-#   debeos-aws on PATH   -> native backend (the Haiku publish case)
-#   /boot/system/bin/debeos-aws -> native backend even when PATH omits it, as the
-#                        SSM shell's PATH does on DeBeOS (issue 1137)
-#   aws on PATH          -> stock awscli fallback (the Linux builder case)
+#   HG_AWS=<path>        explicit backend binary (debeos-aws OR aws); used as-is,
+#                        and still wins over everything below
+#   HG_AWS_BACKEND=auto  (the default) prefer `aws`, else `debeos-aws`, else error
+#   HG_AWS_BACKEND=aws   force the real aws-cli; error if it is not found
+#   HG_AWS_BACKEND=debeos force the native debeos-aws; error if it is not found
+#
+# Under `auto`, `aws` and `debeos-aws` are each looked up on PATH first and then
+# at /boot/system/bin, which the SSM shell's PATH omits on DeBeOS (issue 1137).
+# `aws` wins when both are installed; on today's boxes only `debeos-aws` exists,
+# so `auto` resolves to it and nothing changes until the aws hpkg lands.
 #
 # `debeos-aws` implements a deliberate subset and does not accept awscli-only
-# output/progress flags. When the native backend is used, those flags
-# (--only-show-errors, --quiet, --no-progress, --page-size N, --query Q,
-# --output F, and a redundant --recursive on an already-recursive sync) are
-# stripped; every meaningful flag the publish path uses (--region, --delete,
-# --exclude, --include, --distribution-id, --paths) is understood by debeos-aws
-# and passed through untouched. Against the stock `aws` fallback nothing is
-# stripped -- the arguments are forwarded verbatim.
+# output/progress flags. ONLY when the resolved backend is the native debeos-aws
+# (KIND=native) those flags (--only-show-errors, --quiet, --no-progress,
+# --page-size N, --query Q, --output F, and a redundant --recursive on an
+# already-recursive sync) are stripped; every meaningful flag the publish path
+# uses (--region, --delete, --exclude, --include, --distribution-id, --paths) is
+# understood by debeos-aws and passed through untouched. When the backend is the
+# real `aws` (KIND=aws) NOTHING is stripped -- the arguments are forwarded
+# verbatim, so aws-cli sees exactly what the caller wrote.
 #
 # Usage mirrors the publish path's calls (see haiku-repo-add / haiku-repo-publish):
 #   haiku-aws s3 ls   [s3://bucket[/prefix]] [--region R]
@@ -45,6 +54,21 @@ die() { echo "haiku-aws: $*" >&2; exit 2; }
 
 # ---- resolve the backend once --------------------------------------------
 # BACKEND is the binary to invoke; KIND is "native" (debeos-aws) or "aws".
+HG_AWS_BACKEND="${HG_AWS_BACKEND:-auto}"
+
+# Each resolver sets BACKEND/KIND from the first client it finds (PATH, then the
+# /boot/system/bin path the SSM shell omits) and returns non-zero if it finds none.
+_resolve_aws() {
+	if command -v aws >/dev/null 2>&1; then BACKEND="aws"; KIND=aws; return 0; fi
+	if [ -x /boot/system/bin/aws ]; then BACKEND="/boot/system/bin/aws"; KIND=aws; return 0; fi
+	return 1
+}
+_resolve_debeos() {
+	if command -v debeos-aws >/dev/null 2>&1; then BACKEND="debeos-aws"; KIND=native; return 0; fi
+	if [ -x /boot/system/bin/debeos-aws ]; then BACKEND="/boot/system/bin/debeos-aws"; KIND=native; return 0; fi
+	return 1
+}
+
 if [ -n "${HG_AWS:-}" ]; then
 	BACKEND="$HG_AWS"
 	command -v "$BACKEND" >/dev/null 2>&1 || [ -x "$BACKEND" ] || die "HG_AWS=$BACKEND is not executable"
@@ -52,14 +76,22 @@ if [ -n "${HG_AWS:-}" ]; then
 		debeos-aws) KIND=native ;;
 		*)          KIND=aws ;;
 	esac
-elif command -v debeos-aws >/dev/null 2>&1; then
-	BACKEND="debeos-aws"; KIND=native
-elif [ -x /boot/system/bin/debeos-aws ]; then
-	BACKEND="/boot/system/bin/debeos-aws"; KIND=native
-elif command -v aws >/dev/null 2>&1; then
-	BACKEND="aws"; KIND=aws
 else
-	die "no S3 client found (need 'debeos-aws' on a Haiku host, or 'aws' on a Linux host; or set HG_AWS)"
+	case "$HG_AWS_BACKEND" in
+		auto)
+			_resolve_aws || _resolve_debeos || \
+				die "no S3 client found (need 'aws' or 'debeos-aws' on PATH or /boot/system/bin; or set HG_AWS)"
+			;;
+		aws)
+			_resolve_aws || die "HG_AWS_BACKEND=aws but no 'aws' on PATH or /boot/system/bin"
+			;;
+		debeos)
+			_resolve_debeos || die "HG_AWS_BACKEND=debeos but no 'debeos-aws' on PATH or /boot/system/bin"
+			;;
+		*)
+			die "HG_AWS_BACKEND='$HG_AWS_BACKEND' is not one of auto|aws|debeos"
+			;;
+	esac
 fi
 
 # ---- flag filtering for the native backend -------------------------------
