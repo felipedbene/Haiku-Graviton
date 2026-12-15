@@ -261,6 +261,118 @@ rule UserBuildConfigRulePreImage
 		}
 	}
 
+	# --- official AWS CLI v2 + the python3.14 interpreter it runs on -------
+	# Issue #1190 part 3/6: the canonical image ships the real `aws`
+	# (/boot/system/bin/aws, cmd:aws) from the DeBeOS-vendored aws_cli hpkg,
+	# which replaced the retired native Go client debeos-aws (#1208). Baked as
+	# prebuilt hpkg files straight into system/packages, exactly like the SSM
+	# agent and the CloudWatch daemon above and for the same reason: the lean
+	# arm64 image has no DeBeOS repository as a HAIKU_REPOSITORIES member, so a
+	# by-name add has to resolve out of the HaikuPortsLocal companion cache,
+	# whose `package_repo create` validates every package against the HaikuPorts
+	# repo-info vendor ("Haiku Project") and rejects vendor "DeBeOS" -- failing
+	# the bake. Dropping the hpkg as a file skips the solver and the vendor
+	# check while still keeping it a package.
+	#
+	# WHY THE INTERPRETER COMES WITH IT. aws_cli is NOT self-contained: its
+	# metadata is `requires { haiku; python3.14 }` and bin/aws execs the bundled
+	# dist tree on the SYSTEM interpreter. The lean bake leaves HG_FATTY unset,
+	# so the dev closure that carries python3.14 is not added -- baking aws_cli
+	# alone would ship an `aws` that cannot start. The interpreter and the parts
+	# of its closure the arm64 mirror does not serve are therefore force-added
+	# here, in an `if $(HG_POOL_DIR)` block, which is where the comment on the
+	# HG_FATTY block below says anything an image MUST have belongs.
+	#
+	# The closure was read out of the hpkg metadata with
+	# graviton/scripts/hpkg_meta.py, not out of a recipe:
+	#   python3.14 requires cmd:file, lib:libbz2, lib:libedit, lib:libexpat,
+	#   lib:libffi >= 8.1.4, lib:libintl, lib:liblzma, lib:libncursesw,
+	#   lib:libsqlite3, lib:libssl, lib:libz, lib:libzstd.
+	# Already on the lean image: lib:libssl (openssl3 pin), lib:libz (zlib pin),
+	# lib:libzstd (zstd pin), lib:libncursesw (the ncurses6-6.6-1 force-add
+	# below, issue 784). From the mirror: lib:libexpat, served by
+	# expat-2.5.0_bootstrap-1, whose soname provides exactly the 1.8.10 floor --
+	# added by name further down with the other mirror-served packages.
+	# Force-added here, because the mirror does not serve them (or serves a copy
+	# too old): file + file_data (cmd:file; file also needs lib:libz, already
+	# present), bzip2 (lib:libbz2), libedit (lib:libedit), libffi (lib:libffi --
+	# the mirror's libffi-3.4.6_bootstrap-1 is below the >= 8.1.4 soname floor,
+	# which is why the dev block pools this copy too), xz_utils (lib:liblzma),
+	# sqlite (lib:libsqlite3) plus readline, which sqlite needs for
+	# lib:libreadline, gettext_libintl (lib:libintl) plus libiconv, which it
+	# needs for lib:libcharset/lib:libiconv. readline and libedit both need
+	# lib:libncurses, which the ncurses6 force-add provides alongside
+	# lib:libncursesw.
+	#
+	# Version-agnostic Glob for aws_cli alone, matching the agent's shape: the
+	# pool must hold exactly ONE aws_cli-*, because Glob returns readdir order
+	# and a pool carrying two revisions (the publish is additive, issue #419)
+	# would otherwise silently bake whichever came first -- refuse rather than
+	# guess. The interpreter closure is pinned by exact filename instead, the
+	# way the ncurses6/icu74 force-adds are, because those names each have a
+	# bootstrap sibling or a mirror copy that a loose glob would happily match.
+	# cross-build.yml's pool guard reads the `local awsCliGlobPattern = ...` and
+	# `local pythonClosureFiles = ...` lines out of this file, so the buildspec's
+	# sync filter and must-have check cannot drift from this list.
+	if $(HG_POOL_DIR) {
+		local awsCliGlobPattern = aws_cli-*-arm64.hpkg ;
+		local awsGlob = [ Glob $(HG_POOL_DIR) : $(awsCliGlobPattern) ] ;
+		if $(awsGlob[2]) {
+			Exit "haiku-graviton: more than one aws_cli hpkg in"
+				$(HG_POOL_DIR) "--" $(awsGlob:G=:D=)
+				"-- the pool must hold exactly one; remove the stale revision(s)" ;
+		}
+		if $(awsGlob) {
+			# The interpreter closure only has to be on the image when the CLI
+			# itself is, so it is resolved inside this branch. Each name is
+			# exact: a loose glob would match a bootstrap or mirror sibling.
+			local pythonClosureFiles =
+				python3.14-3.14.7-1-arm64.hpkg
+				file-5.43-2-arm64.hpkg
+				file_data-5.43-2-any.hpkg
+				bzip2-1.0.8-3-arm64.hpkg
+				libedit-20230828_3.1-1-arm64.hpkg
+				libffi-3.4.6-1-arm64.hpkg
+				xz_utils-5.8.3-1-arm64.hpkg
+				sqlite-3.50.4.0-1-arm64.hpkg
+				readline-8.3.003-1-arm64.hpkg
+				gettext_libintl-1.0-1-arm64.hpkg
+				libiconv-1.18-1-arm64.hpkg
+				;
+			local missingClosure ;
+			local closureName ;
+			for closureName in $(pythonClosureFiles) {
+				if ! [ Glob $(HG_POOL_DIR) : $(closureName) ] {
+					missingClosure += $(closureName) ;
+				}
+			}
+			if $(missingClosure) {
+				# Refuse rather than bake an `aws` that cannot start: the CLI
+				# runs on the system interpreter, so a half-staged closure is
+				# an image with a broken command, not a degraded feature.
+				Exit "haiku-graviton: aws_cli is in" $(HG_POOL_DIR)
+					"but its python3.14 closure is not --" $(missingClosure)
+					"-- aws would be unable to start; seed the pool and retry" ;
+			}
+
+			local awsFileName = $(awsGlob[1]:G=:D=) ;
+			local awsPackages = <hg-pool>$(awsFileName)
+				<hg-pool>$(pythonClosureFiles) ;
+			SEARCH on $(awsPackages) = $(HG_POOL_DIR) ;
+			Echo "haiku-graviton: baking official aws-cli v2" $(awsFileName)
+				"and the python3.14 interpreter into system/packages" ;
+			AddPackageFilesToHaikuImage system packages : $(awsPackages) ;
+
+			# lib:libexpat for the interpreter. Mirror-served, so it is added by
+			# name and the solver picks the index version -- the same treatment
+			# make/m4 get in the HG_FATTY block.
+			AddHaikuImageSystemPackages expat ;
+		} else {
+			Echo "haiku-graviton: no aws_cli hpkg in pool"
+				"(skipping; the image will have no aws)" ;
+		}
+	}
+
 	# --- non-bootstrap ncurses6, so terminfo is reachable ------------------
 	# Issue 784: the bootstrap ncurses6 cannot find its own terminfo database.
 	# libncursesw's compiled-in default path is built from
