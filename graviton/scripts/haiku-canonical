@@ -111,12 +111,13 @@ pin_state() {
 }
 
 # is_hand_pin <auto-delete> <rollback-for> <pinned-by>: true when a person, not
-# this script, owns the image's protection: it is marked pinned-by=hand; or its
+# this script, owns the image's protection: it carries ANY pinned-by value other
+# than exactly haiku-canonical (hand, Hand, a name, ... -- fail safe); or its
 # auto-delete is a hand value (anything but unset/no/yes/true: never, off, a
 # date, ...); or it carries rollback-for without the script's marker (a legacy
 # hand pin made before the marker existed).
 is_hand_pin() {
-	[ "$3" = "$PIN_HAND" ] && return 0
+	[ -n "$3" ] && [ "$3" != "$PIN_VAL" ] && return 0
 	case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
 		''|no|yes|true) ;;
 		*) return 0 ;;
@@ -269,9 +270,10 @@ cmd_promote() {
 	# Demote any prior holder(s) that are not the target. The outgoing canonical
 	# is NOT unprotected (issue #1225): it becomes the pinned rollback, tagged
 	# rollback-for=<target> and auto-delete=no on the AMI AND its snapshots
-	# (SpringClean reaps snapshots separately). A script pin also gets the
-	# pinned-by marker that lets a later promote release it; a hand pin (see
-	# below) does not. cmd_prune skips rollback-for and auto-delete=no, so the
+	# (SpringClean reaps snapshots separately). A script pin also gets
+	# pinned-by=haiku-canonical, the marker that lets a later promote release
+	# it; a hand pin (see below) gets pinned-by=hand, which no promote releases.
+	# cmd_prune skips rollback-for and auto-delete=no, so the
 	# previous golden image survives the prune at the end of this promote
 	# instead of being one keep-N slot away from deletion. Any failed read or
 	# write here leaves older pins in place and skips that closing prune.
@@ -292,10 +294,11 @@ cmd_promote() {
 			# Every rollback gets auto-delete=no on the AMI and snapshots: it is the
 			# only value SpringClean spares (graviton/pipeline/lib/config.ts), so
 			# a hand value such as off/never is replaced, not kept. What differs is
-			# the pinned-by marker. A canonical whose auto-delete was set by hand to
-			# a protective value other than "no" (never, a date, off, ...) gets no
-			# marker and stays a HAND pin that no later promote releases. If its
-			# auto-delete cannot be read, it is treated as a hand pin too (fail
+			# the pinned-by marker. A canonical that is_hand_pin calls a hand pin
+			# (a hand auto-delete value such as never/off/a date, a pinned-by other
+			# than haiku-canonical, or rollback-for without the script marker) is
+			# pinned with pinned-by=hand and no later promote releases it. If its
+			# protection tags cannot be read, it is treated as a hand pin too (fail
 			# safe) and the closing prune is skipped.
 			local pin_desc hand=0 pt ad rf pb pin_tags
 			if pt="$(pin_state "$id")"; then
@@ -399,8 +402,10 @@ cmd_promote() {
 	# superseded (anything but the target), so only one script pin exists at a
 	# time and protection does not accumulate on every promotion. Once released
 	# the image is an ordinary candidate and cmd_prune retires it on the keep-N
-	# schedule. Hand pins (pinned-by=hand, or no marker) are never touched
-	# (review of #1227: the #1225 rollback was a hand pin). Runs only after the
+	# schedule. Hand pins are never touched (review of #1227: the #1225
+	# rollback was a hand pin): the filter only finds pinned-by=haiku-canonical,
+	# and each match is re-read and skipped when is_hand_pin says a person has
+	# since taken it over (e.g. set auto-delete=never on it) or the read fails. Runs only after the
 	# target is canonical and protected and the new rollback is pinned, so a
 	# partial promote never leaves fewer protected images than it found.
 	if [ "$pinned_ok" = 1 ] && [ "$target_ok" = 1 ] && [ "$read_ok" = 1 ]; then
@@ -410,6 +415,19 @@ cmd_promote() {
 			[ "$rid" != "$target" ] || continue
 			case " ${demoted} " in *" ${rid} "*) continue ;; esac
 			[ "$rfor" != "$target" ] || continue
+			local rpt r_ad r_rf r_pb
+			if ! rpt="$(pin_state "$rid")"; then
+				echo "warning: could not read the protection tags on ${rid}; not releasing it" \
+					"(it stays protected)" >&2
+				continue
+			fi
+			IFS=$'\t' read -r r_ad r_rf r_pb <<< "$rpt"
+			r_ad="${r_ad#ad=}"; r_rf="${r_rf#rf=}"; r_pb="${r_pb#pb=}"
+			if is_hand_pin "$r_ad" "$r_rf" "$r_pb"; then
+				echo "warning: ${rid} carries ${PIN_KEY}=${PIN_VAL} but is now a hand pin" \
+					"(auto-delete=${r_ad:-<unset>}, ${PIN_KEY}=${r_pb:-<unset>}); not releasing it" >&2
+				continue
+			fi
 			if ! old_snaps="$(image_snaps "$rid")"; then
 				echo "warning: could not list the snapshots of ${rid}; not releasing it (it stays" \
 					"protected). Once its snapshots are known, release it by hand:" \

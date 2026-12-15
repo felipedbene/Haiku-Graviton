@@ -658,8 +658,12 @@ AMI and its snapshots). Once the new canonical is tagged and protected, it relea
 the older pin that carries `pinned-by=haiku-canonical`, so one script pin exists at a
 time and the released one ages out through normal retention. Any other pin is a hand
 pin and is never released, whatever its `rollback-for` says. A hand pin is an image
-marked `pinned-by=hand`, or with an `auto-delete` value other than unset, `no`, `yes`
-or `true`, or with `rollback-for` but no `pinned-by=haiku-canonical`. A canonical that
+with any `pinned-by` value other than exactly `haiku-canonical` (`hand`, `Hand`, a
+name), or with an `auto-delete` value other than unset, `no`, `yes` or `true`, or
+with `rollback-for` but no `pinned-by=haiku-canonical`. A script pin that a person
+later takes over, for example by setting `auto-delete=never` on it, is a hand pin
+too: promote re-reads each script pin before releasing it and skips it with a
+warning when it is a hand pin or its tags cannot be read. A canonical that
 is a hand pin, or whose tags cannot be read, is demoted as a hand pin: one
 `create-tags` call sets `auto-delete=no`, `rollback-for` and `pinned-by=hand` on the
 AMI and its snapshots. Promoting a hand pin keeps it one: the new canonical keeps or

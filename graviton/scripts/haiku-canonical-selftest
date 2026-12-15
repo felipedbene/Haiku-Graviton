@@ -68,6 +68,11 @@ What it checks:
  16. each of prune's two canonical guards is tested alone: with the canonical
      tag hidden from prune's row read (id membership must save it), and hidden
      from list_canonical (the row's own tag must save it).
+ 17. (review of PR 1229) a script pin someone later set to auto-delete=never is
+     a hand pin: promote does not release it and its prune (keep 0) keeps it;
+     the same when the pin's tags cannot be re-read. Any pinned-by value other
+     than exactly haiku-canonical (Hand, a name) also makes a hand pin: a
+     canonical tagged pinned-by=Hand is demoted as pinned-by=hand.
 
   --script PATH  the haiku-canonical to test (default: the sibling). Pointing it
                  at the pre-fix script must make this FAIL.
@@ -750,6 +755,41 @@ def t_prune_each_canonical_guard(script):
         check("ami-free" not in r.state["images"], "[%s] unprotected ami-free retired" % label)
 
 
+def t_release_skips_hand_taken_pin(script):
+    print("review of 1229: release loop skips a script pin that became a hand pin")
+    for label, env in (("auto-delete=never on a script pin", {}),
+                       ("its tags cannot be re-read", {"HCST_FAIL": json.dumps([["describe-images", "ami-sp", PIN_QUERY]])})):
+        print(" case: %s" % label)
+        sp_tags = {"candidate": "true", "auto-delete": "never" if not env else "no", "rollback-for": "ami-old",
+                   "pinned-by": "haiku-canonical"}
+        st = account({
+            "ami-next": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}),
+            "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}),
+            "ami-sp": image("2026-12-13T08:00:00.000Z", sp_tags),
+            "ami-free": image("2026-12-12T08:00:00.000Z", {"candidate": "true"}),
+        })
+        r = Run(script, st, ["promote", "ami-next"], dict({"HG_CANDIDATE_KEEP": "0"}, **env))
+        show(r)
+        check(r.rc == 0, "[%s] exit 0" % label)
+        check("ami-sp" in r.state["images"], "[%s] ami-sp still registered after promote + prune (keep 0)" % label)
+        check(all(s in r.state["snaps"] for s in st["images"]["ami-sp"]["snaps"]), "[%s] ami-sp snapshot intact" % label)
+        check(r.tags("ami-sp") == sp_tags, "[%s] ami-sp tags unchanged (got %s)" % (label, r.tags("ami-sp")))
+        check("not releasing it" in r.out, "[%s] warning says it is not released" % label)
+        check("ami-free" not in r.state["images"], "[%s] closing prune still ran (ami-free retired)" % label)
+    print(" case: pinned-by=Hand (any value but haiku-canonical) is a hand pin")
+    st = account({
+        "ami-next": image("2026-12-15T12:00:00.000Z", {"candidate": "true"}),
+        "ami-cur": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no",
+                                                     "pinned-by": "Hand"}),
+    })
+    r = Run(script, st, ["promote", "ami-next"], {"HG_CANDIDATE_KEEP": "0"})
+    show(r)
+    for rid in ["ami-cur"] + st["images"]["ami-cur"]["snaps"]:
+        t = r.tags(rid)
+        check(t.get("pinned-by") == "hand" and t.get("rollback-for") == "ami-next" and t.get("auto-delete") == "no",
+              "[pinned-by=Hand] %s demoted as a hand pin (got %s)" % (rid, t))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--script", default=os.path.join(HERE, "haiku-canonical"))
@@ -762,7 +802,8 @@ def main():
               t_promote_unreadable_auto_delete, t_promote_snapshot_lookup_failures,
               t_prune_multi_canonical, t_promote_back_stale_snapshot_tags,
               t_promote_unreleased_older_pin, t_two_failure_hand_pin,
-              t_promote_hand_pinned_target, t_prune_each_canonical_guard):
+              t_promote_hand_pinned_target, t_prune_each_canonical_guard,
+              t_release_skips_hand_taken_pin):
         t(a.script)
     if FAILURES:
         print("haiku-canonical-selftest: %d FAILED" % len(FAILURES))
