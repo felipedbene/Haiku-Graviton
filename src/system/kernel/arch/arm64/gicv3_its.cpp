@@ -308,6 +308,7 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 	// the interface is not reachable from anywhere else until the
 	// msi_set_interface() at the end publishes it.
 	mutex_init(&fLock, "gicv3 its");
+	const bigtime_t initStart = system_time();
 
 	STATIC_ASSERT(GIC_ITS_MAX_COLLECTIONS >= SMP_MAX_CPUS);
 	STATIC_ASSERT(MSI_ANY_CONTROLLER == kItsAnyTranslationID);
@@ -401,6 +402,11 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 			"came up; devices the IORT wires to the others get no MSIs\n",
 			fUnitCount, fConfiguredCount);
 	}
+
+	// The command traffic grows with ITSes x CPUs (c9g.metal-48xl: 6 x 192),
+	// so say what bringing them up cost.
+	dprintf("gicv3-its: %" B_PRIu32 " ITS(es) up in %" B_PRId64 " us\n",
+		fUnitCount, system_time() - initStart);
 
 	msi_set_interface(static_cast<MSIInterface*>(this));
 	return B_OK;
@@ -1227,6 +1233,7 @@ GICv3ITS::AllocateVectors(uint32 controllerID, uint32 requesterID,
 	// PCI bus manager, which maps areas immediately either side of the call, so
 	// the caller can already block and interrupts are enabled.
 	MutexLocker locker(fLock);
+	const bigtime_t allocateStart = system_time();
 
 	const int32 unitIndex = _UnitFor(controllerID, requesterID);
 	GICv3ITSUnit* unit = fUnits[unitIndex];
@@ -1312,9 +1319,10 @@ GICv3ITS::AllocateVectors(uint32 controllerID, uint32 requesterID,
 	address = unit->fTranslaterPhysical;
 	data = 0;	// EventIDs are per device and start at zero
 
-	TRACE("allocated %" B_PRIu32 " vector(s) from %" B_PRIu32 " for device %#"
-		B_PRIx32 " on ITS id %" B_PRIu32 "\n", count, startVector, requesterID,
-		unit->fTranslationID);
+	dprintf("gicv3-its: ITS id %" B_PRIu32 ": allocated %" B_PRIu32 " vector(s) "
+		"from %" B_PRIu32 " for DeviceID %#" B_PRIx32 " in %" B_PRId64 " us\n",
+		unit->fTranslationID, count, startVector, requesterID,
+		system_time() - allocateStart);
 	return B_OK;
 }
 
@@ -1323,6 +1331,8 @@ void
 GICv3ITS::FreeVectors(uint32 count, uint32 startVector)
 {
 	MutexLocker locker(fLock);
+	const bigtime_t freeStart = system_time();
+	const uint32 requested = count;
 
 	// Every ITS a released vector was mapped on needs its collections
 	// invalidated; a run of vectors normally belongs to one device, and so to
@@ -1344,6 +1354,9 @@ GICv3ITS::FreeVectors(uint32 count, uint32 startVector)
 	__asm__ __volatile__("dsb sy" ::: "memory");
 
 	_InvalidateUnits(unitMask);
+
+	dprintf("gicv3-its: freed %" B_PRIu32 " vector(s) from %" B_PRIu32 " in %"
+		B_PRId64 " us\n", requested, startVector, system_time() - freeStart);
 }
 
 
