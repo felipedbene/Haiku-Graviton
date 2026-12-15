@@ -82,9 +82,10 @@ die() { echo "haiku-repo-publish: $*" >&2; exit 1; }
 
 # ---- resolve the S3 / CloudFront client (#68) -----------------------------
 # The publish step needs bulk S3 + a CloudFront invalidation. Route it through
-# `haiku-aws`, which prefers the native `debeos-aws` client (so this runs on a
-# Haiku host with no Linux peer) and falls back to the stock `aws` on a Linux
-# builder. Beside-script first, then PATH, then raw `aws`.
+# `haiku-aws`, which prefers the real `aws` (aws-cli v2) and falls back to the
+# native `debeos-aws` client when `aws` is absent, so this runs on a Haiku host
+# with no Linux peer (native until the #1190 aws hpkg lands) and on a Linux
+# builder alike. Beside-script first, then PATH, then raw `aws`.
 if [ -x "$HERE/haiku-aws" ]; then
 	AWS=("$HERE/haiku-aws")
 elif command -v haiku-aws >/dev/null 2>&1; then

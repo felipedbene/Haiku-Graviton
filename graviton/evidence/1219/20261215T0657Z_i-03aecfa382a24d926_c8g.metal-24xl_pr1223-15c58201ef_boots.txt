@@ -1,0 +1,11 @@
+06:58:39 i-03aecfa382a24d926 boot 1 via launch: good | login yes | boot-to-app_server 99.1s | rwp-lines 0 | guard-lines 0
+07:04:23 i-03aecfa382a24d926 boot 2 via reboot: good | login yes | boot-to-app_server 96.1s | rwp-lines 0 | guard-lines 0
+07:09:48 i-03aecfa382a24d926 boot 3 via guest: good | login yes | boot-to-app_server 96.6s | rwp-lines 0 | guard-lines 0
+07:16:04 i-03aecfa382a24d926 boot 4 via stop: good | login yes | boot-to-app_server 97.3s | rwp-lines 0 | guard-lines 0
+07:21:33 i-03aecfa382a24d926 boot 5 via reboot: good | login yes | boot-to-app_server 96.9s | rwp-lines 0 | guard-lines 0
+07:27:18 i-03aecfa382a24d926 boot 6 via guest: good | login yes | boot-to-app_server 96.7s | rwp-lines 0 | guard-lines 0
+07:32:58 i-03aecfa382a24d926 boot 7 via reboot: good | login yes | boot-to-app_server 96.7s | rwp-lines 0 | guard-lines 0
+07:39:13 i-03aecfa382a24d926 boot 8 via stop: good | login yes | boot-to-app_server 97.0s | rwp-lines 0 | guard-lines 0
+07:44:39 i-03aecfa382a24d926 boot 9 via guest: good | login yes | boot-to-app_server 96.9s | rwp-lines 0 | guard-lines 0
+07:50:23 i-03aecfa382a24d926 boot 10 via reboot: good | login yes | boot-to-app_server 96.9s | rwp-lines 0 | guard-lines 0
+07:50:23 i-03aecfa382a24d926 done

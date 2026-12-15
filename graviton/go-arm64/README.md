@@ -251,8 +251,9 @@ packages that.
   **zlib**, sha256
   `9858b9611d47d9c25b35173d696354edd9962707d69f40c8cb7284c9820dfdce`), built
   from `0001`–`0004`. **Revision 1 is superseded.** It lacks the issue-843
-  signal fix (see below), and the current package is
-  **`golang-1.26.1-2-arm64.hpkg`**, built from `0001`–`0005`. Recipe,
+  signal fix (see below). **`golang-1.26.1-2-arm64.hpkg`** was built from
+  `0001`–`0005`; **`golang-1.26.1-3`** adds `0006`, a real `net.Interfaces`
+  for Haiku (#1211; it used to return an empty list and no error). Recipe,
   staging/build scripts, `.PackageInfo`, profile.d, and the reproduce steps are
   in [`package/`](package/).
 - **Verified NATIVELY** on a Graviton `c7g.large` (canonical

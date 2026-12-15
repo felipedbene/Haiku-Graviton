@@ -1,0 +1,438 @@
+haiku/arm64: implement net.Interfaces and interface addresses (issue 1211)
+
+net.Interfaces, net.InterfaceAddrs and (*Interface).Addrs returned an empty
+list and no error on haiku: interface_stub.go, shared with js and wasip1, was
+built for haiku and every table function returned nil, nil. Callers could not
+tell "no interfaces" from "not implemented". It broke amazon-ssm-agent (empty
+IPAddress, worked around in the agent as M5 B3) and amazon-cloudwatch-agent
+(EC2 network check waits and logs "No available network interface"), and it
+blocks per-NIC metrics.
+
+interface_haiku.go lists interfaces the way Haiku's own getifaddrs(3) does
+(src/system/libnetwork/getifaddrs.cpp): SIOCGIFCOUNT, then SIOCGIFCONF on an
+AF_LINK socket for every interface and its sockaddr_dl link address, then
+SIOCGIFINDEX, SIOCGIFFLAGS and SIOCGIFMTU by name. Addresses come from
+SIOCGIFCONF on AF_INET and AF_INET6 sockets, with SIOCGIFNETMASK for the mask
+(an interface with several addresses of one family gets the first one's
+mask, as in getifaddrs). IFF_LINK maps to FlagRunning. Multicast addresses
+stay empty. Layouts are Haiku's 64-bit ones: struct ifreq is 32+56 bytes,
+sockaddr_dl data starts at offset 12.
+
+internal/syscall/unix gets Ioctl, libroot's 4-argument ioctl(fd, op, arg,
+size) through sysvicall6.
+
+Verified on a canonical c8g.large (hrev59996): loop (index 1, mtu 65536,
+up|loopback|running, 127.0.0.1/8 ::1/128) and /dev/net/ena/0 (index 2, mtu
+9001, 02:ff:d9:3a:02:dd, up|broadcast|running, 10.129.4.69/22), matching
+ifconfig. go test -short net: the same result as without this patch (one
+failure, TestBuffers_WriteTo, and hangs in TestFileCloseRace and
+TestCloseRead/tcp on both), plus the new TestInterfacesHaiku.
+
+Native Go toolchains, and every Go binary built with them, need rebuilding
+for the fix to take effect (the golang hpkg, amazon-ssm-agent, debeos-aws).
+
+diff --git a/src/internal/syscall/unix/ioctl_haiku.go b/src/internal/syscall/unix/ioctl_haiku.go
+new file mode 100644
+index 0000000..5b910e6
+--- /dev/null
++++ b/src/internal/syscall/unix/ioctl_haiku.go
+@@ -0,0 +1,27 @@
++// Copyright 2026 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++package unix
++
++import (
++	"unsafe"
++)
++
++//go:cgo_import_dynamic libc_ioctl ioctl "libroot.so"
++
++//go:linkname procIoctl libc_ioctl
++
++var procIoctl uintptr
++
++// Ioctl calls libroot's ioctl(fd, req, arg, size). Haiku's ioctl takes the
++// size of the argument buffer as a fourth argument; the network stack's
++// SIOC* requests check it.
++func Ioctl(fd int, req uint, arg unsafe.Pointer, size uintptr) error {
++	_, _, errno := syscall6(uintptr(unsafe.Pointer(&procIoctl)), 4,
++		uintptr(fd), uintptr(req), uintptr(arg), size, 0, 0)
++	if errno != 0 {
++		return errno
++	}
++	return nil
++}
+diff --git a/src/net/interface_haiku.go b/src/net/interface_haiku.go
+new file mode 100644
+index 0000000..7936fa9
+--- /dev/null
++++ b/src/net/interface_haiku.go
+@@ -0,0 +1,286 @@
++// Copyright 2026 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++package net
++
++import (
++	"internal/syscall/unix"
++	"os"
++	"runtime"
++	"syscall"
++	"unsafe"
++)
++
++// Haiku lists interfaces the way its own getifaddrs(3) does
++// (src/system/libnetwork/getifaddrs.cpp): SIOCGIFCONF on a socket of each
++// address family returns one ifreq per address, AF_LINK giving the link
++// (hardware) address of every interface. Per-interface facts come from
++// SIOCGIFFLAGS, SIOCGIFMTU and SIOCGIFINDEX, the netmask from SIOCGIFNETMASK.
++//
++// Layouts from Haiku's <net/if.h>, <sys/sockio.h>, <net/if_dl.h> (64-bit):
++//
++//	struct ifreq  { char ifr_name[32]; union { sockaddr; ...; ifreq_stats } } // 32+56 = 88
++//	struct ifconf { int ifc_len; union { void *ifc_buf; int ifc_value; } }    // 16
++//	struct sockaddr    { uint8 sa_len, sa_family; uint8 sa_data[30] }       // 32
++//	struct sockaddr_dl { uint8 len, family; uint16 e_type; uint32 index;
++//	                     uint8 type, nlen, alen, slen; uint8 data[46] }    // data at 12
++const (
++	haikuIfNameSize   = 32
++	haikuSizeofIfreq  = 88
++	haikuSizeofIfconf = 16
++
++	haikuSIOCGIFADDR    = 8903
++	haikuSIOCGIFFLAGS   = 8907
++	haikuSIOCGIFCOUNT   = 8910
++	haikuSIOCGIFCONF    = 8911
++	haikuSIOCGIFINDEX   = 8912
++	haikuSIOCGIFNETMASK = 8914
++	haikuSIOCGIFMTU     = 8922
++
++	haikuIFF_UP          = 0x0001
++	haikuIFF_BROADCAST   = 0x0002
++	haikuIFF_LOOPBACK    = 0x0008
++	haikuIFF_POINTOPOINT = 0x0010
++	haikuIFF_LINK        = 0x1000
++	haikuIFF_MULTICAST   = 0x8000
++)
++
++type haikuIfreq [haikuSizeofIfreq]byte
++
++type haikuIfconf struct {
++	len int32
++	_   int32
++	buf uintptr // also ifc_value (int) for SIOCGIFCOUNT
++}
++
++func (r *haikuIfreq) name() string {
++	n := 0
++	for n < haikuIfNameSize && r[n] != 0 {
++		n++
++	}
++	return string(r[:n])
++}
++
++func (r *haikuIfreq) setName(name string) {
++	*r = haikuIfreq{}
++	copy(r[:haikuIfNameSize-1], name)
++}
++
++// sockaddr returns the union as a raw sockaddr: its bytes, up to sa_len.
++func (r *haikuIfreq) sockaddr() []byte {
++	sa := r[haikuIfNameSize:]
++	l := int(sa[0])
++	if l < 2 || l > len(sa) {
++		l = len(sa)
++	}
++	return sa[:l]
++}
++
++func (r *haikuIfreq) int32() int32 {
++	return *(*int32)(unsafe.Pointer(&r[haikuIfNameSize]))
++}
++
++func haikuIoctl(fd int, req uint, r *haikuIfreq) error {
++	return unix.Ioctl(fd, req, unsafe.Pointer(r), haikuSizeofIfreq)
++}
++
++// haikuIfconfRecords runs SIOCGIFCONF on a socket of family and returns the ifreq
++// records. A missing IPv6 stack yields none.
++func haikuIfconfRecords(family int) ([]haikuIfreq, error) {
++	s, err := syscall.Socket(family, syscall.SOCK_DGRAM, 0)
++	if err != nil {
++		if family == syscall.AF_INET6 {
++			return nil, nil // no IPv6 stack
++		}
++		return nil, os.NewSyscallError("socket", err)
++	}
++	defer syscall.Close(s)
++
++	var conf haikuIfconf
++	conf.len = int32(unsafe.Sizeof(int32(0)))
++	if err := unix.Ioctl(s, haikuSIOCGIFCOUNT, unsafe.Pointer(&conf), haikuSizeofIfconf); err != nil {
++		return nil, os.NewSyscallError("ioctl", err)
++	}
++	count := int(int32(conf.buf))
++	for size := (count + 2) * 2 * haikuSizeofIfreq; ; size *= 2 {
++		buf := make([]byte, size)
++		conf = haikuIfconf{len: int32(size), buf: uintptr(unsafe.Pointer(&buf[0]))}
++		err := unix.Ioctl(s, haikuSIOCGIFCONF, unsafe.Pointer(&conf), haikuSizeofIfconf)
++		runtime.KeepAlive(buf)
++		if err != nil {
++			return nil, os.NewSyscallError("ioctl", err)
++		}
++		if int(conf.len) >= size-haikuSizeofIfreq && size < 1<<20 {
++			continue // may have been truncated; retry larger
++		}
++		var recs []haikuIfreq
++		for off := 0; off+haikuIfNameSize < int(conf.len); {
++			var r haikuIfreq
++			copy(r[:], buf[off:])
++			recs = append(recs, r)
++			// _SIZEOF_ADDR_IFREQ: a long sockaddr makes the record longer.
++			n := haikuSizeofIfreq
++			if l := haikuIfNameSize + int(buf[off+haikuIfNameSize]); l > n {
++				n = l
++			}
++			off += n
++		}
++		return recs, nil
++	}
++}
++
++// If the ifindex is zero, interfaceTable returns mappings of all
++// network interfaces. Otherwise it returns a mapping of a specific
++// interface.
++func interfaceTable(ifindex int) ([]Interface, error) {
++	links, err := haikuIfconfRecords(syscall.AF_LINK)
++	if err != nil {
++		return nil, err
++	}
++	s, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_DGRAM, 0)
++	if err != nil {
++		return nil, os.NewSyscallError("socket", err)
++	}
++	defer syscall.Close(s)
++
++	var ift []Interface
++	seen := map[string]bool{}
++	for i := range links {
++		name := links[i].name()
++		if name == "" || seen[name] {
++			continue
++		}
++		seen[name] = true
++		ifi := Interface{Name: name}
++
++		var r haikuIfreq
++		r.setName(name)
++		if haikuIoctl(s, haikuSIOCGIFINDEX, &r) == nil {
++			ifi.Index = int(r.int32())
++		}
++		if ifindex != 0 && ifi.Index != ifindex {
++			continue
++		}
++		r.setName(name)
++		if haikuIoctl(s, haikuSIOCGIFFLAGS, &r) == nil {
++			ifi.Flags = haikuLinkFlags(r.int32())
++		}
++		r.setName(name)
++		if haikuIoctl(s, haikuSIOCGIFMTU, &r) == nil {
++			ifi.MTU = int(r.int32())
++		}
++		// sockaddr_dl: type, nlen, alen, slen at offsets 8-11, data at 12;
++		// the name (nlen bytes) comes first, then alen bytes of link address.
++		if sa := links[i].sockaddr(); len(sa) >= 12 && sa[1] == syscall.AF_LINK {
++			nlen, alen := int(sa[9]), int(sa[10])
++			if alen > 0 && 12+nlen+alen <= len(sa) {
++				ifi.HardwareAddr = HardwareAddr(append([]byte(nil), sa[12+nlen:12+nlen+alen]...))
++			}
++		}
++		ift = append(ift, ifi)
++	}
++	return ift, nil
++}
++
++func haikuLinkFlags(raw int32) Flags {
++	var f Flags
++	if raw&haikuIFF_UP != 0 {
++		f |= FlagUp
++	}
++	if raw&haikuIFF_LINK != 0 {
++		f |= FlagRunning
++	}
++	if raw&haikuIFF_BROADCAST != 0 {
++		f |= FlagBroadcast
++	}
++	if raw&haikuIFF_LOOPBACK != 0 {
++		f |= FlagLoopback
++	}
++	if raw&haikuIFF_POINTOPOINT != 0 {
++		f |= FlagPointToPoint
++	}
++	if raw&haikuIFF_MULTICAST != 0 {
++		f |= FlagMulticast
++	}
++	return f
++}
++
++// If the ifi is nil, interfaceAddrTable returns addresses for all
++// network interfaces. Otherwise it returns addresses for a specific
++// interface.
++func interfaceAddrTable(ifi *Interface) ([]Addr, error) {
++	var ifat []Addr
++	for _, family := range []int{syscall.AF_INET, syscall.AF_INET6} {
++		recs, err := haikuIfconfRecords(family)
++		if err != nil {
++			return nil, err
++		}
++		if len(recs) == 0 {
++			continue
++		}
++		s, err := syscall.Socket(family, syscall.SOCK_DGRAM, 0)
++		if err != nil {
++			return nil, os.NewSyscallError("socket", err)
++		}
++		for i := range recs {
++			name := recs[i].name()
++			if ifi != nil && name != ifi.Name {
++				continue
++			}
++			ip := haikuSockaddrIP(recs[i].sockaddr())
++			if ip == nil {
++				continue
++			}
++			var mask IPMask
++			var r haikuIfreq
++			r.setName(name)
++			if haikuIoctl(s, haikuSIOCGIFNETMASK, &r) == nil {
++				if m := haikuSockaddrIP(r.sockaddr()); m != nil {
++					if ip4 := ip.To4(); ip4 != nil {
++						mask = IPMask(m.To4())
++					} else {
++						mask = IPMask(m.To16())
++					}
++				}
++			}
++			if mask == nil {
++				bits := 8 * IPv6len
++				if ip.To4() != nil {
++					bits = 8 * IPv4len
++				}
++				mask = CIDRMask(bits, bits)
++			}
++			ifat = append(ifat, &IPNet{IP: ip, Mask: mask})
++		}
++		syscall.Close(s)
++	}
++	return ifat, nil
++}
++
++// haikuSockaddrIP decodes a sockaddr_in / sockaddr_in6 (len, family, port,
++// then the address at offset 4, or flowinfo then the address at offset 8).
++func haikuSockaddrIP(sa []byte) IP {
++	if len(sa) < 2 {
++		return nil
++	}
++	switch sa[1] {
++	case syscall.AF_INET:
++		if len(sa) >= 8 {
++			return IPv4(sa[4], sa[5], sa[6], sa[7])
++		}
++	case syscall.AF_INET6:
++		if len(sa) >= 24 {
++			ip := make(IP, IPv6len)
++			copy(ip, sa[8:24])
++			return ip
++		}
++	}
++	return nil
++}
++
++// interfaceMulticastAddrTable returns addresses for a specific
++// interface.
++func interfaceMulticastAddrTable(ifi *Interface) ([]Addr, error) {
++	return nil, nil
++}
+diff --git a/src/net/interface_haiku_test.go b/src/net/interface_haiku_test.go
+new file mode 100644
+index 0000000..1b37ebe
+--- /dev/null
++++ b/src/net/interface_haiku_test.go
+@@ -0,0 +1,61 @@
++// Copyright 2026 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++package net
++
++import "testing"
++
++// Interfaces used to be a stub on haiku that returned nothing and no error
++// (felipedbene/Haiku-Graviton#1211). Every Haiku box has the loopback, and a
++// networked one has an up, non-loopback interface with a link address and an
++// IP address.
++func TestInterfacesHaiku(t *testing.T) {
++	ift, err := Interfaces()
++	if err != nil {
++		t.Fatal(err)
++	}
++	var loop, nic *Interface
++	for i := range ift {
++		ifi := &ift[i]
++		t.Logf("%d %q mtu=%d hw=%v flags=%v", ifi.Index, ifi.Name, ifi.MTU, ifi.HardwareAddr, ifi.Flags)
++		if ifi.Index <= 0 || ifi.MTU <= 0 {
++			t.Errorf("%q: index %d, mtu %d", ifi.Name, ifi.Index, ifi.MTU)
++		}
++		switch {
++		case ifi.Flags&FlagLoopback != 0:
++			loop = ifi
++		case ifi.Flags&FlagUp != 0 && nic == nil:
++			nic = ifi
++		}
++	}
++	if loop == nil {
++		t.Fatal("no loopback interface")
++	}
++	if loop.Flags&FlagUp == 0 {
++		t.Errorf("loopback %q is not up: %v", loop.Name, loop.Flags)
++	}
++	if nic == nil {
++		t.Skip("no up non-loopback interface")
++	}
++	if len(nic.HardwareAddr) != 6 {
++		t.Errorf("%q: hardware address %v, want 6 bytes", nic.Name, nic.HardwareAddr)
++	}
++	addrs, err := nic.Addrs()
++	if err != nil {
++		t.Fatal(err)
++	}
++	if len(addrs) == 0 {
++		t.Errorf("%q has no addresses", nic.Name)
++	}
++	for _, a := range addrs {
++		ipn, ok := a.(*IPNet)
++		if !ok || ipn.IP == nil || ipn.Mask == nil {
++			t.Errorf("%q: bad address %#v", nic.Name, a)
++		}
++	}
++	byIndex, err := InterfaceByIndex(nic.Index)
++	if err != nil || byIndex.Name != nic.Name {
++		t.Errorf("InterfaceByIndex(%d) = %v, %v; want %q", nic.Index, byIndex, err, nic.Name)
++	}
++}
+diff --git a/src/net/interface_stub.go b/src/net/interface_stub.go
+index 2f36fbd..4c280c6 100644
+--- a/src/net/interface_stub.go
++++ b/src/net/interface_stub.go
+@@ -2,7 +2,7 @@
+ // Use of this source code is governed by a BSD-style
+ // license that can be found in the LICENSE file.
+ 
+-//go:build haiku || js || wasip1
++//go:build js || wasip1
+ 
+ package net
+ 

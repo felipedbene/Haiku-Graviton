@@ -81,8 +81,7 @@ public:
 			// are set up.
 			status_t			MapCollections(
 									const its_redistributor_target* targets,
-									uint32 targetCount,
-									const its_redistributor_target& boot);
+									uint32 targetCount);
 
 			// Releases everything Init() set up, for an ITS being given up on.
 			void				Teardown();
@@ -102,7 +101,6 @@ private:
 			status_t			_EnsureDeviceTableLevel2(uint32 deviceID);
 
 			status_t			_SubmitCommand(const uint64* command);
-			status_t			_Sync();
 			status_t			_Sync(uint64 target);
 			status_t			_MapDevice(uint32 deviceID, phys_addr_t itt,
 									uint32 eventIDBits, bool valid);
@@ -113,7 +111,8 @@ private:
 			status_t			_MoveInterrupt(uint32 deviceID, uint32 eventID,
 									uint32 collection);
 			status_t			_Discard(uint32 deviceID, uint32 eventID);
-			status_t			_InvalidateAll();
+			status_t			_InvalidateCollection(uint32 collection);
+			status_t			_InvalidateCollections();
 
 			// Guards a single command-ring submission (fCommandIndex, CWRITER,
 			// the CREADR drain). Held only across one _SubmitCommand(), never
@@ -122,6 +121,12 @@ private:
 			// AllocateVectors() holds that lock for its bookkeeping and this
 			// briefly per command underneath.
 			spinlock			fCommandLock;
+
+			// Set once a command stalls or times out. After either, CWRITER
+			// already points past a command the ITS never consumed, so nothing
+			// later on this ring can complete: every further submission fails at
+			// once instead of spinning out another timeout with interrupts off.
+			bool				fCommandQueueDead;
 
 			addr_t				fRegs;
 			phys_addr_t			fTranslaterPhysical;
@@ -133,6 +138,15 @@ private:
 			area_id				fTableAreas[GITS_BASER_COUNT];
 			uint32				fTableAreaCount;
 			area_id				fCommandQueueArea;
+
+			// What Init() actually programmed, so Teardown() only ever writes
+			// back registers the kernel set (never firmware's), and only on an
+			// ITS that was seen quiescent. fSeenQuiescent is "was quiescent once,
+			// so safe to program", not the live state. fBaserProgrammed has bit
+			// n set while GITS_BASER<n> holds a valid table of ours.
+			bool				fSeenQuiescent;
+			uint8				fBaserProgrammed;
+			bool				fCommandQueueProgrammed;
 
 			uint32				fIttEntrySize;
 			uint32				fEventIDBits;
@@ -155,9 +169,7 @@ private:
 
 			// One collection per CPU, each targeting that CPU's redistributor,
 			// so MSIs can be spread across cores. Collection id == cpu id.
-			// fCollectionTarget keeps the boot CPU's target for the plain
-			// _Sync(). fMaxCollections is what the ITS can hold.
-			uint64				fCollectionTarget;
+			// fMaxCollections is what the ITS can hold.
 			uint64				fCollectionTargets[GIC_ITS_MAX_COLLECTIONS];
 			uint32				fCollectionCount;
 			uint32				fMaxCollections;

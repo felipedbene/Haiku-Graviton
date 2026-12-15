@@ -175,7 +175,7 @@ OUTDIR=/boot/home \
 
 The eight binaries are produced on the Linux cross-host by `../cross-build.sh`
 (see "How to reproduce" in `../README.md`). With the korli/go fork carrying
-all of `../../patches/0001..0005` first on PATH:
+all of `../../patches/0001..0006` first on PATH:
 
 ```sh
 # BINDIR plays the same role as build-hpkg.sh's BINDIR, whose default on the

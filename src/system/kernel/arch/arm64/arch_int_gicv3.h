@@ -32,7 +32,7 @@ public:
 			status_t			InitITS(const intc_info& info);
 
 private:
-			void				_PerCpuInit();
+			void				_PerCpuInit(int32 cpu);
 			void				_MapRedistributors(const intc_info& info);
 			void				_PrefaultRedistributors();
 			void				_DistributorInit();
@@ -40,7 +40,11 @@ private:
 			// Locates and returns this PE's redistributor RD_base frame.
 			addr_t				_CurrentRedistributor();
 
+			void				_VerifyPerCpuEnabled(int32 irq);
+
 			void				_WaitForRwp();
+			void				_WaitForRedistributorRwp(int32 cpu,
+									addr_t rdBase);
 
 			uint32				_ReadGicd(uint32 offset);
 			void				_WriteGicd(uint32 offset, uint32 value);
@@ -53,6 +57,8 @@ private:
 
 			gicr_region			fGicrRegions[INTC_MAX_GICR_REGIONS];
 			uint32				fGicrRegionCount;
+			addr_t				fCpuRedistributor[SMP_MAX_CPUS];
+			int32				fTestSkipIciCpu;
 			size_t				fGicrStride;
 
 			uint32				fIrqCount;

@@ -1,0 +1,282 @@
+10:06:44.766 pl061: pin 0 signalled; running _E00
+10:06:44.801 app_server: Failed to initialize virtual screen configuration: No such file or directory
+10:11:43.507 [2J[01;01H[=3h[2J[09D[2J[04Ddiscovered uart from acpi: base=e2f00000, irq=408, clock=0, reg_shift=0
+10:11:43.528 acpi: searching 13 entries for table 'APIC'
+10:11:43.546 acpi: Looking for 'APIC'. Skipping 'FACP'
+10:11:43.611 acpi: Looking for 'APIC'. Skipping 'HEST'
+10:11:43.611 acpi: Looking for 'APIC'. Skipping 'GTDT'
+10:11:43.611 acpi: Found 'APIC' @ 0x0000000015e1fed4
+10:11:43.644 discovered gic its from acpi: id 1 at bc00100000
+10:11:43.696 discovered gic from acpi: version=4, gicd=b800000000, gicr=b800140000 (size 0), its=bc00100000, 64 pes
+10:11:43.696 acpi: pmu overflow gsiv (madt gicc performance interrupt) = 23
+10:11:43.748   gicr region 0: b800140000 (size 800000), 32 redistributors, stride 40000
+10:11:43.790   gicr region 1: bc00140000 (size 800000), 32 redistributors, stride 40000
+10:11:43.790 acpi: searching 13 entries for table 'GTDT'
+10:11:43.790 acpi: Looking for 'GTDT'. Skipping 'FACP'
+10:11:43.845 acpi: Looking for 'GTDT'. Skipping 'HEST'
+10:11:43.845 acpi: Found 'GTDT' @ 0x0000000015e1fecc
+10:11:43.895 generic timer from acpi gtdt (revision 2, 96 bytes):
+10:11:43.895   frequency: not stated by this table; kernel uses CNTFRQ_EL0
+10:11:43.947   counter block: 0xffffffffffffffff (not provided)
+10:11:43.947   phys timer interrupt: 30
+10:11:43.947   virt timer interrupt: 27
+10:11:43.947   hyp-phys timer interrupt: 26
+10:11:43.999 acpi: searching 13 entries for table 'FACP'
+10:11:43.999 acpi: Found 'FACP' @ 0x0000000015e1febc
+10:11:43.999 discovered psci from acpi: conduit=smc
+10:11:44.041 efi/fdt: Probing for device trees from UEFI...
+10:11:44.041 GOP protocol not found
+10:11:44.041 Welcome to the DeBeOS boot loader! (based on Haiku)
+10:11:44.093 Haiku revision: debeos-r70895-g15c58201ef
+10:11:44.093 efi/network: EFI reports network unavaiable
+10:11:44.149 add_partitions_for(0x0000000015c06558, mountFS = no)
+10:11:44.149 add_partitions_for(fd = 0, mountFS = no)
+10:11:44.149 0x0000000015c065b0 Partition::Partition
+10:11:44.149 0x0000000015c065b0 Partition::Scan()
+10:11:44.191 check for partitioning_system: GUID Partition Map
+10:11:44.191 EFI header: EFI PART
+10:11:44.191 EFI revision: 10000
+10:11:44.243 header size: 92
+10:11:44.243 header CRC: 366e07dd
+10:11:44.243 absolute block: 1
+10:11:44.243 alternate block: 41943039
+10:11:44.243 first usable block: 34
+10:11:44.295 last usable block: 41943006
+10:11:44.295 disk GUID: 989dfd2d-b5ad-48ef-9317-bdb078fae526
+10:11:44.295 entries block: 2
+10:11:44.295 entry size:  128
+10:11:44.295 entry count: 128
+10:11:44.347 entries CRC: e5dd75c
+10:11:44.347 EFI header: EFI PART
+10:11:44.347 EFI revision: 10000
+10:11:44.347 header size: 92
+10:11:44.347 header CRC: d8efdb53
+10:11:44.347 absolute block: 41943039
+10:11:44.389 alternate block: 1
+10:11:44.389 first usable block: 34
+10:11:44.389 last usable block: 41943006
+10:11:44.389 disk GUID: 989dfd2d-b5ad-48ef-9317-bdb078fae526
+10:11:44.442 entries block: 41943007
+10:11:44.442 entry size:  128
+10:11:44.442 entry count: 128
+10:11:44.442 entries CRC: e5dd75c
+10:11:44.494 [  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+10:11:44.494       unique id: eda3ea95-10fb-4dd3-93e2-73cd71ce95e8
+10:11:44.494       start block: 8192
+10:11:44.546       end block: 73727
+10:11:44.546       size: 31.999 MB
+10:11:44.546       attributes: 0
+10:11:44.546       name: EFI system partition
+10:11:44.598 [  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+10:11:44.598       unique id: 6e30fb30-d925-422f-97a1-443a9c25f6ac
+10:11:44.598       start block: 73728
+10:11:44.641       end block: 41943006
+10:11:44.641       size: 20443.983 MB
+10:11:44.641       attributes: 0
+10:11:44.641       name: Haiku BFS
+10:11:44.641   priority: 960
+10:11:44.693 check for partitioning_system: Intel Partition Map
+10:11:44.693 intel: Found GPT signature, ignoring.
+10:11:44.750 check for partitioning_system: Intel Extended Partition
+10:11:44.750 efi_gpt_scan_partition(cookie = 0x0000000015c066b8)
+10:11:44.750 0x0000000015c0a798 Partition::Partition
+10:11:44.792 0x0000000015c065b0 Partition::AddChild 0x0000000015c0a798
+10:11:44.792 0x0000000015c0a798 Partition::SetParent 0x0000000015c065b0
+10:11:44.844 new child partition!
+10:11:44.844 0x0000000015c0a898 Partition::Partition
+10:11:44.844 0x0000000015c065b0 Partition::AddChild 0x0000000015c0a898
+10:11:44.896 0x0000000015c0a898 Partition::SetParent 0x0000000015c065b0
+10:11:44.896 new child partition!
+10:11:44.948 0x0000000015c065b0 Partition::Scan(): scan child 0x0000000015c0a798 (start = 4194304, size = 33554432, parent = 0x0000000015c065b0)!
+10:11:44.948 0x0000000015c0a798 Partition::Scan()
+10:11:44.990 check for partitioning_system: GUID Partition Map
+10:11:44.990 check for partitioning_system: Intel Partition Map
+10:11:45.042 check for partitioning_system: Intel Extended Partition
+10:11:45.094 0x0000000015c065b0 Partition::Scan(): scan child 0x0000000015c0a898 (start = 37748736, size = 21437070848, parent = 0x0000000015c065b0)!
+10:11:45.094 0x0000000015c0a898 Partition::Scan()
+10:11:45.146 check for partitioning_system: GUID Partition Map
+10:11:45.146 check for partitioning_system: Intel Partition Map
+10:11:45.199 check for partitioning_system: Intel Extended Partition
+10:11:45.199 0x0000000015c065b0 Partition::~Partition
+10:11:45.199 0x0000000015c0a798 Partition::SetParent 0x0000000000000000
+10:11:45.241 0x0000000015c0a898 Partition::SetParent 0x0000000000000000
+10:11:45.293 0x0000000015c0a898 Partition::_Mount check for file_system: BFS Filesystem
+10:11:45.293 PackageVolumeInfo::SetTo()
+10:11:45.345 PackageVolumeInfo::_InitState(): failed to parse activated-packages: No such file or directory
+10:11:45.397 load kernel kernel_arm64...
+10:11:46.413 smbios: found v2 at 0x000000001bcc0000
+10:11:46.431 smbios: found v3 at 0x000000001bca0000
+10:11:46.437 smp: 64 cpus:
+10:11:46.452   cpu 0: mpidr 0x0, gicc interface 0
+10:11:46.471   cpu 1: mpidr 0x10000, gicc interface 1
+10:11:46.493   cpu 2: mpidr 0x20000, gicc interface 2
+10:11:46.545   cpu 3: mpidr 0x30000, gicc interface 3
+10:11:46.545   cpu 4: mpidr 0x40000, gicc interface 4
+10:11:46.597   cpu 5: mpidr 0x50000, gicc interface 5
+10:11:46.597   cpu 6: mpidr 0x60000, gicc interface 6
+10:11:46.597   cpu 7: mpidr 0x70000, gicc interface 7
+10:11:46.649   cpu 8: mpidr 0x80000, gicc interface 8
+10:11:46.649   cpu 9: mpidr 0x90000, gicc interface 9
+10:11:46.649   cpu 10: mpidr 0xa0000, gicc interface 10
+10:11:46.693   cpu 11: mpidr 0xb0000, gicc interface 11
+10:11:46.693   cpu 12: mpidr 0xc0000, gicc interface 12
+10:11:46.693   cpu 13: mpidr 0xd0000, gicc interface 13
+10:11:46.748   cpu 14: mpidr 0xe0000, gicc interface 14
+10:11:46.748   cpu 15: mpidr 0xf0000, gicc interface 15
+10:11:46.748   cpu 16: mpidr 0x100000, gicc interface 16
+10:11:46.797   cpu 17: mpidr 0x110000, gicc interface 17
+10:11:46.797   cpu 18: mpidr 0x120000, gicc interface 18
+10:11:46.850   cpu 19: mpidr 0x130000, gicc interface 19
+10:11:46.850   cpu 20: mpidr 0x140000, gicc interface 20
+10:11:46.850   cpu 21: mpidr 0x150000, gicc interface 21
+10:11:46.893   cpu 22: mpidr 0x160000, gicc interface 22
+10:11:46.893   cpu 23: mpidr 0x170000, gicc interface 23
+10:11:46.893   cpu 24: mpidr 0x180000, gicc interface 24
+10:11:46.953   cpu 25: mpidr 0x190000, gicc interface 25
+10:11:46.953   cpu 26: mpidr 0x1a0000, gicc interface 26
+10:11:46.993   cpu 27: mpidr 0x1b0000, gicc interface 27
+10:11:46.993   cpu 28: mpidr 0x1c0000, gicc interface 28
+10:11:46.993   cpu 29: mpidr 0x1d0000, gicc interface 29
+10:11:47.045   cpu 30: mpidr 0x1e0000, gicc interface 30
+10:11:47.045   cpu 31: mpidr 0x1f0000, gicc interface 31
+10:11:47.097   cpu 32: mpidr 0x100000000, gicc interface 32
+10:11:47.097   cpu 33: mpidr 0x100010000, gicc interface 33
+10:11:47.097   cpu 34: mpidr 0x100020000, gicc interface 34
+10:11:47.149   cpu 35: mpidr 0x100030000, gicc interface 35
+10:11:47.149   cpu 36: mpidr 0x100040000, gicc interface 36
+10:11:47.191   cpu 37: mpidr 0x100050000, gicc interface 37
+10:11:47.191   cpu 38: mpidr 0x100060000, gicc interface 38
+10:11:47.191   cpu 39: mpidr 0x100070000, gicc interface 39
+10:11:47.243   cpu 40: mpidr 0x100080000, gicc interface 40
+10:11:47.243   cpu 41: mpidr 0x100090000, gicc interface 41
+10:11:47.295   cpu 42: mpidr 0x1000a0000, gicc interface 42
+10:11:47.295   cpu 43: mpidr 0x1000b0000, gicc interface 43
+10:11:47.295   cpu 44: mpidr 0x1000c0000, gicc interface 44
+10:11:47.347   cpu 45: mpidr 0x1000d0000, gicc interface 45
+10:11:47.347   cpu 46: mpidr 0x1000e0000, gicc interface 46
+10:11:47.400   cpu 47: mpidr 0x1000f0000, gicc interface 47
+10:11:47.400   cpu 48: mpidr 0x100100000, gicc interface 48
+10:11:47.400   cpu 49: mpidr 0x100110000, gicc interface 49
+10:11:47.442   cpu 50: mpidr 0x100120000, gicc interface 50
+10:11:47.442   cpu 51: mpidr 0x100130000, gicc interface 51
+10:11:47.494   cpu 52: mpidr 0x100140000, gicc interface 52
+10:11:47.494   cpu 53: mpidr 0x100150000, gicc interface 53
+10:11:47.494   cpu 54: mpidr 0x100160000, gicc interface 54
+10:11:47.546   cpu 55: mpidr 0x100170000, gicc interface 55
+10:11:47.547   cpu 56: mpidr 0x100180000, gicc interface 56
+10:11:47.598   cpu 57: mpidr 0x100190000, gicc interface 57
+10:11:47.598   cpu 58: mpidr 0x1001a0000, gicc interface 58
+10:11:47.598   cpu 59: mpidr 0x1001b0000, gicc interface 59
+10:11:47.640   cpu 60: mpidr 0x1001c0000, gicc interface 60
+10:11:47.640   cpu 61: mpidr 0x1001d0000, gicc interface 61
+10:11:47.692   cpu 62: mpidr 0x1001e0000, gicc interface 62
+10:11:47.693   cpu 63: mpidr 0x1001f0000, gicc interface 63
+10:11:47.693 Chosen UART:
+10:11:47.693   kind: 8250
+10:11:47.693   regs: 0xe2f00000, 0x1000
+10:11:47.693   irq: 408
+10:11:47.745   clock: 0
+10:11:47.745 Chosen interrupt controller:
+10:11:47.745   kind: gicv3
+10:11:47.745   regs: 0xb800000000, 0x10000
+10:11:47.745         0xb800140000, 0x0
+10:11:47.797 Generic timer from fdt:
+10:11:47.797   frequency: 0 Hz (not stated; kernel uses CNTFRQ_EL0)
+10:11:47.797   phys: INTID 30
+10:11:47.797   virt: INTID 27
+10:11:47.849   hyp-phys: INTID 26
+10:11:47.849 kernel:
+10:11:47.849   text: 0xffff000000000000, 0x1d2000
+10:11:47.849   data: 0xffff0000001e2000, 0x167000
+10:11:47.891   entry: 0xffff000000093808
+10:11:47.891 rtc: firmware time is 2026-12-15 10:11:47 (1797329507)
+10:11:47.891 Kernel stack at 0xffff0000027bb000
+10:11:47.943 System provided memory map:
+10:11:47.995   phys: 0x00500000-0x01300000, virt: 0x00000000-0x00e00000, size = 0x00e00000, type: EfiBootServicesData (0x4), attr: 0xe
+10:11:48.048   phys: 0x01300000-0x15103000, virt: 0x00000000-0x13e03000, size = 0x13e03000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:48.090   phys: 0x15103000-0x15d86000, virt: 0x00000000-0x00c83000, size = 0x00c83000, type: EfiLoaderData (0x2), attr: 0xe
+10:11:48.142   phys: 0x15d86000-0x15e10000, virt: 0x00000000-0x0008a000, size = 0x0008a000, type: EfiLoaderCode (0x1), attr: 0xe
+10:11:48.194   phys: 0x15e10000-0x15e20000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiACPIReclaimMemory (0x9), attr: 0xe
+10:11:48.246   phys: 0x15e20000-0x15e21000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:48.298   phys: 0x15e21000-0x15e27000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiLoaderData (0x2), attr: 0xe
+10:11:48.340   phys: 0x15e27000-0x15e2c000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiReservedMemoryType (0x0), attr: 0xe
+10:11:48.393   phys: 0x15e2c000-0x19dec000, virt: 0x00000000-0x03fc0000, size = 0x03fc0000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:48.445   phys: 0x19dec000-0x19def000, virt: 0x00000000-0x00003000, size = 0x00003000, type: EfiBootServicesData (0x4), attr: 0xe
+10:11:48.497   phys: 0x19def000-0x19e79000, virt: 0x00000000-0x0008a000, size = 0x0008a000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:48.549   phys: 0x19e79000-0x1ac60000, virt: 0x00000000-0x00de7000, size = 0x00de7000, type: EfiBootServicesData (0x4), attr: 0xe
+10:11:48.591   phys: 0x1ac60000-0x1b059000, virt: 0x00000000-0x003f9000, size = 0x003f9000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:48.644   phys: 0x1b059000-0x1b430000, virt: 0x00000000-0x003d7000, size = 0x003d7000, type: EfiBootServicesCode (0x3), attr: 0xe
+10:11:48.696   phys: 0x1b430000-0x1b810000, virt: 0x00000000-0x003e0000, size = 0x003e0000, type: EfiRuntimeServicesCode (0x5), attr: 0x800000000000000e
+10:11:48.748   phys: 0x1b810000-0x1bc90000, virt: 0x00000000-0x00480000, size = 0x00480000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:48.790   phys: 0x1bc90000-0x1bff0000, virt: 0x00000000-0x00360000, size = 0x00360000, type: EfiRuntimeServicesData (0x6), attr: 0x800000000000000e
+10:11:48.842   phys: 0x1bff0000-0x1bfff000, virt: 0x00000000-0x0000f000, size = 0x0000f000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:48.894   phys: 0x1bfff000-0x1c000000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0xe
+10:11:48.946   phys: 0x1c000000-0x1f3f0000, virt: 0x00000000-0x033f0000, size = 0x033f0000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:48.998   phys: 0x1f3f0000-0x1f423000, virt: 0x00000000-0x00033000, size = 0x00033000, type: EfiBootServicesCode (0x3), attr: 0xe
+10:11:49.041   phys: 0x1f423000-0x20000000, virt: 0x00000000-0x00bdd000, size = 0x00bdd000, type: EfiBootServicesData (0x4), attr: 0xe
+10:11:49.145   phys: 0x20000000-0x80000000, virt: 0x00000000-0x60000000, size = 0x60000000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:49.197   phys: 0x100000000-0x2000000000, virt: 0x00000000-0x1f00000000, size = 0x1f00000000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:49.250   phys: 0x8100000000-0x8180000000, virt: 0x00000000-0x80000000, size = 0x80000000, type: EfiConventionalMemory (0x7), attr: 0xe
+10:11:49.292   phys: 0x00000000-0x00500000, virt: 0x00000000-0x00500000, size = 0x00500000, type: EfiReservedMemoryType (0x0), attr: 0xe
+10:11:49.292 Efi loader symbols offset: 0x15d86000:
+10:11:49.292 Current Exception Level EL2
+10:11:49.344 TTBR0: 1ffef000 TTBRx: 1ffef000 SCTLR: 30c5183d TCR: 80853510
+10:11:49.344 MMU Enabled, Granularity 4KB, bits 48
+10:11:49.344 Kernel entry accessibility W: 0 R: 0
+10:11:49.397 kernel_args: version 1, 7541 bytes
+10:11:49.397 Calling ExitBootServices. So long, EFI!
+10:11:49.397 Welcome to kernel debugger output!
+10:11:49.451 DeBeOS -- ARM-first, descended from Haiku/BeOS
+10:11:49.451 Haiku revision: debeos-r70895-g15c58201ef, debug level: 2
+10:11:49.493 kernel build roottable-guard-1, compiled Dec 15 2026 04:55:18
+10:11:49.493 PSCI conduit: smc
+10:11:49.546 arm64: VHE host, thread pointer in TPIDR_EL2 (702 kernel sites patched)
+10:11:49.599 arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x411fd401)
+10:11:49.599 arm64_pmu: overflow interrupt gsiv from madt = 23 (architected PPI 7)
+10:11:49.641 arm64_pmu: PMUv3 present (PMUVer 5), 32 bit event counters, enabled by boot setting
+10:11:49.641 arm64: cpu 0 SVE enabled, VL 32 bytes (256 bits), CPACR 0x330000
+10:11:49.693 arm64_pmu: 5 of 6 event counters programmed on all CPUs (1 reserved for sampling)
+10:11:49.693 arm64_pmu:   [0] 0x0008 inst-retired
+10:11:49.744 arm64_pmu:   [1] 0x0023 stall_frontend
+10:11:49.744 arm64_pmu:   [2] 0x0024 stall_backend
+10:11:49.744 arm64_pmu:   [3] 0x0003 data-l1
+10:11:49.807 arm64_pmu:   [4] 0x0017 l2
+10:11:49.807 arm64_pmu:   [5] 0x0011 cpu-cycles -- sampling, period 10000000 cycles
+10:11:49.849 vm_page: ignoring 2048 MiB of memory from 0x8100000000 on: the 397312 MiB hole below it would cost 7760 MiB of vm_page
+10:11:49.892 early: pulling page 100002000 (1 so far)
+10:11:49.892 early: pulling page 100203000 (2 so far)
+10:11:49.892 early: pulling page 100404000 (3 so far)
+10:11:49.943 early: pulling page 100605000 (4 so far)
+10:11:49.944 kernel malloc: using slab_heap
+10:11:49.944 early: pulling page 100845000 (5 so far)
+10:11:50.006 early: pulling page 100a46000 (6 so far)
+10:11:50.006 early: pulling page 100c47000 (7 so far)
+10:11:50.006 early: pulling page 100e48000 (8 so far)
+10:11:50.304 mark_page_range_in_use(0x0, 0x500): start page is before free list
+10:11:50.398 arm64: cpu 0: empty TTBR0 table 0x100000000 (TTBR0 0x100000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+10:11:50.440 arch_vm_translation_map_init_post_area
+10:11:50.492 uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+10:11:50.545 reserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+10:11:50.545 gicv3: gicd 0xb800000000 (size 0x10000), arch rev 4, typer 0x197f051e, fallback stride 0x40000
+10:11:50.597 gicv3: redistributor region 0: 0xb800140000 size 0x800000, stride 0x40000, 32 PEs, arch rev 4
+10:11:50.649 gicv3: redistributor region 1: 0xbc00140000 size 0x800000, stride 0x40000, 32 PEs, arch rev 4
+10:11:50.691 gicv3: 992 interrupt lines, 128 extended spis, gicd_ctlr 0x12
+10:11:50.691 gicv3: 64 redistributor(s) across 2 region(s) for 64 cpu(s); 64 report vlpis, 0 report last
+10:11:50.745 gicv3: test: not enabling the ICI on cpu 37
+10:11:50.745 gicv3: cpu 37 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x4
+10:11:50.797 PANIC: gicv3: interrupt 0 is disabled on 1 of 64 cpus, first cpu 37
+10:11:50.797 
+10:11:50.797 Welcome to Kernel Debugging Land...
+10:11:50.797 revision: debeos-r70895-g15c58201ef
+10:11:50.849 Thread 0 "" running on CPU 0
+10:11:50.849 stack trace for thread 0x0 ""
+10:11:50.849     kernel stack: 0x0000000000000000 to 0x0000000000000000
+10:11:50.892 frame            caller     <image>:function + offset
+10:11:50.944  0 ffff0000027bfc90 (+ 336) ffff0000000de904   <kernel_arm64> debug_call_with_fault_handler.localalias() + 0x78
+10:11:50.996  1 ffff0000027bfce0 (+  80) ffff0000000e0158   <kernel_arm64> _ZL20kernel_debugger_loopPKcS0_St9__va_listi() + 0x150
+10:11:51.048  2 ffff0000027bfd50 (+ 112) ffff0000000e04bc   <kernel_arm64> _ZL24kernel_debugger_internalPKcS0_St9__va_listi() + 0x9c
+10:11:51.090  3 ffff0000027bfe30 (+ 224) ffff0000000e0994   <kernel_arm64> panic() + 0x94
+10:11:51.142  4 ffff0000027bff50 (+ 288) ffff00000018dcbc   <kernel_arm64> _ZN24GICv3InterruptControllerC2ERK9intc_info() + 0x18c
+10:11:51.142  5 ffff0000027bffa0 (+  80) ffff0000001834f4   <kernel_arm64> arch_int_init_post_vm() + 0x94
+10:11:51.195  6 ffff0000027bffc0 (+  32) ffff0000000939a4   <kernel_arm64> _start() + 0x19c
+10:11:51.195  7 0000000000000000 (+   0) 0000000015d8a18c   

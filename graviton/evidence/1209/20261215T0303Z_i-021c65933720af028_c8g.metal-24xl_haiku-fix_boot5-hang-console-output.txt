@@ -1,0 +1,409 @@
+evel 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 3: empty TTBR0 table 0x10014d86000 (TTBR0 0x10014d86000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 2 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 3 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 1: empty TTBR0 table 0x10014d86000 (TTBR0 0x10014d86000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 1 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64 CPU: MIDR_EL1 0x410fd4f1 -- ARM Neoverse-V2 r0p1
+arm64 CPU: core clock 2800024799 Hz (2800 MHz), measured against the generic timer
+arch_timer: generic timer at 1000000000 Hz (CNTFRQ_EL0), max interval 2147483 us, EL2 physical timer on INTID 26 (firmware)
+io-interrupt: vector 26 assigned to CPU 0
+allocate_commpage_entry(2, 8) -> 0x0000000000000200
+arch_rtc_init: firmware time 1797303164 s at 1438661405 us uptime
+arch_vm_translation_map_init_post_sem
+scheduler_init: found 96 logical cpus and 0 cache levels
+scheduler switches: single core: false, cpu load tracking: true, core load tracking: true, cpu freq scaling: false
+scheduler: switching to low latency mode
+gicv3-its: ITS id 1 at 0xb8fc080000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: lpis enabled on 96 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 6144 KiB of pending tables, boot redistributor 0xb8fc180000 (processor 0)
+allocate_io_interrupt_vectors: allocated 256 vectors starting from 1020
+gicv3-its: ready, 256 vectors from 1020, 96 collection(s), translater 0xb8fc090040 (ITS id 1, 1 of 1)
+allocate_commpage_entry(3, 4) -> 0x0000000000000208
+allocate_commpage_entry(4, 72) -> 0x0000000000000210
+allocate_commpage_entry(5, 16) -> 0x0000000000000258
+slab memory manager: created area 0xffffc00002001000 (352)
+slab memory manager: created area 0xffffc00002801000 (354)
+PCI: pci_module_init
+ACPI: RSDP 0x0000010014E10018 000024 (v02 AMAZON)
+ACPI: XSDT 0x0000010014E1FE98 000084 (v01 AMAZON GRVTN004 00000000 AMZN 01000013)
+ACPI: FACP 0x0000010014E1FB98 000114 (v06 AMAZON GRVTN004 00000000 AMZN 20200601)
+ACPI: DSDT 0x0000010014E1E998 000D60 (v02 AMAZON GRVTN004 00000000 ARMH 00010000)
+ACPI: HEST 0x0000010014E1FA98 0000A8 (v01 AMAZON GRVTN002 00000000 AMZN 20200422)
+ACPI: GTDT 0x0000010014E1FD18 000060 (v02 AMAZON GRVTN004 00000000 AMZN 20200601)
+ACPI: APIC 0x0000010014E17518 001E58 (v05 AMAZON GRVTN004 00000000 AMZN 20200601)
+ACPI: SRAT 0x0000010014E1A198 000724 (v03 AMAZON GRVTN004 00000000 AMZN 20200601)
+ACPI: SLIT 0x0000010014E1FE18 00002D (v01 AMAZON GRVTN004 00000000 AMZN 20200601)
+ACPI: MCFG 0x0000010014E1D898 00003C (v01 AMAZON GRVTN004 00000000 AMZN 20200601)
+ACPI: PPTT 0x0000010014E1AC18 0012BE (v02 AMAZON GRVTN004 00000000 AMZN 20200601)
+ACPI: SDEI 0x0000010014E1E918 000024 (v01 AMAZON GRVTN004 00000000 AMZN 20200601)
+ACPI: IORT 0x0000010014E1E798 000128 (v00 AMAZON GRVTN004 00000000 AMZN 20200601)
+ACPI: SSDT 0x0000010014E1E498 000235 (v02 AMAZON GRVTN004 00000000 ARMH 00010000)
+ACPI: SPCR 0x0000010014E1FF98 000050 (v02 AMAZON GRVTN004 00000000 AMZN 20200601)
+ACPI: Forced DSDT copy: length 0x00D60 copied locally, original unmapped
+ACPI: 2 ACPI AML tables successfully acquired and loaded
+publish device: node 0xffff000000960460, path acpi/namespace, module bus_managers/acpi/namespace/device_v1
+publish device: node 0xffff000000960460, path acpi/call, module bus_managers/acpi/call/device_v1
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
++ECAMPCIController::InitDriver()
+initialize PCI controller from ACPI
+PCI: range from ACPI [0(1),ff(1)] with length 100
+PCI: range from ACPI [80000000(1),9fffffff(1)] with length 20000000
+PCI: range from ACPI [d000000000(1),dfffffffff(1)] with length 1000000000
+PCI: ecam region: addr b730000000, segment: 3, buses: 0-ff
+PCI: segment 3: IORT present, MSI DeviceIDs come from it
+PCI: ECAM at b730000000 (bus 0 base b730000000), segment 3, buses 0-ff from _CRS, 256 decoded, 256 MiB; 0 of 1 MCFG entries are other windows
+-ECAMPCIController::InitDriver()
+PCI: FixupDevices: checking bus 1 behind 1d0f:0200
+PCI: FixupDevices: checking bus 2 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 3 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 4 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 5 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 6 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 7 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 8 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 9 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 10 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 11 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 12 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 13 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 14 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 15 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 16 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 17 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 18 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 19 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 20 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 21 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 22 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 23 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 24 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 25 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 26 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 27 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 28 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 29 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 30 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 31 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 32 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 33 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 34 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 35 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 36 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 37 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 38 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 39 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 40 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 41 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 42 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 43 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 44 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 45 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 46 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 47 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 48 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 49 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 50 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 51 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 52 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 53 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 54 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 55 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 56 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 57 behind 1d0f:dec2
+PCI: FixupDevices: checking bus 58 behind 1d0f:dec2
+PCI: dom 0, bus 0, dev  0, func 0, changed PCI bridge control from 0x0002 to 0x0002
+PCI: dom 0, bus 1, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  0, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  1, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  2, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  3, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  4, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  5, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  6, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  6, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  6, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  6, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  6, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  6, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  6, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 0, bus 2, dev  6, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: Assigned BAR 0 of 2c:00.0 address 0x80e00000
+PCI: Assigned BAR 1 of 2c:00.0 address 0x80e02000
+PCI: Assigned BAR 2 of 2c:00.0 address 0xd00e000000
+finalize PCI controller from ACPI
+PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.04.00 rev 01
+PCI: 0:01:00.0 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:00.0 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:03:00.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+PCI: 0:02:00.1 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:04:00.0 vendor 1d0f device 0061 class 01.08.02 rev 00
+PCI: 0:02:00.2 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:00.3 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:00.4 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:00.5 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:00.6 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:00.7 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:01.0 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:01.1 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:01.2 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:01.3 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:01.4 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:01.5 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:01.6 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:01.7 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:02.0 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:02.1 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:02.2 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:02.3 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:02.4 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:02.5 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:02.6 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:02.7 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:03.0 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:03.1 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:03.2 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:03.3 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:03.4 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:03.5 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:03.6 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:03.7 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:04.0 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:04.1 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:04.2 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:04.3 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:04.4 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:04.5 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:04.6 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:04.7 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:05.0 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:05.1 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:2c:00.0 vendor 1d0f device ec20 class 02.00.00 rev 00
+PCI: 0:02:05.2 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:05.3 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:05.4 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:05.5 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:05.6 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:05.7 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:06.0 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:06.1 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:06.2 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:06.3 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:06.4 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:06.5 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:06.6 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 0:02:06.7 vendor 1d0f device dec2 class 06.04.00 rev 00
+PCI: 61 device(s)
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+driver bus_managers/fdt/root/driver_v1 init failed: No such device
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+get_boot_partitions(): boot volume message:
+KMessage: buffer: 0xffff000002401578 (size/capacity: 308/308), flags: 0xa
+  field: "partition offset"  (LLNG): 37748736 (0x2400000)
+  field: "packaged"          (BOOL): true
+  field: "boot method"       (LONG): 0 (0x0)
+  field: "disk identifier"   (RAWT): data at 0xffff000002401628, 79 bytes
+  field: "_boot_efi smbiosv3root" (LLNG): 1099960221696 (0x1001abd0000)
+get_boot_partitions(): boot method type: 0
