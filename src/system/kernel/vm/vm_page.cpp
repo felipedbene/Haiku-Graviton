@@ -3051,6 +3051,179 @@ allocate_page_run(page_num_t start, page_num_t length, uint32 flags,
 }
 
 
+/*!	Snapshot of the physical fragmentation of a page-index window, gathered
+	when a contiguous run allocation fails. Counts are a point-in-time sample;
+	the free/clear queue lock must be held while it is filled so page states
+	do not change underfoot.
+*/
+struct page_run_fragmentation_stats {
+	page_num_t	windowPages;
+	page_num_t	freeClearPages;
+	page_num_t	cachedPages;
+	page_num_t	inactivePages;
+	page_num_t	modifiedPages;
+	page_num_t	activePages;
+	page_num_t	wiredPages;
+	page_num_t	otherPages;
+	page_num_t	largestFreeClearRun;	// usable by iteration 1
+	page_num_t	largestFreeCachedRun;	// usable by iteration 2
+	page_num_t	largestReclaimableRun;	// free+clear+cached+inactive+modified
+	page_num_t	blockingPages;			// pages no iteration can use
+	uint32		dominantBlocker;
+	page_num_t	dominantBlockerCount;
+};
+
+
+static const char*
+page_state_name(uint32 state)
+{
+	switch (state) {
+		case PAGE_STATE_ACTIVE:		return "active";
+		case PAGE_STATE_INACTIVE:	return "inactive";
+		case PAGE_STATE_MODIFIED:	return "modified";
+		case PAGE_STATE_CACHED:		return "cached";
+		case PAGE_STATE_FREE:		return "free";
+		case PAGE_STATE_CLEAR:		return "clear";
+		case PAGE_STATE_WIRED:		return "wired";
+		case PAGE_STATE_UNUSED:		return "unused";
+		default:					return "unknown";
+	}
+}
+
+
+/*!	Walk the page-index window [\a start, \a end) once and tally, per page
+	state, how many pages it holds and the longest contiguous run usable by
+	each of the allocator's candidate predicates. The three run lengths answer
+	the central question of issue #1226 directly:
+	 - largestFreeClearRun    -- what iteration 1 (free/clear only) could form
+	 - largestFreeCachedRun   -- what iteration 2 (adds cached) could form
+	 - largestReclaimableRun  -- what a reclaim-capable allocator could form if
+	   cached/inactive/modified pages were freed in place (wired pages excluded
+	   because Haiku cannot relocate them)
+
+	The caller must hold the free/clear queue lock.
+*/
+static void
+analyze_page_run_fragmentation(page_num_t start, page_num_t end,
+	page_run_fragmentation_stats& stats)
+{
+	stats = page_run_fragmentation_stats{};
+
+	page_num_t stateCount[PAGE_STATE_COUNT] = {};
+	page_num_t freeClearRun = 0;
+	page_num_t freeCachedRun = 0;
+	page_num_t reclaimableRun = 0;
+
+	for (page_num_t i = start; i < end; i++) {
+		uint32 state = sPages[i].State();
+		if (state < PAGE_STATE_COUNT)
+			stateCount[state]++;
+
+		bool isFreeClear = state == PAGE_STATE_FREE || state == PAGE_STATE_CLEAR;
+		bool isCached = state == PAGE_STATE_CACHED;
+		bool isReclaimable = isFreeClear || isCached
+			|| state == PAGE_STATE_INACTIVE || state == PAGE_STATE_MODIFIED;
+
+		freeClearRun = isFreeClear ? freeClearRun + 1 : 0;
+		freeCachedRun = (isFreeClear || isCached) ? freeCachedRun + 1 : 0;
+		reclaimableRun = isReclaimable ? reclaimableRun + 1 : 0;
+
+		if (freeClearRun > stats.largestFreeClearRun)
+			stats.largestFreeClearRun = freeClearRun;
+		if (freeCachedRun > stats.largestFreeCachedRun)
+			stats.largestFreeCachedRun = freeCachedRun;
+		if (reclaimableRun > stats.largestReclaimableRun)
+			stats.largestReclaimableRun = reclaimableRun;
+
+		if (!isFreeClear && !isCached)
+			stats.blockingPages++;
+	}
+
+	stats.windowPages = end - start;
+	stats.freeClearPages
+		= stateCount[PAGE_STATE_FREE] + stateCount[PAGE_STATE_CLEAR];
+	stats.cachedPages = stateCount[PAGE_STATE_CACHED];
+	stats.inactivePages = stateCount[PAGE_STATE_INACTIVE];
+	stats.modifiedPages = stateCount[PAGE_STATE_MODIFIED];
+	stats.activePages = stateCount[PAGE_STATE_ACTIVE];
+	stats.wiredPages = stateCount[PAGE_STATE_WIRED];
+	stats.otherPages = stateCount[PAGE_STATE_UNUSED];
+
+	// Report which non-candidate state dominates the window: that is the state
+	// fragmenting memory. Wired pages dominating means the run is unformable
+	// without relocation, which this allocator does not do.
+	const uint32 blockerStates[] = { PAGE_STATE_ACTIVE, PAGE_STATE_INACTIVE,
+		PAGE_STATE_MODIFIED, PAGE_STATE_WIRED, PAGE_STATE_UNUSED };
+	for (size_t b = 0; b < B_COUNT_OF(blockerStates); b++) {
+		uint32 state = blockerStates[b];
+		if (stateCount[state] > stats.dominantBlockerCount) {
+			stats.dominantBlockerCount = stateCount[state];
+			stats.dominantBlocker = state;
+		}
+	}
+}
+
+
+/*!	Emit a fragmentation report for a failed contiguous run allocation. Prints
+	the aggregate free state, the per-state makeup of the requested window, the
+	longest run each predicate could form, and a one-line diagnosis of why the
+	run could not be built. Call with no queue lock held: the report works from
+	the \a stats snapshot, so it need not serialize against allocation.
+*/
+static void
+dump_page_run_failure(page_num_t length, page_num_t requestedStart,
+	page_num_t end, const physical_address_restrictions* restrictions,
+	const page_run_fragmentation_stats& stats)
+{
+	dprintf("vm_page_allocate_page_run(): failed to allocate contiguous run of "
+		"%" B_PRIuPHYSADDR " pages in window [%" B_PRIuPHYSADDR ", %"
+		B_PRIuPHYSADDR ") (align %" B_PRIuPHYSADDR ", boundary %" B_PRIuPHYSADDR
+		")\n", length, requestedStart, end, restrictions->alignment,
+		restrictions->boundary);
+	dprintf("  free pool: unreserved %" B_PRId32 " pages; queues free %"
+		B_PRIuPHYSADDR " clear %" B_PRIuPHYSADDR " cached %" B_PRIuPHYSADDR "\n",
+		sUnreservedFreePages, sFreePageQueue.Count(), sClearPageQueue.Count(),
+		sCachedPageQueue.Count());
+	dprintf("  window %" B_PRIuPHYSADDR " pages: free+clear %" B_PRIuPHYSADDR
+		" cached %" B_PRIuPHYSADDR " inactive %" B_PRIuPHYSADDR " modified %"
+		B_PRIuPHYSADDR " active %" B_PRIuPHYSADDR " wired %" B_PRIuPHYSADDR
+		" unused %" B_PRIuPHYSADDR "\n", stats.windowPages, stats.freeClearPages,
+		stats.cachedPages, stats.inactivePages, stats.modifiedPages,
+		stats.activePages, stats.wiredPages, stats.otherPages);
+	dprintf("  longest contiguous run: iter1 free+clear %" B_PRIuPHYSADDR
+		", iter2 +cached %" B_PRIuPHYSADDR ", if reclaimed +inactive+modified %"
+		B_PRIuPHYSADDR " (need %" B_PRIuPHYSADDR ")\n",
+		stats.largestFreeClearRun, stats.largestFreeCachedRun,
+		stats.largestReclaimableRun, length);
+	dprintf("  blocking pages in window: %" B_PRIuPHYSADDR "; dominant blocker "
+		"%s (%" B_PRIuPHYSADDR " pages)\n", stats.blockingPages,
+		page_state_name(stats.dominantBlocker), stats.dominantBlockerCount);
+
+	if (stats.largestReclaimableRun < length) {
+		// Even freeing every reclaimable page in place leaves no run: the gap
+		// is held open by pages this allocator cannot move. Reclamation or a
+		// retry cannot help; the caller must not require a contiguous run.
+		dprintf("  diagnosis: run is unformable -- %s pages fragment the window "
+			"and cannot be relocated; neither iteration nor reclamation can "
+			"build it. The caller should drop the contiguous requirement.\n",
+			page_state_name(stats.dominantBlocker));
+	} else if (stats.largestFreeCachedRun >= length) {
+		// A usable run existed when the window was sampled; it was lost to a
+		// race (a candidate page changed state during allocate_page_run).
+		dprintf("  diagnosis: a usable run existed at sample time -- lost to a "
+			"concurrent state change; a caller retry is likely to succeed.\n");
+	} else {
+		// A run exists only across reclaimable pages. This allocator performs
+		// no compaction, so it cannot realise it; genuine low-memory pressure
+		// would let the page daemon flush those pages, but under nominal free
+		// memory the daemon only idle-scans and will not.
+		dprintf("  diagnosis: a run exists only across reclaimable "
+			"(cached/inactive/modified) pages; this allocator does not compact, "
+			"so it cannot form it without external page reclamation.\n");
+	}
+}
+
+
 /*! Allocate a physically contiguous range of pages.
 
 	\param flags Page allocation flags. Encodes the state the function shall
@@ -3140,19 +3313,28 @@ vm_page_allocate_page_run(uint32 flags, page_num_t length,
 		if (start + length > end) {
 			if (!useCached) {
 				// The first iteration with free pages only was unsuccessful.
-				// Try again also considering cached pages.
+				// Try again also considering cached pages. This is NOT a
+				// compaction pass: it only widens the candidate predicate from
+				// {free, clear} to {free, clear, cached}. No page is relocated,
+				// so it can only succeed where the first failed if cached pages
+				// were what broke the earlier candidate runs.
 				useCached = true;
 				start = requestedStart;
 				continue;
 			}
 
-			dprintf("vm_page_allocate_page_run(): Failed to allocate run of "
-				"length %" B_PRIuPHYSADDR " (%" B_PRIuPHYSADDR " %"
-				B_PRIuPHYSADDR ") in second iteration (align: %" B_PRIuPHYSADDR
-				" boundary: %" B_PRIuPHYSADDR ")!\n", length, requestedStart,
-				end, restrictions->alignment, restrictions->boundary);
+			// Both iterations failed. Gather a fragmentation snapshot while the
+			// queue lock still holds page states stable, then release the lock
+			// before printing (dprintf to a serial console is slow and must not
+			// block all page allocation).
+			page_run_fragmentation_stats stats;
+			analyze_page_run_fragmentation(requestedStart, end, stats);
 
 			freeClearQueueLocker.Unlock();
+
+			dump_page_run_failure(length, requestedStart, end, restrictions,
+				stats);
+
 			vm_page_unreserve_pages(&reservation);
 			return NULL;
 		}
