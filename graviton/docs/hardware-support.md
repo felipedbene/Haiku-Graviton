@@ -23,13 +23,16 @@ row for a type not yet listed. See
   row:
 
   ```bash
-  ami=$(aws ssm get-parameter --name /haiku-graviton/canonical-ami-id --region us-east-2 \
-          --query Parameter.Value --output text)
-  src=$(aws ec2 describe-images --image-ids "$ami" --region us-east-2 \
-          --query "Images[0].Tags[?Key=='source-commit'].Value" --output text)
   fix=<needs-trunk-commit>
+  ok=1
+  ami=$(aws ssm get-parameter --name /haiku-graviton/canonical-ami-id --region us-east-2 \
+          --query Parameter.Value --output text) || ok=0
+  [ "$ok" = 1 ] && { src=$(aws ec2 describe-images --image-ids "$ami" --region us-east-2 \
+          --query "Images[0].Tags[?Key=='source-commit'].Value" --output text) || ok=0; }
   git fetch -q origin graviton
-  if [ -z "$src" ] || [ "$src" = None ]; then
+  if [ "$ok" = 0 ]; then
+    echo "cannot tell: the aws lookup failed (credentials? region?); see its error above"
+  elif [ -z "$src" ] || [ "$src" = None ]; then
     echo "cannot tell: $ami has no source-commit tag (an older or hand-built AMI)"
   elif ! git cat-file -e "$fix^{commit}" 2>/dev/null || ! git cat-file -e "$src^{commit}" 2>/dev/null; then
     echo "cannot tell: $fix or $src is not in this clone (fetch it first)"

@@ -44,11 +44,15 @@ import sys
 ALLOW_MARKER = "<!-- volatile-ok -->"
 
 # A month name, full or three-letter, with an optional dot: Dec, Dec., December.
-# "May" only capitalised (May, MAY): the patterns are case-insensitive, and the
-# verb in "you may 3, 2026 ..." is not a date.
-MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|(?-i:May|MAY)|june?"
-         r"|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?"
-         r"|dec(?:ember)?)\.?")
+# The patterns are case-insensitive. MONTH_FIRST is the same list with "May"
+# only capitalised (May, MAY), for the month-first forms: "you may 3, 2026 ..."
+# is a verb, not a date. Day-first "3 may 2026" is unambiguous, so it keeps any
+# case.
+_MONTHS = (r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|{may}|june?"
+           r"|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?"
+           r"|dec(?:ember)?")
+MONTH = r"(?:" + _MONTHS.format(may="may") + r")\.?"
+MONTH_FIRST = r"(?:" + _MONTHS.format(may="(?-i:May|MAY)") + r")\.?"
 DAY = r"\d{1,2}(?:st|nd|rd|th)?"
 YEAR = r"(?:19|20)\d\d(?!\d)"
 
@@ -63,9 +67,9 @@ PATTERNS = [
 	("prose-date", re.compile(
 		r"(?i)(?<![\w.])(?:"
 		+ DAY + r"(?:\s+of)?[\s-]+" + MONTH + r",?[\s-]+" + YEAR
-		+ r"|" + MONTH + r"[\s-]+" + DAY
+		+ r"|" + MONTH_FIRST + r"[\s-]+" + DAY
 		+ r"(?:\s+\d\d:\d\d(?::\d\d)?(?:\s+[A-Z]{2,5})?)?,?\s+" + YEAR
-		+ r"|(?<!\d)" + YEAR + r",?\s+" + MONTH + r"\s+\d{1,2}(?!\d))")),
+		+ r"|(?<!\d)" + YEAR + r",?\s+" + MONTH_FIRST + r"\s+\d{1,2}(?!\d))")),
 	("rev", re.compile(r"(?i)\bhrev\d{4,}\b|\bdebeos-r\d+")),
 	("hpkg", re.compile(r"\bv?\d+(?:\.\d+){2,}-\d+\b|\b[\w.]+-\d+-(?:arm64|any|x86_64)\.hpkg\b|(?i:revision)\s+`?-\d+`?")),
 ]

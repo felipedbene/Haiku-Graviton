@@ -37,9 +37,12 @@ if [ "${1:-}" = "--mutate" ]; then
 	mutant() {
 		sed -e "$2" "$HERE/haiku-readme-volatile-check" > "$m/haiku-readme-volatile-check"
 		chmod +x "$m/haiku-readme-volatile-check"
-		# A mutant that no longer parses would go red for the wrong reason.
-		if ! python3 -m py_compile "$m/haiku-readme-volatile-check" 2>/dev/null; then
-			echo "MUTATE: $1: the mutant does not compile; fix the sed expression"; rc=1; return
+		# A mutant that no longer parses, or whose regexes no longer compile,
+		# would go red for the wrong reason: run it once on an empty file, which
+		# compiles every pattern, and require a clean exit.
+		: > "$m/empty.md"
+		if ! python3 "$m/haiku-readme-volatile-check" "$m/empty.md" >/dev/null 2>&1; then
+			echo "MUTATE: $1: the mutant does not run (syntax or regex error); fix the sed expression"; rc=1; return
 		fi
 		if cmp -s "$m/haiku-readme-volatile-check" "$HERE/haiku-readme-volatile-check"; then
 			echo "MUTATE: $1: mutation did not apply"; rc=1; return
@@ -104,6 +107,8 @@ expect_hit prose-date 'Verified on the 14th of December 2026.'
 expect_hit prose-date 'uname -v: Sun Dec 14 20:50:05 UTC 2026'
 expect_hit prose-date 'Verified 2026, Dec 14.'
 expect_hit prose-date 'Since 3 May 2026 it ships.'
+expect_hit prose-date 'Since 3 may 2026 it ships.'
+expect_hit prose-date 'Since the 1st of may 2026.'
 
 # 3. Durable text is not flagged.
 expect_clean() {
