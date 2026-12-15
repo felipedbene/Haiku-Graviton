@@ -2053,39 +2053,25 @@ static void	ena_reclaim_transmitted(ena_haiku_device* device);
 
 	- Bring-up is ena_device_bringup(), the same function attach uses, so the
 	  command sequence cannot drift between the two paths.
+
+	Runs with resetLock held and `resetting` already published by the entry
+	(ena_watchdog_reset() or ena_watchdog_retry_reset()). One call is one
+	bring-up attempt. On success the device is live and the recoverable-reset
+	counters are cleared; on a failed bring-up a bounded backoff is armed and the
+	device is left mid-recovery for the watchdog to retry, and only after
+	ENA_MAX_RESET_ATTEMPTS consecutive failures is it latched inert -- so a
+	transient allocation shortage during a reset no longer kills the NIC (#1226,
+	docs/watchdog-design.md §5, §7).
 */
 static status_t
-ena_watchdog_reset(ena_haiku_device* device,
+ena_reset_cycle(ena_haiku_device* device,
 	enum ena_regs_reset_reason_types reason)
 {
-	MutexLocker resetLocker(device->resetLock);
-
-	/* Losing a race with teardown is not a failure; it means there is nothing
-	   left worth resetting. */
-	if (device->watchdogExiting || device->deviceDead)
-		return B_CANCELED;
-
 	const bigtime_t startedAt = system_time();
 	atomic_add(&device->resetCount, 1);
-	TRACE_ALWAYS("resetting the device, reason %d (reset #%" B_PRId32 ")\n",
-		(int)reason, device->resetCount);
-
-	/* Publish the flag before anything is dismantled, so a datapath call that
-	   takes txLock/rxLock after this point sees it and returns instead of
-	   touching a queue that is about to disappear. */
-	device->resetting = true;
-
-#ifdef ENA_DEBUG_FAULT_INJECTION
-	/* Mode 1 is "one timeout", and this is the point at which that timeout has
-	   happened, so it is the right place to clear it. Doing it in the keep-alive
-	   handler instead -- which is what the first version did -- cleared the flag
-	   on the next event and so never produced a timeout at all. */
-	if (device->suppressKeepAlive == 1) {
-		device->suppressKeepAlive = 0;
-		TRACE_ALWAYS("fault injection: single-timeout request satisfied, "
-			"suppression cleared\n");
-	}
-#endif
+	TRACE_ALWAYS("resetting the device, reason %d (reset #%" B_PRId32 "%s)\n",
+		(int)reason, device->resetCount,
+		device->resetFailures > 0 ? " -- retry after a failed bring-up" : "");
 
 	/* Tell the stack the link is gone. This is the single most consequential
 	   line here: ethernet_link_checker() polls ETHER_GET_LINK_STATE every second
@@ -2198,16 +2184,56 @@ ena_watchdog_reset(ena_haiku_device* device,
 
 	status_t status = ena_device_bringup(device);
 	if (status != B_OK) {
-		/* Leave the device inert rather than half-built, and stop the watchdog
-		   from trying again forever. An operator can still see this in the
-		   syslog; the alternative is a reset loop that makes the instance worse
-		   than the wedged NIC it was trying to fix. */
-		ERROR("reset failed to bring the device back: %s -- device is now "
-			"inert and the watchdog is disabled\n", strerror(status));
-		device->deviceDead = true;
-		device->resetting = false;
+		device->resetFailures++;
+
+		/* The bring-up failure is most often a transient contiguous-allocation
+		   shortage under fragmentation (#1226): the page writer is still
+		   draining and a 480-page run is momentarily unavailable. Latching the
+		   device inert on the first such failure -- which is what the original
+		   did -- turns a transient shortage into a permanently dead NIC on a
+		   console-less box. So retry with backoff instead, and keep the watchdog
+		   armed.
+
+		   The retry is bounded two ways so it can never become the tight reset
+		   loop §7 of docs/watchdog-design.md calls worse than a dead NIC: the
+		   backoff doubles each attempt, and after ENA_MAX_RESET_ATTEMPTS
+		   consecutive failures the device is declared dead and the watchdog is
+		   parked -- a genuinely broken device still terminates. */
+		if (device->resetFailures >= ENA_MAX_RESET_ATTEMPTS) {
+			ERROR("reset failed to bring the device back: %s -- gave up after %"
+				B_PRIu32 " consecutive attempts; device is now inert and the "
+				"watchdog is disabled\n", strerror(status),
+				device->resetFailures);
+			device->deviceDead = true;
+			device->resetting = false;
+			device->resetRetryAfter = 0;
+			return status;
+		}
+
+		uint32 shift = device->resetFailures - 1;
+		if (shift > ENA_RESET_RETRY_BACKOFF_MAX_SHIFT)
+			shift = ENA_RESET_RETRY_BACKOFF_MAX_SHIFT;
+		const bigtime_t backoff = (bigtime_t)ENA_RESET_RETRY_BACKOFF_US << shift;
+
+		/* Leave `resetting` SET: the device is half-built, and the datapath
+		   guard (resetting || deviceDead) must keep readers and the transmit
+		   path off the freed rings until a later attempt succeeds. The watchdog
+		   loop sees resetRetryAfter and retries once it elapses, holding the
+		   datapath off throughout the window. */
+		device->resetRetryReason = (int32)reason;
+		device->resetRetryAfter = system_time() + backoff;
+		ERROR("reset failed to bring the device back: %s -- attempt %" B_PRIu32
+			" of %d; keeping the watchdog armed and retrying after %" B_PRId64
+			" ms of backoff (bounded, no tight reset loop)\n", strerror(status),
+			device->resetFailures, ENA_MAX_RESET_ATTEMPTS, backoff / 1000);
 		return status;
 	}
+
+	/* The device is live again. Clear the recoverable-reset state so a future
+	   failure starts a fresh attempt count and the watchdog stops treating this
+	   device as mid-recovery. */
+	device->resetFailures = 0;
+	device->resetRetryAfter = 0;
 
 	/* The receive ring belongs to the reset, not to ena_open(): the buffers were
 	   freed and reallocated above, so the descriptors have to be reposted. Only
@@ -2250,6 +2276,77 @@ ena_watchdog_reset(ena_haiku_device* device,
 		device->managementInterrupts, device->ioInterrupts);
 
 	return B_OK;
+}
+
+
+/*!	The initial entry to a device reset: locks, bows out of a race with
+	teardown, publishes \a resetting so the datapath stops touching the queues,
+	and hands off to ena_reset_cycle() for the first bring-up attempt. A failed
+	bring-up is not fatal here -- ena_reset_cycle() arms a bounded backoff and
+	ena_watchdog_retry_reset() takes over (#1226).
+*/
+static status_t
+ena_watchdog_reset(ena_haiku_device* device,
+	enum ena_regs_reset_reason_types reason)
+{
+	MutexLocker resetLocker(device->resetLock);
+
+	/* Losing a race with teardown is not a failure; it means there is nothing
+	   left worth resetting. */
+	if (device->watchdogExiting || device->deviceDead)
+		return B_CANCELED;
+
+	/* Already mid-recovery from an earlier failed reset: the retry path owns it,
+	   and starting a second cycle here would reset resetFailures and defeat the
+	   attempt cap. */
+	if (device->resetting)
+		return B_BUSY;
+
+	/* Publish the flag before anything is dismantled, so a datapath call that
+	   takes txLock/rxLock after this point sees it and returns instead of
+	   touching a queue that is about to disappear. It stays set across the whole
+	   recovery, including any backoff between failed attempts. */
+	device->resetting = true;
+
+#ifdef ENA_DEBUG_FAULT_INJECTION
+	/* Mode 1 is "one timeout", and this is the point at which that timeout has
+	   happened, so it is the right place to clear it. Doing it in the keep-alive
+	   handler instead -- which is what the first version did -- cleared the flag
+	   on the next event and so never produced a timeout at all. */
+	if (device->suppressKeepAlive == 1) {
+		device->suppressKeepAlive = 0;
+		TRACE_ALWAYS("fault injection: single-timeout request satisfied, "
+			"suppression cleared\n");
+	}
+#endif
+
+	return ena_reset_cycle(device, reason);
+}
+
+
+/*!	Retries a reset whose previous bring-up failed, once the backoff elapses.
+
+	Driven by ena_watchdog() when resetRetryAfter comes due. The device is still
+	held in \a resetting from the first attempt, so the datapath stayed off the
+	half-built device throughout the backoff. Re-runs the same teardown and
+	bring-up with the original reason; ena_reset_cycle() re-arms the backoff if
+	this attempt also fails, or latches the device dead once the attempt cap is
+	reached.
+*/
+static void
+ena_watchdog_retry_reset(ena_haiku_device* device)
+{
+	MutexLocker resetLocker(device->resetLock);
+
+	if (device->watchdogExiting || device->deviceDead)
+		return;
+	/* Nothing to retry if the device is no longer mid-recovery -- e.g. a
+	   concurrent teardown cleared it. */
+	if (!device->resetting || device->resetRetryAfter == 0)
+		return;
+
+	ena_reset_cycle(device,
+		(enum ena_regs_reset_reason_types)device->resetRetryReason);
 }
 
 
@@ -2583,6 +2680,19 @@ ena_watchdog(void* arg)
 
 		if (device->watchdogExiting)
 			break;
+
+		/* Recoverable-reset retry (#1226). A previous reset could not bring the
+		   device back and armed a backoff window, holding `resetting` set so the
+		   datapath stays off the half-built device. Retry when the window
+		   elapses. This runs ahead of the eligibility test below, which would
+		   otherwise skip any device with `resetting` set and so never retry.
+		   Every run-counter is already zero through here (they are cleared on
+		   the way into a reset), so there is nothing to carry across. */
+		if (device->resetRetryAfter != 0 && !device->deviceDead) {
+			if (system_time() >= device->resetRetryAfter)
+				ena_watchdog_retry_reset(device);
+			continue;
+		}
 
 		/* Do not even look before the device is running, or while a reset is in
 		   flight. Double entry is prevented here, by construction, rather than
