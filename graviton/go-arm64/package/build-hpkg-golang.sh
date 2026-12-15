@@ -1,14 +1,21 @@
 #!/bin/sh
 # build-hpkg-golang.sh -- runs ON a DeBeOS/Haiku arm64 box. Builds
-# golang-<ver>-2-arm64.hpkg from the pre-assembled packagefs layout in ./root
+# golang-<ver>-<rev>-arm64.hpkg from the pre-assembled packagefs layout in ./root
 # (produced by stage-goroot.sh on the Linux cross-host). zlib-compressed: the
 # lean image's packagefs has no zstd reader, so a zstd hpkg (Haiku's default)
 # lands in system/packages but fails to activate at first boot.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="${ROOT:-$HERE/root}"
-VER=$(sed -n '1s/^go//p' "$ROOT/develop/lib/go/VERSION")
-OUT="${OUT:-$HERE/golang-${VER}-2-arm64.hpkg}"
+# The file name takes the version from the staged .PackageInfo, the one place
+# it is declared (it used to hard-code revision 2; #1211).
+PKGVER=$(sed -n 's/^version[[:space:]]*//p' "$ROOT/.PackageInfo" | head -1)
+case "$PKGVER" in
+*-[0-9]*) ;;
+*) echo "build-hpkg-golang.sh: no <ver>-<rev> version in $ROOT/.PackageInfo" >&2; exit 1 ;;
+esac
+OUT="${OUT:-$HERE/golang-${PKGVER}-arm64.hpkg}"
+VER="${PKGVER%-*}"
 
 echo "== package create (-z zlib) golang ${VER} =="
 rm -f "$OUT"

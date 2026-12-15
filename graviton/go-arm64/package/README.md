@@ -40,7 +40,7 @@ and OpenSSH packages here.
 ## Build it
 
 1. **Cross-build the native toolchain** on a Linux host, from a korli/go
-   checkout with the DeBeOS patchset (`../patches/0001..0005`) applied and a
+   checkout with the DeBeOS patchset (`../patches/0001..0006`) applied and a
    working host `bin/go`:
 
    ```sh
@@ -66,7 +66,7 @@ and OpenSSH packages here.
 
 3. **Create the hpkg** on a Haiku box (the `package` tool is Haiku-only): copy
    `$ROOT` + this dir's scripts over and `sh build-hpkg-golang.sh`
-   → `golang-<ver>-2-arm64.hpkg` (zlib). `verify-native.sh` installs it and
+   → `golang-<ver>-<rev>-arm64.hpkg` (zlib; the version comes from the staged `.PackageInfo`). `verify-native.sh` installs it and
    runs the acceptance builds.
 
 No archiver/gzip ships on the lean image; `pkgman install -y tar gzip` first if

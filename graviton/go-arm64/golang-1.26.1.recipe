@@ -18,7 +18,7 @@ no upstream arm64 bootstrap)."
 HOMEPAGE="https://github.com/korli/go/"
 COPYRIGHT="2009-2026 The Go Authors"
 LICENSE="BSD (3-clause)"
-REVISION="2"
+REVISION="3"
 srcGitRev="go1.26.1-haiku1"
 SOURCE_URI="https://github.com/korli/go/archive/$srcGitRev.tar.gz"
 SOURCE_DIR="go-$srcGitRev"
@@ -49,6 +49,7 @@ PATCHES="
 	0003-haiku-arm64-M4-flock-statfs-uname.patch
 	0004-haiku-arm64-M6-pipe-forkexec.patch
 	0005-haiku-arm64-signal-g-in-libroot.patch
+	0006-haiku-arm64-net-interfaces.patch
 	"
 
 ARCHITECTURES="x86_64 arm64"
