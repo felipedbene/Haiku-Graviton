@@ -26,6 +26,13 @@ poll()-count, verb and publish evidence is in
   `packages.debene.dev`.
 - Installed `aws --version`:
   `aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64`.
+- **`-5` adds the `aws help` dependencies.** `-4` declared only `haiku` and
+  `python3.14`, so a fresh install had no roff formatter and `aws help` exited
+  silently with no output. The command renders a generated man page rather than
+  printing text. `-5` requires `cmd:groff` (from `groff`) and `cmd:man` (from
+  `mandoc`), as capabilities rather than package names. Measured on a canonical
+  box: `aws s3 ls` worked on `-4` while `aws help` produced nothing until
+  `groff` and `mandoc` were installed by hand.
 - **`-3` is broken for interactive use and is superseded by `-4`.** Its
   `launch-aws` wrapper resolved the package root with a logical `cd`/`pwd`.
   Haiku's `/bin` is a rootfs symlink to `/boot/system/bin`, so a bare `aws` from
