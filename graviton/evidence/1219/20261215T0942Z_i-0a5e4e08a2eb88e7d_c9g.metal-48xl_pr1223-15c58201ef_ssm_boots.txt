@@ -1,0 +1,10 @@
+09:46:22 i-0a5e4e08a2eb88e7d note: serial attached after the loader banner of boot 1
+09:50:56 i-0a5e4e08a2eb88e7d boot 1 via launch: good | ssm Online@09:50:44 | login yes | boot-to-app_server -s | rwp-lines 0 | guard-lines 0
+09:59:48 i-0a5e4e08a2eb88e7d boot 2 via reboot: good | ssm Online@09:59:44 | login yes | boot-to-app_server 277.2s | rwp-lines 0 | guard-lines 0
+10:08:36 i-0a5e4e08a2eb88e7d boot 3 via guest: good | ssm Online@10:08:24 | login yes | boot-to-app_server 277.3s | rwp-lines 0 | guard-lines 0
+10:31:00 i-0a5e4e08a2eb88e7d boot 4 via stop: good | ssm Online@10:28:09 | login yes | boot-to-app_server n/a (serial reattached 9 s after StartInstances 10:13:10, at the loader's smbios scan; banner missed; classified by hand from the capture) | rwp-lines 0 | guard-lines 0
+# cycle restarted after the hand-classified boot 4: boots 5-7
+10:38:47 i-0a5e4e08a2eb88e7d boot 5 via reboot: good | ssm Online@10:38:43 | login yes | boot-to-app_server 277.8s | rwp-lines 0 | guard-lines 0
+10:47:30 i-0a5e4e08a2eb88e7d boot 6 via guest: good | ssm Online@10:47:25 | login yes | boot-to-app_server 277.6s | rwp-lines 0 | guard-lines 0
+10:56:22 i-0a5e4e08a2eb88e7d boot 7 via reboot: good | ssm Online@10:56:11 | login yes | boot-to-app_server 277.4s | rwp-lines 0 | guard-lines 0
+10:56:22 i-0a5e4e08a2eb88e7d done

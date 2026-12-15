@@ -1,0 +1,5 @@
+09:48:29 i-07cb51b02b23460bb boot 1 via launch: good | ssm Online@09:48:27 | login yes | boot-to-app_server 30.6s | rwp-lines 0 | guard-lines 0
+09:53:54 i-07cb51b02b23460bb boot 2 via reboot: good | ssm Online@09:53:48 | login yes | boot-to-app_server 29.3s | rwp-lines 0 | guard-lines 0
+09:59:19 i-07cb51b02b23460bb boot 3 via guest: good | ssm Online@09:59:14 | login yes | boot-to-app_server 29.7s | rwp-lines 0 | guard-lines 0
+10:06:12 i-07cb51b02b23460bb boot 4 via stop: good | ssm Online@10:06:00 | login yes | boot-to-app_server 29.3s | rwp-lines 0 | guard-lines 0
+10:06:12 i-07cb51b02b23460bb done

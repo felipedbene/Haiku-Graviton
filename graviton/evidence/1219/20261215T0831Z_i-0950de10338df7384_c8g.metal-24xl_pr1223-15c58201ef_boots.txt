@@ -1,0 +1,5 @@
+08:34:28 i-0950de10338df7384 boot 1 via launch: good | login yes | boot-to-app_server 103.1s | rwp-lines 0 | guard-lines 0
+08:40:02 i-0950de10338df7384 boot 2 via reboot: good | login yes | boot-to-app_server 95.8s | rwp-lines 0 | guard-lines 0
+08:45:48 i-0950de10338df7384 boot 3 via guest: good | login yes | boot-to-app_server 96.6s | rwp-lines 0 | guard-lines 0
+08:52:03 i-0950de10338df7384 boot 4 via stop: good | login yes | boot-to-app_server 97.2s | rwp-lines 0 | guard-lines 0
+08:52:03 i-0950de10338df7384 done

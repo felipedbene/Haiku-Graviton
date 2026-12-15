@@ -1,0 +1,3 @@
+06:38:26 i-0abd431c50418e8c1 boot 1 via guest: good | login yes | boot-to-app_server 23.4s | rwp-lines 0 | guard-lines 0
+06:39:08 i-0abd431c50418e8c1 boot 2 via reboot: good | login yes | boot-to-app_server 23.7s | rwp-lines 0 | guard-lines 0
+06:50:08 i-0abd431c50418e8c1 boot 3 via stop: good | login yes | boot-to-app_server n/a (serial attached after boot; classified from get-console-output --latest) | rwp-lines 0 | guard-lines 0
