@@ -1,0 +1,135 @@
+# on-box script (via graviton/scripts/ssm-run):
+#   echo "== uname"; uname -a
+#   echo "== sysinfo"; sysinfo -cpu 2>/dev/null | head -20
+#   echo "== listdev ena"; listdev 2>/dev/null | grep -i -B2 -A4 'ec20\|1d0f' | head -40
+#   echo "== syslog ena/msi/its"; grep -iE 'ena|msi|its:|0000:27|reset' /var/log/syslog 2>/dev/null | head -80
+#   echo "== ifconfig"; ifconfig
+#   echo "== ssm agent"; ps 2>/dev/null | grep -i ssm | grep -v grep
+== uname
+Haiku ip-10-129-5-88.us-east-2.comput R1~beta6+development hrev59996 Dec 15 2026 14:46:16 arm64 other Haiku
+== sysinfo
+2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+
+== listdev ena
+
+device Bridge (Host bridge) [6|0|0]
+  vendor 1d0f: Amazon.com, Inc.
+  device 0200: Unknown
+
+device Communication controller (Serial controller, 16650) [7|0|3]
+  vendor 1d0f: Amazon.com, Inc.
+  device 8250: Unknown
+
+device Mass storage controller (Non-Volatile memory controller, NVM Ex [1|8|2]
+  vendor 1d0f: Amazon.com, Inc.
+  device 8061: NVMe EBS Controller
+
+device Bridge (PCI bridge, Normal decode) [6|4|0]
+  vendor 1d0f: Amazon.com, Inc.
+  device 0200: Unknown
+
+device Bridge (PCI bridge, Normal decode) [6|4|0]
+  vendor 1d0f: Amazon.com, Inc.
+  device 0200: Unknown
+
+device Bridge (PCI bridge, Normal decode) [6|4|0]
+  vendor 1d0f: Amazon.com, Inc.
+  device 0200: Unknown
+
+device Bridge (PCI bridge, Normal decode) [6|4|0]
+  vendor 1d0f: Amazon.com, Inc.
+  device 0200: Unknown
+
+device Bridge (PCI bridge, Normal decode) [6|4|0]
+  vendor 1d0f: Amazon.com, Inc.
+  device 0200: Unknown
+
+device Bridge (PCI bridge, Normal decode) [6|4|0]
+  vendor 1d0f: Amazon.com, Inc.
+  device 0200: Unknown
+
+device Bridge (PCI bridge, Normal decode) [6|4|0]
+  vendor 1d0f: Amazon.com, Inc.
+  device 0200: Unknown
+== syslog ena/msi/its
+KERN: MMU Enabled, Granularity 4KB, bits 48
+KERN: arm64_pmu: PMUv3 present (PMUVer 6), 64 bit event counters, enabled by boot setting
+KERN: arm64: cpu 0 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+KERN: uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+KERN: arm64: cpu 1 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+KERN: gicv3-its: ITS id 0 at 0x10080000: typer 0x1ef71: itt entry size 8, 16 event id bits, 16 device id bits, pta 0, up to 65536 collections
+KERN: gicv3-its: device table: flat, 524288 bytes, 16 DeviceID bits (ITS has 16), entry 8 bytes, granule 65536
+KERN: gicv3-its: lpis enabled on 2 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 128 KiB of pending tables, boot redistributor 0x10200000 (processor 0)
+KERN: gicv3-its: ready, 256 vectors from 1020, 2 collection(s), translater 0x10090040 (ITS id 0, 1 of 1)
+KERN: gicv3-its: 1 ITS(es) up in 6584 us
+KERN: PCI: segment 0: IORT present, MSI DeviceIDs come from it
+KERN: PCI: segment 0: IORT present, MSI DeviceIDs come from it
+KERN: PCI: segment 0: IORT present, MSI DeviceIDs come from it
+KERN: gicv3-its: ITS id 0: mapped DeviceID 0x20, doorbell 0x10090040
+KERN: gicv3-its: ITS id 0: allocated 1 vector(s) from 1020 for DeviceID 0x20 in 751 us
+KERN: msix configured for 1 vectors
+KERN: msi-x enabled: 0x8002
+KERN: nvme_disk: using MSI-X
+KERN: ena: found an ENA device
+KERN: publish device: node 0xffff00001bad2da8, path net/ena/0, module drivers/network/ena/device_v1
+KERN: devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+KERN: ena: driver build rxbuf-1920, compiled Dec 15 2026 14:47:38 (hrev59996)
+KERN: ena: ena_com_validate_version(): ENA device version: 0.10
+KERN: ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+KERN: ena: device drives 48 physical address bits
+KERN: ena: queue counts (ext v1): tx_sq 2 tx_cq 2 rx_sq 2 rx_cq 2, per-packet tx 17 rx 12, max_tx_header 96
+KERN: ena: supported_features 0xd4205df6, capabilities 0x1f
+KERN: ena: device reports AENQ supported_groups 0xff
+KERN: ena: configuring AENQ groups 0x9f
+KERN: ena: MAC 02:ff:d9:aa:e1:91, device MTU limit 9216
+KERN: ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+KERN: ena: LLQ negotiation: max_llq_num 2, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 1, entry_size_supported 0x5, accel_mode supported 0x3
+KERN: ena: LLQ configured: 128 byte entries, 8 descriptors per entry, max 8 per burst, transmit header limit 96
+KERN: ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+KERN: ena: transmit checksum offload: advertising 0x1
+KERN: ena: ring sizes: 512 tx, 1024 rx (device limits: 1024 tx, 2048 rx, queue-ext feature yes)
+KERN: ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+KERN: gicv3-its: ITS id 0: mapped DeviceID 0x2700, doorbell 0x10090040
+KERN: gicv3-its: ITS id 0: allocated 2 vector(s) from 1021 for DeviceID 0x2700 in 904 us
+KERN: msix configured for 2 vectors
+KERN: msi-x enabled: 0x8005
+KERN: ena: using MSI-X, management irq 1021, io irq 1022
+KERN: ena: interrupt moderation feature not advertised
+KERN: ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+KERN: ena: first management interrupt delivered
+KERN: ena: link is up
+KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+KERN: ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+KERN: ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+KERN: ena: attached [build Dec 15 2026 14:47:38]; interrupts so far: 13 management, 0 io
+KERN: /dev/net/ena/0: transmit checksum offload 0x1
+DAEMON 'DHCP': /dev/net/ena/0: Send DHCP_DISCOVER to 255.255.255.255:67
+DAEMON 'DHCP': /dev/net/ena/0: Received DHCP_OFFER from 10.129.4.1
+DAEMON 'DHCP': /dev/net/ena/0: Send DHCP_REQUEST for 10.129.5.88 to 255.255.255.255:67
+DAEMON 'DHCP': /dev/net/ena/0: Received DHCP_ACK from 10.129.4.1
+DAEMON 'DHCP': /dev/net/ena/0: DHCP status = No error
+KERN: ena: first io interrupt delivered
+== ifconfig
+loop	Hardware type: Local Loopback, Address: none
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet6 addr: ::1, Prefix Length: 128
+	MTU: 65536, Metric: 0, up loopback link
+	Receive: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Transmit: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+/dev/net/ena/0
+	Hardware type: Ethernet, Address: 02:ff:d9:aa:e1:91
+	Media type: Auto-select
+	inet addr: 10.129.5.88, Bcast: 10.129.7.255, Mask: 255.255.252.0
+	MTU: 9001, Metric: 0, up broadcast link auto-configured
+	Receive: 607 packets, 0 errors, 207598 bytes, 0 mcasts, 0 dropped
+	Transmit: 748 packets, 0 errors, 154524 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+== ssm agent
+/boot/system/bin/amazon-ssm-agent                     33        8    0    0 
+/boot/system/bin/ssm-agent-worker                    228       12    0    0 
+/boot/system/bin/ssm-document-worker ec9af611-a3b6-44d9-bd0f-cd   371        8    0    0 
+/boot/system/bin/sh -c /var/lib/amazon/ssm/i-06ab3c40b3ffc8d7c/   379        1    0    0 
