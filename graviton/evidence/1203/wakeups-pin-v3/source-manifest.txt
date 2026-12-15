@@ -1,0 +1,15 @@
+debeos-source-manifest 1
+package aws_cli
+upstream github.com/aws/aws-cli 2.44.0
+fork https://github.com/felipedbene/aws-cli haiku/2.44.0 3c84704e8028d6ec622d8827913f8fbeaae950e5
+crt-fork https://github.com/felipedbene/aws-crt-python haiku/build-poll-wakeups 7560d35af3f89493357996c78dc1bc0edf49578e
+crt-io-fork https://github.com/felipedbene/aws-c-io haiku/poll-reduce-wakeups be485e439e4cef136c093e2a92e7dd01a893a0cd
+file aws-cli/SOURCE 89656e1ae9ef7ab3eaf4f13e1ccefc160a742ea84ddb28fd56aeb40569cbc70c
+file aws-cli/package/launch-aws 8c68e614f8408ad2fc188162bbfc855867a1a4b3b8b1c76ca2ab81b98fab4fe0
+file aws-cli/package/aws-config 4919c30c2a3c38a87adcf74f8cbb18b0606a221611da97289caf19926f69e290
+
+# digest: sha256:c6a5a34ede54f125518b541cd94d330f070ed114c080614717f95045d46c0417
+# Identical whether computed from trunk (graviton/scripts/hpkg-source-manifest
+# aws_cli) or written next to the install tree by build-install-tree.sh on the
+# build box, and stamped verbatim into the hpkg description
+# (DeBeOS-Source-Digest), so the shipped package is provenance-clean.
