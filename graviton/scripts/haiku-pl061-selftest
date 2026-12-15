@@ -1,318 +1,499 @@
 #!/usr/bin/env python3
-"""Offline selftest for the PL061 ACPI event gate (#1209).
+"""Offline selftest for the PL061 ACPI event path (#1209).
 
-Compiles the real src/add-ons/kernel/drivers/power/pl061_acpi_event/
-pl061_event_gate.h with the host g++ and drives it with a simulated PL061
-(GPIORIS latches every edge, GPIOMIS = RIS & IE, GPIOIC clears RIS, the GIC
-line is asserted while MIS != 0), a 64-slot DPC queue like
-src/add-ons/kernel/generic/dpc/dpc.c (DPC_QUEUE_SIZE) and a one-shot re-arm
-timer. The interrupt handler, dispatch and timer hook in the harness do what
-pl061_acpi_event.cpp does around each gate call.
+Compiles the real driver code with the host g++, not a model of it: the
+gate (src/add-ons/kernel/drivers/power/pl061_acpi_event/pl061_event_gate.h)
+and, cut out of pl061_acpi_event.cpp by name, the controller structs, the
+PL061_* defines, INFO/ERROR, and the functions the interrupt, dispatch,
+timer and uninit paths run:
+
+  pl061_set_bit  pl061_queue_dispatch  pl061_rearm  pl061_dispatch_events
+  pl061_interrupt_handler  pl061_init_state  pl061_arm  pl061_uninit_driver
+
+They are linked against a kernel shim and a simulated PL061 (GPIORIS
+latches every edge, GPIOMIS = RIS & IE, GPIOIC clears RIS, the GIC line is
+asserted while MIS != 0), a 64-slot DPC queue like
+src/add-ons/kernel/generic/dpc/dpc.c (DPC_QUEUE_SIZE; delete_dpc_queue runs
+what is still queued) and one-shot timers. The shim checks that spinlocks
+are only taken with interrupts disabled and that GPIOIE is only written
+with a lock held. Only pl061_read()/pl061_write() -- two raw MMIO accesses
+-- are replaced, by the register model.
 
 The c9g.metal scenario replays what Amazon Linux measured on c9g.metal-48xl
 for one `aws ec2 reboot-instances`: about 1.65 million pin-0 edges a second
 for 22 s (graviton/evidence/1209/). Other scenarios: one press (Nitro and
 c7g/c8g metal), a second press after the hold-off, an edge while the method
-runs, an edge during the hold-off, a second pin firing during the first one's
-hold-off (Nitro's _AEI lists pins 3 and 4), and uninit.
+runs, an edge during the hold-off, a second pin during the first one's
+hold-off (Nitro's _AEI lists pins 3 and 4), two pins sharing one dispatch,
+a failed queue_dpc() that must recover, arming under the lock, and uninit
+with a dispatch queued but not started.
 
   --mutate   run each mutation below and check that it is noticed:
-             legacy       the pre-#1209 handler: acknowledge only, one DPC per
-                          interrupt, no mask, no hold-off
-             no-mask      the handler does not mask the pins that fired
-             no-coalesce  every interrupt queues a dispatch, even with one
-                          already queued
-             no-holdoff   pins are re-armed as soon as the method ran
-             drop-latched re-arm clears the latched edges first, losing a
-                          press that arrived during the hold-off
-             no-close     uninit does not close the gate
+             legacy        the driver as it was before #1209 (bf97d20ca6)
+             no-mask       driver: the handler's GPIOIE mask write deleted
+             no-coalesce   gate: every interrupt queues a dispatch
+             no-holdoff    driver: PL061_REARM_DELAY 0
+             no-close      driver: uninit does not close the gate
+             no-retry      driver: a failed queue_dpc() is not retried
+             take-closing  gate: a dispatch run by uninit evaluates AML
+             arm-unlocked  driver: pl061_arm() writes GPIOIE without the lock
+             drop-latched  register model: re-enabling a pin drops its latch
+                           (checks the scenarios, not the driver)
 
-Not covered, and left to hardware: the kernel glue (spinlock, add_timer,
-install_io_interrupt_handler) and what the AML does after the method runs.
+Not covered, and left to hardware: whether the platform's PL061 really drops
+its level SPI when GPIOIE is cleared, the ACPI namespace walk in
+pl061_init_driver(), and what the AML does once the method runs.
 No AWS access.
 """
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-GATE_H = os.path.join(REPO,
-	"src/add-ons/kernel/drivers/power/pl061_acpi_event/pl061_event_gate.h")
-DRIVER = os.path.join(REPO,
-	"src/add-ons/kernel/drivers/power/pl061_acpi_event/pl061_acpi_event.cpp")
+DRIVER_DIR = "src/add-ons/kernel/drivers/power/pl061_acpi_event"
+GATE_H = os.path.join(REPO, DRIVER_DIR, "pl061_event_gate.h")
+DRIVER = os.path.join(REPO, DRIVER_DIR, "pl061_acpi_event.cpp")
+LEGACY_COMMIT = "bf97d20ca6"	# trunk before #1209
 
-HARNESS = r'''
-#define PL061_GATE_HOST_TEST
+FUNCTIONS = ["pl061_set_bit", "pl061_queue_dispatch", "pl061_rearm",
+	"pl061_dispatch_events", "pl061_interrupt_handler", "pl061_init_state",
+	"pl061_arm", "pl061_uninit_driver"]
+REQUIRED = ["pl061_set_bit", "pl061_dispatch_events", "pl061_interrupt_handler",
+	"pl061_uninit_driver"]
+
+
+def block(text, start):
+	"""text[start:] up to and including the brace that closes the first {."""
+	depth = 0
+	i = text.index("{", start)
+	while True:
+		c = text[i]
+		if c == "{":
+			depth += 1
+		elif c == "}":
+			depth -= 1
+			if depth == 0:
+				return text[start:i + 1]
+		i += 1
+
+
+def extract(source):
+	"""The parts of the driver the harness compiles."""
+	out = []
+	for line in source.splitlines():
+		if re.match(r"#define (PL061_\w+|INFO|ERROR)\b", line) \
+				and "MODULE_NAME" not in line:
+			out.append(line)
+	for name in ("pl061_event", "pl061_info"):
+		m = re.search(r"^struct %s \{" % name, source, re.M)
+		if m is None:
+			raise SystemExit("struct %s not found in the driver" % name)
+		out.append(block(source, m.start()) + ";")
+	out.append("static void pl061_dispatch_events(void* data);")
+	out.append("static int32 pl061_rearm(timer* rearmTimer);")
+	present = []
+	for name in FUNCTIONS:
+		m = re.search(r"^(static [^\n;]*)\n%s\(" % name, source, re.M)
+		if m is None:
+			if name in REQUIRED:
+				raise SystemExit("%s not found in the driver" % name)
+			continue
+		present.append(name)
+		out.append(block(source, m.start()))
+	defines = "".join("#define HAVE_%s 1\n" % n.upper() for n in present)
+	return defines + "\n\n".join(out) + "\n"
+
+
+SHIM = r'''
+#include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <deque>
+#include <string>
 #include <vector>
-#include "pl061_event_gate.h"
 
-#ifndef REARM_DELAY
-#	error "REARM_DELAY must be the driver PL061_REARM_DELAY"
-#endif
+typedef uint8_t uint8; typedef uint16_t uint16; typedef int32_t int32;
+typedef uint32_t uint32; typedef int64_t int64; typedef int64_t bigtime_t;
+typedef int32 status_t; typedef int32 area_id; typedef void* acpi_handle;
+typedef bool cpu_status;
 
-typedef int64_t usec;
+#define B_OK 0
+#define B_NO_MEMORY (-2147483647 - 1)
+#define B_CANCELED (-2147483647 + 10)
+#define B_HANDLED_INTERRUPT 1
+#define B_UNHANDLED_INTERRUPT 0
+#define B_ONE_SHOT_RELATIVE_TIMER 2
+#define TRACE(x...)
 
-static const int kQueueSize = 64;		// dpc.c DPC_QUEUE_SIZE
-static const usec kHandlerCost = 0;		// the handler is instantaneous here
-static const usec kMethodCost = 200;	// one _Exx evaluation (Notify only)
-static const usec kDpcWakeup = 20;	// DPC thread scheduling latency
-static const long kLivelock = 100000;	// handler re-entries without progress
+static int sShimErrors = 0;
+#define SHIM_FAIL(...) do { sShimErrors++; printf("    SHIM: "); \
+	printf(__VA_ARGS__); printf("\n"); } while (0)
 
-struct Sim {
-	// PL061
-	uint8_t ris = 0, ie = 0;
-	// driver
-	pl061_gate gate;
-	bool legacy = false;
-	int32_t legacyPending = 0;
-	// DPC queue: one item is "run dispatch"
-	std::deque<usec> queue;		// when each item was queued
-	usec dpcFree = 0;			// when the DPC thread is free again
-	long queueFailures = 0, maxDepth = 0;
-	// timer
-	bool timerSet = false; usec timerAt = 0;
-	// stats
-	long interrupts = 0;
-	std::vector<std::pair<usec, uint8_t>> runs;		// (time, pin mask)
-	bool livelock = false;
-	usec now = 0;
+// interrupts and spinlocks
+static bool sIntsDisabled = false;
+static int sLocksHeld = 0;
+struct spinlock { int held; };
+#define B_INITIALIZE_SPINLOCK(l) ((l)->held = 0)
+static cpu_status disable_interrupts() { bool o = sIntsDisabled; sIntsDisabled = true; return o; }
+static void restore_interrupts(cpu_status s) { sIntsDisabled = s; }
+static void acquire_spinlock(spinlock* l) {
+	if (!sIntsDisabled) SHIM_FAIL("acquire_spinlock with interrupts enabled");
+	if (l->held) SHIM_FAIL("spinlock deadlock");
+	l->held = 1; sLocksHeld++;
+}
+static void release_spinlock(spinlock* l) {
+	if (!l->held) SHIM_FAIL("release of a spinlock not held");
+	l->held = 0; sLocksHeld--;
+}
+static int32 atomic_or(int32* v, int32 x) { int32 o = *v; *v |= x; return o; }
+static int32 atomic_and(int32* v, int32 x) { int32 o = *v; *v &= x; return o; }
 
-	Sim(uint8_t armedPins, bool isLegacy) {
-		memset(&gate, 0, sizeof(gate));
-		ie = armedPins;
-		legacy = isLegacy;
-	}
+static int64 sNow = 0;
 
-	uint8_t mis() const { return ris & ie; }
+// timers
+struct timer;
+typedef int32 (*timer_hook)(timer*);
+struct timer { timer* next; int64 schedule_time; void* user_data; uint16 flags;
+	uint16 cpu; timer_hook hook; bigtime_t period; };
+static timer* sTimer = NULL;
+static int64 sTimerAt = 0;
+static status_t add_timer(timer* t, timer_hook hook, bigtime_t period, int32) {
+	if (sTimer != NULL) SHIM_FAIL("add_timer on a timer that is set");
+	t->hook = hook; sTimer = t; sTimerAt = sNow + period; return B_OK;
+}
+static bool cancel_timer(timer* t) {
+	if (sTimer == t) { sTimer = NULL; return false; }
+	return true;
+}
 
-	void queueDispatch() {
-		if ((int)queue.size() >= kQueueSize) {
-			queueFailures++;	// "could not queue the event dispatch"
-			return;
-		}
-		queue.push_back(now);
-		if ((long)queue.size() > maxDepth)
-			maxDepth = queue.size();
-	}
+// log
+static long sCouldNotQueue = 0, sSignalled = 0;
+static void dprintf(const char* format, ...) {
+	char line[512];
+	va_list args; va_start(args, format); vsnprintf(line, sizeof(line), format, args); va_end(args);
+	if (strstr(line, "could not queue")) sCouldNotQueue++;
+	if (strstr(line, "signalled")) sSignalled++;
+}
 
-	// pl061_interrupt_handler(), entered while the line is asserted
-	void interrupt() {
-		long spins = 0;
-		while (mis() != 0) {
-			if (++spins > kLivelock) { livelock = true; ris = 0; return; }
-			interrupts++;
-			const uint8_t status = mis();
-			if (legacy) {
-				ris &= ~status;
-				legacyPending |= status;
-				queueDispatch();
-				return;		// a legacy edge is handled one interrupt each
-			}
-			uint8_t mask;
-			const bool q = pl061_gate_interrupt(&gate, status, &mask);
-#ifndef MUTATE_NO_MASK
-			ie &= ~mask;
-#endif
-			ris &= ~mask;
-			if (q) queueDispatch();
-#ifdef MUTATE_NO_MASK
-			return;
-#endif
-		}
-	}
-
-	void edge(uint8_t pins) {
-		ris |= pins;
-		if (mis() != 0)
-			interrupt();
-	}
-
-	// pl061_dispatch_events(), one queued item
-	void dispatch() {
-		uint8_t pending;
-		if (legacy) {
-			pending = legacyPending; legacyPending = 0;
-		} else {
-			pending = pl061_gate_take(&gate);
-		}
-		dpcFree = now + (pending ? kMethodCost : 1);
-		if (pending)
-			runs.push_back({now, pending});
-		if (legacy)
-			return;
-		if (pl061_gate_dispatched(&gate)) {
-			timerSet = true;
-			timerAt = dpcFree + REARM_DELAY;
-		}
-	}
-
-	// pl061_rearm()
-	void rearm() {
-		timerSet = false;
-		const uint8_t r = pl061_gate_rearm(&gate);
-#ifdef MUTATE_DROP_LATCHED
-		ris &= ~r;
-#endif
-		ie |= r;
-		if (mis() != 0)
-			interrupt();
-	}
-
-	// Advance to time t, running DPCs and the timer in order.
-	void advance(usec t) {
-		for (;;) {
-			usec nextDpc = INT64_MAX;
-			if (!queue.empty()) {
-				nextDpc = queue.front() + kDpcWakeup;
-				if (dpcFree > nextDpc) nextDpc = dpcFree;
-				if (now > nextDpc) nextDpc = now;
-			}
-			usec nextTimer = timerSet ? timerAt : INT64_MAX;
-			usec next = nextDpc < nextTimer ? nextDpc : nextTimer;
-			if (next > t) break;
-			now = next;
-			if (nextDpc <= nextTimer) { queue.pop_front(); dispatch(); }
-			else rearm();
-		}
-		now = t;
-	}
-
-	void close() {
-#ifndef MUTATE_NO_CLOSE
-		gate.closing = true;
-#endif
-		ie = 0;
-	}
+// ACPI
+static long sEvaluationsInUninit = 0;
+static bool sInUninit = false;
+static std::vector<std::pair<int64, std::string>> sRuns;
+static const int64 kMethodCost = 200;	// one _Exx evaluation (Notify only)
+struct acpi_module_info {
+	status_t (*evaluate_method)(acpi_handle, const char*, void*, void*);
 };
+static status_t shim_evaluate(acpi_handle, const char* method, void*, void*) {
+	if (sInUninit) sEvaluationsInUninit++;
+	sRuns.push_back({sNow, method});
+	sNow += kMethodCost;
+	return B_OK;
+}
+static acpi_module_info sAcpiShim = { shim_evaluate };
+static acpi_module_info* sAcpi = &sAcpiShim;
+
+// DPC
+static const int kQueueSize = 64;		// dpc.c DPC_QUEUE_SIZE
+static const int64 kDpcWakeup = 20;		// DPC thread scheduling latency
+struct dpc_item { void (*function)(void*); void* arg; int64 queued; };
+static std::deque<dpc_item> sQueue;
+static bool sQueueDeleted = false;
+static long sMaxDepth = 0, sFailQueues = 0;
+static int64 sDpcFree = 0;
+struct dpc_module_info {
+	status_t (*queue_dpc)(void*, void (*)(void*), void*);
+	status_t (*delete_dpc_queue)(void*);
+};
+static status_t shim_queue_dpc(void*, void (*function)(void*), void* arg) {
+	if (sQueueDeleted) return B_CANCELED;
+	if (sFailQueues > 0) { sFailQueues--; return B_NO_MEMORY; }
+	if ((int)sQueue.size() >= kQueueSize) return B_NO_MEMORY;
+	sQueue.push_back({function, arg, sNow});
+	if ((long)sQueue.size() > sMaxDepth) sMaxDepth = sQueue.size();
+	return B_OK;
+}
+static status_t shim_delete_dpc_queue(void*) {
+	// dpc.c:66-72: the thread runs what is still queued, then exits
+	sQueueDeleted = true;
+	while (!sQueue.empty()) {
+		dpc_item item = sQueue.front(); sQueue.pop_front();
+		item.function(item.arg);
+	}
+	return B_OK;
+}
+static dpc_module_info sDPCShim = { shim_queue_dpc, shim_delete_dpc_queue };
+static dpc_module_info* sDPC = &sDPCShim;
+
+static void delete_area(area_id) {}
+static void remove_io_interrupt_handler(int32, int32 (*)(void*), void*) {}
+
+// PL061 register model
+static uint8 sRIS = 0, sIE = 0;
+static bool sDropLatched = false;
+struct pl061_info;
+static uint8 pl061_read(pl061_info*, uint32 offset);
+static void pl061_write(pl061_info*, uint32 offset, uint8 value);
+'''
+
+HARNESS = r'''
+#ifndef PL061_REARM_DELAY
+#	define PL061_REARM_DELAY 1000000	// the legacy driver has none; scenario spacing only
+#endif
+static uint8 pl061_read(pl061_info*, uint32 offset) {
+	switch (offset) {
+		case PL061_GPIOIE: return sIE;
+		case PL061_GPIOMIS: return sRIS & sIE;
+		default: return 0;
+	}
+}
+static void pl061_write(pl061_info*, uint32 offset, uint8 value) {
+	switch (offset) {
+		case PL061_GPIOIE:
+#ifdef HAVE_PL061_INIT_STATE
+			if (sLocksHeld == 0) SHIM_FAIL("GPIOIE written without the lock");
+#endif
+			if (sDropLatched) sRIS &= ~(value & ~sIE);
+			sIE = value; break;
+		case PL061_GPIOIC: sRIS &= ~value; break;
+		default: break;
+	}
+}
+
+static const long kLivelock = 100000;
+static long sInterrupts = 0;
+static bool sLivelock = false;
+
+static void interrupt(pl061_info* bus) {
+	long spins = 0;
+	while ((sRIS & sIE) != 0) {
+		if (++spins > kLivelock) { sLivelock = true; sRIS = 0; return; }
+		sInterrupts++;
+		bool was = sIntsDisabled; sIntsDisabled = true;
+		int32 r = pl061_interrupt_handler(bus);
+		sIntsDisabled = was;
+		if (r != B_HANDLED_INTERRUPT) { sLivelock = true; sRIS = 0; return; }
+	}
+}
+
+static void edge(pl061_info* bus, uint8 pins) {
+	sRIS |= pins;
+	if ((sRIS & sIE) != 0) interrupt(bus);
+}
+
+// Advance to time t, running DPCs and the timer in order.
+static void advance(pl061_info* bus, int64 t) {
+	for (;;) {
+		int64 nextDpc = INT64_MAX;
+		if (!sQueue.empty()) {
+			nextDpc = sQueue.front().queued + kDpcWakeup;
+			if (sDpcFree > nextDpc) nextDpc = sDpcFree;
+			if (sNow > nextDpc) nextDpc = sNow;
+		}
+		int64 nextTimer = sTimer != NULL ? sTimerAt : INT64_MAX;
+		int64 next = nextDpc < nextTimer ? nextDpc : nextTimer;
+		if (next > t) break;
+		if (sNow < next) sNow = next;
+		if (nextDpc <= nextTimer) {
+			dpc_item item = sQueue.front(); sQueue.pop_front();
+			sNow += 1;
+			item.function(item.arg);
+			sDpcFree = sNow;
+		} else {
+			timer* tm = sTimer; sTimer = NULL;
+			sIntsDisabled = true;
+			tm->hook(tm);
+			sIntsDisabled = false;
+			if ((sRIS & sIE) != 0) interrupt(bus);
+		}
+	}
+	if (sNow < t) sNow = t;
+}
+
+static pl061_info* setup(uint8 pins) {
+	sNow = 0; sRIS = 0; sIE = 0; sTimer = NULL; sQueue.clear();
+	sQueueDeleted = false; sMaxDepth = 0; sFailQueues = 0;
+	sDpcFree = 0; sCouldNotQueue = 0; sSignalled = 0;
+	sEvaluationsInUninit = 0; sInUninit = false; sRuns.clear(); sInterrupts = 0;
+	sLivelock = false; sIntsDisabled = false; sLocksHeld = 0;
+
+	pl061_info* bus = new pl061_info;
+#ifdef HAVE_PL061_INIT_STATE
+	pl061_init_state(bus);
+#else
+	memset(bus, 0, sizeof(*bus));
+	bus->registersArea = -1;
+#endif
+	static uint8 registers[0x1000];
+	bus->registers = registers;
+	bus->dpcQueue = (void*)1;
+	bus->irq = 291;
+	bus->irqInstalled = true;
+	for (int pin = 0; pin < 8; pin++) {
+		if ((pins & (1 << pin)) == 0) continue;
+		pl061_event& e = bus->events[bus->eventCount++];
+		e.pin = pin;
+		snprintf(e.method, sizeof(e.method), "_E%02X", pin);
+	}
+#ifdef HAVE_PL061_ARM
+	pl061_arm(bus, pins);
+#else
+	pl061_set_bit(bus, PL061_GPIOIE, pins, true);
+#endif
+	return bus;
+}
+
+static void finish(pl061_info* bus) {
+	sInUninit = true;
+	pl061_uninit_driver(bus);
+	sInUninit = false;
+}
 
 static int failures = 0;
 #define CHECK(cond, ...) do { if (!(cond)) { failures++; printf("    FAIL: "); \
 	printf(__VA_ARGS__); printf("\n"); } } while (0)
 
-static bool sLegacy = false;
+static void common(const char* what) {
+	CHECK(sShimErrors == 0, "%s: %d shim error(s)", what, sShimErrors);
+	sShimErrors = 0;
+}
 
-static void
-press(Sim& s, usec at, uint8_t pins) { s.advance(at); s.edge(pins); }
+static void press(pl061_info* bus, int64 at, uint8 pins) { advance(bus, at); edge(bus, pins); }
 
 int
-main(int argc, char** argv)
+main()
 {
-	sLegacy = argc > 1 && strcmp(argv[1], "legacy") == 0;
-
+	DROP_LATCHED_INIT
+	const int64 kDelay = PL061_REARM_DELAY;
 	{
 		printf("  one press (Nitro stop, c7g/c8g metal)\n");
-		Sim s(1 << 3 | 1 << 4, sLegacy);
-		press(s, 1000, 1 << 3);
-		s.advance(5000000);
-		CHECK(s.runs.size() == 1, "%zu method runs, want 1", s.runs.size());
-		CHECK(!s.runs.empty() && s.runs[0].first - 1000 < 1000,
-			"first run %lld us after the edge", s.runs.empty() ? -1LL
-				: (long long)(s.runs[0].first - 1000));
-		CHECK(s.ie == (1 << 3 | 1 << 4), "pins not re-armed (IE %#x)", s.ie);
-		CHECK(s.queueFailures == 0, "%ld queue failures", s.queueFailures);
+		pl061_info* b = setup(1 << 3 | 1 << 4);
+		press(b, 1000, 1 << 3);
+		advance(b, 5000000);
+		CHECK(sRuns.size() == 1, "%zu method runs, want 1", sRuns.size());
+		CHECK(!sRuns.empty() && sRuns[0].first - 1000 < 1000, "first run late");
+		CHECK(sIE == (1 << 3 | 1 << 4), "pins not re-armed (IE %#x)", sIE);
+		CHECK(sCouldNotQueue == 0, "%ld could-not-queue lines", sCouldNotQueue);
+		finish(b); common("one press");
 	}
-
 	{
 		printf("  c9g.metal reboot burst: 1.65M edges/s for 22 s\n");
-		Sim s(1 << 0, sLegacy);
-		const usec start = 1000000, len = 22000000;
-		// 0.6 us apart ~ 1.65 M/s; 36.6 M edges, as Linux counted.
+		pl061_info* b = setup(1 << 0);
+		const int64 start = 1000000, len = 22000000;
 		long edges = 0;
-		for (usec t10 = start * 10; t10 < (start + len) * 10; t10 += 6) {
-			press(s, t10 / 10, 1 << 0);
+		for (int64 t10 = start * 10; t10 < (start + len) * 10; t10 += 6) {
+			press(b, t10 / 10, 1 << 0);
 			edges++;
-			if (s.livelock) break;
+			if (sLivelock) break;
 		}
-		s.advance(start + len + 5000000);
-		printf("    %ld edges, %ld interrupts, %zu method runs, %ld queue "
-			"failures, max queue depth %ld\n", edges, s.interrupts,
-			s.runs.size(), s.queueFailures, s.maxDepth);
-		CHECK(!s.livelock, "interrupt livelock");
-		CHECK(s.queueFailures == 0, "%ld \"could not queue the event dispatch\"",
-			s.queueFailures);
-		CHECK(s.maxDepth <= 1, "DPC queue depth %ld, want <= 1", s.maxDepth);
-		CHECK(s.interrupts <= 30, "%ld interrupts, want one per hold-off (<= 30)",
-			s.interrupts);
-		CHECK(s.runs.size() >= 1 && s.runs.size() <= 30,
-			"%zu method runs, want 1..30", s.runs.size());
-		CHECK(!s.runs.empty() && s.runs[0].first - start < 1000,
-			"first run late");
-		CHECK(s.ie == 1, "pin not re-armed after the burst (IE %#x)", s.ie);
+		advance(b, start + len + 5000000);
+		printf("    %ld edges, %ld interrupts, %zu method runs, %ld \"signalled\" "
+			"lines, %ld could-not-queue lines, max queue depth %ld\n", edges,
+			sInterrupts, sRuns.size(), sSignalled, sCouldNotQueue, sMaxDepth);
+		CHECK(!sLivelock, "interrupt livelock");
+		CHECK(sCouldNotQueue == 0, "%ld \"could not queue the event dispatch\"",
+			sCouldNotQueue);
+		CHECK(sMaxDepth <= 1, "DPC queue depth %ld, want <= 1", sMaxDepth);
+		CHECK(sInterrupts <= 30, "%ld interrupts, want <= 30", sInterrupts);
+		CHECK(sRuns.size() >= 1 && sRuns.size() <= 30,
+			"%zu method runs, want 1..30", sRuns.size());
+		CHECK(sIE == 1, "pin not re-armed after the burst (IE %#x)", sIE);
+		finish(b); common("burst");
 	}
-
 	{
 		printf("  second press after the hold-off\n");
-		Sim s(1, sLegacy);
-		press(s, 1000, 1);
-		press(s, 3000000, 1);
-		s.advance(8000000);
-		CHECK(s.runs.size() == 2, "%zu method runs, want 2", s.runs.size());
+		pl061_info* b = setup(1);
+		press(b, 1000, 1);
+		press(b, 1000 + 3 * kDelay + 3000000, 1);
+		advance(b, 1000 + 8 * kDelay + 8000000);
+		CHECK(sRuns.size() == 2, "%zu method runs, want 2", sRuns.size());
+		finish(b); common("second press");
 	}
-
 	{
 		printf("  edge while the method runs\n");
-		Sim s(1, sLegacy);
-		press(s, 1000, 1);
-		press(s, 1000 + kMethodCost / 2, 1);
-		s.advance(8000000);
-		CHECK(s.runs.size() == 2, "%zu method runs, want 2 (edge lost?)",
-			s.runs.size());
+		pl061_info* b = setup(1);
+		press(b, 1000, 1);
+		advance(b, 1000 + kDpcWakeup + 2);	// the dispatch ran
+		edge(b, 1);	// an edge while it runs (masked: it only latches)
+		advance(b, 1000 + 8 * kDelay + 8000000);
+		CHECK(sRuns.size() == 2, "%zu method runs, want 2 (edge lost?)",
+			sRuns.size());
+		finish(b); common("edge while running");
 	}
-
 	{
 		printf("  edge during the hold-off is not lost\n");
-		Sim s(1, sLegacy);
-		press(s, 1000, 1);
-		press(s, 1000 + REARM_DELAY / 2 + 1000, 1);
-		s.advance(8000000);
-		CHECK(s.runs.size() == 2, "%zu method runs, want 2 (edge lost?)",
-			s.runs.size());
+		pl061_info* b = setup(1);
+		press(b, 1000, 1);
+		press(b, 1000 + kDelay / 2 + 1000, 1);
+		advance(b, 1000 + 8 * kDelay + 8000000);
+		CHECK(sRuns.size() == 2, "%zu method runs, want 2 (edge lost?)",
+			sRuns.size());
+		finish(b); common("hold-off edge");
 	}
-
 	{
 		printf("  second pin during the first pin's hold-off runs at once\n");
-		Sim s(1 << 3 | 1 << 4, sLegacy);
-		press(s, 1000, 1 << 3);
-		press(s, 300000, 1 << 4);
-		s.advance(8000000);
-		CHECK(s.runs.size() == 2, "%zu method runs, want 2", s.runs.size());
-		CHECK(s.runs.size() == 2 && s.runs[1].first - 300000 < 1000
-			&& s.runs[1].second == 1 << 4, "pin 4 delayed or wrong");
-		CHECK(s.ie == (1 << 3 | 1 << 4), "pins not re-armed (IE %#x)", s.ie);
+		pl061_info* b = setup(1 << 3 | 1 << 4);
+		press(b, 1000, 1 << 3);
+		press(b, 300000, 1 << 4);
+		advance(b, 8000000 + 8 * kDelay);
+		CHECK(sRuns.size() == 2, "%zu method runs, want 2", sRuns.size());
+		CHECK(sRuns.size() == 2 && sRuns[1].first - 300000 < 1000
+			&& sRuns[1].second == "_E04", "pin 4 delayed or wrong");
+		CHECK(sIE == (1 << 3 | 1 << 4), "pins not re-armed (IE %#x)", sIE);
+		finish(b); common("second pin");
 	}
-
 	{
 		printf("  two pins at once share one dispatch\n");
-		Sim s(1 << 3 | 1 << 4, sLegacy);
-		press(s, 1000, 1 << 3);
-		press(s, 1010, 1 << 4);	// before the DPC thread got to run
-		s.advance(8000000);
-		CHECK(s.maxDepth <= 1, "DPC queue depth %ld, want 1", s.maxDepth);
-		CHECK(s.runs.size() == 1 && s.runs[0].second == (1 << 3 | 1 << 4),
-			"%zu dispatches, want one running both pins", s.runs.size());
+		pl061_info* b = setup(1 << 3 | 1 << 4);
+		press(b, 1000, 1 << 3);
+		press(b, 1010, 1 << 4);	// before the DPC thread got to run
+		advance(b, 8000000);
+		CHECK(sMaxDepth <= 1, "DPC queue depth %ld, want 1", sMaxDepth);
+		CHECK(sRuns.size() == 2 && sRuns[1].first == sRuns[0].first + kMethodCost,
+			"%zu runs, want both pins in one dispatch", sRuns.size());
+		finish(b); common("two pins");
 	}
-
 	{
-		printf("  uninit: nothing queued or re-armed after close\n");
-		Sim s(1, sLegacy);
-		press(s, 1000, 1);
-		s.advance(1000 + kMethodCost + 10);	// method ran, timer set
-		s.close();
-		s.advance(8000000);
-		CHECK(s.ie == 0, "re-armed after close (IE %#x)", s.ie);
-		s.ie = 1;		// a stray enable must still not queue anything
-		size_t q = s.queue.size();
-		s.edge(1);
-		CHECK(s.queue.size() == q && !s.timerSet,
-			"dispatch queued or timer set after close");
+		printf("  a failed queue_dpc() is retried, the button stays alive\n");
+		pl061_info* b = setup(1);
+		sFailQueues = 1;
+		press(b, 1000, 1);
+		advance(b, 1000 + 3 * kDelay + 3000000);
+		CHECK(sRuns.size() == 1, "%zu method runs after a failed queue, want 1",
+			sRuns.size());
+		press(b, 1000 + 6 * kDelay + 6000000, 1);
+		advance(b, 1000 + 12 * kDelay + 12000000);
+		CHECK(sRuns.size() == 2, "%zu method runs, want 2 (button dead?)",
+			sRuns.size());
+		CHECK(sIE == 1, "pin left masked (IE %#x)", sIE);
+		finish(b); common("queue failure");
+	}
+	{
+		printf("  uninit with a dispatch queued but not started\n");
+		pl061_info* b = setup(1);
+		press(b, 1000, 1);		// queued; the DPC thread has not run yet
+		finish(b);
+		CHECK(sEvaluationsInUninit == 0, "%ld method run(s) during uninit",
+			sEvaluationsInUninit);
+		CHECK(sTimer == NULL, "re-arm timer left set after uninit");
+		CHECK(sIE == 0, "pins enabled after uninit (IE %#x)", sIE);
+		common("uninit queued");
+	}
+	{
+		printf("  uninit during the hold-off\n");
+		pl061_info* b = setup(1);
+		press(b, 1000, 1);
+		advance(b, 1000 + kDpcWakeup + kMethodCost + 10);	// timer set
+		finish(b);
+		CHECK(sTimer == NULL, "re-arm timer left set after uninit");
+		CHECK(sIE == 0, "pins enabled after uninit (IE %#x)", sIE);
+		common("uninit hold-off");
 	}
 
 	printf(failures ? "  => %d failure(s)\n" : "  => all passed\n", failures);
@@ -320,36 +501,61 @@ main(int argc, char** argv)
 }
 '''
 
-MUTATIONS = {
-	"legacy": ([], ["legacy"]),
-	"no-mask": (["-DMUTATE_NO_MASK"], []),
-	"no-coalesce": ("patch", []),
-	"no-holdoff": (["-DREARM_DELAY=0"], []),
-	"drop-latched": (["-DMUTATE_DROP_LATCHED"], []),
-	"no-close": (["-DMUTATE_NO_CLOSE"], []),
-}
+
+def replace_once(text, old, new, what):
+	if text.count(old) != 1:
+		raise SystemExit("%s: pattern found %d times, want 1" % (what, text.count(old)))
+	return text.replace(old, new)
 
 
-def driver_rearm_delay():
-	"""The harness's hold-off must be the driver's."""
-	for line in open(DRIVER):
-		if line.startswith("#define PL061_REARM_DELAY"):
-			return int(line.split()[2])
-	raise SystemExit("PL061_REARM_DELAY not found in " + DRIVER)
+def mutations(driver, gate):
+	"""name -> (driver source, gate source, drop latched edges in the model)"""
+	legacy = subprocess.run(["git", "-C", REPO, "show",
+		"%s:%s/pl061_acpi_event.cpp" % (LEGACY_COMMIT, DRIVER_DIR)],
+		check=True, capture_output=True, text=True).stdout
+	return {
+		"legacy": (legacy, gate, False),
+		"no-mask": (replace_once(driver,
+			"\tpl061_set_bit(bus, PL061_GPIOIE, mask, false);\n", "",
+			"no-mask"), gate, False),
+		"no-coalesce": (driver, replace_once(gate,
+			"if (gate->closing || gate->dispatchQueued || gate->pending == 0)",
+			"if (gate->closing)", "no-coalesce"), False),
+		"no-holdoff": (replace_once(driver, "#define PL061_REARM_DELAY\t1000000",
+			"#define PL061_REARM_DELAY\t0", "no-holdoff"), gate, False),
+		"no-close": (replace_once(driver, "\tbus->gate.closing = true;\n", "",
+			"no-close"), gate, False),
+		"no-retry": (replace_once(driver,
+			"const bool schedule = pl061_gate_queue_failed(&bus->gate);",
+			"const bool schedule = false;", "no-retry"), gate, False),
+		"take-closing": (driver, replace_once(gate,
+			"\tgate->dispatchQueued = false;\n\tif (gate->closing)\n\t\treturn 0;\n",
+			"\tgate->dispatchQueued = false;\n", "take-closing"), False),
+		"arm-unlocked": (replace_once(driver,
+			"\tacquire_spinlock(&bus->lock);\n"
+			"\tpl061_set_bit(bus, PL061_GPIOIE, eventMask, true);\n"
+			"\trelease_spinlock(&bus->lock);\n",
+			"\tpl061_set_bit(bus, PL061_GPIOIE, eventMask, true);\n",
+			"arm-unlocked"), gate, False),
+		"drop-latched": (driver, gate, True),
+	}
 
 
-def build_and_run(tmp, name, defines, args, gate_h):
-	src = os.path.join(tmp, "harness.cpp")
-	open(src, "w").write(HARNESS)
-	exe = os.path.join(tmp, "harness-" + name)
-	delay = [d for d in defines if d.startswith("-DREARM_DELAY=")]
-	defines = [d for d in defines if d not in delay]
-	if not delay:
-		delay = ["-DREARM_DELAY=%d" % driver_rearm_delay()]
-	cmd = ["g++", "-std=c++17", "-O2", "-Wall", "-Werror"] + delay + defines \
-		+ ["-I", os.path.dirname(gate_h), src, "-o", exe]
-	subprocess.run(cmd, check=True)
-	return subprocess.run([exe] + args).returncode
+def build_and_run(tmp, name, driver, gate, drop_latched):
+	d = os.path.join(tmp, name)
+	os.makedirs(d)
+	open(os.path.join(d, "pl061_event_gate.h"), "w").write(gate)
+	src = os.path.join(d, "harness.cpp")
+	harness = HARNESS.replace("DROP_LATCHED_INIT",
+		"sDropLatched = true;" if drop_latched else "")
+	open(src, "w").write(SHIM + '#include "pl061_event_gate.h"\n'
+		+ extract(driver) + harness)
+	exe = os.path.join(d, "harness")
+	cmd = ["g++", "-std=gnu++17", "-O2", "-Wall", "-Werror",
+		"-Wno-unused-function", "-I", d, src, "-o", exe]
+	if subprocess.run(cmd).returncode != 0:
+		return 2
+	return 1 if subprocess.run([exe]).returncode != 0 else 0
 
 
 def main():
@@ -360,37 +566,31 @@ def main():
 	if shutil.which("g++") is None:
 		raise SystemExit("g++ not found")
 
+	driver = open(DRIVER).read()
+	gate = open(GATE_H).read()
 	tmp = tempfile.mkdtemp(prefix="pl061-selftest-")
 	try:
-		print("pl061 event gate (real %s):" % os.path.relpath(GATE_H, REPO), flush=True)
-		rc = build_and_run(tmp, "real", [], [], GATE_H)
-		if rc != 0:
+		print("pl061 event path (real %s + %s):" % (os.path.relpath(DRIVER, REPO),
+			os.path.relpath(GATE_H, REPO)), flush=True)
+		if build_and_run(tmp, "real", driver, gate, False) != 0:
 			return 1
 		if not opts.mutate:
 			return 0
 
 		bad = 0
-		for name, (defines, args) in MUTATIONS.items():
-			gate_h = GATE_H
-			if defines == "patch":
-				mdir = os.path.join(tmp, name)
-				os.makedirs(mdir)
-				text = open(GATE_H).read()
-				old = "if (gate->closing || gate->dispatchQueued || gate->pending == 0)"
-				if old not in text:
-					raise SystemExit("no-coalesce: pattern not found in the gate")
-				text = text.replace(old, "if (gate->closing)")
-				gate_h = os.path.join(mdir, "pl061_event_gate.h")
-				open(gate_h, "w").write(text)
-				defines = []
+		muts = mutations(driver, gate)
+		for name, (mdriver, mgate, drop) in muts.items():
 			print("mutation %s:" % name, flush=True)
-			rc = build_and_run(tmp, name, defines, args, gate_h)
-			if rc == 0:
+			rc = build_and_run(tmp, name, mdriver, mgate, drop)
+			if rc == 2:
+				print("  BUILD FAILED: mutation %s proves nothing" % name, flush=True)
+				bad += 1
+			elif rc == 0:
 				print("  NOT NOTICED: mutation %s passed" % name, flush=True)
 				bad += 1
 			else:
 				print("  noticed", flush=True)
-		print("mutations: %d of %d noticed" % (len(MUTATIONS) - bad, len(MUTATIONS)))
+		print("mutations: %d of %d noticed" % (len(muts) - bad, len(muts)))
 		return 1 if bad else 0
 	finally:
 		shutil.rmtree(tmp, ignore_errors=True)

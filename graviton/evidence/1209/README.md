@@ -10,7 +10,7 @@ measurements; every instance is terminated.
 | `*_c9g.metal-48xl_linux-reference_reboot-burst.txt` | `\_SB.GPO0` / `PWRB` from the DSDT, and the pin-0 interrupt count sampled every 200 ms across two `aws ec2 reboot-instances` |
 | `*_c8g.metal-24xl_linux-reference_reboot-burst.txt` | the same for c8g.metal-24xl (one reboot, power key ignored) |
 | `*_c7g.metal_linux-reference_reboot-burst.txt` | the same for c7g.metal (one reboot, power key ignored) |
-| `*_haiku-pl061-selftest--mutate.txt` | `graviton/scripts/haiku-pl061-selftest --mutate` on the fix |
+| `*_haiku-pl061-selftest--mutate.txt` | `graviton/scripts/haiku-pl061-selftest --mutate`: the real gate and the driver's interrupt, dispatch, timer, arm and uninit functions compiled against a kernel shim and a PL061 register model; 9 mutations (8 of driver or gate code, including the pre-#1209 driver itself; 1 of the register model) |
 
 ## What the platform sends
 
@@ -32,5 +32,6 @@ EC2 then powers the instance back on.
 DeBeOS before the fix queued one DPC per interrupt on a 64-slot queue
 (`src/add-ons/kernel/generic/dpc/dpc.c`, `DPC_QUEUE_SIZE`), so on c9g the queue was full
 within microseconds and every further edge logged `pl061: could not queue the event
-dispatch` from interrupt context. The selftest's `legacy` mutation replays that model on
-the measured burst: 36.5 M queue failures, 110 k method runs.
+dispatch` from interrupt context. The selftest's `legacy` mutation compiles that driver
+(trunk `bf97d20ca6`) and replays the measured burst on it: 36.6 M queue failures, 109 k
+method runs.

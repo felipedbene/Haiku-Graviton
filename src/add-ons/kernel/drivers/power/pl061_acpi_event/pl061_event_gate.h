@@ -26,9 +26,16 @@
 	  - an interrupt masks the pins that fired (GPIOIE) until they are
 	    re-armed, so a burst costs one interrupt, not millions;
 	  - at most one dispatch is ever queued, however many pins fire;
-	  - after the methods ran, the pins are re-armed by a timer no sooner than
-	    the hold-off, so a burst that outlasts the hold-off produces one more
-	    dispatch per hold-off period instead of a storm.
+	  - after the methods ran, one re-arm timer per controller is set for the
+	    hold-off, and when it fires it re-enables every masked pin whose method
+	    is done. A burst that outlasts the hold-off therefore produces one more
+	    dispatch per hold-off period instead of a storm. The timer is shared,
+	    so a pin that fired during another pin's hold-off can be re-armed
+	    sooner than one hold-off after its own method ran; repeats stay bounded
+	    at about two dispatches per hold-off;
+	  - if the dispatch cannot be queued, the re-arm timer is set anyway and
+	    retries the queueing when it fires, so a failed queue_dpc() never
+	    leaves the pins masked for the rest of the boot.
 
 	Nothing is lost: the PL061 latches an edge in GPIORIS whether or not the
 	pin is enabled (only GPIOMIS is gated by GPIOIE, ARM DDI 0190B 3.3.8), so
@@ -74,11 +81,31 @@ pl061_gate_interrupt(pl061_gate* gate, uint8 fired, uint8* _mask)
 }
 
 
-/*!	A dispatch starts: returns the pins whose methods it has to run. */
+/*!	queue_dpc() failed for the dispatch pl061_gate_interrupt() asked for.
+	Returns whether the caller must set the re-arm timer, which queues the
+	dispatch again when it fires (pl061_gate_rearm()).
+*/
+static inline bool
+pl061_gate_queue_failed(pl061_gate* gate)
+{
+	gate->dispatchQueued = false;
+	if (gate->closing || gate->rearmScheduled)
+		return false;
+	gate->rearmScheduled = true;
+	return true;
+}
+
+
+/*!	A dispatch starts: returns the pins whose methods it has to run. Once
+	uninit has begun that is none: delete_dpc_queue() still runs a dispatch
+	that was queued but had not started, and it must not evaluate AML then.
+*/
 static inline uint8
 pl061_gate_take(pl061_gate* gate)
 {
 	gate->dispatchQueued = false;
+	if (gate->closing)
+		return 0;
 	const uint8 pending = gate->pending;
 	gate->pending = 0;
 	gate->running |= pending;
@@ -101,15 +128,22 @@ pl061_gate_dispatched(pl061_gate* gate)
 
 
 /*!	The re-arm timer fired. Returns the pins the caller must enable again in
-	GPIOIE. A pin whose method has not finished yet stays masked; the dispatch
-	that runs it sets the timer again when it is done.
+	GPIOIE, and in \a _queue whether it must queue a dispatch that an earlier
+	queue_dpc() failure left undone. A pin whose method has not finished yet
+	stays masked; the dispatch that runs it sets the timer again when done.
 */
 static inline uint8
-pl061_gate_rearm(pl061_gate* gate)
+pl061_gate_rearm(pl061_gate* gate, bool* _queue)
 {
 	gate->rearmScheduled = false;
+	*_queue = false;
 	if (gate->closing)
 		return 0;
+
+	if (gate->pending != 0 && !gate->dispatchQueued) {
+		gate->dispatchQueued = true;
+		*_queue = true;
+	}
 
 	const uint8 rearm = gate->held & ~(gate->pending | gate->running);
 	gate->held &= ~rearm;

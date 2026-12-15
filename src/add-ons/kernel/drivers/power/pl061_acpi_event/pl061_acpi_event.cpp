@@ -85,11 +85,13 @@
 
 #define PL061_PIN_COUNT	8
 
-// How long a pin stays masked after its method ran before it may interrupt
-// again. One power-button press is one event; on c9g.metal a single EC2
-// reboot or stop request is a burst of millions of edges lasting seconds
-// (#1209, see pl061_event_gate.h), and without a hold-off every one of them
-// would run the method again. An edge that arrives during the hold-off is not
+// The re-arm timer's delay after a dispatch: the hold-off before masked pins
+// may interrupt again. One power-button press is one event; on c9g.metal a
+// single EC2 reboot or stop request is a burst of millions of edges lasting
+// seconds (#1209, see pl061_event_gate.h), and without a hold-off every one of
+// them would run the method again. The timer is shared by the controller's
+// pins, so a pin that fired during another's hold-off may be re-armed sooner
+// (pl061_event_gate.h). An edge that arrives while a pin is masked is not
 // lost: it stays latched and fires when the pin is re-armed.
 #define PL061_REARM_DELAY	1000000	// microseconds
 
@@ -106,8 +108,7 @@ struct pl061_event {
 
 
 struct pl061_info {
-	// First member, so the timer hook can find its controller.
-	timer			rearmTimer;
+	timer			rearmTimer;		// user_data is this controller
 
 	acpi_handle		handle;
 	area_id			registersArea;
@@ -281,17 +282,51 @@ pl061_configure(pl061_info* bus, ACPI_RESOURCE_GPIO* gpio, uint8 pin)
 //	#pragma mark - interrupt and event dispatch
 
 
+static void pl061_dispatch_events(void* data);
+static int32 pl061_rearm(timer* rearmTimer);
+
+
+/*!	Queues the dispatch the gate asked for. Called without bus->lock, from
+	interrupt context or the timer hook. On failure the gate sets the re-arm
+	timer, whose hook tries again, so the pins cannot stay masked for good.
+*/
+static void
+pl061_queue_dispatch(pl061_info* bus)
+{
+	// queue_dpc() is documented to be callable from an interrupt handler.
+	// The gate never has more than one dispatch queued, so the queue cannot
+	// fill; what is left is B_CANCELED during uninit, which the gate ignores.
+	if (sDPC->queue_dpc(bus->dpcQueue, pl061_dispatch_events, bus) == B_OK)
+		return;
+
+	acquire_spinlock(&bus->lock);
+	const bool schedule = pl061_gate_queue_failed(&bus->gate);
+	release_spinlock(&bus->lock);
+
+	if (schedule) {
+		ERROR("could not queue the event dispatch; retrying in %d ms\n",
+			PL061_REARM_DELAY / 1000);
+		add_timer(&bus->rearmTimer, pl061_rearm, PL061_REARM_DELAY,
+			B_ONE_SHOT_RELATIVE_TIMER);
+	}
+}
+
+
 static int32
 pl061_rearm(timer* rearmTimer)
 {
-	pl061_info* bus = (pl061_info*)rearmTimer;
+	pl061_info* bus = (pl061_info*)rearmTimer->user_data;
 
 	// Timer hooks run with interrupts disabled.
+	bool queue;
 	acquire_spinlock(&bus->lock);
-	const uint8 rearm = pl061_gate_rearm(&bus->gate);
+	const uint8 rearm = pl061_gate_rearm(&bus->gate, &queue);
 	if (rearm != 0)
 		pl061_set_bit(bus, PL061_GPIOIE, rearm, true);
 	release_spinlock(&bus->lock);
+
+	if (queue)
+		pl061_queue_dispatch(bus);
 
 	return B_HANDLED_INTERRUPT;
 }
@@ -368,13 +403,40 @@ pl061_interrupt_handler(void* data)
 	release_spinlock(&bus->lock);
 
 	// AML cannot be evaluated from interrupt context, so the work is deferred.
-	// queue_dpc() is documented to be callable from an interrupt handler. The
-	// gate never has more than one dispatch queued, so the queue cannot fill.
-	if (queue
-		&& sDPC->queue_dpc(bus->dpcQueue, pl061_dispatch_events, bus) != B_OK)
-		ERROR("could not queue the event dispatch\n");
+	if (queue)
+		pl061_queue_dispatch(bus);
 
 	return B_HANDLED_INTERRUPT;
+}
+
+
+/*!	Zeroes a controller and sets up what the interrupt, dispatch and timer
+	paths share. Separate from pl061_init_driver() so the host selftest can
+	set a controller up without the ACPI namespace.
+*/
+static void
+pl061_init_state(pl061_info* bus)
+{
+	memset(bus, 0, sizeof(*bus));
+	B_INITIALIZE_SPINLOCK(&bus->lock);
+	bus->rearmTimer.user_data = bus;
+	bus->registersArea = -1;
+	bus->irq = -1;
+}
+
+
+/*!	Enables the event pins, with bus->lock held like every other GPIOIE
+	update: the handler is already installed, and a pin firmware left
+	enabled outside _AEI could interrupt and read-modify-write GPIOIE too.
+*/
+static void
+pl061_arm(pl061_info* bus, uint8 eventMask)
+{
+	cpu_status state = disable_interrupts();
+	acquire_spinlock(&bus->lock);
+	pl061_set_bit(bus, PL061_GPIOIE, eventMask, true);
+	release_spinlock(&bus->lock);
+	restore_interrupts(state);
 }
 
 
@@ -474,10 +536,7 @@ pl061_init_driver(device_node* node, void** _cookie)
 	pl061_info* bus = new(std::nothrow) pl061_info;
 	if (bus == NULL)
 		return B_NO_MEMORY;
-	memset(bus, 0, sizeof(*bus));
-	B_INITIALIZE_SPINLOCK(&bus->lock);
-	bus->registersArea = -1;
-	bus->irq = -1;
+	pl061_init_state(bus);
 
 	status = sAcpi->get_handle(NULL, path, &bus->handle);
 	if (status != B_OK) {
@@ -555,7 +614,7 @@ pl061_init_driver(device_node* node, void** _cookie)
 	}
 	bus->irqInstalled = true;
 
-	pl061_set_bit(bus, PL061_GPIOIE, eventMask, true);
+	pl061_arm(bus, eventMask);
 
 	INFO("%s: %" B_PRIu32 " event pin(s) armed on irq %" B_PRId32 "\n", path,
 		bus->eventCount, bus->irq);
@@ -591,7 +650,9 @@ pl061_uninit_driver(void* cookie)
 	}
 
 	// After the interrupt source is gone, so nothing can queue onto it. This
-	// waits for a dispatch that is running.
+	// waits for a dispatch that is running, and runs one that was queued but
+	// had not started; with the gate closed that one evaluates nothing
+	// (pl061_gate_take()).
 	if (bus->dpcQueue != NULL)
 		sDPC->delete_dpc_queue(bus->dpcQueue);
 
