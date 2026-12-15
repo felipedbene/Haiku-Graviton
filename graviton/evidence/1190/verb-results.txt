@@ -1,0 +1,122 @@
+
+===== which aws + version =====
+/boot/system/bin/aws
+-r-xr-xr-x 1 baron root 1992 Dec 14 23:55 /boot/system/bin/aws
+$ aws --version
+aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64
+[exit=0]
+
+===== sts get-caller-identity =====
+$ aws sts get-caller-identity --region us-east-2
+{
+    "UserId": "AROAXXXXXXXXXXXXXXXXXX:i-0a7e91b267a41bb27",
+    "Account": "668984504585",
+    "Arn": "arn:aws:sts::668984504585:assumed-role/ssm-instance-profile/i-0a7e91b267a41bb27"
+}
+[exit=0]
+
+===== s3 ls (buckets, head) =====
+$ aws s3 ls
+2026-05-19 16:04:43 amazon-sagemaker-668984504585-us-west-2-4ermouatj0cy6o
+2026-08-21 20:14:52 ams-ckn-668984504585
+2026-05-26 17:41:48 ams-ckn-668984504585-access-logs
+2026-12-11 15:50:23 argo-test-668984504585-us-east-1
+2026-04-22 22:58:16 athena-rsts-us-west-1-benfelip
+2026-05-01 14:10:11 aws-cloudtrail-logs-668984504585-4d074dfe
+2026-04-29 21:59:47 aws-config-configbucket-iujpjjo5a7g
+2026-05-01 17:42:15 aws-glue-assets-668984504585-us-east-1
+2026-04-29 18:17:54 aws-logs-668984504585-us-east-1
+2026-04-27 14:26:14 aws-logs-668984504585-us-west-2
+2026-11-06 03:16:14 aws-quicksetup-patchpolicy-access-log-668984504585-80bf-cckp4
+2026-04-26 01:49:14 aws-resilience-hub-artifacts-668984504585-aueb2zjqsgcu
+    ... [+58 more output lines]
+[exit=0]
+
+===== s3 cp up (1 MiB) =====
+$ aws s3 cp /tmp/proof.11629/src/blob.bin s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/blob.bin --region us-east-2
+Completed 1.0 MiB/1.0 MiB (13.9 MiB/s) with 1 file(s) remainingupload: ../../tmp/proof.11629/src/blob.bin to s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/blob.bin
+[exit=0]
+
+===== s3 cp down =====
+$ aws s3 cp s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/blob.bin /tmp/proof.11629/dl/blob.bin --region us-east-2
+Completed 256.0 KiB/1.0 MiB (3.8 MiB/s) with 1 file(s) remainingCompleted 512.0 KiB/1.0 MiB (7.4 MiB/s) with 1 file(s) remainingCompleted 768.0 KiB/1.0 MiB (10.9 MiB/s) with 1 file(s) remainingCompleted 1.0 MiB/1.0 MiB (14.4 MiB/s) with 1 file(s) remaining  download: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/blob.bin to ../../tmp/proof.11629/dl/blob.bin
+[exit=0]
+
+===== sha256 round-trip =====
+up=0b4547a793ec1d1d0727d47dea52766ae84d4b81d0756c7825677012d11b575e
+down=0b4547a793ec1d1d0727d47dea52766ae84d4b81d0756c7825677012d11b575e
+round-trip=MATCH
+
+===== s3 sync up/down + --delete (aws, classic) =====
+$ aws s3 ls s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/ --region us-east-2
+2026-12-14 23:58:30       2048 f0.dat
+2026-12-14 23:58:29       2048 f1.dat
+2026-12-14 23:58:30       2048 f10.dat
+2026-12-14 23:58:30       2048 f100.dat
+2026-12-14 23:58:30       2048 f101.dat
+2026-12-14 23:58:30       2048 f102.dat
+2026-12-14 23:58:30       2048 f103.dat
+2026-12-14 23:58:30       2048 f104.dat
+2026-12-14 23:58:30       2048 f105.dat
+2026-12-14 23:58:30       2048 f106.dat
+2026-12-14 23:58:30       2048 f107.dat
+2026-12-14 23:58:30       2048 f108.dat
+    ... [+488 more output lines]
+[exit=0]
+
+===== s3 sync up/down (debeos-aws) =====
+
+===== s3 rm (single object) =====
+$ aws s3 rm s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/blob.bin --region us-east-2
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/blob.bin
+[exit=0]
+
+===== cloudfront list-distributions =====
+$ aws cloudfront list-distributions --region us-east-2
+{
+    "DistributionList": {
+        "Items": [
+            {
+                "Id": "EZBGMRSQZAMKW",
+                "ARN": "arn:aws:cloudfront::668984504585:distribution/EZBGMRSQZAMKW",
+                "ETag": "E3P5ROKL5A1OLE",
+                "Status": "Deployed",
+                "LastModifiedTime": "2026-11-06T03:57:41.198000+00:00",
+                "DomainName": "d1vosde167rapp.cloudfront.net",
+                "Aliases": {
+                    "Quantity": 1,
+    ... [+333 more output lines]
+[exit=0]
+
+===== ssm describe-instance-information (self) =====
+$ aws ssm describe-instance-information --region us-east-2 --filters Key=InstanceIds,Values=i-0a7e91b267a41bb27
+{
+    "InstanceInformationList": [
+        {
+            "InstanceId": "i-0a7e91b267a41bb27",
+            "PingStatus": "Online",
+            "LastPingDateTime": "2026-12-14T23:58:06.108000+00:00",
+            "AgentVersion": "3.3.0.0",
+            "IsLatestVersion": false,
+            "PlatformType": "Linux",
+            "PlatformName": "Haiku",
+            "PlatformVersion": "R1~beta6+development",
+            "ResourceType": "EC2Instance",
+    ... [+16 more output lines]
+[exit=0]
+
+===== cleanup: s3 rm --recursive s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629 =====
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f0.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f105.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f100.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f108.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f102.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f1.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f109.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f106.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f101.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f104.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f103.dat
+delete: s3://haiku-graviton-668984504585-us-east-2/scratch/1190-awscli-proof/run-11629/synca/f11.dat
+    ... [+988 more output lines]
+[cleanup exit=0]

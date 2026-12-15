@@ -7,37 +7,41 @@ is part 3 of issue #1190 — replacing the interim `debeos-aws` S3/CloudFront
 client with the real CLI. The layout and build mirror the SSM agent package
 (`../../ssm-agent/package/`).
 
-## Scaffold status — the hpkg is NOT built yet
+## Status — built and proven (#1190 part 3+5)
 
-The pinned forks do not build yet: the awscrt Haiku port is in flight (another
-team). This directory is the **complete, reviewable packaging scaffold**; the
-`.hpkg` binary build is deferred until the forks are green. Every spot in
-`build-hpkg.sh` that consumes a fork build artifact is marked `TODO(fork)`, and
-the `bin/aws` wrapper prints a "scaffold, not built" notice (exit 127) when the
-install tree is absent.
+The hpkg is **built from the pinned forks and proven** on a DeBeOS arm64 box.
+Evidence (verb list, publish-path timings, sizes, shas) is in
+`graviton/evidence/1190/`.
 
-Deferred to the port team / integration:
+- `aws_cli-2.44.0-1-arm64.hpkg`, zlib, 34,634,638 bytes, sha256
+  `76b786da08cafb74ef9a2feb76f682ae44aefd345355709b6c4d80bdf22ac7fa`, source
+  digest `sha256:dc6ef3eb8e4e43ad3927cb32ca6c583da5b41ddbb12c0726e7465e0de46b81e7`.
+- Installed `aws --version`:
+  `aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64`.
+- Done here, resolving the former scaffold TODOs:
+  1. `SOURCE` carries real pins — aws-cli fork `haiku/2.44.0` (3c84704),
+     aws-crt-python fork `haiku/build` (1ed6acf), aws-c-io sub-fork
+     `haiku/event-loop` (cfc0285), upstream aws/aws-cli 2.44.0.
+  2. The install tree is produced natively by `build-install-tree.sh` (it clones
+     both forks at the pinned commits, builds `awscrt` and the AWS CLI v2 tree on
+     the system `python3.14`, and writes `$BINDIR/SOURCE-MANIFEST`).
+  3. The `aws_cli` case is wired into `graviton/scripts/hpkg-source-manifest` and
+     `graviton/scripts/haiku-hpkg-provenance` (PACKAGES + REBUILD); the provenance
+     selftest passes.
+  4. Installed size measured (225 MiB staged); see `graviton/evidence/1190/`.
+     Nothing is safely prunable at scale — `botocore/data` (130 MiB) is required,
+     and `awscli/examples` (29 MiB) holds global help fragments the help system
+     reads, so removing it breaks `aws help`. `*.pyc` are kept on purpose
+     (packagefs is read-only; shipping them avoids recompiling each run).
 
-1. **The two fork pins** in `SOURCE` carry placeholder tags/shas (40-zero
-   commits). Fill `tag` + `commit` for both `felipedbene/aws-cli` and
-   `felipedbene/aws-crt-python` from the port team's green tags, then bump the
-   revision in `package/aws_cli.PackageInfo`.
-2. **The AWS CLI v2 install tree** (`$BINDIR/dist`, the bundled python runtime
-   layout the fork build stages) — produced by the fork build, not here.
-3. **Shared provenance scripts.** `graviton/scripts/hpkg-source-manifest` has no
-   `aws_cli` case and `graviton/scripts/haiku-hpkg-provenance` does not list
-   `aws_cli` in its `PACKAGES`/`REBUILD` maps. Those scripts are outside this
-   package's file ownership for #1190 part 3, so the `aws_cli` case is a wiring
-   item for whoever owns `graviton/scripts/`. The `aws_cli` case must read
-   `SOURCE` (both fork pins) plus this package's `launch-aws` and `aws-config`.
-   `build-hpkg.sh` already invokes `hpkg-source-manifest aws_cli` and stops with
-   those exact instructions until the case exists.
-4. **Installed size / prune.** Measure the staged `data/aws_cli/dist` size on a
-   DeBeOS box and prune what is safe (unused botocore data partitions, `*.pyc`,
-   test trees) — `TODO(fork)`, needs the real install tree.
-5. **Baking into the image** — a separate integration step, same pattern as the
-   SSM agent (`AddPackageFilesToHaikuImage`, a pool `--include`, `check-pool` in
-   `cross-build.yml`). Not done here.
+Still a separate integration step (not in this PR):
+
+- **Baking into the image** — same pattern as the SSM agent
+  (`AddPackageFilesToHaikuImage`, a pool `--include`, `check-pool` in
+  `cross-build.yml`).
+- **The awscrt CRT transfer client** — unsupported on Haiku today; a `poll()`
+  event-loop backend is a separate performance follow-up. The package defaults to
+  the classic transfer client in the meantime (see below).
 
 ## The package
 
