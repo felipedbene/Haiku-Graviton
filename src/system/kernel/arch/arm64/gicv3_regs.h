@@ -243,6 +243,17 @@ struct gicr_region {
 #define GICR_PENDBASER_ALIGNMENT	0x10000
 
 
+#ifdef GICV3_HOST_SELFTEST
+
+// graviton/scripts/haiku-its-selftest compiles gicv3_its.cpp on the build host
+// against a model ITS and redistributors; it supplies these.
+uint32 gic_read32(addr_t address);
+void gic_write32(addr_t address, uint32 value);
+uint64 gic_read64(addr_t address);
+void gic_write64(addr_t address, uint64 value);
+
+#else
+
 // The GIC is emulated by the hypervisor on virtualised systems, so every
 // register access is trapped and then reconstructed from the ESR syndrome.
 // Instructions using writeback addressing (post-/pre-index) report ISV=0,
@@ -286,6 +297,8 @@ gic_write64(addr_t address, uint64 value)
 	__asm__ __volatile__("str %x0, [%1]" :: "rZ" (value), "r" (address)
 		: "memory");
 }
+
+#endif	// GICV3_HOST_SELFTEST
 
 
 // Packed affinity, matching the layout of GICR_TYPER[63:32] and the

@@ -1,0 +1,22 @@
+ssm-run: command 67510407-e102-41de-a30a-faf125ea7bc0 on i-03ad98e8b1e9f310c (s3://haiku-graviton-668984504585-us-east-2/ssm-out/run-2423417-5e125b)
+ssm-run: output from the agent copy
+== boot count
+0
+== this boot: gicv3-its / IORT / MSI / errors
+  KERN: package_daemon: [6180606774:   253] KERN: PCI: IORT: segment 2 rid 0x400 -> ITS DeviceID 0x400 on ITS id 4 (ITS group node 0x60)
+  KERN: gicv3-its: ITS id 4: mapped DeviceID 0x400, doorbell 0xafc090040
+  KERN: package_daemon: [6180763307:   253] KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 67673 us
+  KERN: msix configured for 2 vectors
+  KERN: ena: using MSI-X, management irq 1021, io irq 1022
+  KERN: package_daemon: [6181375827:   253] KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+== error counts (this boot)
+command queue stalled              0
+timed out waiting                  0
+did not become quiescent           0
+mapping its collections failed     0
+no further commands                0
+could not be discarded             0
+== net
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet addr: 10.129.5.249, Bcast: 10.129.7.255, Mask: 255.255.252.0
+ssm-run: Success

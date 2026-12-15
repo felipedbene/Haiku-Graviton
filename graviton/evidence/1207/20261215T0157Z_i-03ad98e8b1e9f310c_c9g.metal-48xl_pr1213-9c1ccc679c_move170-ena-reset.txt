@@ -1,0 +1,40 @@
+== boot
+KERN: package_daemon: [414956522:   259] KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 60549 us
+KERN: ena: using MSI-X, management irq 1021, io irq 1022
+KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 161 us
+KERN: ena: using MSI-X, management irq 1021, io irq 1022
+== move io vector to CPU 170 (test-only ioctl, same entry point as the rebalancer)
+io irq moved to CPU 170
+KERN: ena: fault injection: io irq 1022 -> CPU 150 (asked 150)
+KERN: interrupts: rebalanced vector 1022 from CPU 7 to CPU 170
+KERN: ena: fault injection: io irq 1022 -> CPU 170 (asked 170)
+== traffic on CPU 170 (stats sampled during the downloads)
+downloaded 32141511 bytes
+downloaded 32141511 bytes
+downloaded 32141511 bytes
+io interrupts       41842 (5230/s)
+rx frames           70677 (8835/s)
+FRAMES/INTERRUPT    1.69
+== before reset
+downloaded 32141511 bytes
+keep-alive suppression set to 1
+== syslog since the fault
+KERN: ena: fault injection: io irq 1022 -> CPU 170 (asked 170)
+KERN: ena: fault injection: keep-alive suppression = 1
+KERN: ena: fault injection: single-timeout request satisfied, suppression cleared
+KERN: gicv3-its: freed 2 vector(s) from 1021 in 195 us
+KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 203 us
+KERN: msix configured for 2 vectors
+KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+KERN: ena: device reset completed in 1189 ms (reset #2); interrupts since: 12 management, 0 io
+== after
+downloaded 32141511 bytes
+downloaded 32141511 bytes
+downloaded 32141511 bytes
+io interrupts       13173 (1647/s)
+rx frames           13039 (1630/s)
+FRAMES/INTERRUPT    0.99
+tx frames           0 (0/s)
+FRAMES/INTERRUPT    n/a (no interrupts in the interval -- if frames moved, this driver is not the one being measured)
+tx ring-full stalls 0
+tx worst stall      0.000 ms (since boot)
