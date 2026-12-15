@@ -114,34 +114,69 @@ pin_state() {
 	printf '%s\n' "$out"
 }
 
-# snaps_hand <snap...>: true (rc 0) when any snapshot is a hand pin by its own
-# tags, or the snapshots' tags cannot be read (fail safe); rc 1 when all are
-# readable and none is a hand pin. A person may protect only a snapshot, and
-# releasing the AMI would let prune delete that snapshot (review of PR 1229).
+# snaps_hand <snap...>: rc 0 when any snapshot is a hand pin by its own tags;
+# rc 2 when the snapshots' tags cannot be read (callers treat that as a hand
+# pin: fail safe); rc 1 when all are readable and none is a hand pin. Sets
+# SH_PB to the first named pinned-by (not haiku-canonical) on a snapshot.
 SNAP_PIN_QUERY='Snapshots[].[SnapshotId,join(`""`,[`"ad="`,Tags[?Key==`auto-delete`].Value|[0]||`""`]),join(`""`,[`"rf="`,Tags[?Key==`rollback-for`].Value|[0]||`""`]),join(`""`,[`"pb="`,Tags[?Key==`pinned-by`].Value|[0]||`""`])]'
+SH_PB=""
 snaps_hand() {
+	SH_PB=""
 	[ $# -gt 0 ] || return 1
-	local out n sid ad rf pb
+	local out n sid ad rf pb rc=1
 	out="$(aws ec2 describe-snapshots --region "$REGION" --snapshot-ids "$@" \
-		--query "$SNAP_PIN_QUERY" --output text 2>/dev/null)" || return 0
+		--query "$SNAP_PIN_QUERY" --output text 2>/dev/null)" || return 2
 	n="$(printf '%s\n' "$out" | grep -c . || true)"
-	[ "$n" -eq $# ] || return 0
+	[ "$n" -eq $# ] || return 2
 	while IFS=$'\t' read -r sid ad rf pb; do
-		case "$ad" in ad=*) ;; *) return 0 ;; esac
-		! is_hand_pin "${ad#ad=}" "${rf#rf=}" "${pb#pb=}" || return 0
+		case "$ad" in ad=*) ;; *) return 2 ;; esac
+		pb="${pb#pb=}"
+		if [ -z "$SH_PB" ] && [ -n "$pb" ] && [ "$pb" != "$PIN_VAL" ]; then
+			SH_PB="$pb"
+		fi
+		! is_hand_pin "${ad#ad=}" "${rf#rf=}" "$pb" || rc=0
 	done <<< "$out"
-	return 1
+	return $rc
 }
 
-# hand_marker <pinned-by>: the pinned-by value a hand pin carries -- an existing
-# named marker (alice, Hand, ...) is kept so the record of who pinned it stays;
-# otherwise "hand".
-hand_marker() {
-	if [ -n "$1" ] && [ "$1" != "$PIN_VAL" ]; then
-		printf '%s\n' "$1"
+# image_is_hand_pin <ami> [snap...]: THE hand-pin rule, used by the demotion
+# of the outgoing canonical, by the target of a promote, by the release of
+# older pins and by prune. True (rc 0) when the AMI's own tags make it a hand
+# pin (is_hand_pin), when ANY of the given snapshots does (snaps_hand), or when
+# a read fails (fail safe). A person may protect only a snapshot; treating that
+# image as a script pin would let a later promote release it and prune delete
+# the snapshot (review of PR 1229). Must be called directly (not in $(...)): it
+# sets IH_AD / IH_RF / IH_PB (the AMI's values; IH_AD=<unreadable> when the AMI
+# read fails), IH_READ (1 when every read worked, else 0) and IH_MARK (the
+# marker a hand pin carries: a named pinned-by on the AMI, else one on a
+# snapshot, else "hand").
+IH_AD="" IH_RF="" IH_PB="" IH_READ=1 IH_MARK=""
+image_is_hand_pin() {
+	local ami="$1" pt hand=1 src=0
+	shift
+	IH_AD="" IH_RF="" IH_PB="" IH_READ=1
+	if pt="$(pin_state "$ami")"; then
+		IFS=$'\t' read -r IH_AD IH_RF IH_PB <<< "$pt"
+		IH_AD="${IH_AD#ad=}"; IH_RF="${IH_RF#rf=}"; IH_PB="${IH_PB#pb=}"
+		! is_hand_pin "$IH_AD" "$IH_RF" "$IH_PB" || hand=0
 	else
-		printf '%s\n' "$PIN_HAND"
+		IH_READ=0
+		IH_AD="<unreadable>"
+		hand=0
 	fi
+	snaps_hand "$@" || src=$?
+	case "$src" in
+		0) hand=0 ;;
+		2) hand=0; IH_READ=0 ;;
+	esac
+	if [ -n "$IH_PB" ] && [ "$IH_PB" != "$PIN_VAL" ]; then
+		IH_MARK="$IH_PB"
+	elif [ -n "$SH_PB" ]; then
+		IH_MARK="$SH_PB"
+	else
+		IH_MARK="$PIN_HAND"
+	fi
+	return $hand
 }
 
 # is_hand_pin <auto-delete> <rollback-for> <pinned-by>: true when a person, not
@@ -268,6 +303,18 @@ cmd_prune() {
 				continue
 				;;
 		esac
+		# Same hand-pin rule as promote: a person may protect only a snapshot
+		# (auto-delete=never, pinned-by=<name>, ...). Unreadable snapshot tags
+		# also protect (fail safe).
+		if [ -n "$snaps" ] && image_is_hand_pin "$ami" ${snaps//,/ }; then
+			protected=$((protected + 1))
+			if [ "$IH_READ" != 1 ]; then
+				echo "  KEEP  ${ami}  ${date}  (protected: tags unreadable)"
+			else
+				echo "  KEEP  ${ami}  ${date}  (protected: hand pin on a snapshot)"
+			fi
+			continue
+		fi
 		if [ "$kept" -lt "$keep" ]; then
 			kept=$((kept + 1))
 			echo "  KEEP  ${ami}  ${date}"
@@ -328,31 +375,30 @@ cmd_promote() {
 			# Every rollback gets auto-delete=no on the AMI and snapshots: it is the
 			# only value SpringClean spares (graviton/pipeline/lib/config.ts), so
 			# a hand value such as off/never is replaced, not kept. What differs is
-			# the pinned-by marker. A canonical that is_hand_pin calls a hand pin
-			# (a hand auto-delete value such as never/off/a date, a pinned-by other
-			# than haiku-canonical, or rollback-for without the script marker) is
-			# pinned with pinned-by=hand and no later promote releases it. If its
-			# protection tags cannot be read, it is treated as a hand pin too (fail
-			# safe) and the closing prune is skipped.
-			local pin_desc hand=0 pt ad rf pb="" pin_tags mark
-			if pt="$(pin_state "$id")"; then
-				IFS=$'\t' read -r ad rf pb <<< "$pt"
-				ad="${ad#ad=}"; rf="${rf#rf=}"; pb="${pb#pb=}"
-				! is_hand_pin "$ad" "$rf" "$pb" || hand=1
-			else
-				read_ok=0
+			# the pinned-by marker. A canonical that image_is_hand_pin calls a hand
+			# pin -- by its AMI tags or by any snapshot's -- is pinned with its hand
+			# marker, and no later promote releases it. If any of its tags cannot be
+			# read, it is a hand pin too (fail safe) and the closing prune is
+			# skipped. (Snapshots that cannot be listed already skip the release
+			# and the prune for this run; they do not by themselves make a hand pin.)
+			local pin_desc hand=0 ad pin_tags mark
+			if image_is_hand_pin "$id" ${old_snaps}; then
 				hand=1
-				ad="<unreadable>"
-				echo "warning: could not read the protection tags on ${id}; pinning it as a hand pin" \
-					"(${PIN_KEY}=${PIN_HAND}) and skipping the closing prune. If the next promote" \
-					"should release it, set ${PIN_KEY}=${PIN_VAL} on it and its snapshots by hand" >&2
+			fi
+			ad="$IH_AD"
+			mark="$IH_MARK"
+			if [ "$IH_READ" != 1 ]; then
+				read_ok=0
+				echo "warning: could not read the protection tags on ${id} or its snapshots;" \
+					"pinning it as a hand pin (${PIN_KEY}=${mark}) and skipping the closing prune." \
+					"If the next promote should release it, set ${PIN_KEY}=${PIN_VAL} on it and" \
+					"its snapshots by hand" >&2
 			fi
 			# A hand pin is marked pinned-by=hand IN THE SAME create-tags call as
 			# the pin itself, so a hand pin that was pinned at all can never match
 			# the release filter (pinned-by=haiku-canonical), and any stale script
 			# marker on its snapshots is overwritten (issue #1228).
 			if [ "$hand" = 1 ]; then
-				mark="$(hand_marker "$pb")"
 				pin_tags=("Key=rollback-for,Value=${target}" Key=auto-delete,Value=no
 					"Key=${PIN_KEY},Value=${mark}")
 				pin_desc="rollback-for=${target}, auto-delete=no (was ${ad:-<unset>}), hand pin: ${PIN_KEY}=${mark}"
@@ -373,21 +419,7 @@ cmd_promote() {
 			fi
 		fi
 	done
-	# Was the target itself a hand pin (issue #1228)? Then it stays one: keep or
-	# set pinned-by=hand on it, so when a later promote demotes it, it is pinned
-	# as a hand pin again and no promote ever releases it. Read failure: treat it
-	# as a hand pin (fail safe) and release nothing.
-	local tpt t_ad t_rf t_pb="" target_hand=0 target_ok=1 t_mark
-	if tpt="$(pin_state "$target")"; then
-		IFS=$'\t' read -r t_ad t_rf t_pb <<< "$tpt"
-		t_ad="${t_ad#ad=}"; t_rf="${t_rf#rf=}"; t_pb="${t_pb#pb=}"
-		! is_hand_pin "$t_ad" "$t_rf" "$t_pb" || target_hand=1
-	else
-		target_hand=1
-		target_ok=0
-		echo "warning: could not read the protection tags on ${target}; marking it" \
-			"${PIN_KEY}=${PIN_HAND}, releasing no older pin and skipping the closing prune" >&2
-	fi
+	local target_hand=0 target_ok=1 t_mark
 	# Set canonical on the target (idempotent). Under set -e a failure aborts
 	# promote here, before any older pin is released.
 	echo "canonical: ${target}"
@@ -400,8 +432,6 @@ cmd_promote() {
 	# Tag the AMI AND its backing snapshot(s): SpringClean deletes a snapshot
 	# separately, and losing it corrupts the AMI even if the image record lives.
 	local protect_snaps protect_tags=(Key=auto-delete,Value=no)
-	t_mark="$(hand_marker "$t_pb")"
-	[ "$target_hand" = 0 ] || protect_tags+=("Key=${PIN_KEY},Value=${t_mark}")
 	if ! protect_snaps="$(image_snaps "$target")"; then
 		protect_snaps=""
 		target_ok=0
@@ -411,6 +441,21 @@ cmd_promote() {
 			"${PIN_KEY} tags left on them, or re-run 'haiku-canonical promote ${target}'" \
 			"once its snapshots list, which does both" >&2
 	fi
+	# Was the target itself a hand pin -- by its AMI tags or any snapshot's
+	# (issue #1228, review of PR 1229)? Then it stays one: keep or set its hand
+	# marker on the AMI and snapshots, so when a later promote demotes it, it is
+	# pinned as a hand pin again and no promote ever releases it. A failed tag
+	# read makes it a hand pin too (fail safe), and this run releases nothing.
+	if image_is_hand_pin "$target" ${protect_snaps}; then
+		target_hand=1
+	fi
+	t_mark="$IH_MARK"
+	if [ "$IH_READ" != 1 ]; then
+		target_ok=0
+		echo "warning: could not read the protection tags on ${target} or its snapshots;" \
+			"marking it ${PIN_KEY}=${t_mark}, releasing no older pin and skipping the closing prune" >&2
+	fi
+	[ "$target_hand" = 0 ] || protect_tags+=("Key=${PIN_KEY},Value=${t_mark}")
 	if aws ec2 create-tags --region "$REGION" \
 			--resources "$target" ${protect_snaps} \
 			--tags "${protect_tags[@]}" >/dev/null 2>&1; then
@@ -454,32 +499,30 @@ cmd_promote() {
 			[ "$rid" != "$target" ] || continue
 			case " ${demoted} " in *" ${rid} "*) continue ;; esac
 			[ "$rfor" != "$target" ] || continue
-			local rpt r_ad r_rf r_pb
-			if ! rpt="$(pin_state "$rid")"; then
-				echo "warning: could not read the protection tags on ${rid}; not releasing it" \
-					"(it stays protected)" >&2
-				continue
-			fi
-			IFS=$'\t' read -r r_ad r_rf r_pb <<< "$rpt"
-			r_ad="${r_ad#ad=}"; r_rf="${r_rf#rf=}"; r_pb="${r_pb#pb=}"
-			if is_hand_pin "$r_ad" "$r_rf" "$r_pb"; then
-				echo "warning: ${rid} carries ${PIN_KEY}=${PIN_VAL} but is now a hand pin" \
-					"(auto-delete=${r_ad:-<unset>}, ${PIN_KEY}=${r_pb:-<unset>}); not releasing it" >&2
-				continue
-			fi
+			local r_rf rel_tags rel_hint
+			rel_tags=(Key=auto-delete,Value=no "Key=${PIN_KEY},Value=${PIN_VAL}")
+			[ -z "$rfor" ] || [ "$rfor" = None ] || rel_tags+=("Key=rollback-for,Value=${rfor}")
+			rel_hint="${rel_tags[*]}"
 			if ! old_snaps="$(image_snaps "$rid")"; then
 				echo "warning: could not list the snapshots of ${rid}; not releasing it (it stays" \
 					"protected). Once its snapshots are known, release it by hand:" \
 					"aws ec2 delete-tags --region ${REGION} --resources ${rid} <snap...>" \
-					"--tags Key=rollback-for Key=auto-delete Key=${PIN_KEY}" >&2
+					"--tags ${rel_hint}" >&2
 				continue
 			fi
-			if snaps_hand ${old_snaps}; then
-				echo "warning: a snapshot of ${rid} (${old_snaps}) is hand-protected or its tags" \
-					"cannot be read; not releasing it (it stays protected)" >&2
+			if image_is_hand_pin "$rid" ${old_snaps}; then
+				if [ "$IH_READ" != 1 ]; then
+					echo "warning: could not read the protection tags on ${rid} or its snapshots;" \
+						"not releasing it (it stays protected)" >&2
+				else
+					echo "warning: ${rid} carries ${PIN_KEY}=${PIN_VAL} but is now a hand pin" \
+						"(on the AMI or a snapshot: auto-delete=${IH_AD:-<unset>}," \
+						"${PIN_KEY}=${IH_PB:-<unset>}); not releasing it" >&2
+				fi
 				continue
 			fi
-			local rel_tags=(Key=auto-delete,Value=no "Key=${PIN_KEY},Value=${PIN_VAL}")
+			r_rf="$IH_RF"
+			rel_tags=(Key=auto-delete,Value=no "Key=${PIN_KEY},Value=${PIN_VAL}")
 			[ -z "$r_rf" ] || rel_tags+=("Key=rollback-for,Value=${r_rf}")
 			if aws ec2 delete-tags --region "$REGION" \
 					--resources "$rid" ${old_snaps} \
@@ -488,7 +531,7 @@ cmd_promote() {
 			else
 				echo "warning: failed to release rollback tags on ${rid} (it stays protected);" \
 					"release it by hand: aws ec2 delete-tags --region ${REGION} --resources ${rid}" \
-					"${old_snaps} --tags Key=rollback-for Key=auto-delete Key=${PIN_KEY}" >&2
+					"${old_snaps} --tags ${rel_tags[*]}" >&2
 			fi
 		done <<< "$(aws ec2 describe-images --region "$REGION" --owners self \
 			--filters "Name=tag:${PIN_KEY},Values=${PIN_VAL}" \

@@ -662,9 +662,11 @@ whose AMI **or any of whose snapshots** carries a `pinned-by` value other than e
 `haiku-canonical` (`hand`, `Hand`, a name), an `auto-delete` value other than unset,
 `no`, `yes` or `true`, or `rollback-for` without `pinned-by=haiku-canonical`. A
 script pin that a person later takes over, for example by setting `auto-delete=never`
-on the AMI or on one snapshot, is a hand pin too: promote re-reads each script pin
-(AMI and snapshots) before releasing it and skips it with a warning when it is a hand
-pin or any of its tags cannot be read. A release removes only the exact values the
+on the AMI or on one snapshot, is a hand pin too. The same rule, AMI or any snapshot,
+applies everywhere: `prune` keeps such an image, `promote` demotes a canonical that is
+one as a hand pin and keeps a promoted hand pin one, and promote re-reads each script
+pin (AMI and snapshots) before releasing it and skips it with a warning when it is a
+hand pin. An image whose tags cannot be read is treated as a hand pin. A release removes only the exact values the
 script set (`auto-delete=no`, `pinned-by=haiku-canonical`, `rollback-for=<canonical>`),
 so a tag a person changed in the meantime stays. A canonical that
 is a hand pin, or whose tags cannot be read, is demoted as a hand pin: one
