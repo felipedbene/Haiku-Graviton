@@ -1,0 +1,193 @@
+# full haikuporter.log of attempt 2
+191 /boot/home/t1144/haikuporter.log
+Skipping download of source for gptfdisk-1.0.9.tar.gz
+Validating checksum of gptfdisk-1.0.9.tar.gz
+Unpacking source of gptfdisk-1.0.9.tar.gz
+Initialized empty Git repository in /boot/home/haikuports/sys-apps/gptfdisk/work-1.0.9/sources/gptfdisk-1.0.9/.git/
+Applying patchset "/boot/home/haikuports/sys-apps/gptfdisk/patches/gptfdisk-1.0.9.patchset" ...
+warning: quoted CRLF detected
+Applying: Preliminary Haiku support.
+Applying: Accept character devices on Haiku.
+Applying: Use the correct CRC32 polynom on big-endian architectures.
+Applying: More build fixes
+Applying: Haiku: give diskio-unix.cc a Haiku backend (B_GET_GEOMETRY).
+chroot has these packages active:
+	/boot/system/packages/bash-5.3_bootstrap-1-arm64.hpkg
+	/boot/system/packages/binutils-2.41_2026_03_10_bootstrap-2-arm64.hpkg
+	/boot/system/packages/bzip2-1.0.8-3-arm64.hpkg
+	/boot/system/packages/ca_root_certificates-2026_07_16-1-any.hpkg
+	/boot/system/packages/coreutils-9.11-2-arm64.hpkg
+	/boot/system/packages/findutils-4.9.0_bootstrap-1-arm64.hpkg
+	/boot/system/packages/freetype-2.6.3_bootstrap-1-arm64.hpkg
+	/boot/system/packages/gcc-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
+	/boot/system/packages/gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
+	/boot/system/packages/gettext_libintl-1.0-1-arm64.hpkg
+	/boot/system/packages/grep-3.11_bootstrap-1-arm64.hpkg
+	/boot/system/packages/gzip-1.14-1-arm64.hpkg
+	/boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+	/boot/system/packages/haiku_devel-r1~beta6_hrev59996-1-arm64.hpkg
+	/boot/system/packages/icu74-74.1-6-arm64.hpkg
+	/boot/system/packages/libiconv-1.18-1-arm64.hpkg
+	/boot/system/packages/libuuid-1.3.1-7-arm64.hpkg
+	/boot/system/packages/libuuid_devel-1.3.1-7-arm64.hpkg
+	/boot/system/packages/make-4.4.1_bootstrap-1-arm64.hpkg
+	/boot/system/packages/ncurses6-6.6-1-arm64.hpkg
+	/boot/system/packages/ncurses6_devel-6.6-1-arm64.hpkg
+	/boot/system/packages/noto-20170202_bootstrap-7-any.hpkg
+	/boot/system/packages/openssl3-3.5.9-3-arm64.hpkg
+	/boot/system/packages/popt-1.16-6-arm64.hpkg
+	/boot/system/packages/popt_devel-1.16-6-arm64.hpkg
+	/boot/system/packages/sed-4.9_bootstrap-1-arm64.hpkg
+	/boot/system/packages/tar-1.35-2-arm64.hpkg
+	/boot/system/packages/unzip-6.10c23-6-arm64.hpkg
+	/boot/system/packages/which-2.21-6-arm64.hpkg
+	/boot/system/packages/zlib-1.3.2-1-arm64.hpkg
+	/boot/system/packages/zstd-1.5.7-1-arm64.hpkg
+----- Package Info ----------------
+header size:                     80
+heap size:                      936
+TOC size:                        41
+package attributes size:       1167
+total size:                    1016
+-----------------------------------
+waiting for build package gptfdisk-1.0.9-5 to be activated
+Building ...
+TARGET is not set; trying to determine target based on host OS....
+Detected OS is Haiku
+Build target is 
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o crc32.o crc32.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o support.o support.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o guid.o guid.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o gptpart.o gptpart.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o mbrpart.o mbrpart.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o basicmbr.o basicmbr.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o mbr.o mbr.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o gpt.o gpt.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o bsd.o bsd.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o parttypes.o parttypes.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o attributes.o attributes.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o diskio.o diskio.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o diskio-unix.o diskio-unix.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o gdisk.o gdisk.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o gpttext.o gpttext.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o cgdisk.o cgdisk.cc
+diskio-unix.cc: In member function 'int DiskIO::DiskSync()':
+diskio-unix.cc:286:8: warning: variable 'i' set but not used [-Wunused-but-set-variable]
+  286 |    int i, retval = 0, platformFound = 0;
+      |        ^
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o gptcurses.o gptcurses.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o sgdisk.o sgdisk.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o gptcl.o gptcl.cc
+aarch64-unknown-haiku-g++ -O2 -Wall -D_FILE_OFFSET_BITS=64   -c -o fixparts.o fixparts.cc
+gptcurses.cc: In member function 'void GPTDataCurses::ShowInfo(int)':
+gptcurses.cc:336:29: warning: format '%lld' expects argument of type 'long long int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+  336 |    printw("First sector: %lld (at %s)\n", partitions[partNum].GetFirstLBA(),
+      |                          ~~~^             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                             |                                            |
+      |                             long long int                                uint64_t {aka long unsigned int}
+      |                          %ld
+gptcurses.cc:338:28: warning: format '%lld' expects argument of type 'long long int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+  338 |    printw("Last sector: %lld (at %s)\n", partitions[partNum].GetLastLBA(),
+      |                         ~~~^             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                            |                                           |
+      |                            long long int                               uint64_t {aka long unsigned int}
+      |                         %ld
+gptcurses.cc:341:31: warning: format '%lld' expects argument of type 'long long int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+  341 |    printw("Partition size: %lld sectors (%s)\n", size, BytesToIeee(size, blockSize).c_str());
+      |                            ~~~^                  ~~~~
+      |                               |                  |
+      |                               long long int      uint64_t {aka long unsigned int}
+      |                            %ld
+gptcurses.cc:342:35: warning: format '%llx' expects argument of type 'long long unsigned int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+  342 |    printw("Attribute flags: %016llx\n", partitions[partNum].GetAttributes().GetAttributes());
+      |                             ~~~~~~^     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                                   |                                                      |
+      |                                   long long unsigned int                                 uint64_t {aka long unsigned int}
+      |                             %016lx
+gptcurses.cc: In member function 'void GPTDataCurses::MakeNewPart()':
+gptcurses.cc:450:32: warning: format '%lld' expects argument of type 'long long int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+  450 |       printw("First sector (%lld-%lld, default = %lld): ", newFirstLBA, currentSpace->lastLBA, newFirstLBA);
+      |                             ~~~^                           ~~~~~~~~~~~
+      |                                |                           |
+      |                                long long int               uint64_t {aka long unsigned int}
+      |                             %ld
+gptcurses.cc:450:37: warning: format '%lld' expects argument of type 'long long int', but argument 3 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+  450 |       printw("First sector (%lld-%lld, default = %lld): ", newFirstLBA, currentSpace->lastLBA, newFirstLBA);
+      |                                  ~~~^                                   ~~~~~~~~~~~~~~~~~~~~~
+      |                                     |                                                 |
+      |                                     long long int                                     uint64_t {aka long unsigned int}
+      |                                  %ld
+gptcurses.cc:450:53: warning: format '%lld' expects argument of type 'long long int', but argument 4 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+  450 |       printw("First sector (%lld-%lld, default = %lld): ", newFirstLBA, currentSpace->lastLBA, newFirstLBA);
+      |                                                  ~~~^                                          ~~~~~~~~~~~
+      |                                                     |                                          |
+      |                                                     long long int                              uint64_t {aka long unsigned int}
+      |                                                  %ld
+gptcurses.cc:464:56: warning: format '%lld' expects argument of type 'long long int', but argument 2 has type 'uint64_t' {aka 'long unsigned int'} [-Wformat=]
+  464 |       printw("Size in sectors or {KMGTP} (default = %lld): ", size);
+      |                                                     ~~~^      ~~~~
+      |                                                        |      |
+      |                                                        |      uint64_t {aka long unsigned int}
+      |                                                        long long int
+      |                                                     %ld
+aarch64-unknown-haiku-g++ support.o diskio.o diskio-unix.o basicmbr.o mbrpart.o fixparts.o   -o fixparts
+aarch64-unknown-haiku-g++ crc32.o support.o guid.o gptpart.o mbrpart.o basicmbr.o mbr.o gpt.o bsd.o parttypes.o attributes.o diskio.o diskio-unix.o gdisk.o gpttext.o  -luuid   -o gdisk
+aarch64-unknown-haiku-g++ crc32.o support.o guid.o gptpart.o mbrpart.o basicmbr.o mbr.o gpt.o bsd.o parttypes.o attributes.o diskio.o diskio-unix.o cgdisk.o gptcurses.o  -luuid  -lncursesw -o cgdisk
+aarch64-unknown-haiku-g++ crc32.o support.o guid.o gptpart.o mbrpart.o basicmbr.o mbr.o gpt.o bsd.o parttypes.o attributes.o diskio.o diskio-unix.o sgdisk.o gptcl.o  -luuid  -lpopt  -o sgdisk
+Collecting files to be packaged ...
+name			gptfdisk
+version			1.0.9-5
+architecture		arm64
+summary			"Text-mode tools for GUID Partition Table (GPT) disks"
+description		"GPT fdisk (consisting of the gdisk, cgdisk, sgdisk, and fixparts programs) is a set of text-mode partitioning tools loosely modeled on Linux fdisk. The gdisk, cgdisk and sgdisk programs work on Globally Unique Identifier (GUID) Partition Table (GPT) disks, rather than on Master Boot Record (MBR) partition tables, but may also be used on MBR disks to convert them to GPT. The fixparts program repairs certain types of damage to MBR disks and enables changing partition types from primary to logical and vice-versa."
+packager		"DeBeOS <debeos@example.invalid>"
+vendor			"Haiku Project"
+licenses {
+	"GNU GPL v2"
+}
+copyrights {
+	"2013-2023 Rod Smith"
+}
+provides {
+	gptfdisk = 1.0.9
+	cmd:cgdisk = 1.0.9
+	cmd:fixparts = 1.0.9
+	cmd:gdisk = 1.0.9
+	cmd:sgdisk = 1.0.9
+}
+requires {
+	haiku >= r1~beta6_hrev59996-1
+	lib:libuuid >= 1.3.1
+	lib:libncursesw >= 6.6.0
+	lib:libpopt >= 0.0.0
+	lib:libstdc++ >= 6.0.32
+}
+urls {
+	"http://www.rodsbooks.com/gdisk/"
+}
+source-urls {
+# Download
+	"https://downloads.sf.net/gptfdisk/gptfdisk-1.0.9.tar.gz"
+# Location 2
+	"https://sources.debene.dev/gptfdisk/gptfdisk-1.0.9.tar.gz"
+}
+mimesetting files for package gptfdisk-1.0.9-5-arm64.hpkg ...
+mimeset: warning: application init failed (General system error); continuing without it.
+creating package gptfdisk-1.0.9-5-arm64.hpkg ...
+----- Package Info ----------------
+header size:                     80
+heap size:                   334517
+TOC size:                       842
+package attributes size:       1122
+total size:                  334597
+-----------------------------------
+waiting for build package gptfdisk-1.0.9-5 to be deactivated
+cleaning chroot folder
+grabbing gptfdisk-1.0.9-5-arm64.hpkg and moving it to /boot/home/haikuports/packages/gptfdisk-1.0.9-5-arm64.hpkg
+Checking if any dependency-infos need to be updated ...
+Looking for stale dependency-infos ...
+Looking for stale cached recipes ...
+----------------------------------------------------------------------
+sys-apps::gptfdisk-1.0.9
+	/boot/home/haikuports/sys-apps/gptfdisk/gptfdisk-1.0.9.recipe
+----------------------------------------------------------------------
