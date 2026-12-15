@@ -65,7 +65,7 @@ Point the `haiku-graviton-bake` pipeline at the candidate branch and let it cros
 - You MUST NOT hand-start any build host (e.g. `haiku-builder3`) to compile these fixes; the pipeline's CrossBuild stage compiles in CodeBuild. Native/KVM (haikuporter) builds run on native Graviton Haiku EC2 instances over SSM and are out of scope for cross-compiled kernel/driver fixes (there is no shared metal builder — that host has been retired).
 - You MUST watch the pipeline (`aws codepipeline get-pipeline-state` / execution) and treat a **CrossBuild failure as a rejection**: mark that fix `build-failed`, drop its commit from the branch, and MUST NOT carry it further. Report the failure with the CodeBuild log tail.
 - You MUST NOT disable any build check or `-Werror` to force a green build, because that hides the very defect class this audit exists to catch.
-- On a green CrossBuild, the Register stage tags the image `candidate=true` (NOT `canonical=true`). You MUST record the candidate AMI id and the pipeline execution id in the run report. You MUST NOT alter the current canonical AMI or its `auto-delete=off`/`auto-stop=no` protection tags.
+- On a green CrossBuild, the Register stage tags the image `candidate=true` (NOT `canonical=true`). You MUST record the candidate AMI id and the pipeline execution id in the run report. You MUST NOT alter the current canonical AMI or its `auto-delete=no` protection tag.
 - The pipeline's Test stage is the throughput **perf-gate**; You MUST note that it does NOT exercise most subsystem fixes (bluetooth/AF_UNIX/BFS/etc.) — that is Step 5.
 
 ### 4. Confirm the candidate and hold before promotion
@@ -92,7 +92,7 @@ Summarize results and stop for explicit approval before advancing the pipeline's
 **Constraints:**
 - You MUST present, per fix: the diff, the CrossBuild result, and the hardware evidence, with a clear recommendation (promote / hold / reject).
 - You MUST NOT approve the pipeline's Approve stage (which triggers Promote → `haiku-canonical promote`), push to `graviton`, or open a CR unless the user gives an explicit affirmative approval for that specific candidate — `approve_promotion` defaulting to anything other than a live human "yes" MUST be treated as "no", because promotion changes what every future instance boots.
-- On approval, You MUST advance the Approve stage (`aws codepipeline put-approval-result`) and let Promote run, then MUST verify the single-canonical invariant (`haiku-canonical check`), that the old canonical was un-canonicaled, and that the new canonical carries `auto-delete=off`/`auto-stop=no` so the reaper cannot take it.
+- On approval, You MUST advance the Approve stage (`aws codepipeline put-approval-result`) and let Promote run, then MUST verify the single-canonical invariant (`haiku-canonical check`), that the new canonical carries `auto-delete=no` so the reaper cannot take it, and that the old canonical was un-canonicaled and pinned as the rollback: it MUST carry `rollback-for=<new canonical>` and `auto-delete=no` (the only value SpringClean spares), with `pinned-by=haiku-canonical` if it was a script pin or no `pinned-by` if it was a hand pin (its earlier `auto-delete` was a hand value other than `no`, or could not be read), on the AMI and its snapshots.
 - On approval to land the code, You MAY merge the topic branch to `graviton` via review per `crux-code-reviews`; You MUST NOT bypass review, because trunk changes land through code review, not an automated runbook.
 
 ### 7. Teardown and report
