@@ -37,6 +37,10 @@ if [ "${1:-}" = "--mutate" ]; then
 	mutant() {
 		sed -e "$2" "$HERE/haiku-readme-volatile-check" > "$m/haiku-readme-volatile-check"
 		chmod +x "$m/haiku-readme-volatile-check"
+		# A mutant that no longer parses would go red for the wrong reason.
+		if ! python3 -m py_compile "$m/haiku-readme-volatile-check" 2>/dev/null; then
+			echo "MUTATE: $1: the mutant does not compile; fix the sed expression"; rc=1; return
+		fi
 		if cmp -s "$m/haiku-readme-volatile-check" "$HERE/haiku-readme-volatile-check"; then
 			echo "MUTATE: $1: mutation did not apply"; rc=1; return
 		fi
@@ -47,7 +51,7 @@ if [ "${1:-}" = "--mutate" ]; then
 		fi
 	}
 	mutant "date pattern removed" '/^	("date", /d'
-	mutant "prose-date pattern removed" '/^	("prose-date", re.compile($/,/^		+ MONTH/d'
+	mutant "prose-date pattern removed" '/^	("prose-date", re.compile($/,/))")),$/d'
 	mutant "rev made case-sensitive" '/^	("rev", /s/(?i)//'
 	mutant "hpkg loses the v prefix" '/^	("hpkg", /s/\\bv?/\\b/'
 	exit $rc
@@ -88,13 +92,18 @@ expect_hit hpkg     'Install amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg by hand.'
 expect_hit hpkg     'Revision `-9` reports the right version.'
 expect_hit rev      'Uppercase HREV59996 is the same revision.'
 expect_hit rev      'Mixed case DeBeOS-R70868 too.'
-expect_hit hpkg     'The agent is v3.3.3270.0-8 now.'
+expect_hit hpkg     'The agent is v1.2.3-8 now.'
 expect_hit hpkg     'Tagged v1.2.3-4.'
 expect_hit prose-date 'Verified on 14 Dec 2026.'
 expect_hit prose-date 'Verified on Dec 14, 2026.'
 expect_hit prose-date 'Verified on December 14th 2026.'
 expect_hit prose-date 'Verified on 3 sept. 2026.'
 expect_hit prose-date 'VERIFIED ON 1 JAN 2027.'
+expect_hit prose-date 'Verified on 14-Dec-2026.'
+expect_hit prose-date 'Verified on the 14th of December 2026.'
+expect_hit prose-date 'uname -v: Sun Dec 14 20:50:05 UTC 2026'
+expect_hit prose-date 'Verified 2026, Dec 14.'
+expect_hit prose-date 'Since 3 May 2026 it ships.'
 
 # 3. Durable text is not flagged.
 expect_clean() {
@@ -113,6 +122,8 @@ expect_clean 'Since December 2026 the image ships it.'
 expect_clean 'Go v1.26.1 and v1.2.3 with no revision.'
 expect_clean 'A 14 Decimal 2026 typo is not a date; neither is section 3 May.'
 expect_clean 'Run it 3 days before release, 2026 builds later.'
+expect_clean 'If you may 3, 2026 builds follow.'
+expect_clean 'In 2026, December brought it.'
 expect_clean 'graviton/evidence/<issue>/ holds the logs; ena: MTU 9001; c7g, c8g.metal-24xl.'
 expect_clean 'Uses the EC2 API version 2016-11-15. <!-- volatile-ok --> API version, fixed by AWS'
 

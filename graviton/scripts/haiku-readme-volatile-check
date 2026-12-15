@@ -13,8 +13,10 @@
 #   ami       an AMI id                         ami-0123456789abcdef0
 #   ami-name  a baked AMI name                  haiku-oven-1797280645, haiku-graviton-1797000000
 #   date      an ISO date or timestamp          2026-12-14, 2026-12-14T20:50:05Z
-#   prose-date  a day-month-year date in words  14 Dec 2026, Dec 14, 2026,
-#                                               December 14th 2026
+#   prose-date  a day-month-year date in words  14 Dec 2026, 14-Dec-2026,
+#                                               Dec 14, 2026, 14th of December
+#                                               2026, 2026, Dec 14, and date(1)
+#                                               output (Sun Dec 14 20:50:05 UTC 2026)
 #   stamp     a compact timestamp               20261214T203720Z
 #   sha       a 7..40-hex commit sha, any case  9b60e470ce, -g9b60e470ce, haiku-4a8b01955d
 #             (needs a digit and a hex letter; never the hex part of an ami- id)
@@ -42,8 +44,13 @@ import sys
 ALLOW_MARKER = "<!-- volatile-ok -->"
 
 # A month name, full or three-letter, with an optional dot: Dec, Dec., December.
-MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?"
-         r"|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?")
+# "May" only capitalised (May, MAY): the patterns are case-insensitive, and the
+# verb in "you may 3, 2026 ..." is not a date.
+MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|(?-i:May|MAY)|june?"
+         r"|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?"
+         r"|dec(?:ember)?)\.?")
+DAY = r"\d{1,2}(?:st|nd|rd|th)?"
+YEAR = r"(?:19|20)\d\d(?!\d)"
 
 PATTERNS = [
 	("ami", re.compile(r"\bami-[0-9a-fA-F]{8,17}\b")),
@@ -51,9 +58,14 @@ PATTERNS = [
 	("date", re.compile(r"(?<!\d)(?:19|20)\d\d-[01]\d-[0-3]\d(?!\d)")),
 	("stamp", re.compile(r"(?<!\d)(?:19|20)\d{6}T\d{4,6}Z?(?![0-9])")),
 	("sha", re.compile(r"(?:(?<=-g)|(?<![0-9A-Za-z]))(?<!ami-)[0-9a-fA-F]{7,40}(?![0-9A-Za-z])")),
+	# 14 Dec 2026, 14-Dec-2026, 14th of December 2026, Dec 14, 2026,
+	# Sun Dec 14 20:50:05 UTC 2026 (date(1)), 2026, Dec 14.
 	("prose-date", re.compile(
-		r"(?i)(?<![\w.])(?:\d{1,2}(?:st|nd|rd|th)?\s+" + MONTH + r",?\s+|"
-		+ MONTH + r"\s+\d{1,2}(?:st|nd|rd|th)?,?\s+)(?:19|20)\d\d(?!\d)")),
+		r"(?i)(?<![\w.])(?:"
+		+ DAY + r"(?:\s+of)?[\s-]+" + MONTH + r",?[\s-]+" + YEAR
+		+ r"|" + MONTH + r"[\s-]+" + DAY
+		+ r"(?:\s+\d\d:\d\d(?::\d\d)?(?:\s+[A-Z]{2,5})?)?,?\s+" + YEAR
+		+ r"|(?<!\d)" + YEAR + r",?\s+" + MONTH + r"\s+\d{1,2}(?!\d))")),
 	("rev", re.compile(r"(?i)\bhrev\d{4,}\b|\bdebeos-r\d+")),
 	("hpkg", re.compile(r"\bv?\d+(?:\.\d+){2,}-\d+\b|\b[\w.]+-\d+-(?:arm64|any|x86_64)\.hpkg\b|(?i:revision)\s+`?-\d+`?")),
 ]

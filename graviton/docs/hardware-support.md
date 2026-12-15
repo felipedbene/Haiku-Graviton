@@ -29,7 +29,9 @@ row for a type not yet listed. See
           --query "Images[0].Tags[?Key=='source-commit'].Value" --output text)
   fix=<needs-trunk-commit>
   git fetch -q origin graviton
-  if ! git cat-file -e "$fix^{commit}" 2>/dev/null || ! git cat-file -e "$src^{commit}" 2>/dev/null; then
+  if [ -z "$src" ] || [ "$src" = None ]; then
+    echo "cannot tell: $ami has no source-commit tag (an older or hand-built AMI)"
+  elif ! git cat-file -e "$fix^{commit}" 2>/dev/null || ! git cat-file -e "$src^{commit}" 2>/dev/null; then
     echo "cannot tell: $fix or $src is not in this clone (fetch it first)"
   elif git merge-base --is-ancestor "$fix" "$src"; then
     echo "canonical has it"
