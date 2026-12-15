@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""haiku-serial-capture -- timestamped EC2 serial console capture.
+
+Usage: haiku-serial-capture INSTANCE-ID OUT [SECONDS]
+
+Appends the serial console of INSTANCE-ID (port 0) to OUT, each line prefixed
+with its UTC arrival time (HH:MM:SS.mmm), and reconnects whenever the session
+drops -- a reboot or stop/start closes it -- until SECONDS (default 5400) have
+passed. Every (re)connect is marked with a "# sercap connect HH:MM:SS" line and
+every drop with "# serial session ended <iso time>", so a reader can tell where
+output may be missing.
+
+This is the capture haiku-boot-cycle classifies boots from. Lines received
+while it is reconnecting are lost; haiku-boot-cycle accounts for that.
+
+A throwaway ed25519 key is generated per run in a private temporary directory
+and pushed with send-serial-console-ssh-public-key; it is deleted on exit.
+Needs the EC2 serial console enabled for the account (it is, in us-east-2).
+"""
+import datetime
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+
+def now():
+	return datetime.datetime.now(datetime.timezone.utc)
+
+
+def main():
+	if len(sys.argv) not in (3, 4):
+		sys.stderr.write(__doc__)
+		return 2
+	iid, out = sys.argv[1], sys.argv[2]
+	deadline = time.time() + (float(sys.argv[3]) if len(sys.argv) == 4 else 5400)
+	region = os.environ.get("AWS_REGION") or "us-east-2"
+	if region != "us-east-2" and not os.environ.get("HG_ALLOW_REGION"):
+		# A Bedrock session exports us-west-2 for the model endpoint (AGENTS.md).
+		region = "us-east-2"
+	env = dict(os.environ, AWS_REGION=region)
+	keydir = tempfile.mkdtemp(prefix="sercap.")
+	key = os.path.join(keydir, "k")
+	try:
+		subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key],
+			check=True)
+		with open(out, "ab", buffering=0) as f:
+			while time.time() < deadline:
+				pushed = subprocess.run(["aws", "ec2-instance-connect",
+					"send-serial-console-ssh-public-key", "--instance-id", iid,
+					"--serial-port", "0", "--ssh-public-key",
+					"file://" + key + ".pub"], env=env, capture_output=True)
+				if pushed.returncode != 0:
+					# Not running yet, or the console is still held by the
+					# previous session: try again shortly.
+					time.sleep(3)
+					continue
+				f.write(b"# sercap connect "
+					+ now().strftime("%H:%M:%S").encode() + b"\n")
+				p = subprocess.Popen(["ssh", "-tt", "-F", "/dev/null", "-i", key,
+					"-o", "StrictHostKeyChecking=no",
+					"-o", "UserKnownHostsFile=/dev/null",
+					"-o", "ServerAliveInterval=20", "-o", "LogLevel=ERROR",
+					f"{iid}.port0@serial-console.ec2-instance-connect."
+					f"{region}.aws"],
+					stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+					stderr=subprocess.STDOUT)
+				for raw in p.stdout:
+					ts = now().strftime("%H:%M:%S.%f")[:-3]
+					f.write(ts.encode() + b" " + raw.rstrip(b"\r\n") + b"\n")
+					if time.time() > deadline:
+						p.kill()
+						break
+				p.wait()
+				f.write(b"# serial session ended "
+					+ now().isoformat(timespec="seconds").encode() + b"\n")
+				time.sleep(3)
+	finally:
+		shutil.rmtree(keydir, ignore_errors=True)
+	return 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())

@@ -1,0 +1,212 @@
+#!/bin/bash
+#
+# haiku-boot-cycle -- boot a DeBeOS instance through a schedule of restarts and
+# classify every boot from its serial console.
+#
+# Usage:
+#     haiku-boot-cycle INSTANCE-ID SCHEDULE SERIAL
+#
+#   SCHEDULE  comma list of: launch | reboot | guest | stop
+#               launch  the boot already in progress (the instance was just
+#                       launched); nothing is triggered
+#               reboot  ec2 reboot-instances
+#               guest   in-guest `shutdown -r` over SSH (EICE); falls back to
+#                       reboot-instances, logged as reboot*, if SSH fails
+#               stop    ec2 stop-instances, wait for stopped, start-instances
+#   SERIAL    the file haiku-serial-capture is appending to for this instance.
+#             Start the capture first and leave it running for the whole cycle.
+#
+# Results go to SERIAL.results, one line per boot:
+#     HH:MM:SS <iid> boot <k> via <how>: <good|no-ssm|PANIC|HANG|timeout>
+#       | trigger HH:MM:SS (<api|local>) | ssm <Online@HH:MM:SS|...>
+#       | login <yes|no|-> | boot-to-app_server <s|n/a> | rwp-lines N
+#       | guard-lines N | capture <full|partial: ...>
+# The cycle stops at the first boot that is not good.
+#
+# A boot is good when its serial reaches app_server (or, if the console was
+# reattaching while that line went by, a later userland line) and SSM reports
+# PingStatus Online with a LastPingDateTime later than the boot's trigger.
+#
+# How a boot is found in the capture (#1224): the byte offset of SERIAL just
+# before the trigger starts the boot's segment, and everything appended after it
+# is that boot. A fast VM can restart while the console is still reattaching,
+# so the loader banner is not always captured; the segment is still the full
+# serial capture from the trigger on, never EC2's get-console-output (that is a
+# truncated, possibly stale snapshot, and classifying from it gave three false
+# HANGs on c8g.4xlarge in the #1219 runs). get-console-output is saved next to
+# the results as supplementary evidence only, for boots without a banner.
+#
+# Trigger times (#1224): for launch and stop/start the time is the instance's
+# LaunchTime from DescribeInstances, which EC2 sets when the start is accepted;
+# a workstation clock read around the API call can be late. reboot and guest
+# have no API timestamp, so the local time just before the call is used. The
+# results line says which.
+#
+# Env:
+#     AWS_REGION      forced to us-east-2 (see AGENTS.md)
+#     HG_EICE_ID      EC2 Instance Connect Endpoint for SSH; when unset,
+#                     `open-tunnel` resolves the endpoint of the instance's VPC
+#     HANG_IDLE       seconds without serial output before HANG (default 420)
+#     BOOT_WAIT       seconds a boot may take to reach app_server (default 1800)
+#     SSM_WAIT        seconds to wait for SSM Online after app_server (480)
+#
+# Example (launch a box, capture, then 1 launch boot + reboot + stop/start):
+#     I=$(haiku-launch --type c8g.large --ami ami-... --name t | ...)
+#     haiku-serial-capture $I $I.serial 14400 &
+#     haiku-boot-cycle $I launch,reboot,stop $I.serial
+#
+set -u
+export AWS_REGION=us-east-2
+D=$(cd -- "$(dirname -- "$0")" && pwd)
+
+if [ $# -ne 3 ]; then
+	sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'
+	exit 2
+fi
+I=$1; SCHED=$2; OUT=$3; RES=$OUT.results
+HANG_IDLE=${HANG_IDLE:-420}; BOOT_WAIT=${BOOT_WAIT:-1800}; SSM_WAIT=${SSM_WAIT:-480}
+BANNER="Welcome to the DeBeOS boot loader"
+UP_RE="app_server"
+# Userland lines that come after app_server; only used when app_server itself
+# fell into a console reattach gap.
+LATE_RE="remote_broker\|launch_daemon.*started\|ssm-agent"
+PANIC_RE="PANIC:\|Welcome to Kernel Debugging Land"
+GUARD_RE="gicv3: cpu \|is disabled on\|call_all_cpus_early:\|gicv3: test:\|smp: test:"
+touch "$OUT"
+
+state() {
+	aws ec2 describe-instances --instance-ids "$I" \
+		--query 'Reservations[0].Instances[0].State.Name' --output text
+}
+launch_time() {	# epoch of the instance's last start, from the API
+	date -d "$(aws ec2 describe-instances --instance-ids "$I" \
+		--query 'Reservations[0].Instances[0].LaunchTime' --output text)" +%s
+}
+hs() {
+	local proxy="aws --region us-east-2 ec2-instance-connect open-tunnel --instance-id $I"
+	[ -n "${HG_EICE_ID:-}" ] && proxy="$proxy --instance-connect-endpoint-id $HG_EICE_ID"
+	timeout "${HS_T:-60}" "$D/haiku-ssh" -F /dev/null -o StrictHostKeyChecking=no \
+		-o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+		-o ProxyCommand="$proxy" "baron@$I" "$@"
+}
+size() { stat -c %s "$OUT"; }
+# The current boot's part of the capture: from the trigger on, starting at the
+# loader banner when it was captured, else at the last console (re)attach, so
+# that the previous boot's shutdown output is never read as this boot.
+seg() {
+	tail -c +$((OFF + 1)) "$OUT" | awk -v b="$BANNER" '
+		{ l[NR] = $0 }
+		!s && index($0, b) { s = NR }
+		/^# sercap connect/ { c = NR }
+		END { f = s ? s : (c ? c : 1); for (i = f; i <= NR; i++) print l[i] }'
+}
+# Whether this boot has started in the capture: its banner, or a reattach.
+started() { tail -c +$((OFF + 1)) "$OUT" | grep -aq "$BANNER\|^# sercap connect"; }
+ssm_ok() {	# $1 = trigger epoch; prints Online@time or no(...)
+	local t0=$1 n st lp e
+	for n in $(seq 1 $((SSM_WAIT / 10))); do
+		read -r st lp < <(aws ssm describe-instance-information \
+			--filters "Key=InstanceIds,Values=$I" \
+			--query 'InstanceInformationList[0].[PingStatus,LastPingDateTime]' \
+			--output text 2>/dev/null)
+		e=$(date -d "$lp" +%s 2>/dev/null || echo 0)
+		if [ "$st" = Online ] && [ "$e" -gt "$t0" ]; then
+			echo "Online@$(date -u -d "@$e" +%T)"; return 0
+		fi
+		sleep 10
+	done
+	echo "no(${st:-none}@${lp:-none})"; return 1
+}
+hms2s() { awk -F: '{ printf "%.3f", $1 * 3600 + $2 * 60 + $3 }' <<< "$1"; }
+
+k=0
+for how in ${SCHED//,/ }; do
+	k=$((k + 1))
+	OFF=$(size)
+	src=local; tt=$(date +%s)
+	case $how in
+		launch)
+			OFF=0; tt=$(launch_time); src=api ;;
+		reboot)
+			aws ec2 reboot-instances --instance-ids "$I" ;;
+		guest)
+			if ! HS_T=40 hs 'sync; shutdown -r' >/dev/null 2>&1 \
+					&& [ "$(state)" = running ]; then
+				# SSH failed. If the box is still running the in-guest reboot
+				# did not happen, so let EC2 do it. (shutdown -r closing the
+				# session also returns non-zero; give it a moment first.)
+				sleep 20
+				if ! seg | grep -aq "$BANNER\|Haiku revision"; then
+					how='reboot*'; tt=$(date +%s)
+					aws ec2 reboot-instances --instance-ids "$I"
+				fi
+			fi ;;
+		stop)
+			aws ec2 stop-instances --instance-ids "$I" >/dev/null
+			until [ "$(state)" = stopped ]; do sleep 10; done
+			OFF=$(size)
+			aws ec2 start-instances --instance-ids "$I" >/dev/null
+			tt=$(launch_time); src=api ;;
+		*)
+			echo "unknown schedule step: $how" >&2; exit 2 ;;
+	esac
+
+	# Wait for app_server or a panic in this boot's segment; HANG when the
+	# console has been silent for HANG_IDLE seconds.
+	r=timeout; tb=$(date +%s); last=-1; tl=$tb
+	while [ $(( $(date +%s) - tb )) -lt "$BOOT_WAIT" ]; do
+		if ! started && [ $(( $(date +%s) - tb )) -lt 120 ]; then
+			sleep 5; continue
+		fi
+		if seg | grep -aq "$PANIC_RE"; then r=PANIC; break; fi
+		if seg | grep -aq "$UP_RE"; then r=up; break; fi
+		sz=$(size); if [ "$sz" -ne "$last" ]; then last=$sz; tl=$(date +%s); fi
+		if [ $(( $(date +%s) - tl )) -gt "$HANG_IDLE" ]; then
+			# Silent console. If app_server went by while it was reattaching,
+			# a later userland line or SSM says the box is up after all.
+			if seg | grep -aq "$LATE_RE"; then r=up; else r=HANG; fi
+			break
+		fi
+		sleep 5
+	done
+
+	S=$(seg)
+	capture=full
+	if ! grep -aq "$BANNER" <<< "$S"; then
+		attach=$(grep -a "^# sercap connect" <<< "$S" | tail -n 1 | cut -d' ' -f4)
+		capture="partial: no loader banner, console attached ${attach:-before trigger}"
+		aws ec2 get-console-output --instance-id "$I" --latest --output text \
+			> "$OUT.boot$k.console" 2>/dev/null
+	fi
+	if [ "$r" = HANG ] && [ "$capture" != full ] && ssm_ok "$tt" >/dev/null; then
+		# The capture missed the end of the boot, but SSM came Online after the
+		# trigger: the box booted.
+		r=up; capture="$capture; app_server not captured, SSM Online"
+	fi
+
+	login=-; ssm=-
+	if [ "$r" = up ]; then
+		ssm=$(ssm_ok "$tt") && r=good || r=no-ssm
+		login=no
+		for n in $(seq 1 12); do
+			HS_T=40 hs 'echo LOGIN-OK' 2>/dev/null | grep -q LOGIN-OK && { login=yes; break; }
+			sleep 10
+		done
+	fi
+	S=$(seg)
+	t1=$(grep -a "$BANNER" <<< "$S" | head -n 1 | cut -c1-12)
+	t2=$(grep -a "$UP_RE" <<< "$S" | head -n 1 | cut -c1-12)
+	bt=n/a
+	if [ -n "$t1" ] && [ -n "$t2" ]; then
+		bt=$(awk -v a="$(hms2s "$t1")" -v b="$(hms2s "$t2")" \
+			'BEGIN { d = b - a; if (d < 0) d += 86400; printf "%.1fs", d }')
+	fi
+	rwp=$(grep -ac "GICR_CTLR.RWP" <<< "$S"); grd=$(grep -ac "$GUARD_RE" <<< "$S")
+	echo "$(date -u +%T) $I boot $k via $how: $r | trigger $(date -u -d "@$tt" +%T) ($src)" \
+		"| ssm $ssm | login $login | boot-to-app_server $bt | rwp-lines $rwp" \
+		"| guard-lines $grd | capture $capture" >> "$RES"
+	if [ "$r" != good ]; then
+		echo "$(date -u +%T) $I STOPPED on $r" >> "$RES"; exit 1
+	fi
+done
+echo "$(date -u +%T) $I done" >> "$RES"
