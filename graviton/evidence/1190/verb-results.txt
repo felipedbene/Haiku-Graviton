@@ -9,7 +9,7 @@ aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64
 ===== sts get-caller-identity =====
 $ aws sts get-caller-identity --region us-east-2
 {
-    "UserId": "AROAXXXXXXXXXXXXXXXXXX:i-0a7e91b267a41bb27",
+    "UserId": "[redacted-role-id]:i-0a7e91b267a41bb27",
     "Account": "668984504585",
     "Arn": "arn:aws:sts::668984504585:assumed-role/ssm-instance-profile/i-0a7e91b267a41bb27"
 }
