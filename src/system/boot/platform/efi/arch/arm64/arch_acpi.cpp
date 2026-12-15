@@ -17,6 +17,7 @@
 #include <efi/protocol/pci-root-bridge-io.h>
 
 #include "aarch64.h"
+#include "madt_its.h"
 
 #include <arch/arm/arch_uart_pl011.h>
 #include <arch/generic/debug_uart_8250.h>
@@ -732,6 +733,22 @@ arch_handle_acpi()
 		uint64 its_base = 0;
 		uint8 version = 0;
 
+		// Every ITS, in MADT order (madt_its.h). The IORT routes each PCI
+		// root complex to one of them by its MADT GIC ITS ID, and that need
+		// not be the first: c9g.metal-48xl has six and wires no device to the
+		// first (#1181). Static for the same reason as gicr_bases below.
+		static madt_its_entry its_entries[INTC_MAX_ITS];
+		const uint32 its_found = madt_collect_its((const uint8*)madt,
+			madt->header.length, its_entries, INTC_MAX_ITS);
+		const uint32 its_count = its_found < INTC_MAX_ITS
+			? its_found : INTC_MAX_ITS;
+		if (its_found > INTC_MAX_ITS) {
+			dprintf("acpi: the MADT describes %u ITSes, more than %d; "
+				"ignoring the rest\n", its_found, INTC_MAX_ITS);
+		}
+		if (its_count > 0)
+			its_base = its_entries[0].base;
+
 		// Redistributor base addresses collected from the GICC entries, for
 		// firmware that describes them per-CPU rather than with a GICR
 		// structure. Static rather than automatic: the boot loader's stack is
@@ -838,12 +855,6 @@ arch_handle_acpi()
 				acpi_gic_distributor *acpi_gicd = (acpi_gic_distributor*)desc;
 				gicd_base = acpi_gicd->base_address;
 				version = acpi_gicd->gic_version;
-			} else if (desc->type == ACPI_MADT_GIC_ITS) {
-				// Only the first ITS is used; a single one can serve every
-				// device we care about.
-				acpi_gic_its *acpi_its = (acpi_gic_its*)desc;
-				if (its_base == 0)
-					its_base = acpi_its->base_address;
 			} else if (desc->type == ACPI_MADT_GIC_REDISTRIBUTOR) {
 				acpi_gic_redistributor *acpi_gicr
 					= (acpi_gic_redistributor*)desc;
@@ -872,6 +883,15 @@ arch_handle_acpi()
 			intc.regs2.size = gicr_size;
 			intc.regs3.start = its_base;
 			intc.regs3.size = its_base != 0 ? 0x20000 : 0;
+
+			intc.its_count = its_count;
+			for (uint32 i = 0; i < its_count; i++) {
+				intc.its[i].base = its_entries[i].base;
+				intc.its[i].translation_id = its_entries[i].translation_id;
+				intc.its[i].reserved = 0;
+				dprintf("discovered gic its from acpi: id %u at %lx\n",
+					its_entries[i].translation_id, its_entries[i].base);
+			}
 
 			intc.pe_count = pe_count;
 

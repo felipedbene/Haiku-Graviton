@@ -253,7 +253,7 @@ ECAMPCIControllerACPI::ReadResourceInfo(device_node* parent)
 
 status_t
 ECAMPCIControllerACPI::GetMsiDeviceId(uint8 bus, uint8 device,
-	uint8 function, uint32& deviceID)
+	uint8 function, uint32& deviceID, uint32& controllerID)
 {
 	if (fIort == NULL)
 		return B_ENTRY_NOT_FOUND;
@@ -262,8 +262,9 @@ ECAMPCIControllerACPI::GetMsiDeviceId(uint8 bus, uint8 device,
 		| function;
 	uint32 id = 0;
 	uint32 itsGroup = 0;
+	uint32 itsID = IORT_ITS_ID_NONE;
 	const int result = iort_map_pci_rid(fIort, fIortLength, fSegment,
-		requesterID, &id, &itsGroup);
+		requesterID, &id, &itsGroup, &itsID);
 	if (result != IORT_OK) {
 		dprintf("PCI: IORT: segment %" B_PRIu32 " rid %#" B_PRIx32 ": %s; "
 			"using the bare BDF\n", fSegment, requesterID,
@@ -271,10 +272,21 @@ ECAMPCIControllerACPI::GetMsiDeviceId(uint8 bus, uint8 device,
 		return B_ENTRY_NOT_FOUND;
 	}
 
-	dprintf("PCI: IORT: segment %" B_PRIu32 " rid %#" B_PRIx32 " -> ITS "
-		"DeviceID %#" B_PRIx32 " (ITS group node %#" B_PRIx32 ")\n", fSegment,
-		requesterID, id, itsGroup);
+	// The ITS group's first identifier is the MADT GIC ITS ID of the ITS the
+	// writes reach (Linux iort_dev_find_its_id() takes index 0 too). On a
+	// machine with several ITSes the MSI must be programmed for that one
+	// (#1181).
+	if (itsID != IORT_ITS_ID_NONE) {
+		dprintf("PCI: IORT: segment %" B_PRIu32 " rid %#" B_PRIx32 " -> ITS "
+			"DeviceID %#" B_PRIx32 " on ITS id %" B_PRIu32 " (ITS group node %#"
+			B_PRIx32 ")\n", fSegment, requesterID, id, itsID, itsGroup);
+	} else {
+		dprintf("PCI: IORT: segment %" B_PRIu32 " rid %#" B_PRIx32 " -> ITS "
+			"DeviceID %#" B_PRIx32 " (ITS group node %#" B_PRIx32 " names no "
+			"ITS)\n", fSegment, requesterID, id, itsGroup);
+	}
 	deviceID = id;
+	controllerID = itsID;
 	return B_OK;
 }
 

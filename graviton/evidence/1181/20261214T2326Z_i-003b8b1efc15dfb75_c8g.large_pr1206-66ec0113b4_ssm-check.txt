@@ -1,0 +1,76 @@
+== uname
+Haiku ip-10-129-6-176.us-east-2.compu R1~beta6+development hrev59996 Dec 14 2026 22:55:23 arm64 other Haiku
+== cpus
+2 ARM Neoverse-V2, revision 410fd4f1 running at 2798MHz
+== hpkg
+36516505ff781016d907b4c5b3eed73999c95aaa64cfbacd954faab7e6510412  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+== kernel log
+KERN: early: pulling page 400002000 (1 so far)
+KERN: early: pulling page 400203000 (2 so far)
+KERN: early: pulling page 400404000 (3 so far)
+KERN: early: pulling page 400605000 (4 so far)
+KERN: early: pulling page 40097b000 (5 so far)
+KERN: early: pulling page 400b7c000 (6 so far)
+KERN: early: pulling page 400d7d000 (7 so far)
+KERN: early: pulling page 400f7e000 (8 so far)
+KERN: gicv3: redistributor region 0: 0x10200000 size 0xfdf0000, stride 0x20000, 2 PEs, arch rev 3
+KERN: gicv3: 2 redistributor(s) across 1 region(s) for 2 cpu(s); 0 report vlpis, 1 report last
+KERN: gicv3-its: ITS id 0 at 0x10080000: typer 0x1ef71: itt entry size 8, 16 event id bits, 16 device id bits, pta 0, up to 65536 collections
+KERN: gicv3-its: device table: flat, 524288 bytes, 16 DeviceID bits (ITS has 16), entry 8 bytes, granule 65536
+KERN: gicv3-its: lpis enabled on 2 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 128 KiB of pending tables, boot redistributor 0x10200000 (processor 0)
+KERN: gicv3-its: ready, 256 vectors from 1020, 2 collection(s), translater 0x10090040 (ITS id 0, 1 of 1)
+KERN: PCI: IORT: segment 0 rid 0x20 -> ITS DeviceID 0x20 on ITS id 0 (ITS group node 0x2c)
+KERN: gicv3-its: ITS id 0: mapped DeviceID 0x20, doorbell 0x10090040
+KERN: nvme_disk: using MSI-X
+KERN: ena: found an ENA device
+KERN: ena: driver build rxbuf-1920, compiled Dec 14 2026 23:00:36 (hrev59996)
+KERN: ena: ena_com_validate_version(): ENA device version: 0.10
+KERN: ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+KERN: ena: device drives 48 physical address bits
+KERN: ena: queue counts (ext v1): tx_sq 2 tx_cq 2 rx_sq 2 rx_cq 2, per-packet tx 17 rx 12, max_tx_header 96
+KERN: ena: supported_features 0xd4205df6, capabilities 0x1f
+KERN: ena: device reports AENQ supported_groups 0xff
+KERN: ena: configuring AENQ groups 0x9f
+KERN: ena: MAC 02:ff:ea:76:12:6b, device MTU limit 9216
+KERN: ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+KERN: ena: LLQ negotiation: max_llq_num 2, max_llq_depth 1024, max_wide_llq_depth 1024, entry_size_recommended 4, entry_size_supported 0x5, accel_mode supported 0x3
+KERN: ena: LLQ configured: 256 byte entries, 16 descriptors per entry, max 2 per burst, transmit header limit 224
+KERN: ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+KERN: ena: transmit checksum offload: advertising 0x1
+KERN: ena: ring sizes: 512 tx, 1024 rx (device limits: 1024 tx, 2048 rx, queue-ext feature yes)
+KERN: ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+KERN: PCI: IORT: segment 0 rid 0x2700 -> ITS DeviceID 0x2700 on ITS id 0 (ITS group node 0x2c)
+KERN: gicv3-its: ITS id 0: mapped DeviceID 0x2700, doorbell 0x10090040
+KERN: ena: using MSI-X, management irq 1021, io irq 1022
+KERN: ena: interrupt moderation feature not advertised
+KERN: ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+KERN: ena: first management interrupt delivered
+KERN: ena: link is up
+KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 224
+KERN: ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+KERN: ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+KERN: ena: attached [build Dec 14 2026 23:00:36]; interrupts so far: 13 management, 0 io
+KERN: ena: first io interrupt delivered
+== counts
+pulling: 8 timeouts: 0
+== ifconfig
+loop	Hardware type: Local Loopback, Address: none
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet6 addr: ::1, Prefix Length: 128
+	MTU: 65536, Metric: 0, up loopback link
+	Receive: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Transmit: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+/dev/net/ena/0
+	Hardware type: Ethernet, Address: 02:ff:ea:76:12:6b
+	Media type: Auto-select
+	inet addr: 10.129.6.176, Bcast: 10.129.7.255, Mask: 255.255.252.0
+	MTU: 9001, Metric: 0, up broadcast link auto-configured
+	Receive: 239 packets, 0 errors, 69852 bytes, 0 mcasts, 0 dropped
+	Transmit: 322 packets, 0 errors, 54270 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+== uptime
+/tmp/run-2288611-6f7416.sh: line 10: uptime: command not found

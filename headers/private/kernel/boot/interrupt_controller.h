@@ -26,6 +26,19 @@
 #define		INTC_MAX_GICR_REGIONS	16
 
 
+// GICv3 ITSes, in MADT order. A machine may have several, and the firmware
+// (ACPI IORT) wires each PCI root complex to one of them: c9g.metal-48xl has
+// six, and no device at all is wired to the first (#1181). Every ITS is kept,
+// with the MADT GIC ITS ID ("translation ID") that the IORT names it by.
+#define		INTC_MAX_ITS			16
+
+typedef struct {
+	uint64 base;
+	uint32 translation_id;
+	uint32 reserved;
+} __attribute__((packed)) gic_its_info;
+
+
 // A region carries the distance between its redistributors as well as its
 // extent. Whoever worked out where the region ends is the only party that can
 // say how to step through it, and having the two derived independently at
@@ -42,7 +55,9 @@ typedef struct {
 	char kind[32];
 	addr_range regs1;
 	addr_range regs2;
-	// GICv3 only: the ITS, which translates MSIs into LPIs. Zero when absent.
+	// GICv3 only: the first ITS, which translates MSIs into LPIs. Zero when
+	// absent. Kept for the device-tree path, which describes at most one; the
+	// ACPI path fills its_count/its[] as well, and the kernel prefers those.
 	addr_range regs3;
 
 	// GICv3 only. When zero, regs2 describes the one and only redistributor
@@ -64,6 +79,11 @@ typedef struct {
 	// firmware is free to place it elsewhere. Zero when the firmware did not
 	// state it (or the GICCs disagreed), in which case PMU sampling stays off.
 	uint32 pmu_gsiv;
+
+	// GICv3 only: every ITS the MADT describes, up to INTC_MAX_ITS, in MADT
+	// order. Zero count means "use regs3" (device tree, or no ITS at all).
+	uint32 its_count;
+	gic_its_info its[INTC_MAX_ITS];
 } __attribute__((packed)) intc_info;
 
 

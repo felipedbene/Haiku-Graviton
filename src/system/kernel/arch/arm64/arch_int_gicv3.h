@@ -26,9 +26,10 @@ public:
 			void				SendMulticastIci(CPUSet& cpuSet);
 			void				SendBroadcastIci();
 
-			// Brings up the Interrupt Translation Service, enabling MSIs.
-			// Deferred until the kernel can allocate memory for its tables.
-			status_t			InitITS(phys_addr_t regs, size_t size);
+			// Brings up the Interrupt Translation Service -- every ITS the
+			// boot loader found -- enabling MSIs. Deferred until the kernel can
+			// allocate memory for its tables.
+			status_t			InitITS(const intc_info& info);
 
 private:
 			void				_PerCpuInit();

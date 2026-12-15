@@ -18,11 +18,15 @@
 #include <util/FixedWidthPointer.h>
 
 
-// arm64 needs room for AWS Graviton4 metal (c8g.metal-24xl has 96 PEs, #1161)
-// and its successors. Other architectures keep the historical 64; their
+// arm64 needs room for AWS Graviton metal: c8g.metal-24xl has 96 PEs (#1161),
+// c9g.metal-48xl 192 (#1181). 256 leaves headroom; the GICv3 ITS collection
+// array is sized to match (GIC_ITS_MAX_COLLECTIONS, asserted there). The loader
+// and kernel must agree on it: it sizes kernel_args.cpu_kstack[], and the
+// loader refuses a kernel whose kernel_args size differs (check_kernel_args_size
+// in boot/loader/loader.cpp). Other architectures keep the historical 64; their
 // per-CPU descriptor tables are sized by it.
 #ifdef __aarch64__
-#	define SMP_MAX_CPUS 128
+#	define SMP_MAX_CPUS 256
 #else
 #	define SMP_MAX_CPUS 64
 #endif

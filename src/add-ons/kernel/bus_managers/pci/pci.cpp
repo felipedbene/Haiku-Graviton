@@ -21,6 +21,7 @@
 #endif
 
 #include "pci_fixup.h"
+#include "pci_msi_route.h"
 #include "pci_info.h"
 #include "pci_private.h"
 #include "pci.h"
@@ -2221,21 +2222,29 @@ pci_bdf(PCIDev *device)
 }
 
 
+//
+// On a machine with several ITSes the IORT also says which one the requester's
+// writes reach, and only that one translates them: c9g.metal-48xl has six, and
+// wires ENA (segment 2) to ITS 4 and NVMe (segment 3) to ITS 3 (#1181).
+// *controllerID gets that ITS's MADT GIC ITS ID, or MSI_ANY_CONTROLLER when the
+// firmware does not say.
+// The decision itself is pci_msi_route() (pci_msi_route.h), which the host
+// selftest runs.
 static uint32
-pci_requester_id(PCIDev *device)
+pci_requester_id(PCIDev *device, uint32 *controllerID)
 {
+	STATIC_ASSERT(kPciMsiAnyController == MSI_ANY_CONTROLLER);
+	STATIC_ASSERT(B_OK == 0);
+
 	domain_data* data = gPCI->_GetDomainData(device->domain);
-	if (data != NULL && data->controller != NULL
-		&& data->controller->get_msi_device_id != NULL) {
-		uint32 deviceID;
-		if (data->controller->get_msi_device_id(data->controller_cookie,
-				device->bus, device->device, device->function, &deviceID)
-				== B_OK) {
-			return deviceID;
-		}
+	if (data == NULL || data->controller == NULL) {
+		*controllerID = MSI_ANY_CONTROLLER;
+		return pci_bdf(device);
 	}
 
-	return pci_bdf(device);
+	return pci_msi_route(data->controller->get_msi_device_id,
+		data->controller_cookie, device->bus, device->device, device->function,
+		controllerID);
 }
 
 
@@ -2260,9 +2269,11 @@ PCI::ConfigureMSI(PCIDev *device, uint32 count, uint32 *startVector)
 	if (info->configured_count != 0)
 		return B_BUSY;
 
-	status_t result = msi_allocate_vectors_for_device(
-		pci_requester_id(device), count, &info->start_vector,
-		&info->address_value, &info->data_value);
+	uint32 controllerID;
+	const uint32 requesterID = pci_requester_id(device, &controllerID);
+	status_t result = msi_allocate_vectors_for_device_on(controllerID,
+		requesterID, count, &info->start_vector, &info->address_value,
+		&info->data_value);
 	if (result != B_OK)
 		return result;
 
@@ -2453,9 +2464,11 @@ PCI::ConfigureMSIX(PCIDev *device, uint32 count, uint32 *startVector)
 		info->pba_area_id = -1;
 	info->pba_address = address + info->pba_offset;
 
-	status_t result = msi_allocate_vectors_for_device(
-		pci_requester_id(device), count, &info->start_vector,
-		&info->address_value, &info->data_value);
+	uint32 controllerID;
+	const uint32 requesterID = pci_requester_id(device, &controllerID);
+	status_t result = msi_allocate_vectors_for_device_on(controllerID,
+		requesterID, count, &info->start_vector, &info->address_value,
+		&info->data_value);
 	if (result != B_OK) {
 		delete_area(info->pba_area_id);
 		delete_area(info->table_area_id);

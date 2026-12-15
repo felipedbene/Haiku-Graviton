@@ -593,22 +593,34 @@ GICv3InterruptController::SendBroadcastIci()
 
 
 status_t
-GICv3InterruptController::InitITS(phys_addr_t regs, size_t size)
+GICv3InterruptController::InitITS(const intc_info& info)
 {
-	if (regs == 0)
-		return B_NAME_NOT_FOUND;
+	// The ACPI loader lists every ITS in the MADT; the device-tree path only
+	// ever fills regs3, which is the first of them.
+	gic_its_info single;
+	const gic_its_info* its = info.its;
+	uint32 itsCount = min_c(info.its_count, (uint32)INTC_MAX_ITS);
+	if (itsCount == 0) {
+		if (info.regs3.start == 0)
+			return B_NAME_NOT_FOUND;
+		single.base = info.regs3.start;
+		single.translation_id = MSI_ANY_CONTROLLER;
+		single.reserved = 0;
+		its = &single;
+		itsCount = 1;
+	}
 
-	GICv3ITS* its = new(std::nothrow) GICv3ITS();
-	if (its == NULL)
+	GICv3ITS* controller = new(std::nothrow) GICv3ITS();
+	if (controller == NULL)
 		return B_NO_MEMORY;
 
-	status_t status = its->Init(regs, size, fGicdRegs, fGicrRegions,
+	status_t status = controller->Init(its, itsCount, fGicdRegs, fGicrRegions,
 		fGicrRegionCount, fGicrStride);
 	if (status != B_OK) {
-		delete its;
+		delete controller;
 		return status;
 	}
 
-	fITS = its;
+	fITS = controller;
 	return B_OK;
 }
