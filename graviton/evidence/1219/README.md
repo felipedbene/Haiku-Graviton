@@ -95,7 +95,7 @@ The kernel's GIC and ITS bring-up and the app_server and login checks are in the
 
 ### Guard test hook
 
-`…_testhook-skip-ici-cpu57-serial.txt`: `gicv3_test_skip_ici_cpu 57` was written to `/boot/home/config/settings/kernel/drivers/kernel` on i-01ea4e1b754a091da, followed by `reboot-instances`. The boot printed:
+`…_testhook-skip-ici-cpu57-serial.txt`: `gicv3_test_skip_ici_cpu 57` was written to `/boot/home/config/settings/kernel/drivers/kernel` on i-01ea4e1b754a091da, followed by `reboot-instances`. The same boot is also the **last boot in that box's run 1 serial** (`20261215T0651Z_i-01ea4e1b754a091da_c8g.metal-24xl_pr1223-15c58201ef_serial-filtered.txt`, from the loader banner at 07:52:12 to the end of the file). It is an 11th boot, after the 10 PR boots in `…_boots.txt`, and it is not one of them: its panic is the test hook working, not a failed boot. The boot printed:
 
 ```
 gicv3: test: not enabling the ICI on cpu 57
