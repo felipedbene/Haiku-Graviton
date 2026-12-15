@@ -1,0 +1,34 @@
+pollstat -- LD_PRELOAD poll() interposer over real `aws s3 cp` 2 GiB transfers.
+Records total poll() calls (event-loop tick count) and the max nfds ever passed
+to poll() (the live concurrent descriptor count of the poll event loop). Source:
+pollstat.c. Box: c7g.large (2 vCPU), Haiku R1~beta6 hrev59996. aws_cli 2.44.0-2
+(CRT poll() backend). Object: 2 GiB random. multipart_chunksize=8MB.
+
+(aws v2 forks short-lived helper subprocesses that never poll; those write
+poll_calls=0 max_nfds=0 and are ignored. The transferring process is the one
+with the large call count.)
+
+workload            conc   poll_calls (ticks)   max_nfds
+CRT   upload        10     302,501              11
+CRT   download      10     3,606,389            11
+classic upload      10     18,315               1
+classic download    10     2,710                1
+CRT   upload        40     75,482               26
+CRT   download      40     5,654,796            26
+
+Reading:
+- max_nfds is TINY: 11 at conc=10 (10 S3 part-sockets + 1 cross-thread wakeup
+  pipe), 26 at conc=40. The descriptor set the poll loop scans is small and is
+  bounded by max_concurrent_requests, NOT by object size or multipart part count.
+- Raising max_concurrent_requests 10 -> 40 raised max_nfds 11 -> 26 (2.4x) but
+  left wall-clock unchanged (upload ~13 s, download ~74 s; see
+  concurrency-sweep). If per-tick O(n) descriptor scanning were the bottleneck,
+  2.4x the descriptors would have slowed each tick ~2.4x. It did not.
+- The cost tracks poll() CALL COUNT, not descriptor count:
+    CRT download 3.6M calls x ~12-23 us/call ~= 40-80 s  ~= the ~74 s wall / ~57 s sys measured.
+    CRT upload   302k calls  x ~23 us         ~= 7 s      ~= the ~6 s sys measured.
+    classic download 2,710 calls              ~= near zero poll overhead (sys ~6 s).
+- CRT issues ~1300x more poll() calls than classic for the same 2 GiB download
+  (3,606,389 vs 2,710). classic uses blocking sockets on a thread pool and
+  barely polls; CRT's level-triggered event loop re-polls on every readiness/
+  task cycle and so pays Haiku's expensive per-call poll() cost millions of times.
