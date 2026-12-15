@@ -1,0 +1,17 @@
+Verb list against the INSTALLED aws_cli-2.44.0-3, DeBeOS box i-0be4ce58b13aebf1b
+(c7g.large, us-east-2), 2026-12-15. Role principal ids redacted (AROA...).
+~/.aws/config absent -> packaged default preferred_transfer_client=crt applies.
+
+1.  --version                     PASS  aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64
+2.  sts get-caller-identity       PASS  668984504585  arn:aws:sts::668984504585:assumed-role/ssm-instance-profile/i-0be4ce58b13aebf1b  AROA<redacted>:i-0be4ce58b13aebf1b
+3.  s3 ls                         PASS  (bucket list returned)
+4.  s3 cp round-trip + sha256     PASS  src=e644ec5d... out=e644ec5d...  (16 MiB, byte-identical)
+5.  s3 sync (up)                  PASS  5 objects uploaded
+6.  s3 sync --delete              PASS  removed f5; 4 objects remain (expected 4)
+7.  s3 rm                         PASS  deleted rt.bin
+8.  cloudfront list-distributions PASS  EZBGMRSQZAMKW E531VGN7VDNBL E1CR5FIE6NETHG
+9.  ssm describe-instance-information PASS  i-0a9ef4ca69baa029f i-0be4ce58b13aebf1b
+10. aws help                      PASS  (man page rendered)
+11. aws s3 cp help                PASS  (man page rendered)
+
+Publish path (haiku-repo-add via haiku-repo-publish-ephemeral): PASS -- see publish.txt.
