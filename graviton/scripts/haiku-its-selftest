@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Offline selftest for the arm64 GICv3 ITS driver against a model GIC (#1207, #1210).
+
+Compiles the real src/system/kernel/arch/arm64/gicv3_its.cpp with the host g++
+(-DGICV3_HOST_SELFTEST swaps gicv3_regs.h's MMIO accessors for the model's)
+and drives it through GICv3ITS::Init, AllocateVectors, FreeVectors and
+SetVectorAffinity against graviton/scripts/its-selftest/model.cpp: several
+ITSes and one redistributor per CPU, with fault injection. No AWS access.
+
+Checked:
+  #1207  every collection on every ITS gets an INVALL (ICID in DW2[15:0]) when
+         it is mapped and after every LPI configuration change (allocate,
+         rollback, free); no redistributor keeps stale cached configuration,
+         including after a vector moved CPUs and at c9g.metal-48xl scale (192
+         CPUs, 6 ITSes)
+  #1210  an ITS that never goes quiescent (B_BUSY) is never reprogrammed, not
+         even by the cleanup; a failed MapCollections drops only that ITS and
+         invalidates its tables before freeing them, or leaks them if it will
+         not go quiet; a device the IORT wires to an ITS that is not running
+         is reported and gets the documented fallback
+  and, on every test, that no GITS_BASER/CBASER is written while the ITS is
+  enabled or not quiescent, and that no memory is freed while a valid
+  GITS_BASER/CBASER points at it.
+
+Not covered, and left to hardware: real GIC caching and command timing, the
+interrupt path (arch_int_gicv3.cpp), and the IORT/MADT parsing that picks the
+ITS (haiku-iort-selftest covers that).
+
+  --ref REV   build gicv3_its.cpp/.h, gicv3_its_select.h and gicv3_its_table.h
+              from git revision REV instead of the working tree (gicv3_regs.h
+              and the model always come from the working tree), e.g. to show
+              the tests fail on the code before a fix
+  -v          print the driver's dprintf output
+  TEST        run only that test
+"""
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ARCH = "src/system/kernel/arch/arm64"
+HERE = os.path.join(REPO, "graviton/scripts/its-selftest")
+KERNEL_HEADERS = os.path.join(REPO, "headers/private/kernel")
+FROM_REF = ["gicv3_its.cpp", "gicv3_its.h", "gicv3_its_select.h", "gicv3_its_table.h"]
+
+
+def sanitizers(cxx, tmp):
+	"""ASan/UBSan when the host can run them (not every build host ships
+	libasan)."""
+	probe = os.path.join(tmp, "probe")
+	with open(probe + ".cpp", "w") as f:
+		f.write("int main() { return 0; }\n")
+	flags = ["-fsanitize=address,undefined"]
+	if subprocess.run([cxx] + flags + [probe + ".cpp", "-o", probe],
+			capture_output=True).returncode == 0 \
+			and subprocess.run([probe], capture_output=True).returncode == 0:
+		return flags
+	print("(no ASan/UBSan on this host; building without them)", flush=True)
+	return []
+
+
+def main():
+	parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+	parser.add_argument("--ref")
+	parser.add_argument("-v", action="store_true")
+	parser.add_argument("test", nargs="?")
+	args = parser.parse_args()
+
+	cxx = shutil.which("g++") or shutil.which("c++")
+	if cxx is None:
+		sys.exit("haiku-its-selftest: no host C++ compiler (g++)")
+
+	with tempfile.TemporaryDirectory(prefix="its-selftest-") as tmp:
+		src = os.path.join(tmp, "arch")
+		os.mkdir(src)
+		for name in os.listdir(os.path.join(REPO, ARCH)):
+			if name.startswith("gicv3_"):
+				shutil.copy(os.path.join(REPO, ARCH, name), src)
+		if args.ref:
+			for name in FROM_REF:
+				data = subprocess.run(["git", "-C", REPO, "show",
+					f"{args.ref}:{ARCH}/{name}"], check=True,
+					capture_output=True).stdout
+				with open(os.path.join(src, name), "wb") as f:
+					f.write(data)
+
+		binary = os.path.join(tmp, "its-selftest")
+		command = [cxx, "-std=c++17", "-O1", "-g", "-Wall", "-Wno-unused-function",
+			"-Wno-unused-variable", "-Wno-unused-but-set-variable",
+			"-DGICV3_HOST_SELFTEST"] + sanitizers(cxx, tmp) + [
+			"-I", os.path.join(HERE, "shim"), "-I", src, "-I", KERNEL_HEADERS,
+			os.path.join(src, "gicv3_its.cpp"), os.path.join(HERE, "model.cpp"),
+			"-o", binary]
+		build = subprocess.run(command, capture_output=True, text=True)
+		if build.returncode != 0:
+			sys.stderr.write(build.stdout + build.stderr)
+			sys.exit("haiku-its-selftest: build failed")
+
+		run = [binary] + (["-v"] if args.v else []) + ([args.test] if args.test else [])
+		result = subprocess.run(run)
+		if args.ref:
+			print(f"(gicv3_its sources from {args.ref})")
+		sys.exit(result.returncode)
+
+
+if __name__ == "__main__":
+	main()
