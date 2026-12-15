@@ -51,6 +51,10 @@ def main():
 		# A Bedrock session exports us-west-2 for the model endpoint (AGENTS.md).
 		region = "us-east-2"
 	env = dict(os.environ, AWS_REGION=region)
+	# Turn SIGTERM (kill, kill %1) into SystemExit so the finally blocks below
+	# run and take the ssh session down with the script. SIGINT already raises
+	# KeyboardInterrupt.
+	signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
 	keydir = tempfile.mkdtemp(prefix="sercap.")
 	key = os.path.join(keydir, "k")
 	try:
@@ -86,10 +90,17 @@ def main():
 					kill_session, (p,))
 				watchdog.daemon = True
 				watchdog.start()
-				for raw in p.stdout:
-					ts = now().strftime("%H:%M:%S.%f")[:-3]
-					f.write(ts.encode() + b" " + raw.rstrip(b"\r\n") + b"\n")
-				watchdog.cancel()
+				try:
+					for raw in p.stdout:
+						ts = now().strftime("%H:%M:%S.%f")[:-3]
+						f.write(ts.encode() + b" " + raw.rstrip(b"\r\n")
+							+ b"\n")
+				finally:
+					# ssh runs in its own session, so a SIGINT or SIGTERM to
+					# this script does not reach it: end it here on every way
+					# out, not only at the deadline.
+					watchdog.cancel()
+					kill_session(p)
 				p.wait()
 				f.write(b"# serial session ended "
 					+ now().isoformat(timespec="seconds").encode() + b"\n")

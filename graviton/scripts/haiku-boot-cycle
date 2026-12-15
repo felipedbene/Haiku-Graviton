@@ -21,8 +21,10 @@
 #       | trigger HH:MM:SS (<api|local>) | ssm <Online@HH:MM:SS|...>
 #       | login <yes|no|-> | boot-to-app_server <s|n/a> | rwp-lines <N|unseen>
 #       | guard-lines <N|unseen> | capture <full|partial: ...>
-# rwp-lines and guard-lines are "unseen" when GIC init (the "gicv3: gicd" line)
-# is not in the boot's captured segment: a 0 is printed only when it was seen.
+# rwp-lines and guard-lines are "unseen" when the start of the kernel's output
+# (its "Welcome to kernel debugger output!" line, which comes before the test
+# hooks and GIC init) is not in the boot's captured segment: a 0 is printed
+# only when it was seen.
 # The cycle stops at the first boot that is not good.
 #
 # A boot is good when its serial reaches app_server (or, if the console was
@@ -45,9 +47,9 @@
 # Trigger times (#1224): for launch and stop/start the time is the instance's
 # LaunchTime from DescribeInstances, which EC2 sets when the start is accepted;
 # a workstation clock read around the API call can be late. After a
-# start-instances, LaunchTime is re-read until it is not older than the call. reboot and guest
-# have no API timestamp, so the local time just before the call is used. The
-# results line says which.
+# start-instances, LaunchTime is re-read until it is not older than the call.
+# reboot and guest have no API timestamp, so the local time just before the call
+# is used. The results line says which.
 #
 # Env:
 #     AWS_REGION      forced to us-east-2 (see AGENTS.md)
@@ -78,8 +80,12 @@ UP_RE="app_server"
 # fell into a console reattach gap.
 LATE_RE="remote_broker\|launch_daemon.*started\|ssm-agent"
 PANIC_RE="PANIC:\|Welcome to Kernel Debugging Land"
-# The GIC driver's first line; its presence means GIC init is in the segment.
-GIC_RE="gicv3: gicd "
+# The kernel's first serial line. Everything the RWP and guard counts look for
+# comes after it: the "smp: test:" lines (smp_init_test_hooks(), right after
+# driver settings) and then GIC init, about 50 ms later. Anchoring on
+# "gicv3: gicd" instead would let a capture that attaches between the two
+# under-count the guard lines without saying so.
+GIC_RE="Welcome to kernel debugger output!"
 GUARD_RE="gicv3: cpu \|is disabled on\|call_all_cpus_early:\|gicv3: test:\|smp: test:"
 touch "$OUT"
 
@@ -242,9 +248,9 @@ for how in ${SCHED//,/ }; do
 		bt=$(awk -v a="$(hms2s "$t1")" -v b="$(hms2s "$t2")" \
 			'BEGIN { d = b - a; if (d < 0) d += 86400; printf "%.1fs", d }')
 	fi
-	# The RWP and guard lines can only appear during GIC init. A count is only
-	# evidence if that part of the boot was captured; otherwise say so rather
-	# than print a 0 that was never observed.
+	# The RWP and guard lines can only appear after the kernel's first line
+	# (GIC_RE). A count is only evidence if that part of the boot was captured;
+	# otherwise say so rather than print a 0 that was never observed.
 	if grep -aq "$GIC_RE" <<< "$S"; then
 		rwp=$(grep -ac "GICR_CTLR.RWP" <<< "$S"); grd=$(grep -ac "$GUARD_RE" <<< "$S")
 	else
