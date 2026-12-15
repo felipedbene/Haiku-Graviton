@@ -12,6 +12,7 @@
 
 #include <arch/cpu.h>
 #include <cpu.h>
+#include <safemode.h>
 
 #include "arch_int_gicv3.h"
 #include "gicv3_regs.h"
@@ -45,6 +46,8 @@ GICv3InterruptController::GICv3InterruptController(const intc_info& info)
 	reserve_io_interrupt_vectors(GIC_SPECIAL_BASE, 0, INTERRUPT_TYPE_IRQ);
 
 	memset(fGicrRegions, 0, sizeof(fGicrRegions));
+	memset(fCpuRedistributor, 0, sizeof(fCpuRedistributor));
+	fTestSkipIciCpu = -1;
 
 	// GICD_PIDR2 lives at 0xffe8, so the whole 64 KB frame has to be mapped
 	// whatever a device tree claims the distributor's size to be -- reading it
@@ -82,10 +85,30 @@ GICv3InterruptController::GICv3InterruptController(const intc_info& info)
 	_PrefaultRedistributors();
 
 	call_all_cpus_sync([](void* arg, int cpu) {
-		((GICv3InterruptController*)arg)->_PerCpuInit();
+		((GICv3InterruptController*)arg)->_PerCpuInit(cpu);
 	}, this);
 
+	// Test hook for the guard below: "gicv3_test_skip_ici_cpu <n>" in the
+	// kernel settings file leaves the ICI disabled on CPU n, which must then
+	// panic naming that CPU.
+	char skip[16];
+	size_t skipLength = sizeof(skip);
+	if (get_safemode_option("gicv3_test_skip_ici_cpu", skip, &skipLength)
+			== B_OK) {
+		fTestSkipIciCpu = strtol(skip, NULL, 0);
+		dprintf("gicv3: test: not enabling the ICI on cpu %" B_PRId32 "\n",
+			fTestSkipIciCpu);
+	}
+
 	EnableInterrupt(ICI_IRQ);
+
+	// A CPU whose ICI is left disabled boots on as if nothing were wrong: it
+	// takes its timer, so it schedules, but every reschedule, call and KDL
+	// halt sent to it pends for ever, and the first thread queued to it hangs
+	// whoever is waiting on that thread (#1219). Nothing later can tell that
+	// apart from a slow boot, so check every redistributor here, while the
+	// cause is still a register away.
+	_VerifyPerCpuEnabled(ICI_IRQ);
 }
 
 
@@ -233,6 +256,67 @@ GICv3InterruptController::_WaitForRwp()
 			dprintf("gicv3: timed out waiting for GICD_CTLR.RWP\n");
 			return;
 		}
+	}
+}
+
+
+void
+GICv3InterruptController::_WaitForRedistributorRwp(int32 cpu, addr_t rdBase)
+{
+	uint32 attempts = 100000;
+	while ((gic_read32(rdBase + GICR_CTLR) & GICR_CTLR_RWP) != 0) {
+		if (--attempts == 0) {
+			dprintf("gicv3: cpu %" B_PRId32 ": timed out waiting for "
+				"GICR_CTLR.RWP (rd_base %#" B_PRIxADDR ")\n", cpu, rdBase);
+			return;
+		}
+	}
+}
+
+
+// Read back an SGI or PPI enable from every CPU's redistributor, from this
+// one, and name each CPU that does not have it. The enable is written by each
+// CPU into its own redistributor, so a CPU that missed the call, or whose write
+// was undone, shows up here and nowhere else.
+void
+GICv3InterruptController::_VerifyPerCpuEnabled(int32 irq)
+{
+	const int32 cpuCount = smp_get_num_cpus();
+	int32 missing = 0;
+	int32 first = -1;
+
+	for (int32 cpu = 0; cpu < cpuCount; cpu++) {
+		const addr_t rdBase = fCpuRedistributor[cpu];
+		uint32 enabled = rdBase != 0
+			? gic_read32(rdBase + GICR_SGI_FRAME + GICR_ISENABLER0) : 0;
+		if (rdBase != 0 && (enabled & (1u << irq)) == 0) {
+			// Each CPU completes its enable with a DSB before counting itself
+			// done, so a miss here should be real. Look once more after a
+			// moment before calling it one: a false panic in the check is
+			// worse than the hang it exists to name.
+			spin(100);
+			enabled = gic_read32(rdBase + GICR_SGI_FRAME + GICR_ISENABLER0);
+		}
+		if ((enabled & (1u << irq)) != 0)
+			continue;
+
+		if (rdBase == 0) {
+			dprintf("gicv3: cpu %" B_PRId32 " never initialized its "
+				"redistributor\n", cpu);
+		} else {
+			dprintf("gicv3: cpu %" B_PRId32 " has interrupt %" B_PRId32
+				" disabled: isenabler0 %#" B_PRIx32 ", gicr_ctlr %#" B_PRIx32
+				"\n", cpu, irq, enabled, gic_read32(rdBase + GICR_CTLR));
+		}
+		if (first < 0)
+			first = cpu;
+		missing++;
+	}
+
+	if (missing != 0) {
+		panic("gicv3: interrupt %" B_PRId32 " is disabled on %" B_PRId32
+			" of %" B_PRId32 " cpus, first cpu %" B_PRId32 "\n", irq, missing,
+			cpuCount, first);
 	}
 }
 
@@ -388,10 +472,14 @@ GICv3InterruptController::_CurrentRedistributor()
 
 
 void
-GICv3InterruptController::_PerCpuInit()
+GICv3InterruptController::_PerCpuInit(int32 cpu)
 {
 	addr_t rdBase = _CurrentRedistributor();
 	addr_t sgiBase = rdBase + GICR_SGI_FRAME;
+
+	// Remembered for _VerifyPerCpuEnabled(), which runs on the boot CPU before
+	// gCPU[].arch.mpidr has been filled in for the others.
+	fCpuRedistributor[cpu] = rdBase;
 
 	// Bring the redistributor out of sleep and wait for it to acknowledge.
 	gic_write32(rdBase + GICR_WAKER,
@@ -408,6 +496,11 @@ GICv3InterruptController::_PerCpuInit()
 	// SGIs and PPIs: group 1 non-secure, all disabled, uniform priority.
 	gic_write32(sgiBase + GICR_IGROUPR0, 0xffffffff);
 	gic_write32(sgiBase + GICR_ICENABLER0, 0xffffffff);
+	// And not active either, as Linux's gic_cpu_config() does: an SGI left
+	// active by whatever ran before a warm reset would block every later ICI
+	// on this CPU just as surely as a disabled one, and the enable check below
+	// would not see it.
+	gic_write32(sgiBase + GICR_ICACTIVER0, 0xffffffff);
 
 	// And the extended PPI range where it exists -- Graviton3 reaches INTID
 	// 1087 -- for the same reason as the extended SPIs above.
@@ -415,11 +508,19 @@ GICv3InterruptController::_PerCpuInit()
 	if (ppiNum >= 1) {
 		gic_write32(sgiBase + GICR_IGROUPR1E, 0xffffffff);
 		gic_write32(sgiBase + GICR_ICENABLER1E, 0xffffffff);
+		gic_write32(sgiBase + GICR_ICACTIVER1E, 0xffffffff);
 	}
 	if (ppiNum >= 2) {
 		gic_write32(sgiBase + GICR_IGROUPR2E, 0xffffffff);
 		gic_write32(sgiBase + GICR_ICENABLER2E, 0xffffffff);
+		gic_write32(sgiBase + GICR_ICACTIVER2E, 0xffffffff);
 	}
+
+	// Clearing an enable is not complete when the write is: the redistributor
+	// reports it through GICR_CTLR.RWP (Arm IHI 0069, GICR_CTLR), and an enable
+	// written while the disable is still in flight -- EnableInterrupt(ICI_IRQ)
+	// follows this immediately -- is not guaranteed to survive it.
+	_WaitForRedistributorRwp(cpu, rdBase);
 
 	for (uint32 irq = 0; irq < GIC_SPI_BASE; irq += 4) {
 		gic_write32(sgiBase + GICR_IPRIORITYR + irq,
@@ -457,8 +558,14 @@ GICv3InterruptController::EnableInterrupt(int32 irq)
 			int32 irq = (int32)(addr_t)arg;
 			GICv3InterruptController* self
 				= (GICv3InterruptController*)InterruptController::Get();
+			if (irq == ICI_IRQ && cpu == self->fTestSkipIciCpu)
+				return;
 			addr_t sgiBase = self->_CurrentRedistributor() + GICR_SGI_FRAME;
 			gic_write32(sgiBase + GICR_ISENABLER0, 1 << irq);
+			// Complete the write before this CPU reports the call done, so
+			// that whoever reads the enable back -- _VerifyPerCpuEnabled() on
+			// the boot CPU -- sees it.
+			__asm__ __volatile__("dsb sy" : : : "memory");
 		}, (void*)(addr_t)irq);
 		return;
 	}
@@ -476,8 +583,9 @@ GICv3InterruptController::DisableInterrupt(int32 irq)
 			int32 irq = (int32)(addr_t)arg;
 			GICv3InterruptController* self
 				= (GICv3InterruptController*)InterruptController::Get();
-			addr_t sgiBase = self->_CurrentRedistributor() + GICR_SGI_FRAME;
-			gic_write32(sgiBase + GICR_ICENABLER0, 1 << irq);
+			addr_t rdBase = self->_CurrentRedistributor();
+			gic_write32(rdBase + GICR_SGI_FRAME + GICR_ICENABLER0, 1 << irq);
+			self->_WaitForRedistributorRwp(cpu, rdBase);
 		}, (void*)(addr_t)irq);
 		return;
 	}
@@ -593,22 +701,34 @@ GICv3InterruptController::SendBroadcastIci()
 
 
 status_t
-GICv3InterruptController::InitITS(phys_addr_t regs, size_t size)
+GICv3InterruptController::InitITS(const intc_info& info)
 {
-	if (regs == 0)
-		return B_NAME_NOT_FOUND;
+	// The ACPI loader lists every ITS in the MADT; the device-tree path only
+	// ever fills regs3, which is the first of them.
+	gic_its_info single;
+	const gic_its_info* its = info.its;
+	uint32 itsCount = min_c(info.its_count, (uint32)INTC_MAX_ITS);
+	if (itsCount == 0) {
+		if (info.regs3.start == 0)
+			return B_NAME_NOT_FOUND;
+		single.base = info.regs3.start;
+		single.translation_id = MSI_ANY_CONTROLLER;
+		single.reserved = 0;
+		its = &single;
+		itsCount = 1;
+	}
 
-	GICv3ITS* its = new(std::nothrow) GICv3ITS();
-	if (its == NULL)
+	GICv3ITS* controller = new(std::nothrow) GICv3ITS();
+	if (controller == NULL)
 		return B_NO_MEMORY;
 
-	status_t status = its->Init(regs, size, fGicdRegs, fGicrRegions,
+	status_t status = controller->Init(its, itsCount, fGicdRegs, fGicrRegions,
 		fGicrRegionCount, fGicrStride);
 	if (status != B_OK) {
-		delete its;
+		delete controller;
 		return status;
 	}
 
-	fITS = its;
+	fITS = controller;
 	return B_OK;
 }

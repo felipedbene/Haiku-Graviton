@@ -101,10 +101,12 @@ typedef struct pci_controller_module_info {
 	status_t	(*get_bus_range)(void *cookie, uint8 *start, uint8 *end);
 
 	// The DeviceID this requester presents to the MSI translation hardware
-	// (on arm64 the GICv3 ITS), as the firmware describes it (ACPI IORT). May
-	// be NULL or fail, which means the bare BDF.
+	// (on arm64 the GICv3 ITS), as the firmware describes it (ACPI IORT), and
+	// which of several such controllers it is wired to: on arm64 the MADT GIC
+	// ITS ID the IORT path ends at, or 0xffffffff if it does not say. May be
+	// NULL or fail, which means the bare BDF on any controller.
 	status_t	(*get_msi_device_id)(void *cookie, uint8 bus, uint8 device,
-				uint8 function, uint32 *deviceID);
+				uint8 function, uint32 *deviceID, uint32 *controllerID);
 
 } pci_controller_module_info;
 

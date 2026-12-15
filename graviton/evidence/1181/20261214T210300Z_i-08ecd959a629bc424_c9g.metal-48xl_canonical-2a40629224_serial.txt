@@ -1,0 +1,115 @@
+Tianocore/EDK2 firmware version RELEASE 5.7.12
+Press ESCAPE for boot options ....discovered uart from acpi: base=b5000000, irq=856, clock=0, reg_shift=0
+acpi: searching 13 entries for table 'APIC'
+acpi: Looking for 'APIC'. Skipping 'FACP'
+acpi: Looking for 'APIC'. Skipping 'HEST'
+acpi: Looking for 'APIC'. Skipping 'GTDT'
+acpi: Found 'APIC' @ 0x0000040015578f54
+acpi: the MADT describes more CPUs than this build supports (64); ignoring the rest
+discovered gic from acpi: version=4, gicd=9fc000000, gicr=9fc100000 (size 0), its=9fc0c0000, 192 pes
+acpi: pmu overflow gsiv (madt gicc performance interrupt) = 23
+  gicr region 0: 9fc100000 (size 100000), 4 redistributors, stride 40000
+  gicr region 1: 9fc240000 (size b00000), 44 redistributors, stride 40000
+  gicr region 2: afc280000 (size 80000), 2 redistributors, stride 40000
+  gicr region 3: afc400000 (size 80000), 2 redistributors, stride 40000
+  gicr region 4: afc680000 (size 80000), 2 redistributors, stride 40000
+  gicr region 5: afc800000 (size 80000), 2 redistributors, stride 40000
+  gicr region 6: afc980000 (size 80000), 2 redistributors, stride 40000
+  gicr region 7: afca80000 (size 100000), 4 redistributors, stride 40000
+  gicr region 8: afcc00000 (size 80000), 2 redistributors, stride 40000
+acpi: searching 13 entries for table 'GTDT'
+acpi: Looking for 'GTDT'. Skipping 'FACP'
+acpi: Looking for 'GTDT'. Skipping 'HEST'
+acpi: Found 'GTDT' @ 0x0000040015578f4c
+generic timer from acpi gtdt (revision 3, 104 bytes):
+  frequency: not stated by this table; kernel uses CNTFRQ_EL0
+  counter block: 0xffffffffffffffff (not provided)
+  phys timer interrupt: 30
+  virt timer interrupt: 27
+  hyp-phys timer interrupt: 26
+  hyp-virt timer interrupt: 28
+acpi: searching 13 entries for table 'FACP'
+acpi: Found 'FACP' @ 0x0000040015578f3c
+discovered psci from acpi: conduit=smc
+efi/fdt: Probing for device trees from UEFI...
+GOP protocol not found
+Welcome to the DeBeOS boot loader! (based on Haiku)
+Haiku revision: hrev59996
+efi/network: EFI reports network unavaiable
+efi/devices: growing boot GPT partition 1 end 38985727 -> 41943006 (disk last block 41943039)
+add_partitions_for(0x000004001462d558, mountFS = no)
+add_partitions_for(fd = 0, mountFS = no)
+0x000004001462d5b0 Partition::Partition
+0x000004001462d5b0 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+EFI header: EFI PART
+EFI revision: 10000
+header size: 92
+header CRC: 6f35434b
+absolute block: 1
+alternate block: 41943039
+first usable block: 34
+last usable block: 41943006
+disk GUID: b3e3b171-9937-4613-8ad1-0a727199c6d4
+entries block: 2
+entry size:  128
+entry count: 128
+entries CRC: 5e82c949
+EFI header: EFI PART
+EFI revision: 10000
+header size: 92
+header CRC: 81b49fc5
+absolute block: 41943039
+alternate block: 1
+first usable block: 34
+last usable block: 41943006
+disk GUID: b3e3b171-9937-4613-8ad1-0a727199c6d4
+entries block: 41943007
+entry size:  128
+entry count: 128
+entries CRC: 5e82c949
+[  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+      unique id: f5ba86f0-5194-4abf-a37f-3a49d243b3d8
+      start block: 8192
+      end block: 73727
+      size: 31.999 MB
+      attributes: 0
+      name: EFI system partition
+[  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+      unique id: 6e8d841c-25b2-4b1e-8f33-9b4175016566
+      start block: 73728
+      end block: 41943006
+      size: 20443.983 MB
+      attributes: 0
+      name: Haiku BFS
+  priority: 960
+check for partitioning_system: Intel Partition Map
+intel: Found GPT signature, ignoring.
+check for partitioning_system: Intel Extended Partition
+efi_gpt_scan_partition(cookie = 0x000004001462d6b8)
+0x0000040014631798 Partition::Partition
+0x000004001462d5b0 Partition::AddChild 0x0000040014631798
+0x0000040014631798 Partition::SetParent 0x000004001462d5b0
+new child partition!
+0x0000040014631898 Partition::Partition
+0x000004001462d5b0 Partition::AddChild 0x0000040014631898
+0x0000040014631898 Partition::SetParent 0x000004001462d5b0
+new child partition!
+0x000004001462d5b0 Partition::Scan(): scan child 0x0000040014631798 (start = 4194304, size = 33554432, parent = 0x000004001462d5b0)!
+0x0000040014631798 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+check for partitioning_system: Intel Partition Map
+check for partitioning_system: Intel Extended Partition
+0x000004001462d5b0 Partition::Scan(): scan child 0x0000040014631898 (start = 37748736, size = 21437070848, parent = 0x000004001462d5b0)!
+0x0000040014631898 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+check for partitioning_system: Intel Partition Map
+check for partitioning_system: Intel Extended Partition
+0x000004001462d5b0 Partition::~Partition
+0x0000040014631798 Partition::SetParent 0x0000000000000000
+0x0000040014631898 Partition::SetParent 0x0000000000000000
+0x0000040014631898 Partition::_Mount check for file_system: BFS Filesystem
+PackageVolumeInfo::SetTo()
+PackageVolumeInfo::_InitState(): failed to parse activated-packages: No such file or directory
+*** PANIC ***
+

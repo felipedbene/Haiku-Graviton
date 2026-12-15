@@ -1,0 +1,11 @@
+09:47:45 i-03c1d43e569438397 boot 1 via launch: good | ssm Online@09:47:42 | login yes | boot-to-app_server 97.6s | rwp-lines 0 | guard-lines 0
+09:53:20 i-03c1d43e569438397 boot 2 via reboot: good | ssm Online@09:53:08 | login yes | boot-to-app_server 96.1s | rwp-lines 0 | guard-lines 0
+09:58:51 i-03c1d43e569438397 boot 3 via guest: good | ssm Online@09:58:48 | login yes | boot-to-app_server 97.0s | rwp-lines 0 | guard-lines 0
+10:04:56 i-03c1d43e569438397 boot 4 via stop: good | ssm Online@10:04:51 | login yes | boot-to-app_server 96.4s | rwp-lines 0 | guard-lines 0
+10:10:41 i-03c1d43e569438397 boot 5 via reboot: good | ssm Online@10:10:35 | login yes | boot-to-app_server 96.8s | rwp-lines 0 | guard-lines 0
+10:16:22 i-03c1d43e569438397 boot 6 via guest: good | ssm Online@10:16:19 | login yes | boot-to-app_server 96.7s | rwp-lines 0 | guard-lines 0
+10:21:52 i-03c1d43e569438397 boot 7 via reboot: good | ssm Online@10:21:46 | login yes | boot-to-app_server 96.9s | rwp-lines 0 | guard-lines 0
+10:27:58 i-03c1d43e569438397 boot 8 via stop: good | ssm Online@10:27:52 | login yes | boot-to-app_server 96.9s | rwp-lines 0 | guard-lines 0
+10:33:34 i-03c1d43e569438397 boot 9 via guest: good | ssm Online@10:33:28 | login yes | boot-to-app_server 96.8s | rwp-lines 0 | guard-lines 0
+10:39:14 i-03c1d43e569438397 boot 10 via reboot: good | ssm Online@10:39:11 | login yes | boot-to-app_server 96.7s | rwp-lines 0 | guard-lines 0
+10:39:14 i-03c1d43e569438397 done

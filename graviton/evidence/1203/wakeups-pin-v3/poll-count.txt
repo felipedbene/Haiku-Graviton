@@ -1,0 +1,29 @@
+poll() interposer (LD_PRELOAD, graviton/evidence/1203/pollstat.c) against the
+INSTALLED aws_cli-2.44.0-3 package, 2 GiB download, CRT transfer client, on
+DeBeOS box i-0be4ce58b13aebf1b (c7g.large, us-east-2). 2026-12-15.
+
+The CLI forks helper subprocesses that load the .so but never poll (they record
+0); the transfer process records the real count:
+
+installed-3-down poll_calls=0 max_nfds=0
+installed-3-down poll_calls=0 max_nfds=0
+installed-3-down poll_calls=0 max_nfds=0
+installed-3-down poll_calls=0 max_nfds=0
+installed-3-down poll_calls=0 max_nfds=0
+installed-3-down poll_calls=0 max_nfds=0
+installed-3-down poll_calls=11914 max_nfds=26
+
+download wall: 58 s
+download sha256:   59a3c5a7d91b25e95bf02e26a9a00e2f0a2681b3c68fe7eb209681efc662a0ba
+download expected: 59a3c5a7d91b25e95bf02e26a9a00e2f0a2681b3c68fe7eb209681efc662a0ba   (byte-identical)
+
+Comparison (from ab.txt, same box, same-launcher A/B swapping only the .so):
+  baseline c7ad2fe : poll_calls=5,624,534
+  fixed    be485e4 : poll_calls=13,216
+  installed -3 pkg : poll_calls=11,914   <- fix confirmed present in the shipped binary
+
+11,914 is ~472x below the baseline and in line with the fixed figure. A count in
+the millions would have meant the fix did not make it into the package; it did.
+max_nfds=26 (vs 11 in the A/B) reflects the CRT client's concurrency this run;
+it remains tiny, consistent with #1203's finding that the cost was tick COUNT,
+not descriptor-set size.

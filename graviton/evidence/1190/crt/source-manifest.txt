@@ -1,0 +1,16 @@
+SOURCE-MANIFEST written by build-install-tree.sh for the aws_cli-2.44.0-2
+install tree (DeBeOS arm64, i-0a7e91b267a41bb27). The hpkg's stamped
+DeBeOS-Source-Digest is sha256:40ab04a6dab09f2150b0c9d8fe0cf3c99dcdb58e8a99f0ff0a367b89de3564e1.
+
+debeos-source-manifest 1
+package aws_cli
+upstream github.com/aws/aws-cli 2.44.0
+fork https://github.com/felipedbene/aws-cli haiku/2.44.0 3c84704e8028d6ec622d8827913f8fbeaae950e5
+crt-fork https://github.com/felipedbene/aws-crt-python haiku/build-poll b782d3052d38f656276e53cfed6a7663564dab5f
+crt-io-fork https://github.com/felipedbene/aws-c-io haiku/poll-event-loop c7ad2fe1baa0b0fae57cfe15e36b947c5d59b2a4
+file aws-cli/SOURCE 588b295e2f18900b6b886e4ebefc5c1d5088b0f44638d76f090279eb40e84d94
+file aws-cli/package/launch-aws 8c68e614f8408ad2fc188162bbfc855867a1a4b3b8b1c76ca2ab81b98fab4fe0
+file aws-cli/package/aws-config 4919c30c2a3c38a87adcf74f8cbb18b0606a221611da97289caf19926f69e290
+
+hpkg: aws_cli-2.44.0-2-arm64.hpkg, zlib, 34,609,426 bytes,
+sha256 9990dfa9dc9ba740bed06cb0eb3eead1b2a725286fe939e83f3532fa5791b773

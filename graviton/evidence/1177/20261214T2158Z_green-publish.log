@@ -1,0 +1,25 @@
+## haiku-repo-publish-ephemeral (green), key lines, tree 84352fe3b0
+# attempt 1 (publisher i-0377c31cbb89e1f89): the driver process died during peer bootstrap, before the publish lock; nothing was published; the peer was terminated by hand.
+haiku-repo-publish-ephemeral: publisher i-03045b96b69a364a1 launched; waiting for it to answer SSM + finish bootstrap
+haiku-repo-publish-ephemeral: waiting for publisher i-03045b96b69a364a1 (SSM + /var/lib/haiku-publisher-ready, budget 1200s)
+   3298 package(s) currently published
+== 4b. coherence: every '==' requirement satisfiable within the union ==
+== repo coherence: 3298 package(s) from /tmp/tmp.N7RZwMhvcC/repo-out/repo
+   known-broken: geogebra-5.0.766.0-1 requires java:runtime == 8 -- set provides no java:runtime at all
+   known-broken: moleinvasion_music-0.4-2 requires moleinvasion == 0.4 -- set provides no moleinvasion at all
+   known-broken: ripgrep_debuginfo-14.0.1-1 requires ripgrep == 14.0.1 -- set provides ripgrep: 15.2.0
+   OK: every `==` requirement is satisfiable within the set (3 known-broken, baselined)
+== 6. invalidate CloudFront /arm64/repo* on E531VGN7VDNBL ==
+PUBLISHED 1 new package(s); skipped 0; repo now has 3298 (was 3298).
+publish-lock: acquiring s3://haiku-graviton-hpkg-668984504585-us-east-2/debeos-repo-green/arm64/.publish.lock (holder=ip-10-129-8-43-1884-7623cf918a2d, ttl=300s, mode=wait)
+publish-lock: acquired (holder=ip-10-129-8-43-1884-7623cf918a2d)
+publish-lock: released (holder=ip-10-129-8-43-1884-7623cf918a2d)
+haiku-repo-publish-ephemeral: terminating ephemeral publisher i-03045b96b69a364a1
+DRIVER-EXIT rc=0
+## green after (S3)
+2026-12-14 21:58:44   36861895 amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg
+green hpkg sha256 (re-stamped packager) 353c5e397d55694c48f9da5f6267e44c0f0aa7b6aea2bc31e4a40998a03cf6e2; check-pool of the served file vs 84352fe3b0: ok sha256:632817262b4f…
+repo.sha256 S3 = served packages.debene.dev = served beta.repository.debene.dev = 942a011b8a5f097c796a005fb303e539fbfb29df3e0168cb87182ba7eb5ce1c1 (was fb84264055c5…)
+served index: 3298 packages; amazon_ssm_agent 3.3.3270.0 revision 9, packager DeBeOS <packages@debene.dev>
+invalidations: beta E531VGN7VDNBL /arm64/repo* I77GE82YTCH6SIFXTN2UPHE2FU Completed (by the publisher); prod EZBGMRSQZAMKW /arm64/repo* I3RWSPTZRTHUYUIOY9CDBY3SGD Completed
+publishers i-0377c31cbb89e1f89, i-03045b96b69a364a1: terminated

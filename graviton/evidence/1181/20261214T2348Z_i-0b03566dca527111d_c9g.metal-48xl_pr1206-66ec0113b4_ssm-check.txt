@@ -1,0 +1,82 @@
+== uname
+Haiku ip-10-129-6-90.us-east-2.comput R1~beta6+development hrev59996 Dec 14 2026 22:55:23 arm64 other Haiku
+== cpus
+192 ARM Neoverse-V3, revision 410fd841 running at 3300MHz
+== hpkg
+36516505ff781016d907b4c5b3eed73999c95aaa64cfbacd954faab7e6510412  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+== kernel log
+KERN: ena: found an ENA device
+KERN: ena: driver build rxbuf-1920, compiled Dec 14 2026 23:00:36 (hrev59996)
+KERN: package_daemon: [4568086923:   251] KERN: ena: no DMA memory below 0x100000000 before the device reported its width; retrying below 2^48
+KERN: ena: ena_com_validate_version(): ENA device version: 0.10
+KERN: ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+KERN: ena: device drives 48 physical address bits
+KERN: package_daemon: [4568306123:   251] KERN: ena: queue counts (ext v1): tx_sq 32 tx_cq 32 rx_sq 32 rx_cq 32, per-packet tx 17 rx 12, max_tx_header 96
+KERN: ena: supported_features 0xd4205df6, capabilities 0x1f
+KERN: package_daemon: [4568415117:   251] KERN: ena: device reports AENQ supported_groups 0xff
+KERN: ena: configuring AENQ groups 0x9f
+KERN: package_daemon: [4568506086:   251] KERN: ena: MAC 02:ff:f9:cb:6b:d7, device MTU limit 9216
+KERN: ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+KERN: package_daemon: [4568564346:   251] KERN: ena: LLQ negotiation: max_llq_num 32, max_llq_depth 1024, max_wide_llq_depth 1024, entry_size_recommended 1, entry_size_supported 0x5, accel_mode supported 0x3
+KERN: ena: LLQ configured: 128 byte entries, 8 descriptors per entry, max 8 per burst, transmit header limit 96
+KERN: package_daemon: [4568689270:   251] KERN: ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+KERN: ena: transmit checksum offload: advertising 0x1
+KERN: package_daemon: [4568841162:   251] KERN: ena: ring sizes: 512 tx, 1024 rx (device limits: 1024 tx, 8192 rx, queue-ext feature yes)
+KERN: ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+KERN: package_daemon: [4568922064:   251] KERN: PCI: IORT: segment 2 rid 0x400 -> ITS DeviceID 0x400 on ITS id 4 (ITS group node 0x60)
+KERN: gicv3-its: ITS id 4: mapped DeviceID 0x400, doorbell 0xafc090040
+KERN: package_daemon: [4569171077:   251] KERN: ena: using MSI-X, management irq 1021, io irq 1022
+KERN: package_daemon: [4569291367:   251] ena: interrupt moderation feature not advertised
+KERN: ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+KERN: ena: first management interrupt delivered
+KERN: package_daemon: [4569369776:   251] ena: link is up
+KERN: ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+KERN: package_daemon: [4569455589:   251] ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+KERN: ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+KERN: ena: attached [build Dec 14 2026 23:00:36]; interrupts so far: 12 management, 0 io
+KERN: ena: first io interrupt delivered
+== counts
+pulling: 0 timeouts: 0
+== ifconfig
+loop	Hardware type: Local Loopback, Address: none
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet6 addr: ::1, Prefix Length: 128
+	MTU: 65536, Metric: 0, up loopback link
+	Receive: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Transmit: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+/dev/net/ena/0
+	Hardware type: Ethernet, Address: 02:ff:f9:cb:6b:d7
+	Media type: Auto-select
+	inet addr: 10.129.6.90, Bcast: 10.129.7.255, Mask: 255.255.252.0
+	MTU: 9001, Metric: 0, up broadcast link auto-configured
+	Receive: 267 packets, 0 errors, 79679 bytes, 0 mcasts, 0 dropped
+	Transmit: 359 packets, 0 errors, 59667 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+== uptime
+/tmp/run-2301110-812b1b.sh: line 10: uptime: command not found
+total 730
+drwxr-xr-x 1 baron root   2048 Dec 14 23:53 .
+drwxr-xr-x 1 baron root   2048 Dec 14 23:53 ..
+drwx------ 1 baron root   2048 Dec 14 23:21 amazon
+-rw-r--r-- 1 baron root   2964 Dec 14 23:53 debeos-cloudwatch.log
+-rw-r--r-- 1 baron root 192256 Dec 14 23:53 syslog
+-rw-r--r-- 1 baron root 524336 Dec 14 23:53 syslog.1
+7883 /tmp/last.txt
+upload: /tmp/last.txt -> s3://haiku-graviton-668984504585-us-east-2/fix-1181/c9gm-new2-syslog.txt
+pulling: 13 timeouts: 0 autopoll: 0 keepalive: 0
+== ena interrupts now
+KERN: ena: attached [build Dec 14 2026 23:00:36]; interrupts so far: 12 management, 0 io
+round 1 done at +2s
+round 2 done at +5s
+round 3 done at +8s
+round 4 done at +10s
+round 5 done at +12s
+round 6 done at +15s
+== rebalances
+== ena after
+	Receive: 284505 packets, 0 errors, 1573803851 bytes, 0 mcasts, 0 dropped
+	Transmit: 172063 packets, 0 errors, 13120701 bytes, 0 mcasts, 0 dropped

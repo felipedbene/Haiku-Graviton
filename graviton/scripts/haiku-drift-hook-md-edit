@@ -34,6 +34,14 @@ except Exception:
     print("")
 ' 2>/dev/null || echo "")
 
+# Resolve both sides before comparing. The hook command and the edited
+# file_path can name the same tree through different symlinks (/home/<u> vs
+# /local/home/<u>); comparing the logical paths silently skipped such edits.
+repo_root=$(realpath -- "$repo_root" 2>/dev/null || printf '%s' "$repo_root")
+if [ -n "$target" ] && [ -e "$target" ]; then
+	target=$(realpath -- "$target" 2>/dev/null || printf '%s' "$target")
+fi
+
 out=""
 case "$target" in
 	*.md)
@@ -42,7 +50,7 @@ case "$target" in
 		case "$target" in
 			"$repo_root"/*|graviton/*|docs/*|src/*|*/graviton/*)
 				if [ -x "$script" ] && [ -f "$target" ]; then
-					out=$(timeout 20 "$script" --md-only --files "$target" 2>&1 || true)
+					out=$(cd "$repo_root" && timeout 20 "$script" --md-only --files "$target" 2>&1 || true)
 				fi
 				;;
 		esac

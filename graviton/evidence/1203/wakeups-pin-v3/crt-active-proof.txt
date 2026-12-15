@@ -1,0 +1,21 @@
+CRT transfer client active on the installed aws_cli-2.44.0-3 (not classic).
+`aws s3 cp <16MiB> s3://... --debug`, DeBeOS box i-0be4ce58b13aebf1b, 2026-12-15.
+Packaged default preferred_transfer_client=crt (no ~/.aws/config present).
+
+Key --debug lines (the CRT S3 client is created and driven by the Haiku
+level-triggered poll() event-loop):
+
+  s3transfer.crt - DEBUG - Creating CRT S3 client for region default
+  [INFO] [event-loop] - id=0x...: Initializing level-triggered poll() event-loop
+  [INFO] [event-loop] - id=0x...: Initializing level-triggered poll() event-loop
+  [INFO] [event-loop] - id=0x...: Initializing level-triggered poll() event-loop
+
+User-Agent carried md/awscrt#1.0.0.dev0 (the Haiku fork awscrt), confirming the
+CRT path. botocore per-part "Sending http request" count was 1 (the single
+PutObject for this sub-multipart-threshold object); the transfer itself is
+handled by the CRT client, not the classic s3transfer per-part loop.
+
+This matches the #1203 canonical-box proof for -2 (CRT genuinely active,
+"Initializing level-triggered poll() event-loop", no kqueue /
+AWS_IO_SOCKET_NOT_CONNECTED), now re-confirmed on the installed -3 with the
+wakeup-reduction backend.

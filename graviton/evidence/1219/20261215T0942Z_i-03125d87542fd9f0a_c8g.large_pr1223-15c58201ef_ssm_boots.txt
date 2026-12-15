@@ -1,0 +1,6 @@
+09:46:36 i-03125d87542fd9f0a note: serial attached after the loader banner of boot 1
+09:46:38 i-03125d87542fd9f0a boot 1 via launch: good | ssm Online@09:46:30 | login yes | boot-to-app_server -s | rwp-lines 0 | guard-lines 0
+09:47:12 i-03125d87542fd9f0a boot 2 via reboot: good | ssm Online@09:47:09 | login yes | boot-to-app_server 21.9s | rwp-lines 0 | guard-lines 0
+09:47:47 i-03125d87542fd9f0a boot 3 via guest: good | ssm Online@09:47:41 | login yes | boot-to-app_server 23.9s | rwp-lines 0 | guard-lines 0
+09:48:45 i-03125d87542fd9f0a boot 4 via stop: good | ssm Online@09:48:41 | login yes | boot-to-app_server 22.6s | rwp-lines 0 | guard-lines 0
+09:48:45 i-03125d87542fd9f0a done

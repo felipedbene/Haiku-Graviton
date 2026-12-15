@@ -1,0 +1,35 @@
+Publish of aws_cli-2.44.0-3 to the DeBeOS green pool. 2026-12-15, us-east-2.
+
+Flow: haiku-repo-publish-ephemeral (self-provisioned throwaway Ubuntu arm64
+publisher i-0cc4fe81dff5ce49c, terminated after) -> haiku-repo-add on the peer.
+The fragile warm build box was NOT used for the 12 GB index rebuild. Single-
+flight confirmed clear before launch; the #164 publish lock was acquired and
+released cleanly.
+
+Target pool: s3://haiku-graviton-hpkg-668984504585-us-east-2/debeos-repo-green/arm64/
+Incoming:    s3://haiku-graviton-668984504585-us-east-2/scratch/1203-wakeups/incoming/
+
+haiku-repo-add steps:
+  1. pulled 3298 currently-published packages
+  2. pulled incoming aws_cli-2.44.0-3-arm64.hpkg
+  3. re-stamped vendor 'DeBeOS'->'DeBeOS', packager 'DeBeOS <debeos@debene.dev>'
+       -> 'DeBeOS <packages@debene.dev>' (single-packager pool, #41)
+  4. rebuilt repo.info + index over 3299 packages; index lists aws_cli (2.44.0-3)
+  5. uploaded the new package + index; invalidated CloudFront
+
+Live-repo verification (authoritative, read from S3/CloudFront, not the log):
+  packages/aws_cli-2.44.0-3-arm64.hpkg present (34,623,915 bytes; 2 B < as-built
+    due to the vendor/packager re-stamp)
+  repo.sha256  before: 9ae0384c3cef7fec2988ff0cb5fdb29c86226f75e16e532f7e52ba6e7c851638
+  repo.sha256  after:  8fced94da9e91ea45d66d41771939753f7ac2d0efd58a33e26e49b2e485991e5
+  CloudFront prod dist EZBGMRSQZAMKW invalidation ID9E40E94AK3UE5QSMEC4SAIR7 -> Completed
+
+pkgman resolves it from the repo (DeBeOS box i-0be4ce58b13aebf1b):
+  pkgman refresh                 -> fetched + validated the new DeBeOS index from
+                                    http://packages.debene.dev/arm64
+  pkgman search aws_cli          -> S  aws_cli  Official AWS CLI v2 (aws) for DeBeOS on Graviton
+  pkgman install -y aws_cli      -> "aws_cli-2.44.0-3 from repository ... is already installed. Nothing to do."
+                                    (-3 was already installed locally on this box,
+                                     so install is a no-op; search confirms repo availability)
+
+Gate for PR #1208 (strip debeos-aws): aws_cli is now installable from the repo.

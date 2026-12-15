@@ -1,0 +1,32 @@
+== boot count
+1
+== this boot: gicv3-its / IORT / MSI / errors
+  KERN: gicv3-its: ITS id 1 at 0xb8fc080000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+  KERN: gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+  KERN: gicv3-its: lpis enabled on 96 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 6144 KiB of pending tables, boot redistributor 0xb8fc180000 (processor 0)
+  KERN: gicv3-its: ready, 256 vectors from 1020, 96 collection(s), translater 0xb8fc090040 (ITS id 1, 1 of 1)
+  KERN: gicv3-its: 1 ITS(es) up in 653970 us
+  KERN: ACPI: IORT 0x0000010014E1E798 000128 (v00 AMAZON GRVTN004 00000000 AMZN 20200601)
+  KERN: PCI: segment 3: IORT present, MSI DeviceIDs come from it
+  KERN: PCI: IORT: segment 3 rid 0x400 -> ITS DeviceID 0x30400 on ITS id 1 (ITS group node 0x30)
+  KERN: gicv3-its: ITS id 1: mapped DeviceID 0x30400, doorbell 0xb8fc090040
+  KERN: gicv3-its: ITS id 1: allocated 1 vector(s) from 1020 for DeviceID 0x30400 in 29165 us
+  KERN: msix configured for 1 vectors
+  KERN: nvme_disk: using MSI-X
+  KERN: PCI: IORT: segment 3 rid 0x2c00 -> ITS DeviceID 0x32c00 on ITS id 1 (ITS group node 0x30)
+  KERN: gicv3-its: ITS id 1: mapped DeviceID 0x32c00, doorbell 0xb8fc090040
+  KERN: gicv3-its: ITS id 1: allocated 2 vector(s) from 1021 for DeviceID 0x32c00 in 29847 us
+  KERN: msix configured for 2 vectors
+  KERN: ena: using MSI-X, management irq 1021, io irq 1022
+  KERN: interrupts: rebalanced vector 1021 from CPU 4 to CPU 83
+  KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+== error counts (this boot)
+command queue stalled              0
+timed out waiting                  0
+did not become quiescent           0
+mapping its collections failed     0
+no further commands                0
+could not be discarded             0
+== net
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet addr: 10.129.15.75, Bcast: 10.129.15.255, Mask: 255.255.252.0

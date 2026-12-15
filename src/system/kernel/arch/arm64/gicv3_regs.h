@@ -56,6 +56,10 @@
 
 // Redistributor, RD_base frame
 #define GICR_CTLR				0x0000
+// Register Write Pending: a write that RWP tracks has yet to take effect --
+// GICR_ICENABLER0/ICENABLER<n>E, a 1->0 change of GICR_CTLR.EnableLPIs, or a
+// change of the GICR_CTLR.DPG* bits (Arm IHI 0069, GICR_CTLR).
+#define GICR_CTLR_RWP			(1u << 3)
 #define GICR_TYPER				0x0008
 #define GICR_WAKER				0x0014
 
@@ -77,6 +81,7 @@
 #define GICR_IGROUPR0			0x0080
 #define GICR_ISENABLER0			0x0100
 #define GICR_ICENABLER0			0x0180
+#define GICR_ICACTIVER0			0x0380
 #define GICR_IPRIORITYR			0x0400
 
 // Extended PPI copies of the same, present according to GICR_TYPER.PPInum:
@@ -87,6 +92,8 @@
 #define GICR_IGROUPR2E			0x0088
 #define GICR_ICENABLER1E		0x0184
 #define GICR_ICENABLER2E		0x0188
+#define GICR_ICACTIVER1E		0x0384
+#define GICR_ICACTIVER2E		0x0388
 
 // GICv3 redistributors occupy two 64K frames per PE; GICv4 adds two more
 // for the virtual LPI frames.
@@ -243,6 +250,17 @@ struct gicr_region {
 #define GICR_PENDBASER_ALIGNMENT	0x10000
 
 
+#ifdef GICV3_HOST_SELFTEST
+
+// graviton/scripts/haiku-its-selftest compiles gicv3_its.cpp on the build host
+// against a model ITS and redistributors; it supplies these.
+uint32 gic_read32(addr_t address);
+void gic_write32(addr_t address, uint32 value);
+uint64 gic_read64(addr_t address);
+void gic_write64(addr_t address, uint64 value);
+
+#else
+
 // The GIC is emulated by the hypervisor on virtualised systems, so every
 // register access is trapped and then reconstructed from the ESR syndrome.
 // Instructions using writeback addressing (post-/pre-index) report ISV=0,
@@ -286,6 +304,8 @@ gic_write64(addr_t address, uint64 value)
 	__asm__ __volatile__("str %x0, [%1]" :: "rZ" (value), "r" (address)
 		: "memory");
 }
+
+#endif	// GICV3_HOST_SELFTEST
 
 
 // Packed affinity, matching the layout of GICR_TYPER[63:32] and the

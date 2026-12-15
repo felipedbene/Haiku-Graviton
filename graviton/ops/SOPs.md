@@ -367,6 +367,12 @@ skepticism everywhere:
   ("X is merged", "no such IAM exists", "the repo is gone", "the state-machine
   publish clobbers") without verifying it against ground truth (git, IAM, S3, the
   live config). Confident-but-wrong reports have already been caught this way.
+- **New hardware evidence updates the hardware record.** A PR that commits hardware
+  acceptance evidence under `graviton/evidence/<issue>/` also updates that instance type's
+  row in [`graviton/docs/hardware-support.md`](../docs/hardware-support.md) (result, tested
+  build, evidence link, last verified), or adds a row for a type not yet listed. The top-level `README.md` keeps no per-type state;
+  `graviton/scripts/haiku-readme-volatile-check` fails on AMI ids, shas, ISO dates and hpkg
+  revisions in it.
 
 ## 8. Operator environment
 
@@ -1021,3 +1027,21 @@ named per entry.
   `HAIKU.md` commits), regenerate the version commit, bring `HAIKU.md` over, tag
   `<new>-haiku.1`, then step (3) with PackageInfo `<new>-1`. Commands: `HAIKU.md` in the fork,
   `graviton/go-arm64/ssm-agent/README.md` "Where the port lives".
+
+### 13.13 Changing debeos-cloudwatch: repo PR, then tag, then recipe bump (#1186)
+
+- **Where the code is.** <https://github.com/felipedbene/debeos-cloudwatch>, branch
+  `main`. This repo holds only the pin, `graviton/go-arm64/debeos-cloudwatch/SOURCE`
+  (repo, tag, commit), and the recipe (`package/`). `haiku-mgmt-agent` is not a source
+  of this daemon any more.
+- **Change.** (1) PR in `debeos-cloudwatch`, commit message says why and links the issue
+  here. (2) After merge, annotated tag `X.Y.Z` on the tip (`kVersion` says `X.Y.Z`).
+  (3) Here: move `tag` and `commit` in `SOURCE`, set `debeos_cloudwatch.PackageInfo` to
+  `X.Y.Z-1` (a repackage of the same tag bumps only the revision), run
+  `package/build-hpkg.sh` on a builder, stage under `staging/debeos-cloudwatch/`.
+- **Merge order.** Same as 13.12: the bake runs `check-pool --package debeos_cloudwatch`,
+  so a merge that moves the pin fails every bake until both pools carry the matching
+  hpkg. (a) let a running bake finish; (b) merge; (c) REPLACE the hpkg in both bake pools
+  and run `check-pool` per pool (`ok: … built from this tree's source`); (d) publish.
+  The PR that adds the check (#1186) is itself such a merge: the pools held the unstamped
+  `0.1.0-1` until it.

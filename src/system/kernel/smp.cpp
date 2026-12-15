@@ -888,10 +888,21 @@ spinlock_contention_syscall(const char* subsystem, uint32 function,
 #endif	// B_DEBUG_SPINLOCK_CONTENTION
 
 
+// What each CPU actually ran for the last early call, so that the boot CPU can
+// check it against what it asked for.
+static void (*sEarlyCPUCallRanFunction[SMP_MAX_CPUS])(void*, int);
+static void* sEarlyCPUCallRanCookie[SMP_MAX_CPUS];
+
+
 static void
 process_early_cpu_call(int32 cpu)
 {
-	sEarlyCPUCallFunction(sEarlyCPUCallCookie, cpu);
+	void (*function)(void*, int) = sEarlyCPUCallFunction;
+	void* cookie = sEarlyCPUCallCookie;
+	sEarlyCPUCallRanFunction[cpu] = function;
+	sEarlyCPUCallRanCookie[cpu] = cookie;
+
+	function(cookie, cpu);
 	sEarlyCPUCallSet.ClearBitAtomic(cpu);
 	atomic_add(&sEarlyCPUCallCount, 1);
 }
@@ -907,12 +918,35 @@ call_all_cpus_early(void (*function)(void*, int), void* cookie)
 		sEarlyCPUCallCookie = cookie;
 
 		atomic_set(&sEarlyCPUCallCount, 1);
+
+		// The set is what the other CPUs poll, and they read the function and
+		// cookie as soon as they see their bit. The release store above only
+		// orders what comes before it; without a barrier here the set can
+		// become visible first, and a CPU runs the previous call again in
+		// place of this one -- on arm64, the GIC's per-CPU init instead of the
+		// ICI enable that follows it (#1219).
+		memory_write_barrier();
 		sEarlyCPUCallSet.SetAll();
 		sEarlyCPUCallSet.ClearBit(0);
 
 		// wait for all CPUs to finish
-		while (sEarlyCPUCallCount < sNumCPUs)
+		while (atomic_get(&sEarlyCPUCallCount) < sNumCPUs)
 			cpu_wait(&sEarlyCPUCallCount, sNumCPUs);
+
+		// A CPU that ran something else still counts itself done, and nothing
+		// downstream can tell: the boot carries on with that CPU missing
+		// whatever this call set up, and hangs much later and somewhere else
+		// (#1219). Say which CPU it was while that is still known.
+		memory_read_barrier();
+		for (int32 cpu = 1; cpu < sNumCPUs; cpu++) {
+			if (sEarlyCPUCallRanFunction[cpu] != function
+				|| sEarlyCPUCallRanCookie[cpu] != cookie) {
+				panic("call_all_cpus_early: cpu %" B_PRId32 " ran %p(%p) "
+					"instead of %p(%p)\n", cpu,
+					(void*)sEarlyCPUCallRanFunction[cpu],
+					sEarlyCPUCallRanCookie[cpu], (void*)function, cookie);
+			}
+		}
 	}
 
 	function(cookie, 0);

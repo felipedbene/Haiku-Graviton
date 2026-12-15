@@ -1,0 +1,29 @@
+# c7g.metal, PR #1214 image ami-034aaff0705aa1813 (non-packaged pl061_acpi_event sha256 74e4d052a401d07d...), us-east-2
+# rtest.sh summaries. NOTE: the field 't(last guest serial line before firmware)' is mislabelled: it is the first
+# firmware line. The guest's own last line is in the timestamped capture below (first column = s since request).
+# Captures from the 01:41:38Z reboot were block-buffered (timestamps unusable) and are not included.
+== reboot on i-0a1713b75ef4bf605 at 2026-12-15T01:41:38Z (serial offset 76449)
+t(last guest serial line before firmware)=311s
+t(first pl061 signalled)=3s t(new boot loader output)=nones t(next boot banner)=309s t(stopped)=n/as
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 0 signalled; running _E00
+== stop on i-0a1713b75ef4bf605 at 2026-12-15T02:18:35Z (serial offset 159473)
+t(last guest serial line before firmware)=1s
+t(first pl061 signalled)=4s t(new boot loader output)=nones t(next boot banner)=n/as t(stopped)=351s
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 0 signalled; running _E00
+guest heartbeat: last at T0+-8s (guest clock; the guest powered off between there and +-7s)
+
+## timestamped serial c7gm.txt.stop.1797301115.ts (app_server/USB spam removed; first 60 lines)
+0 hb1209 1797301106
+1 hb1209 1797301107
+1 pl061: pin 0 signalled; running _E00
+1454 ena: rx offload observed after 1000 frames: l4_csum_checked 722, l4_csum_err 0, l3_proto==ipv4 983, l3_csum_err 0 (rx_supported 0x7, rx_enabled 0x0)
+1525 slab memory manager: created area 0xffff0000d7001000 (1729839)
+1685 sd1209p begin 1797302799
+1685 sd1209p call 2 rc=2 out=[Shutdown failed: System shutting down] 1797302799
+1685 sd1209p call 4 rc=2 out=[Shutdown failed: System shutting down] 1797302799
+1685 sd1209p call 1 rc=2 out=[Shutdown failed: System shutting down] 1797302799
+1685 sd1209p call 5 rc=0 out=[] 1797302799
+1685 sd1209p call 3 rc=2 out=[Shutdown failed: System shutting down] 1797302799
+2054 slab memory manager: created area 0xffff0000d5801000 (18792)

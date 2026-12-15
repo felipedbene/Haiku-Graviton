@@ -1,0 +1,26 @@
+# Repeated ShutDown(false) is harmless: 'shutdown' with no flags makes the same call as power_daemon's
+# PowerButtonMonitor (BRoster::Private::ShutDown(false, false, false)). Registrar::_HandleShutDown returns
+# B_SHUTTING_DOWN while a ShutdownProcess exists.
+
+## c7g.metal i-0a1713b75ef4bf605, 5 concurrent calls from SSM (sd5p.sh), serial lines (guest clock)
+```
+echo "sd1209p begin $(date +%s)" > /dev/dprintf
+for i in 1 2 3 4 5; do ( r=$(shutdown 2>&1); echo "sd1209p call $i rc=$? out=[$r] $(date +%s)" > /dev/dprintf ) & done
+wait
+sleep 30
+```
+T0=1797302798 2026-12-15T02:46:38Z c7g parallel
+sd1209p begin 1797302799
+sd1209p call 2 rc=2 out=[Shutdown failed: System shutting down] 1797302799
+sd1209p call 4 rc=2 out=[Shutdown failed: System shutting down] 1797302799
+sd1209p call 1 rc=2 out=[Shutdown failed: System shutting down] 1797302799
+sd1209p call 5 rc=0 out=[] 1797302799
+sd1209p call 3 rc=2 out=[Shutdown failed: System shutting down] 1797302799
+
+## c8g.metal-24xl i-021c65933720af028, 5 sequential calls + stop-instances 4 s later (sd5.sh)
+T0=1797302761 2026-12-15T02:46:01Z
+call1 seen at +3s
+stop-instances sent at +4s
+sd1209 begin 1797302752
+sd1209 call 1 rc=0 out=[] 1797302753
+(the first call powered the box off before the second ran; no pl061 event was seen, the guest was already down when EC2 pressed the button)

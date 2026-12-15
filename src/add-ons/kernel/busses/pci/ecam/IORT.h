@@ -24,6 +24,8 @@
 //   c8g.metal-24xl: segment 3, RID r -> SMMUv3 0x30000 + r -> ITS 0x30000 + r
 //   c7g.metal:      segment 1, RID r -> SMMUv3 r -> ITS r
 //   Nitro sizes:    segment 0, RID r -> ITS r (identity)
+//   c9g.metal-48xl: segment 2, RID r -> SMMUv3 r -> ITS 4;
+//                   segment 3, RID r -> SMMUv3 0x10000 + r -> ITS 3
 //
 // The code reads the raw table with explicit offsets and checks every one
 // against the table length, so it has no ACPICA dependency and can be compiled
@@ -40,11 +42,21 @@ enum {
 };
 
 
+// "The ITS group names no ITS": an ITS group node with no identifiers, or one
+// too short to hold the first.
+static const uint32_t IORT_ITS_ID_NONE = 0xffffffff;
+
+
 // Maps requesterID on PCI segment `segment` to the DeviceID presented to the
-// ITS. On IORT_OK, *deviceID holds it and *itsGroupOffset (if not NULL) the
-// table offset of the ITS group node the path ended at.
+// ITS. On IORT_OK, *deviceID holds it, *itsGroupOffset (if not NULL) the table
+// offset of the ITS group node the path ended at, and *itsID (if not NULL) that
+// group's first GIC ITS Identifier -- the MADT GIC ITS ID ("translation ID")
+// of the ITS the requester's MSIs reach -- or IORT_ITS_ID_NONE. A machine with
+// several ITSes needs it: c9g.metal-48xl has six, wires segment 2 to ITS 4 and
+// segment 3 to ITS 3, and nothing to the first (#1181).
 int iort_map_pci_rid(const uint8_t* table, size_t length, uint32_t segment,
-	uint32_t requesterID, uint32_t* deviceID, uint32_t* itsGroupOffset);
+	uint32_t requesterID, uint32_t* deviceID, uint32_t* itsGroupOffset,
+	uint32_t* itsID);
 
 const char* iort_strerror(int error);
 

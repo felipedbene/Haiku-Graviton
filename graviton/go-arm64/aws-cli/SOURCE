@@ -1,0 +1,49 @@
+# Source of the aws_cli (official AWS CLI v2) hpkg (#1190). The Haiku/arm64 port
+# spans the official AWS CLI v2 upstream plus two pinned forks, each pinned by
+# commit (the immutable pin; the tag/branch is a human label). build-install-
+# tree.sh clones them on a DeBeOS box, verifies each HEAD is `commit`, builds the
+# install tree and writes $BINDIR/SOURCE-MANIFEST; package/build-hpkg.sh stamps
+# its digest. See README.md and HAIKU.md.
+#
+# To ship a port change: push the change to the fork branch, update the matching
+# commit here, bump the revision in package/aws_cli.PackageInfo. A source change
+# without a revision bump is rejected by haiku-hpkg-provenance check-bump.
+
+# --- official AWS CLI v2 upstream pin (what the aws-cli fork mirrors/branches) ---
+upstream https://github.com/aws/aws-cli
+upstream_tag 2.44.0
+
+# --- aws-cli Haiku port fork (branch haiku/2.44.0). The CLI builds unmodified on
+#     Haiku: this branch is upstream 2.44.0 (488e702dc590657c4b4c61a00c76f35148cb7b74)
+#     plus a single HAIKU.md recording that no aws-cli source change was needed.
+#     HAIKU.md is not packaged, so the install tree is identical to upstream. ---
+repo https://github.com/felipedbene/aws-cli
+tag haiku/2.44.0
+commit 3c84704e8028d6ec622d8827913f8fbeaae950e5
+
+# --- aws-crt-python Haiku build fork (branch haiku/build-poll-wakeups): no -lrt
+#     on Haiku, and the crt/aws-c-io submodule repointed to the poll() event-loop
+#     sub-fork below so the CRT S3 transfer client works on Haiku. This branch is
+#     haiku/build-poll with the crt/aws-c-io submodule advanced from c7ad2fe to
+#     the POLLOUT-wakeup-reduction commit be485e4 (#1203); haiku/build-poll
+#     (b782d30) is left in place because the shipped -2 hpkg still pins it. ---
+crt_repo https://github.com/felipedbene/aws-crt-python
+crt_tag haiku/build-poll-wakeups
+crt_commit 7560d35af3f89493357996c78dc1bc0edf49578e
+
+# --- aws-c-io sub-fork (branch haiku/poll-reduce-wakeups) that aws-crt-python
+#     vendors as its crt/aws-c-io submodule: the level-triggered poll()
+#     event-loop backend (source/haiku/poll_event_loop.c) plus an optional
+#     update_io_event_subscription event-loop hook implemented only by the poll()
+#     backend (no-op on epoll/kqueue/iocp); the POSIX socket withdraws
+#     WRITABLE/POLLOUT interest when its write queue is empty and re-arms on
+#     EAGAIN, removing the download busy-spin (poll() calls 5.6M -> 13k on a
+#     2 GiB download, #1203). Builds on the earlier haiku/poll-event-loop
+#     (c7ad2fe) backend, which first made the CRT transfer client connect on
+#     Haiku (the still-earlier haiku/event-loop kqueue backend, cfc0285, built
+#     but did not drive sockets), the POSIX socket impl enabled under
+#     AWS_ENABLE_POLL, and the TCP_KEEPIDLE/INTVL/CNT guard. Pinned off upstream
+#     aws-c-io 250131216fd52930cee06f15d52463ca96d017cd. ---
+crt_io_repo https://github.com/felipedbene/aws-c-io
+crt_io_tag haiku/poll-reduce-wakeups
+crt_io_commit be485e439e4cef136c093e2a92e7dd01a893a0cd

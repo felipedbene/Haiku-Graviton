@@ -1,0 +1,51 @@
+# c8g.large (Nitro), PR #1214 image ami-034aaff0705aa1813, us-east-2
+# rtest.sh: EC2 request at T0; times from the serial console, host clock
+== reboot on i-0f250ae82549d5ceb at 2026-12-15T01:08:33Z (serial offset 55690)
+t(first pl061 signalled)=3s t(shutdown text)=7s t(next boot banner)=7s t(stopped)=n/as
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 3 signalled; running _E03
+== stop on i-0f250ae82549d5ceb at 2026-12-15T01:09:45Z (serial offset 114199)
+t(last guest serial line before firmware)=nones
+t(first pl061 signalled)=4s t(new boot loader output)=nones t(next boot banner)=n/as t(stopped)=10s
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 3 signalled; running _E03
+
+# back-to-back: second reboot-instances 4 s after the first
+== reboot on i-0f250ae82549d5ceb at 2026-12-15T01:22:05Z (serial offset 127096)
+second reboot sent at 01:22:09
+t(last guest serial line before firmware)=7s
+t(first pl061 signalled)=3s t(new boot loader output)=7s t(next boot banner)=7s t(stopped)=n/as
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 3 signalled; running _E03
+
+# syslog after the first reboot
+== previous boot: pl061 / shutdown lines
+      1 KERN: pl061: pin 3 -> _E03 (edge triggered, active high)
+      1 KERN: pl061: pin 4 -> _E04 (edge triggered, active high)
+      1 KERN: pl061: \_SB_.GPO0: 2 event pin(s) armed on irq 39
+      1 KERN: pl061: pin 3 signalled; running _E03
+== previous boot: last 12 lines
+KERN:   phys: 0x7f2c5000-0x80000000, virt: 0x00000000-0x00d3b000, size = 0x00d3b000, type: EfiBootServicesData (0x4), attr: 0x8
+KERN:   phys: 0x400000000-0x4ba000000, virt: 0x00000000-0xba000000, size = 0xba000000, type: EfiConventionalMemory (0x7), attr: 0x8
+KERN:   phys: 0x09010000-0x09011000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiMemoryMappedKERN: IO (0xb), attr: 0x8000000000000001
+KERN:   phys: 0x09050000-0x09051000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiMemoryMappedIO (0xb), attr: 0x8000000000000001
+KERN: Efi loader symbols offset: 0x78596000:
+KERN: Current Exception Level EL1
+KERN: TTBR0: 7fffb000 TTBRx: 1de7ec7edbadc0dc SCTLR: 30c519dd TCR: 580803510
+KERN: MMU Enabled, Granularity 4KB, bits 48
+KERN: Kernel entry accessibility W: 0 R: 0
+KERN: kernel_args: version 1, 7541 bytes
+KERN: Calling ExitBootServices. So long, EFI!
+KERN: Unhooked from EFI serial services
+== this boot: bfs mount / replay
+KERN: bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+== this boot: pl061
+KERN: pl061: pin 3 -> _E03 (edge triggered, active high)
+KERN: pl061: pin 4 -> _E04 (edge triggered, active high)
+KERN: pl061: \_SB_.GPO0: 2 event pin(s) armed on irq 39
+== pl061 image
+ 2324 0xffff00000216c000 0xffff00000216e000     0          0 /boot/system/non-packaged/add-ons/kernel/drivers/power/pl061_acpi_event
+TEAM 5206 (/boot/system/bin/grep -a non-packaged.*pl061):
+
+# SSM after the back-to-back reboot
+i-0f250ae82549d5ceb	Online	2026-12-15T01:22:36.504000+00:00

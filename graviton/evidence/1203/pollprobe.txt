@@ -1,0 +1,32 @@
+pollprobe -- per-tick cost of the aws-c-io Haiku poll() event-loop backend.
+Replicates the backend main-loop hot path: rebuild struct pollfd[N] from the
+subscription set, then poll(pollfds, N, 0) over N idle descriptors (0 ready, so
+pure scan cost). Source: pollprobe.c. Box: c7g.large (2 vCPU, Graviton3), Haiku
+R1~beta6 hrev59996, idle (no concurrent load), 15000 iters/point.
+
+# poll(NULL,0,0) fixed syscall cost: 11953.9 ns   <- ~12 us, N-INDEPENDENT, per call
+# getpid() loop cost:               2.3 ns        <- cached/vDSO, i.e. not a trapping syscall
+
+N    poll_ns     rebuild_poll_ns
+1    12980.6     13081.4
+2    14127.5     13908.7
+4    16286.9     15978.1
+8    20618.6     20487.9
+10   23101.4     22837.9
+20   35073.6     35152.3
+40   62074.6     62131.9
+100  170472.4    172155.0
+200  450450.7    454070.5
+500  2261270.9   2119548.2
+
+Reading:
+- rebuild_poll_ns ~= poll_ns: the userspace s_build_poll_set() array rebuild is
+  negligible; the poll() SYSCALL dominates the tick entirely.
+- Fixed per-call cost ~12 us (poll with 0 fds). For comparison a Linux
+  epoll_wait that returns only ready fds is sub-microsecond. Haiku poll() is
+  ~1-2 orders of magnitude more expensive PER CALL.
+- Per-fd slope ~1.25 us/fd for N<=40 (13 us at N=1 -> 62 us at N=40), rising to
+  ~5 us/fd by N=500. So poll() is genuinely O(n) in registered descriptors --
+  but at the descriptor counts the CRT client actually uses (max_nfds 11 at
+  conc=10, 26 at conc=40; see pollstat.txt) the O(n) term is 10-30 us, dwarfed
+  by neither throughput nor by the fixed per-call cost x call count.

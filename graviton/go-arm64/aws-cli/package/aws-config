@@ -1,0 +1,44 @@
+# DeBeOS packaged default AWS CLI config (#1190, #1203).
+#
+# Shipped inside the aws_cli hpkg as data/aws_cli/aws-config; packagefs exposes
+# it read-only at /boot/system/data/aws_cli/aws-config. The bin/aws launcher
+# points AWS_CONFIG_FILE at this file ONLY as a fallback -- see the precedence
+# note below -- so that `aws s3 cp`/`sync` default to the CRT transfer client on
+# Haiku.
+#
+# WHY crt:
+#   AWS CLI v2 can use either the CRT S3 transfer client or the classic
+#   (urllib3/botocore) one for `s3 cp`/`s3 sync`. The CRT client is multi-part
+#   and multi-connection and is normally the faster path. On Haiku it now works:
+#   the aws-c-io poll() event-loop backend (felipedbene/aws-c-io branch
+#   haiku/poll-event-loop, pinned via ../SOURCE, issue #1203) makes the CRT
+#   client connect (~0.013 s, vs the old kqueue 5 s AWS_IO_SOCKET_NOT_CONNECTED
+#   timeout) and transfer. The full verb list and the publish path pass with CRT
+#   active, and CRT measured faster than classic for the small-file publish set
+#   on a canonical c7g.large DeBeOS box (see graviton/evidence/1190/). So the
+#   package defaults to CRT to capture that win.
+#
+#   FALLBACK to classic: classic uses no CRT event loop and also passes every
+#   verb. preferred_transfer_client is a config-file-only setting -- AWS CLI
+#   exposes no environment-variable or command-line equivalent, which is why
+#   this default ships as a file. To switch back to classic, set it in your own
+#   ~/.aws/config (which wins over this packaged file -- see PRECEDENCE below):
+#       [default]
+#       s3 =
+#           preferred_transfer_client = classic
+#   or edit this packaged file in a non-packaged install.
+#
+# PRECEDENCE (bin/aws applies this; highest wins):
+#   1. an AWS_CONFIG_FILE the caller already exported
+#   2. the caller's ~/.aws/config, if it exists
+#   3. this packaged default (used only when neither of the above is present)
+#   So a user's own config is never overridden. On the publish-path boxes HOME
+#   is typically empty (no ~/.aws/config), so this fallback applies there and
+#   the publish flow gets the CRT client. A user who HAS a ~/.aws/config but has
+#   NOT set preferred_transfer_client gets the AWS CLI default (auto, which
+#   picks CRT for s3 cp/sync); they can add the setting themselves to pin either
+#   client (documented in README.md).
+
+[default]
+s3 =
+    preferred_transfer_client = crt

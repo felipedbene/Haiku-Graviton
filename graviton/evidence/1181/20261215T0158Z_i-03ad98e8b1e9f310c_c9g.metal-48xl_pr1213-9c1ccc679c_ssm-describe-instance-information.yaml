@@ -1,0 +1,21 @@
+InstanceInformationList:
+- AgentVersion: 3.3.0.0
+  AssociationOverview:
+    DetailedStatus: Success
+    InstanceAssociationStatusAggregatedCount:
+      Success: 1
+  AssociationStatus: Success
+  ComputerName: ip-10-129-5-249.us-east-2.compute.internal
+  IPAddress: 10.129.5.249
+  InstanceId: i-03ad98e8b1e9f310c
+  IsLatestVersion: false
+  LastAssociationExecutionDate: '2026-12-15T01:33:13.046000+00:00'
+  LastPingDateTime: '2026-12-15T01:58:37.102000+00:00'
+  LastSuccessfulAssociationExecutionDate: '2026-12-15T01:33:13.046000+00:00'
+  PingStatus: Online
+  PlatformName: Haiku
+  PlatformType: Linux
+  PlatformVersion: R1~beta6+development
+  ResourceType: EC2Instance
+  SourceId: i-03ad98e8b1e9f310c
+  SourceType: AWS::EC2::Instance

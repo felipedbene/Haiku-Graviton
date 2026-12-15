@@ -131,9 +131,13 @@ set `AWS_REGION=us-east-2` per command) for every DeBeOS AWS call.
   as the last step of the bake loop.
 - Test instances are **SSM-managed nodes** — inspect/drive them with
   `aws ssm` (e.g. `describe-instance-information`, `send-command`,
-  `start-session`) rather than SSH. This works because
-  [haiku-mgmt-agent](https://github.com/felipedbene/haiku-mgmt-agent) registers a
-  native Haiku arm64 instance as an SSM node (`PlatformName` reports `Haiku`).
+  `start-session`) rather than SSH. This works because the image ships a port of
+  the official amazon-ssm-agent (`graviton/go-arm64/ssm-agent/`, fork
+  [felipedbene/amazon-ssm-agent](https://github.com/felipedbene/amazon-ssm-agent)),
+  which registers a native Haiku arm64 instance as an SSM node (`PlatformName`
+  reports `Haiku`). The older interim
+  [haiku-mgmt-agent](https://github.com/felipedbene/haiku-mgmt-agent) is legacy
+  and no longer owns SSM registration.
 - **Building HaikuPorts packages for arm64** (SDL2, glib2, harfbuzz, …) is done by
   running `haikuporter` **natively on a Graviton Haiku EC2 instance driven over SSM**,
   provisioned from the DeBeOS repo with `pkgman`. This is the current path — **not** the

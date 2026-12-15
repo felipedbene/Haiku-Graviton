@@ -119,10 +119,12 @@ public:
 	status_t GetRange(uint32 index, pci_resource_range* range);
 
 	// The DeviceID a requester presents to the MSI translation hardware (the
-	// GICv3 ITS), when the firmware describes it. B_ENTRY_NOT_FOUND means it
-	// does not, and the bus manager falls back to the bare BDF.
+	// GICv3 ITS), when the firmware describes it, and the MADT GIC ITS ID of
+	// the ITS it is wired to (IORT_ITS_ID_NONE if the IORT does not say).
+	// B_ENTRY_NOT_FOUND means it describes neither, and the bus manager falls
+	// back to the bare BDF on any ITS.
 	virtual status_t GetMsiDeviceId(uint8 bus, uint8 device, uint8 function,
-				uint32& deviceID)
+				uint32& deviceID, uint32& controllerID)
 		{ return B_ENTRY_NOT_FOUND; }
 
 	virtual status_t Finalize() = 0;
@@ -178,7 +180,7 @@ public:
 
 	// Looks the requester up in the IORT, from this bridge's PCI segment.
 	status_t GetMsiDeviceId(uint8 bus, uint8 device, uint8 function,
-				uint32& deviceID) final;
+				uint32& deviceID, uint32& controllerID) final;
 
 protected:
 	status_t ReadResourceInfo() final;

@@ -1,0 +1,292 @@
+Last message repeated 161 times.
+Last message repeated 162 times.
+Last message repeated 161 times.
+Last message repeated 162 times.
+Last message repeated 161 times.
+Last message repeated 162 times.
+Last message repeated 161 times.
+Last message repeated 160 times.
+Last message repeated 161 times.
+Last message repeated 38 times.
+Last message repeated 95 times.
+Last message repeated 139 times.
+Last message repeated 161 times.
+Last message repeated 161 times.
+Last message repeated 161 times.
+Last message repeated 162 times.
+Last message repeated 162 times.
+Last message repeated 17 times.
+Last message repeated 136 times.
+Last message repeated 160 times.
+Last message repeated 161 times.
+Last message repeated 159 times.
+Last message repeated 160 times.
+Last message repeated 160 times.
+Last message repeated 159 times.
+Last message repeated 160 times.
+Last message repeated 160 times.
+Last message repeated 159 times.
+Last message repeated 22 times.
+Last message repeated 133 times.
+Last message repeated 161 times.
+Last message repeated 160 times.
+Last message repeated 160 times.
+Last message repeated 160 times.
+Last message repeated 159 times.
+Last message repeated 161 times.
+Last message repeated 160 times.
+Last message repeated 55 times.
+ena: rx offload observed after 1000 frames: l4_csum_checked 650, l4_csum_err 0, l3_proto==ipv4 995, l3_csum_err 0 (rx_supported 0x7, rx_enabled 0x0)
+Last message repeated 2 times.
+interrupts: rebalanced vector 1022 from CPU 5 to CPU 130
+Last message repeated 67 times.
+ena: rx offload observed after 50000 frames: l4_csum_checked 49470, l4_csum_err 0, l3_proto==ipv4 49995, l3_csum_err 0 (rx_supported 0x7, rx_enabled 0x0)
+Last message repeated 13 times.
+Last message repeated 2 times.
+Last message repeated 7 times.
+Last message repeated 128 times.
+Last message repeated 57 times.
+Last message repeated 64 times.
+ena: tx: 100000 frames, 100000 doorbells (+0 forced per frame), burst left min 6, exhausted 0, csum offloaded 99606 rejected 0 (8 entries per burst, 2 descs before header, 8 descs per entry; this frame 66 bytes in 1 descriptors)
+Last message repeated 122 times.
+Last message repeated 133 times.
+Last message repeated 159 times.
+Last message repeated 159 times.
+Last message repeated 159 times.
+Last message repeated 35 times.
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: could not queue the event dispatch
+interrupts: rebalanced vector 291 from CPU 3 to CPU 89
+pl061: could not queue the event dispatch
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+Last message repeated 9 times.
+pl061: could not queue the event dispatch
+interrupts: rebalanced vector 291 from CPU 89 to CPU 85
+pl061: could not queue the event dispatch
+Last message repeated 862 times.
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dispatch
+pl061: pin 0 signalled; running _E00
+pl061: could not queue the event dis 100000), 4 redistributors, stride 40000
+  gicr region 1: 9fc240000 (size b00000), 44 redistributors, stride 40000
+  gicr region 2: afc100000 (size c00000), 48 redistributors, stride 40000
+  gicr region 3: bfc100000 (size c00000), 48 redistributors, stride 40000
+  gicr region 4: cfc100000 (size c00000), 48 redistributors, stride 40000
+generic timer from acpi gtdt (revision 3, 104 bytes):
+Welcome to the DeBeOS boot loader! (based on Haiku)
+Haiku revision: hrev59996
+EFI revision: 10000
+EFI revision: 10000
+smp: 192 cpus:
+  kind: gicv3
+Welcome to kernel debugger output!
+Haiku revision: hrev59996, debug level: 2
+early: pulling page 400148c1000 (1 so far)
+early: pulling page 40014ac2000 (2 so far)
+early: pulling page 40014cc3000 (3 so far)
+early: pulling page 40014ec4000 (4 so far)
+early: pulling page 400136e8000 (5 so far)
+early: pulling page 400134e7000 (6 so far)
+early: pulling page 400132e6000 (7 so far)
+early: pulling page 400130e5000 (8 so far)
+early: pulling page 402022b8000 (4096 so far)
+early: pulling page 404022b8000 (8192 so far)
+early: pulling page 406024b8000 (12288 so far)
+early: pulling page 408024b8000 (16384 so far)
+early: pulling page 40a024b8000 (20480 so far)
+gicv3: gicd 0x9fc000000 (size 0x10000), arch rev 4, typer 0xe97f051e, fallback stride 0x40000
+gicv3: redistributor region 0: 0x9fc100000 size 0x100000, stride 0x40000, 4 PEs, arch rev 4
+gicv3: redistributor region 1: 0x9fc240000 size 0xb00000, stride 0x40000, 44 PEs, arch rev 4
+gicv3: redistributor region 2: 0xafc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+gicv3: redistributor region 3: 0xbfc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+gicv3: redistributor region 4: 0xcfc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+gicv3: 992 interrupt lines, 960 extended spis, gicd_ctlr 0x12
+gicv3: 192 redistributor(s) across 5 region(s) for 192 cpu(s); 192 report vlpis, 1 report last
+io-interrupt: vector 26 assigned to CPU 0
+scheduler_init: found 192 logical cpus and 0 cache levels
+gicv3-its: ITS id 2 at 0x9fc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 3 at 0xafc040000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 4 at 0xafc080000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 5 at 0xafc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 8 at 0xbfc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 11 at 0xcfc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: lpis enabled on 192 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 12288 KiB of pending tables, boot redistributor 0x9fc100000 (processor 0)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0x9fc0d0040 (ITS id 2, 1 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xafc050040 (ITS id 3, 2 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xafc090040 (ITS id 4, 3 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xafc0d0040 (ITS id 5, 4 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xbfc0d0040 (ITS id 8, 5 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xcfc0d0040 (ITS id 11, 6 of 6)
+ACPI: IORT 0x0000040015578198 000388 (v06 AMAZON GRVTN005 00000000 AMZN 20200601)
+PCI: segment 2: IORT present, MSI DeviceIDs come from it
+PCI: segment 3: IORT present, MSI DeviceIDs come from it
+publish device: node 0xffffc000041d7308, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol066b8edacf6df0243)"
+nvme_disk: 	maximum transfer size: 262144
+nvme_disk: 	qpair count: 2
+nvme_disk: 	io batch size: 8
+nvme_disk: namespace 0
+nvme_disk: 	block size: 512, stripe size: 0
+PCI: IORT: segment 3 rid 0x500 -> ITS DeviceID 0x10500 on ITS id 3 (ITS group node 0x48)
+gicv3-its: ITS id 3: mapped DeviceID 0x10500, doorbell 0xafc050040
+nvme_disk: using MSI-X
+io-interrupt: vector 1020 assigned to CPU 1
+EFI revision: 10000
+EFI revision: 10000
+device 0: /dev/disk/nvme/0/raw
+  partition 1: /dev/disk/nvme/0/0
+  partition 2: /dev/disk/nvme/0/1
+bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+Mounted boot partition: /dev/disk/nvme/0/1
+devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+io-interrupt: vector 23 assigned to CPU 0
+pl061: pin 0 -> _E00 (edge triggered, active high)
+io-interrupt: vector 291 assigned to CPU 3
+pl061: \_SB_.GPO0: 1 event pin(s) armed on irq 291
+      - allow deinstallation of amazon_ssm_agent-3.3.3270.0-8
+package_daemon: [413018843:   268] ena: found an ENA device
+package_daemon: [414163546:   268] ena: driver build rxbuf-1920, compiled Dec 14 2026 23:00:36 (hrev59996)
+package_daemon: [414275929:   268] ena: no DMA memory below 0x100000000 before the device reported its width; retrying below 2^48
+ena: ena_com_validate_version(): ENA device version: 0.10
+package_daemon: [414386154:   268] ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+ena: device drives 48 physical address bits
+package_daemon: [414484657:   268] ena: queue counts (ext v1): tx_sq 32 tx_cq 32 rx_sq 32 rx_cq 32, per-packet tx 17 rx 12, max_tx_header 96
+ena: supported_features 0xd4205df6, capabilities 0x1f
+package_daemon: [414595774:   268] ena: device reports AENQ supported_groups 0xff
+ena: configuring AENQ groups 0x9f
+package_daemon: [414660743:   268] ena: MAC 02:ff:e7:04:8c:1d, device MTU limit 9216
+ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+package_daemon: [414729912:   268] ena: LLQ negotiation: max_llq_num 32, max_llq_depth 1024, max_wide_llq_depth 1024, entry_size_recommended 1, entry_size_supported 0x5, accel_mode supported 0x3
+ena: LLQ configured: 128 byte entries, 8 descriptors per entry, max 8 per burst, transmit header limit 96
+package_daemon: [414867890:   268] ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+ena: transmit checksum offload: advertising 0x1
+package_daemon: [414994468:   268] ena: ring sizes: 512 tx, 1024 rx (device limits: 1024 tx, 8192 rx, queue-ext feature yes)
+ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+package_daemon: [415091295:   268] PCI: IORT: segment 2 rid 0x400 -> ITS DeviceID 0x400 on ITS id 4 (ITS group node 0x60)
+gicv3-its: ITS id 4: mapped DeviceID 0x400, doorbell 0xafc090040
+package_daemon: [415302966:   268] ena: using MSI-X, management irq 1021, io irq 1022
+io-interrupt: vector 1021 assigned to CPU 4
+io-interrupt: vector 1022 assigned to CPU 5
+package_daemon: [415391284:   268] ena: interrupt moderation feature not advertised
+ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+ena: first management interrupt delivered
+package_daemon: [415478738:   268] ena: link is up
+ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+package_daemon: [415553551:   268] ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+package_daemon: [415744360:   268] ena: attached [build Dec 14 2026 23:00:36]; interrupts so far: 12 management, 0 io
+ena: first io interrupt delivered
+package_daemon: [415961459:   268] interrupts: rebalanced vector 1020 from CPU 1 to CPU 106
+package_daemon: [416052797:   268] interrupts: rebalanced vector 1020 from CPU 106 to CPU 36
+interrupts: rebalanced vector 1020 from CPU 36 to CPU 15
+Last message repeated 19 times.
+Last message repeated 4 times.
+Last message repeated 21 times.
+Last message repeated 73 times.
+Last message repeated 112 times.
+Last message repeated 144 times.
+Last message repeated 155 times.
+Last message repeated 160 times.
+Last message repeated 122 times.
+Last message repeated 96 times.
+Last message repeated 141 times.
+Last message repeated 154 times.
+Last message repeated 15 times.
+gicv3: gicd 0x9fc000000 (size 0x10000), arch rev 4, typer 0xe97f051e, fallback stride 0x40000
+gicv3: redistributor region 0: 0x9fc100000 size 0x100000, stride 0x40000, 4 PEs, arch rev 4
+gicv3: redistributor region 1: 0x9fc240000 size 0xb00000, stride 0x40000, 44 PEs, arch rev 4
+gicv3: redistributor region 2: 0xafc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+gicv3: redistributor region 3: 0xbfc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+gicv3: redistributor region 4: 0xcfc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+gicv3: 992 interrupt lines, 960 extended spis, gicd_ctlr 0x12
+gicv3: 192 redistributor(s) across 5 region(s) for 192 cpu(s); 192 report vlpis, 1 report last
+io-interrupt: vector 26 assigned to CPU 0
+scheduler_init: found 192 logical cpus and 0 cache levels
+gicv3-its: ITS id 2 at 0x9fc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 3 at 0xafc040000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 4 at 0xafc080000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 5 at 0xafc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 8 at 0xbfc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 11 at 0xcfc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: lpis enabled on 192 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 12288 KiB of pending tables, boot redistributor 0x9fc100000 (processor 0)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0x9fc0d0040 (ITS id 2, 1 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xafc050040 (ITS id 3, 2 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xafc090040 (ITS id 4, 3 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xafc0d0040 (ITS id 5, 4 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xbfc0d0040 (ITS id 8, 5 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xcfc0d0040 (ITS id 11, 6 of 6)
+ACPI: IORT 0x0000040015578198 000388 (v06 AMAZON GRVTN005 00000000 AMZN 20200601)
+PCI: segment 2: IORT present, MSI DeviceIDs come from it
+PCI: segment 3: IORT present, MSI DeviceIDs come from it
+publish device: node 0xffffc000041d7308, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol066b8edacf6df0243)"
+nvme_disk: 	maximum transfer size: 262144
+nvme_disk: 	qpair count: 2
+nvme_disk: 	io batch size: 8
+nvme_disk: namespace 0
+nvme_disk: 	block size: 512, stripe size: 0
+PCI: IORT: segment 3 rid 0x500 -> ITS DeviceID 0x10500 on ITS id 3 (ITS group node 0x48)
+gicv3-its: ITS id 3: mapped DeviceID 0x10500, doorbell 0xafc050040
+nvme_disk: using MSI-X
+io-interrupt: vector 1020 assigned to CPU 1
+EFI revision: 10000
+EFI revision: 10000
+device 0: /dev/disk/nvme/0/raw
+  partition 1: /dev/disk/nvme/0/0
+  partition 2: /dev/disk/nvme/0/1
+bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+Mounted boot partition: /dev/disk/nvme/0/1
+devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+io-interrupt: vector 23 assigned to CPU 0

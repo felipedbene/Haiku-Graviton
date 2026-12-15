@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+#include <new>
 #include <string.h>
 
 #include <cpu.h>
@@ -14,6 +15,7 @@
 #include <KernelExport.h>
 
 #include "gicv3_its.h"
+#include "gicv3_its_select.h"
 #include "gicv3_its_table.h"
 #include "gicv3_regs.h"
 
@@ -93,22 +95,23 @@ cpu_for_affinity(uint32 affinity)
 
 
 status_t
-GICv3ITS::Init(phys_addr_t regs, size_t size, addr_t gicdRegs,
-	const gicr_region* gicrRegions, uint32 gicrRegionCount, size_t gicrStride)
+GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 {
-	// Nothing in Init() takes fLock: it runs single-threaded during boot, and
-	// the interface is not reachable from anywhere else until the
-	// msi_set_interface() at the end publishes it.
-	mutex_init(&fLock, "gicv3 its");
 	B_INITIALIZE_SPINLOCK(&fCommandLock);
 
-	STATIC_ASSERT(GIC_ITS_MAX_COLLECTIONS >= SMP_MAX_CPUS);
-
-	memset(fAllocated, 0, sizeof(fAllocated));
 	memset(fDevices, 0, sizeof(fDevices));
 	memset(fCollectionTargets, 0, sizeof(fCollectionTargets));
 	fCollectionCount = 0;
 	fCommandIndex = 0;
+	fTranslationID = translationID;
+	fRegs = 0;
+	fRegsArea = -1;
+	fCommandQueueArea = -1;
+	fTableAreaCount = 0;
+	fSeenQuiescent = false;
+	fCommandQueueDead = false;
+	fBaserProgrammed = 0;
+	fCommandQueueProgrammed = false;
 
 	if (size == 0)
 		size = 0x20000;
@@ -118,8 +121,10 @@ GICv3ITS::Init(phys_addr_t regs, size_t size, addr_t gicdRegs,
 		B_KERNEL_READ_AREA | B_KERNEL_WRITE_AREA, regs, false);
 	if (area < 0) {
 		ERROR("unable to map the ITS registers\n");
+		fRegs = 0;
 		return area;
 	}
+	fRegsArea = area;
 
 	fTranslaterPhysical = regs + GITS_TRANSLATER;
 
@@ -152,17 +157,29 @@ GICv3ITS::Init(phys_addr_t regs, size_t size, addr_t gicdRegs,
 	if (hcc > fMaxCollections)
 		fMaxCollections = hcc;
 
-	dprintf("gicv3-its: typer %#" B_PRIx64 ": itt entry size %" B_PRIu32 ", %"
-		B_PRIu32 " event id bits, %" B_PRIu32 " device id bits, pta %d, up to %"
-		B_PRIu32 " collections\n", typer, fIttEntrySize, fEventIDBits,
-		fDeviceIDBits, fPhysicalTargetAddress ? 1 : 0, fMaxCollections);
+	dprintf("gicv3-its: ITS id %" B_PRIu32 " at %#" B_PRIxPHYSADDR ": typer %#"
+		B_PRIx64 ": itt entry size %" B_PRIu32 ", %" B_PRIu32 " event id bits, %"
+		B_PRIu32 " device id bits, pta %d, up to %" B_PRIu32 " collections\n",
+		fTranslationID, regs, typer, fIttEntrySize, fEventIDBits, fDeviceIDBits,
+		fPhysicalTargetAddress ? 1 : 0, fMaxCollections);
 
-	// The ITS must be quiescent before its tables can be reprogrammed.
+	// The ITS must be quiescent before its tables can be reprogrammed:
+	// writing GITS_BASER<n> or GITS_CBASER while GITS_CTLR.Quiescent is 0 is
+	// UNPREDICTABLE. With one ITS this used to be a best-effort wait; now every
+	// ITS the MADT lists is touched, including ones firmware may have left
+	// busy, so an ITS that will not go quiet is left alone (and only the
+	// devices wired to it lose MSIs) rather than reprogrammed under its feet.
 	gic_write32(fRegs + GITS_CTLR, 0);
-	for (int i = 0; i < 100000; i++) {
-		if ((gic_read32(fRegs + GITS_CTLR) & GITS_CTLR_QUIESCENT) != 0)
-			break;
+	const bigtime_t quiesceStart = system_time();
+	while ((gic_read32(fRegs + GITS_CTLR) & GITS_CTLR_QUIESCENT) == 0) {
+		if (system_time() - quiesceStart > 1000000) {
+			ERROR("ITS id %" B_PRIu32 " did not become quiescent within 1 s; "
+				"not reprogramming it\n", fTranslationID);
+			return B_BUSY;
+		}
+		arch_cpu_pause();
 	}
+	fSeenQuiescent = true;
 
 	status_t status = _InitTables();
 	if (status != B_OK)
@@ -173,6 +190,162 @@ GICv3ITS::Init(phys_addr_t regs, size_t size, addr_t gicdRegs,
 		return status;
 
 	gic_write32(fRegs + GITS_CTLR, GITS_CTLR_ENABLED);
+	return B_OK;
+}
+
+
+// Undoes Init() and whatever MapCollections() managed, for an ITS that is
+// being given up on. Devices are never mapped on a unit before it is
+// published, so there are no ITTs or level-2 pages to free.
+//
+// Only registers the kernel programmed are written back, and only once the ITS
+// is quiescent again: writing GITS_BASER<n> or GITS_CBASER while it is not is
+// UNPREDICTABLE, which is exactly why Init() gives up on an ITS that will not
+// go quiet (#1210). Such an ITS was never programmed, so it is left entirely
+// alone. If one that was programmed does not go quiet here, its tables and
+// command queue are leaked rather than freed: the ITS may still be reading
+// them, and a page handed back to the allocator under a live DMA reader is far
+// worse than a few pages lost for the rest of the boot.
+void
+GICv3ITSUnit::Teardown()
+{
+	bool release = true;
+	if (fRegs != 0 && fSeenQuiescent
+		&& (fBaserProgrammed != 0 || fCommandQueueProgrammed)) {
+		gic_write32(fRegs + GITS_CTLR, 0);
+		const bigtime_t start = system_time();
+		bool quiet = true;
+		while ((gic_read32(fRegs + GITS_CTLR) & GITS_CTLR_QUIESCENT) == 0) {
+			if (system_time() - start > 1000000) {
+				quiet = false;
+				break;
+			}
+			arch_cpu_pause();
+		}
+
+		if (quiet) {
+			for (int i = 0; i < GITS_BASER_COUNT; i++) {
+				if ((fBaserProgrammed & (1u << i)) == 0)
+					continue;
+				const addr_t reg = fRegs + GITS_BASER + i * 8;
+				gic_write64(reg, gic_read64(reg) & ~GITS_BASER_VALID);
+			}
+			fBaserProgrammed = 0;
+			if (fCommandQueueProgrammed)
+				gic_write64(fRegs + GITS_CBASER, 0);
+			fCommandQueueProgrammed = false;
+		} else {
+			ERROR("ITS id %" B_PRIu32 " did not become quiescent within 1 s "
+				"after being disabled; leaving its tables in place and leaking "
+				"them\n", fTranslationID);
+			release = false;
+		}
+	}
+
+	if (release) {
+		if (fCommandQueueArea >= 0)
+			delete_area(fCommandQueueArea);
+		for (uint32 i = 0; i < fTableAreaCount; i++)
+			delete_area(fTableAreas[i]);
+	}
+	if (fRegsArea >= 0)
+		delete_area(fRegsArea);
+
+	fCommandQueueArea = -1;
+	fTableAreaCount = 0;
+	fRegsArea = -1;
+	fRegs = 0;
+}
+
+
+// One collection per CPU, each aimed at that CPU's redistributor, so an MSI
+// can be delivered to any core. Collection id equals cpu id, which is what the
+// round-robin in GICv3ITS::AllocateVectors and CurrentCpuForVector rely on. The
+// redistributors are shared by every ITS; only the form of the target (GITS_
+// TYPER.PTA) is this ITS's own.
+status_t
+GICv3ITSUnit::MapCollections(const its_redistributor_target* targets,
+	uint32 targetCount)
+{
+	// One collection per CPU, so long as the ITS can hold that many. If it
+	// holds fewer, the round-robin folds the extra CPUs back onto the ones it
+	// can address -- still spread, just not one-to-one.
+	fCollectionCount = min_c((uint32)smp_get_num_cpus(),
+		min_c(fMaxCollections, (uint32)GIC_ITS_MAX_COLLECTIONS));
+	if (fCollectionCount == 0)
+		fCollectionCount = 1;
+
+	for (uint32 cpu = 0; cpu < targetCount && cpu < GIC_ITS_MAX_COLLECTIONS;
+			cpu++) {
+		if (!targets[cpu].valid)
+			continue;
+		fCollectionTargets[cpu] = fPhysicalTargetAddress
+			? (targets[cpu].physical >> 16) : targets[cpu].processor;
+	}
+
+	// A redistributor may hold LPI configuration it cached before this ITS
+	// targeted it, so each new collection is invalidated as it is mapped
+	// (Linux its_cpu_init_collection(): MAPC, then INVALL of that collection).
+	for (uint32 collection = 0; collection < fCollectionCount; collection++) {
+		status_t status = _MapCollection(collection,
+			fCollectionTargets[collection], true);
+		if (status != B_OK)
+			return status;
+		status = _InvalidateCollection(collection);
+		if (status != B_OK)
+			return status;
+	}
+
+	return B_OK;
+}
+
+
+status_t
+GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
+	const gicr_region* gicrRegions, uint32 gicrRegionCount, size_t gicrStride)
+{
+	// Nothing in Init() takes fLock: it runs single-threaded during boot, and
+	// the interface is not reachable from anywhere else until the
+	// msi_set_interface() at the end publishes it.
+	mutex_init(&fLock, "gicv3 its");
+	const bigtime_t initStart = system_time();
+
+	STATIC_ASSERT(GIC_ITS_MAX_COLLECTIONS >= SMP_MAX_CPUS);
+	STATIC_ASSERT(MSI_ANY_CONTROLLER == kItsAnyTranslationID);
+	STATIC_ASSERT(GIC_ITS_MAX_UNITS <= 256);
+		// fVectorUnit is a uint8
+
+	memset(fAllocated, 0, sizeof(fAllocated));
+	memset(fTargets, 0, sizeof(fTargets));
+	memset(&fBootTarget, 0, sizeof(fBootTarget));
+	fUnitCount = 0;
+	fConfiguredCount = min_c(itsCount, (uint32)GIC_ITS_MAX_UNITS);
+
+	// Bring up every ITS. One that fails costs only the devices wired to it,
+	// so carry on with the rest; the boot fails MSI altogether only if none
+	// comes up -- which, with one ITS, is exactly what it always did.
+	status_t status = B_NAME_NOT_FOUND;
+	for (uint32 i = 0; i < itsCount && fUnitCount < GIC_ITS_MAX_UNITS; i++) {
+		GICv3ITSUnit* unit = new(std::nothrow) GICv3ITSUnit;
+		if (unit == NULL) {
+			status = B_NO_MEMORY;
+			break;
+		}
+
+		status = unit->Init(its[i].base, 0x20000, its[i].translation_id);
+		if (status != B_OK) {
+			ERROR("ITS id %" B_PRIu32 " at %#" B_PRIx64 " failed: %s; devices "
+				"wired to it get no MSIs\n", its[i].translation_id,
+				its[i].base, strerror(status));
+			unit->Teardown();
+			delete unit;
+			continue;
+		}
+
+		fUnits[fUnitCount++] = unit;
+	}
+	if (fUnitCount == 0)
+		return status;
 
 	status = _InitLpis(gicdRegs, gicrRegions, gicrRegionCount, gicrStride);
 	if (status != B_OK)
@@ -181,7 +354,8 @@ GICv3ITS::Init(phys_addr_t regs, size_t size, addr_t gicdRegs,
 	// Independent per-vector assignment records: each LPI travels through its
 	// own ITS collection, so its target CPU is tracked and steered per vector.
 	// A shared record would collapse the whole ITS vector space onto one CPU
-	// and defeat the per-CPU collections mapped just below.
+	// and defeat the per-CPU collections mapped just below. LPIs, and so the
+	// vectors, are shared by every ITS.
 	status = allocate_io_interrupt_vectors(GIC_ITS_MAX_VECTORS, &fVectorBase,
 		INTERRUPT_TYPE_IRQ, true);
 	if (status != B_OK) {
@@ -189,22 +363,50 @@ GICv3ITS::Init(phys_addr_t regs, size_t size, addr_t gicdRegs,
 		return status;
 	}
 
-	// One collection per CPU, each aimed at that CPU's redistributor, so an MSI
-	// can be delivered to any core. _InitLpis captured a target per CPU;
-	// collection id equals cpu id, which is what the round-robin in
-	// AllocateVectors and CurrentCpuForVector rely on.
-	for (uint32 collection = 0; collection < fCollectionCount; collection++) {
-		status = _MapCollection(collection, fCollectionTargets[collection],
-			true);
-		if (status != B_OK)
-			return status;
-		_Sync(fCollectionTargets[collection]);
+	// An ITS whose collections cannot all be mapped is dropped on its own:
+	// before msi_set_interface() nothing has been routed through it, so the
+	// others are unaffected, and only the devices wired to it lose MSIs.
+	uint32 kept = 0;
+	for (uint32 i = 0; i < fUnitCount; i++) {
+		GICv3ITSUnit* unit = fUnits[i];
+		status = unit->MapCollections(fTargets, GIC_ITS_MAX_COLLECTIONS);
+		if (status != B_OK) {
+			ERROR("ITS id %" B_PRIu32 ": mapping its collections failed: %s; "
+				"devices wired to it get no MSIs\n", unit->fTranslationID,
+				strerror(status));
+			unit->Teardown();
+			delete unit;
+			continue;
+		}
+		fUnits[kept++] = unit;
+	}
+	fUnitCount = kept;
+	if (fUnitCount == 0) {
+		free_io_interrupt_vectors(GIC_ITS_MAX_VECTORS, fVectorBase);
+		return status;
 	}
 
-	dprintf("gicv3-its: ready, %d vectors from %" B_PRId32 ", %" B_PRIu32
-		" collection(s), translater %#" B_PRIxPHYSADDR "\n",
-		GIC_ITS_MAX_VECTORS, fVectorBase, fCollectionCount, fTranslaterPhysical);
+	for (uint32 i = 0; i < fUnitCount; i++) {
+		GICv3ITSUnit* unit = fUnits[i];
+		dprintf("gicv3-its: ready, %d vectors from %" B_PRId32 ", %" B_PRIu32
+			" collection(s), translater %#" B_PRIxPHYSADDR " (ITS id %" B_PRIu32
+			", %" B_PRIu32 " of %" B_PRIu32 ")\n", GIC_ITS_MAX_VECTORS,
+			fVectorBase, unit->fCollectionCount, unit->fTranslaterPhysical,
+			unit->fTranslationID, i + 1, fUnitCount);
+	}
 
+	// Say plainly when the firmware described more ITSes than came up: a device
+	// the IORT wires to a missing one cannot get MSIs, whatever we pick.
+	if (fUnitCount < fConfiguredCount) {
+		ERROR("only %" B_PRIu32 " of the %" B_PRIu32 " ITSes the MADT lists "
+			"came up; devices the IORT wires to the others get no MSIs\n",
+			fUnitCount, fConfiguredCount);
+	}
+
+	// The command traffic grows with ITSes x CPUs (c9g.metal-48xl: 6 x 192),
+	// so say what bringing them up cost.
+	dprintf("gicv3-its: %" B_PRIu32 " ITS(es) up in %" B_PRId64 " us\n",
+		fUnitCount, system_time() - initStart);
 
 	msi_set_interface(static_cast<MSIInterface*>(this));
 	return B_OK;
@@ -239,7 +441,7 @@ its_baser_encode_address(phys_addr_t physical, size_t granule)
 
 
 status_t
-GICv3ITS::_InitTables()
+GICv3ITSUnit::_InitTables()
 {
 	for (int i = 0; i < GITS_BASER_COUNT; i++) {
 		const addr_t reg = fRegs + GITS_BASER + i * 8;
@@ -336,10 +538,12 @@ GICv3ITS::_InitTables()
 				| its_baser_encode_address(physical, granule)
 				| (uint64)(pages - 1);
 			gic_write64(reg, baser);
+			fBaserProgrammed |= 1u << i;
 
 			readback = gic_read64(reg);
 			if ((readback & GITS_BASER_VALID) == 0) {
 				ERROR("ITS rejected table type %" B_PRIu32 "\n", type);
+				fBaserProgrammed &= ~(1u << i);
 				delete_area(area);
 				return B_ERROR;
 			}
@@ -351,6 +555,7 @@ GICv3ITS::_InitTables()
 				if (plan.indirect && (readback & GITS_BASER_INDIRECT) == 0) {
 					TRACE("device table: ITS has no two-level tables\n");
 					gic_write64(reg, 0);
+					fBaserProgrammed &= ~(1u << i);
 					delete_area(area);
 					area = -1;
 					tryIndirect = false;
@@ -364,10 +569,16 @@ GICv3ITS::_InitTables()
 				" byte granule, not %" B_PRIuSIZE "\n", type, accepted,
 				granule);
 			gic_write64(reg, 0);
+			fBaserProgrammed &= ~(1u << i);
 			delete_area(area);
 			area = -1;
 			granule = accepted;
 		}
+
+		// From here on the table belongs to the unit, so Teardown() frees it
+		// on any later failure.
+		if (area >= 0 && fTableAreaCount < GITS_BASER_COUNT)
+			fTableAreas[fTableAreaCount++] = area;
 
 		if (area < 0 || its_baser_granule(gic_read64(reg)) != granule) {
 			ERROR("could not agree a page size for table type %" B_PRIu32
@@ -416,7 +627,7 @@ GICv3ITS::_InitTables()
 
 
 status_t
-GICv3ITS::_InitCommandQueue()
+GICv3ITSUnit::_InitCommandQueue()
 {
 	area_id area;
 	status_t status = allocate_its_table("gicv3-its-cmdq",
@@ -426,12 +637,14 @@ GICv3ITS::_InitCommandQueue()
 		ERROR("unable to allocate the command queue\n");
 		return status;
 	}
+	fCommandQueueArea = area;
 
 	const uint64 cbaser = GITS_CBASER_VALID | GITS_CBASER_INNER_CACHE
 		| GITS_CBASER_SHAREABILITY
 		| (fCommandQueuePhysical & 0x000ffffffffff000ull)
 		| (uint64)((GITS_CMD_QUEUE_SIZE / B_PAGE_SIZE) - 1);
 	gic_write64(fRegs + GITS_CBASER, cbaser);
+	fCommandQueueProgrammed = true;
 	gic_write64(fRegs + GITS_CWRITER, 0);
 	fCommandIndex = 0;
 
@@ -582,17 +795,20 @@ GICv3ITS::_InitLpis(addr_t gicdRegs, const gicr_region* gicrRegions,
 			redistributors++;
 
 			// Collections name their target either by physical redistributor
-			// address or by the processor number the redistributor reports.
-			// Record one per CPU, indexed by the CPU id (== the collection id),
-			// so MSIs can be routed to any core -- not just the boot CPU.
-			const uint64 target = fPhysicalTargetAddress
-				? (framePhysical >> 16) : GICR_TYPER_PROC_NUM(typer);
+			// address or by the processor number the redistributor reports,
+			// whichever each ITS wants (GITS_TYPER.PTA), so record both. One
+			// per CPU, indexed by the CPU id (== the collection id), so MSIs can
+			// be routed to any core -- not just the boot CPU.
+			its_redistributor_target target;
+			target.physical = framePhysical;
+			target.processor = GICR_TYPER_PROC_NUM(typer);
+			target.valid = true;
 			const int32 cpu = cpu_for_affinity(affinity);
 			if (cpu >= 0 && cpu < (int32)GIC_ITS_MAX_COLLECTIONS)
-				fCollectionTargets[cpu] = target;
+				fTargets[cpu] = target;
 
 			if (affinity == bootAffinity) {
-				fCollectionTarget = target;
+				fBootTarget = target;
 				haveTarget = true;
 			}
 
@@ -610,19 +826,12 @@ GICv3ITS::_InitLpis(addr_t gicdRegs, const gicr_region* gicrRegions,
 		return B_ERROR;
 	}
 
-	// One collection per CPU, so long as the ITS can hold that many. If it
-	// holds fewer, the round-robin folds the extra CPUs back onto the ones it
-	// can address -- still spread, just not one-to-one.
-	fCollectionCount = min_c((uint32)smp_get_num_cpus(),
-		min_c(fMaxCollections, (uint32)GIC_ITS_MAX_COLLECTIONS));
-	if (fCollectionCount == 0)
-		fCollectionCount = 1;
-
 	dprintf("gicv3-its: lpis enabled on %" B_PRIu32 " redistributor(s), %"
 		B_PRIu32 " skipped as cpu-less, %" B_PRIu32 " lpi intid bits, %"
-		B_PRIuSIZE " KiB of pending tables, collection target %#" B_PRIx64
-		"\n", redistributors, skipped, fLpiIDBits,
-		(redistributors * pendingSize) / 1024, fCollectionTarget);
+		B_PRIuSIZE " KiB of pending tables, boot redistributor %#"
+		B_PRIxPHYSADDR " (processor %" B_PRIu64 ")\n", redistributors, skipped,
+		fLpiIDBits, (redistributors * pendingSize) / 1024,
+		fBootTarget.physical, fBootTarget.processor);
 
 	// The count should be exactly the CPUs we run on. Anything else means the
 	// affinity match above is not seeing what it thinks it is, and the
@@ -640,7 +849,7 @@ GICv3ITS::_InitLpis(addr_t gicdRegs, const gicr_region* gicrRegions,
 // Commands are 32 bytes and consumed from a ring; GITS_CWRITER is the producer
 // index in bytes and GITS_CREADR the consumer's.
 status_t
-GICv3ITS::_SubmitCommand(const uint64* command)
+GICv3ITSUnit::_SubmitCommand(const uint64* command)
 {
 	// One command's worth of ring manipulation is atomic against any other
 	// submitter. The lock also lets SetVectorAffinity() re-route a vector from
@@ -648,6 +857,9 @@ GICv3ITS::_SubmitCommand(const uint64* command)
 	// the ring write, the CWRITER advance and the CREADR drain all happen while
 	// interrupts are off, so a concurrent submit cannot interleave the ring.
 	InterruptsSpinLocker locker(fCommandLock);
+
+	if (fCommandQueueDead)
+		return B_ERROR;
 
 	const addr_t slot = fCommandQueue + fCommandIndex * GITS_CMD_SIZE;
 	for (int i = 0; i < 4; i++)
@@ -665,21 +877,19 @@ GICv3ITS::_SubmitCommand(const uint64* command)
 		if ((readr & ~0x1full) == target)
 			return B_OK;
 		if ((readr & 1) != 0) {
-			ERROR("command queue stalled at %#" B_PRIx64 " on command %#"
-				B_PRIx64 "\n", readr, command[0]);
+			ERROR("ITS id %" B_PRIu32 ": command queue stalled at %#" B_PRIx64
+				" on command %#" B_PRIx64 "; no further commands will be sent "
+				"to it\n", fTranslationID, readr, command[0]);
+			fCommandQueueDead = true;
 			return B_ERROR;
 		}
 	}
 
-	ERROR("timed out waiting for the command queue to drain\n");
+	ERROR("ITS id %" B_PRIu32 ": timed out waiting for the command queue to "
+		"drain on command %#" B_PRIx64 "; no further commands will be sent to "
+		"it\n", fTranslationID, command[0]);
+	fCommandQueueDead = true;
 	return B_TIMED_OUT;
-}
-
-
-status_t
-GICv3ITS::_Sync()
-{
-	return _Sync(fCollectionTarget);
 }
 
 
@@ -687,7 +897,7 @@ GICv3ITS::_Sync()
 // A MAPTI to a new collection has to be synced against that collection's
 // target, not always the boot CPU's.
 status_t
-GICv3ITS::_Sync(uint64 target)
+GICv3ITSUnit::_Sync(uint64 target)
 {
 	uint64 command[4] = { GITS_CMD_SYNC, 0, target << 16, 0 };
 	return _SubmitCommand(command);
@@ -695,7 +905,7 @@ GICv3ITS::_Sync(uint64 target)
 
 
 status_t
-GICv3ITS::_MapDevice(uint32 deviceID, phys_addr_t itt, uint32 eventIDBits,
+GICv3ITSUnit::_MapDevice(uint32 deviceID, phys_addr_t itt, uint32 eventIDBits,
 	bool valid)
 {
 	uint64 command[4];
@@ -711,7 +921,7 @@ GICv3ITS::_MapDevice(uint32 deviceID, phys_addr_t itt, uint32 eventIDBits,
 
 
 status_t
-GICv3ITS::_MapCollection(uint32 collection, uint64 target, bool valid)
+GICv3ITSUnit::_MapCollection(uint32 collection, uint64 target, bool valid)
 {
 	uint64 command[4];
 	command[0] = GITS_CMD_MAPC;
@@ -724,7 +934,7 @@ GICv3ITS::_MapCollection(uint32 collection, uint64 target, bool valid)
 
 
 status_t
-GICv3ITS::_MapInterrupt(uint32 deviceID, uint32 eventID, uint32 lpi,
+GICv3ITSUnit::_MapInterrupt(uint32 deviceID, uint32 eventID, uint32 lpi,
 	uint32 collection)
 {
 	uint64 command[4];
@@ -740,7 +950,7 @@ GICv3ITS::_MapInterrupt(uint32 deviceID, uint32 eventID, uint32 lpi,
 // Unlike MAPTI this keeps the LPI's existing ITT entry and only changes which
 // collection -- and therefore which redistributor/CPU -- it is delivered to.
 status_t
-GICv3ITS::_MoveInterrupt(uint32 deviceID, uint32 eventID, uint32 collection)
+GICv3ITSUnit::_MoveInterrupt(uint32 deviceID, uint32 eventID, uint32 collection)
 {
 	uint64 command[4];
 	command[0] = GITS_CMD_MOVI | ((uint64)deviceID << 32);
@@ -756,7 +966,7 @@ GICv3ITS::_MoveInterrupt(uint32 deviceID, uint32 eventID, uint32 collection)
 // before that EventID may be mapped again, which INVALL does not cover -- INVALL
 // only makes the ITS re-read the property table, and never touches the ITT.
 status_t
-GICv3ITS::_Discard(uint32 deviceID, uint32 eventID)
+GICv3ITSUnit::_Discard(uint32 deviceID, uint32 eventID)
 {
 	uint64 command[4];
 	command[0] = GITS_CMD_DISCARD | ((uint64)deviceID << 32);
@@ -767,8 +977,56 @@ GICv3ITS::_Discard(uint32 deviceID, uint32 eventID)
 }
 
 
-// Undoes one vector's worth of AllocateVectors(). The caller owns the INVALL and
-// the SYNC that have to follow, since releasing a run of vectors needs only one
+// INVALL names one collection (ICID, DW2[15:0]) and makes the redistributor
+// that collection targets drop the LPI configuration it has cached, so it
+// re-reads the property table. The SYNC against that same redistributor waits
+// for it to finish (Linux its_send_invall(), whose SYNC goes to the
+// collection's target). Each CPU has its own collection, and so its own
+// redistributor and cache, on every ITS: invalidating collection 0 alone left
+// every other CPU holding whatever it had cached (#1207).
+status_t
+GICv3ITSUnit::_InvalidateCollection(uint32 collection)
+{
+	uint64 command[4] = { GITS_CMD_INVALL, 0, (uint64)(collection & 0xffff),
+		0 };
+	status_t status = _SubmitCommand(command);
+	if (status != B_OK)
+		return status;
+	return _Sync(fCollectionTargets[collection]);
+}
+
+
+// After a change to the shared LPI property table, every collection on this
+// ITS is invalidated rather than only the ones the changed LPIs are routed to
+// now: a redistributor may cache an LPI's configuration before it is ever
+// delivered.
+//
+// Linux changes one LPI with INV (lpi_update_config() -> its_send_inv()) and
+// keeps INVALL for its_cpu_init_collection(). INVALL of every collection is
+// deliberately a superset of that here; do not "optimise" it to INV:
+//  - INV reaches only the redistributor of the event's *current* collection,
+//    so after SetVectorAffinity() (MOVI) the old CPU's redistributor keeps
+//    whatever it cached;
+//  - on free, INV needs the ITT entry, so it would have to precede DISCARD.
+// It costs one INVALL and one SYNC per CPU, and is only paid when vectors are
+// allocated or freed, never on the interrupt path.
+//
+// Stops at the first failure: the queue is then dead (see fCommandQueueDead),
+// and carrying on would only cost more failures.
+status_t
+GICv3ITSUnit::_InvalidateCollections()
+{
+	for (uint32 collection = 0; collection < fCollectionCount; collection++) {
+		const status_t status = _InvalidateCollection(collection);
+		if (status != B_OK)
+			return status;
+	}
+	return B_OK;
+}
+
+
+// Undoes one vector's worth of AllocateVectors(). The caller owns the INVALLs
+// and SYNCs that have to follow, since releasing a run of vectors needs only one
 // of each. Nothing happens for a vector that is not allocated: fVectorDevice and
 // fVectorEvent are only meaningful while the bit is set, so a stray DISCARD
 // built from them could unmap an event belonging to some other device.
@@ -782,7 +1040,15 @@ GICv3ITS::_ReleaseVector(uint32 index)
 	((volatile uint8*)fPropertyTable)[lpi - GIC_LPI_BASE]
 		= GIC_PRIORITY_DEFAULT;
 
-	_Discard(fVectorDevice[index], fVectorEvent[index]);
+	// If the DISCARD did not go through, the ITT entry may still translate
+	// the device's writes into this LPI, so the vector is kept allocated (its
+	// LPI stays disabled) rather than handed to another device.
+	if (fUnits[fVectorUnit[index]]->_Discard(fVectorDevice[index],
+			fVectorEvent[index]) != B_OK) {
+		ERROR("vector %" B_PRIu32 " (LPI %" B_PRIu32 ") could not be "
+			"discarded; not reusing it\n", fVectorBase + index, lpi);
+		return;
+	}
 
 	fAllocated[index / 32] &= ~(1u << (index % 32));
 }
@@ -792,7 +1058,7 @@ GICv3ITS::_ReleaseVector(uint32 index)
 // exist before the MAPD that uses it. Pages are allocated on first use and
 // never freed (they are shared by every DeviceID in their range).
 status_t
-GICv3ITS::_EnsureDeviceTableLevel2(uint32 deviceID)
+GICv3ITSUnit::_EnsureDeviceTableLevel2(uint32 deviceID)
 {
 	if (!fDeviceTableIndirect)
 		return B_OK;
@@ -826,7 +1092,7 @@ GICv3ITS::_EnsureDeviceTableLevel2(uint32 deviceID)
 
 
 its_device*
-GICv3ITS::_DeviceFor(uint32 requesterID)
+GICv3ITSUnit::_DeviceFor(uint32 requesterID)
 {
 	// requesterID is the DeviceID the fabric presents (the PCI bus manager
 	// translates the BDF through the IORT). One wider than the device table can
@@ -885,6 +1151,9 @@ GICv3ITS::_DeviceFor(uint32 requesterID)
 			return NULL;
 		}
 
+		dprintf("gicv3-its: ITS id %" B_PRIu32 ": mapped DeviceID %#" B_PRIx32
+			", doorbell %#" B_PRIxPHYSADDR "\n", fTranslationID, requesterID,
+			fTranslaterPhysical);
 		TRACE("mapped device %#" B_PRIx32 " itt %#" B_PRIxPHYSADDR "\n",
 			requesterID, physical);
 		return &fDevices[i];
@@ -909,6 +1178,51 @@ status_t
 GICv3ITS::AllocateVectors(uint32 requesterID, uint32 count,
 	uint32& startVector, uint64& address, uint32& data)
 {
+	return AllocateVectors(MSI_ANY_CONTROLLER, requesterID, count, startVector,
+		address, data);
+}
+
+
+// Which ITS this requester's MSIs must be programmed for. The IORT decides
+// (gicv3_its_select.h); this only turns its answer into a running ITS, and says
+// so when there is none, since a doorbell on the wrong ITS is silently dropped.
+int32
+GICv3ITS::_UnitFor(uint32 controllerID, uint32 requesterID)
+{
+	uint32 ids[GIC_ITS_MAX_UNITS];
+	for (uint32 i = 0; i < fUnitCount; i++)
+		ids[i] = fUnits[i]->fTranslationID;
+
+	int32 index = its_select_unit(ids, fUnitCount, controllerID);
+	if (index < 0)
+		index = 0;
+
+	// Any answer other than the ITS the IORT names is a guess, and an MSI on
+	// the wrong ITS is silently dropped (#1181), so never make it quietly. With
+	// a single ITS in the MADT a differing ID is a firmware quirk and that ITS
+	// is the only possible target; otherwise the named one did not come up.
+	const uint32 chosen = fUnits[index]->fTranslationID;
+	if (controllerID != MSI_ANY_CONTROLLER && controllerID != chosen) {
+		if (fConfiguredCount <= 1) {
+			dprintf("gicv3-its: DeviceID %#" B_PRIx32 ": the IORT names ITS id %"
+				B_PRIu32 " but the only ITS is id %" B_PRIu32 "; using it\n",
+				requesterID, controllerID, chosen);
+		} else {
+			ERROR("DeviceID %#" B_PRIx32 ": the IORT routes it to ITS id %"
+				B_PRIu32 ", which is not running; using ITS id %" B_PRIu32
+				", so its MSIs will probably be lost\n", requesterID,
+				controllerID, chosen);
+		}
+	}
+
+	return index;
+}
+
+
+status_t
+GICv3ITS::AllocateVectors(uint32 controllerID, uint32 requesterID,
+	uint32 count, uint32& startVector, uint64& address, uint32& data)
+{
 	if (count == 0 || count > GIC_ITS_EVENTS_PER_DEVICE)
 		return B_BAD_VALUE;
 
@@ -919,8 +1233,12 @@ GICv3ITS::AllocateVectors(uint32 requesterID, uint32 count,
 	// PCI bus manager, which maps areas immediately either side of the call, so
 	// the caller can already block and interrupts are enabled.
 	MutexLocker locker(fLock);
+	const bigtime_t allocateStart = system_time();
 
-	its_device* device = _DeviceFor(requesterID);
+	const int32 unitIndex = _UnitFor(controllerID, requesterID);
+	GICv3ITSUnit* unit = fUnits[unitIndex];
+
+	its_device* device = unit->_DeviceFor(requesterID);
 	if (device == NULL)
 		return B_NO_MEMORY;
 
@@ -949,43 +1267,45 @@ GICv3ITS::AllocateVectors(uint32 requesterID, uint32 count,
 		// numbered from zero, so event 0 lands on CPU 0, event 1 on CPU 1, and
 		// so on -- for ENA that puts the io queue's interrupt on a non-boot CPU
 		// while the management interrupt stays on CPU 0.
-		const uint32 collection = i % fCollectionCount;
+		const uint32 collection = i % unit->fCollectionCount;
 
 		fAllocated[index / 32] |= 1u << (index % 32);
 		fVectorDevice[index] = requesterID;
 		fVectorEvent[index] = i;
 		fVectorCollection[index] = collection;
+		fVectorUnit[index] = (uint8)unitIndex;
 
 		// Enable the LPI in the shared configuration table before it is
 		// mapped, then let the ITS pick the change up.
 		((volatile uint8*)fPropertyTable)[lpi - GIC_LPI_BASE]
 			= GIC_PRIORITY_DEFAULT | GIC_LPI_CONFIG_ENABLE;
 
-		status_t status = _MapInterrupt(requesterID, i, lpi, collection);
+		status_t status = unit->_MapInterrupt(requesterID, i, lpi, collection);
 		if (status == B_OK) {
 			// A MAPTI to a new collection takes effect once it is synced
 			// against that collection's redistributor target.
-			_Sync(fCollectionTargets[collection]);
+			unit->_Sync(unit->fCollectionTargets[collection]);
 		}
 		if (status != B_OK) {
 			// Returning with the earlier vectors still committed would leak
 			// them for the rest of the boot -- FreeVectors() is never called
 			// for a request that failed -- and leave their LPIs enabled in the
 			// shared property table with nothing mapped behind them. This one
-			// never reached the ITT, so it gets its bookkeeping cleared but no
-			// DISCARD.
+			// gets its LPI disabled but no DISCARD. A stalled MAPTI was not
+			// executed, so its vector is free again; one that timed out may
+			// still be executed by an ITS that is merely slow, so its vector
+			// is kept, like one whose DISCARD fails.
 			((volatile uint8*)fPropertyTable)[lpi - GIC_LPI_BASE]
 				= GIC_PRIORITY_DEFAULT;
-			fAllocated[index / 32] &= ~(1u << (index % 32));
+			if (status != B_TIMED_OUT)
+				fAllocated[index / 32] &= ~(1u << (index % 32));
 
 			for (uint32 j = 0; j < i; j++)
 				_ReleaseVector((uint32)found + j);
 
 			__asm__ __volatile__("dsb sy" ::: "memory");
 
-			uint64 invall[4] = { GITS_CMD_INVALL, 0, 0, 0 };
-			_SubmitCommand(invall);
-			_Sync();
+			unit->_InvalidateCollections();
 
 			return status;
 		}
@@ -993,16 +1313,16 @@ GICv3ITS::AllocateVectors(uint32 requesterID, uint32 count,
 
 	__asm__ __volatile__("dsb sy" ::: "memory");
 
-	uint64 invall[4] = { GITS_CMD_INVALL, 0, 0, 0 };
-	_SubmitCommand(invall);
-	_Sync();
+	unit->_InvalidateCollections();
 
 	startVector = fVectorBase + found;
-	address = fTranslaterPhysical;
+	address = unit->fTranslaterPhysical;
 	data = 0;	// EventIDs are per device and start at zero
 
-	TRACE("allocated %" B_PRIu32 " vector(s) from %" B_PRIu32 " for device %#"
-		B_PRIx32 "\n", count, startVector, requesterID);
+	dprintf("gicv3-its: ITS id %" B_PRIu32 ": allocated %" B_PRIu32 " vector(s) "
+		"from %" B_PRIu32 " for DeviceID %#" B_PRIx32 " in %" B_PRId64 " us\n",
+		unit->fTranslationID, count, startVector, requesterID,
+		system_time() - allocateStart);
 	return B_OK;
 }
 
@@ -1011,20 +1331,43 @@ void
 GICv3ITS::FreeVectors(uint32 count, uint32 startVector)
 {
 	MutexLocker locker(fLock);
+	const bigtime_t freeStart = system_time();
+	const uint32 requested = count;
 
+	// Every ITS a released vector was mapped on needs its collections
+	// invalidated; a run of vectors normally belongs to one device, and so to
+	// one ITS. With nothing released, the first ITS gets them, as it always
+	// did.
+	uint32 unitMask = 0;
 	int32 index = (int32)startVector - fVectorBase;
 	while (count > 0 && index >= 0 && index < GIC_ITS_MAX_VECTORS) {
+		if ((fAllocated[index / 32] & (1u << (index % 32))) != 0)
+			unitMask |= 1u << fVectorUnit[index];
 		_ReleaseVector((uint32)index);
 
 		index++;
 		count--;
 	}
+	if (unitMask == 0)
+		unitMask = 1;
 
 	__asm__ __volatile__("dsb sy" ::: "memory");
 
-	uint64 invall[4] = { GITS_CMD_INVALL, 0, 0, 0 };
-	_SubmitCommand(invall);
-	_Sync();
+	_InvalidateUnits(unitMask);
+
+	dprintf("gicv3-its: freed %" B_PRIu32 " vector(s) from %" B_PRIu32 " in %"
+		B_PRId64 " us\n", requested, startVector, system_time() - freeStart);
+}
+
+
+void
+GICv3ITS::_InvalidateUnits(uint32 unitMask)
+{
+	for (uint32 i = 0; i < fUnitCount; i++) {
+		if ((unitMask & (1u << i)) == 0)
+			continue;
+		fUnits[i]->_InvalidateCollections();
+	}
 }
 
 
@@ -1065,15 +1408,17 @@ GICv3ITS::SetVectorAffinity(int32 vector, int32 cpu)
 	if ((fAllocated[index / 32] & (1u << (index % 32))) == 0)
 		return -1;
 
+	GICv3ITSUnit* unit = fUnits[fVectorUnit[index]];
+
 	// Collection id == cpu id, but the ITS may hold fewer collections than
 	// there are CPUs. If the requested CPU has no collection of its own, fold
 	// it onto one that exists so the interrupt still lands somewhere sane --
 	// and report the CPU actually targeted, never the one we could not reach.
-	if (fCollectionCount == 0)
+	if (unit->fCollectionCount == 0)
 		return (int32)fVectorCollection[index];
 	uint32 collection = (uint32)cpu;
-	if (collection >= fCollectionCount)
-		collection %= fCollectionCount;
+	if (collection >= unit->fCollectionCount)
+		collection %= unit->fCollectionCount;
 
 	// Already there: nothing to move, and re-issuing MOVI would be needless
 	// command-queue traffic from the (possibly hot) affinity dispatch.
@@ -1084,13 +1429,13 @@ GICv3ITS::SetVectorAffinity(int32 vector, int32 cpu)
 	// visible by syncing against that collection's redistributor. MOVI keeps
 	// the ITT entry, so no MAPTI/DISCARD is needed. Issued under fCommandLock
 	// (inside _SubmitCommand) only, so this is safe with interrupts disabled.
-	status_t status = _MoveInterrupt(fVectorDevice[index], fVectorEvent[index],
-		collection);
+	status_t status = unit->_MoveInterrupt(fVectorDevice[index],
+		fVectorEvent[index], collection);
 	if (status != B_OK) {
 		// The move did not take; the vector still targets its old collection.
 		return (int32)fVectorCollection[index];
 	}
-	_Sync(fCollectionTargets[collection]);
+	unit->_Sync(unit->fCollectionTargets[collection]);
 
 	fVectorCollection[index] = collection;
 	return (int32)collection;

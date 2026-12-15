@@ -1,0 +1,849 @@
+hb1209 1797299917
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+pl061: pin 0 signalled; running _E00
+app_server: Failed to initialize virtual screen configuration: No such file or directory
+P'
+acpi: Looking for 'GTDT'. Skipping 'HEST'
+acpi: Found 'GTDT' @ 0x0000040015578f4c
+generic timer from acpi gtdt (revision 3, 104 bytes):
+  frequency: not stated by this table; kernel uses CNTFRQ_EL0
+  counter block: 0xffffffffffffffff (not provided)
+  phys timer interrupt: 30
+  virt timer interrupt: 27
+  hyp-phys timer interrupt: 26
+  hyp-virt timer interrupt: 28
+acpi: searching 13 entries for table 'FACP'
+acpi: Found 'FACP' @ 0x0000040015578f3c
+discovered psci from acpi: conduit=smc
+efi/fdt: Probing for device trees from UEFI...
+GOP protocol not found
+Welcome to the DeBeOS boot loader! (based on Haiku)
+Haiku revision: hrev59996
+efi/network: EFI reports network unavaiable
+add_partitions_for(0x0000040014628558, mountFS = no)
+add_partitions_for(fd = 0, mountFS = no)
+0x00000400146285b0 Partition::Partition
+0x00000400146285b0 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+EFI header: EFI PART
+EFI revision: 10000
+header size: 92
+header CRC: 366e07dd
+absolute block: 1
+alternate block: 41943039
+first usable block: 34
+last usable block: 41943006
+disk GUID: 989dfd2d-b5ad-48ef-9317-bdb078fae526
+entries block: 2
+entry size:  128
+entry count: 128
+entries CRC: e5dd75c
+EFI header: EFI PART
+EFI revision: 10000
+header size: 92
+header CRC: d8efdb53
+absolute block: 41943039
+alternate block: 1
+first usable block: 34
+last usable block: 41943006
+disk GUID: 989dfd2d-b5ad-48ef-9317-bdb078fae526
+entries block: 41943007
+entry size:  128
+entry count: 128
+entries CRC: e5dd75c
+[  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+      unique id: eda3ea95-10fb-4dd3-93e2-73cd71ce95e8
+      start block: 8192
+      end block: 73727
+      size: 31.999 MB
+      attributes: 0
+      name: EFI system partition
+[  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+      unique id: 6e30fb30-d925-422f-97a1-443a9c25f6ac
+      start block: 73728
+      end block: 41943006
+      size: 20443.983 MB
+      attributes: 0
+      name: Haiku BFS
+  priority: 960
+check for partitioning_system: Intel Partition Map
+intel: Found GPT signature, ignoring.
+check for partitioning_system: Intel Extended Partition
+efi_gpt_scan_partition(cookie = 0x00000400146286b8)
+0x000004001462c798 Partition::Partition
+0x00000400146285b0 Partition::AddChild 0x000004001462c798
+0x000004001462c798 Partition::SetParent 0x00000400146285b0
+new child partition!
+0x000004001462c898 Partition::Partition
+0x00000400146285b0 Partition::AddChild 0x000004001462c898
+0x000004001462c898 Partition::SetParent 0x00000400146285b0
+new child partition!
+0x00000400146285b0 Partition::Scan(): scan child 0x000004001462c798 (start = 4194304, size = 33554432, parent = 0x00000400146285b0)!
+0x000004001462c798 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+check for partitioning_system: Intel Partition Map
+check for partitioning_system: Intel Extended Partition
+0x00000400146285b0 Partition::Scan(): scan child 0x000004001462c898 (start = 37748736, size = 21437070848, parent = 0x00000400146285b0)!
+0x000004001462c898 Partition::Scan()
+check for partitioning_system: GUID Partition Map
+check for partitioning_system: Intel Partition Map
+check for partitioning_system: Intel Extended Partition
+0x00000400146285b0 Partition::~Partition
+0x000004001462c798 Partition::SetParent 0x0000000000000000
+0x000004001462c898 Partition::SetParent 0x0000000000000000
+0x000004001462c898 Partition::_Mount check for file_system: BFS Filesystem
+PackageVolumeInfo::SetTo()
+load kernel kernel_arm64...
+smbios: found v3 at 0x00000400168b0000
+smp: 192 cpus:
+  cpu 0: mpidr 0x0, gicc interface 0
+  cpu 1: mpidr 0x10000, gicc interface 1
+  cpu 2: mpidr 0xa0000, gicc interface 2
+  cpu 3: mpidr 0xb0000, gicc interface 3
+  cpu 4: mpidr 0x100000, gicc interface 4
+  cpu 5: mpidr 0x110000, gicc interface 5
+  cpu 6: mpidr 0x1a0000, gicc interface 6
+  cpu 7: mpidr 0x1b0000, gicc interface 7
+  cpu 8: mpidr 0x200000, gicc interface 8
+  cpu 9: mpidr 0x210000, gicc interface 9
+  cpu 10: mpidr 0x2a0000, gicc interface 10
+  cpu 11: mpidr 0x2b0000, gicc interface 11
+  cpu 12: mpidr 0x2e0000, gicc interface 12
+  cpu 13: mpidr 0x2f0000, gicc interface 13
+  cpu 14: mpidr 0x240000, gicc interface 14
+  cpu 15: mpidr 0x250000, gicc interface 15
+  cpu 16: mpidr 0x1e0000, gicc interface 16
+  cpu 17: mpidr 0x1f0000, gicc interface 17
+  cpu 18: mpidr 0x140000, gicc interface 18
+  cpu 19: mpidr 0x150000, gicc interface 19
+  cpu 20: mpidr 0xe0000, gicc interface 20
+  cpu 21: mpidr 0xf0000, gicc interface 21
+  cpu 22: mpidr 0x40000, gicc interface 22
+  cpu 23: mpidr 0x50000, gicc interface 23
+  cpu 24: mpidr 0x20000, gicc interface 24
+  cpu 25: mpidr 0x30000, gicc interface 25
+  cpu 26: mpidr 0x80000, gicc interface 26
+  cpu 27: mpidr 0x90000, gicc interface 27
+  cpu 28: mpidr 0x120000, gicc interface 28
+  cpu 29: mpidr 0x130000, gicc interface 29
+  cpu 30: mpidr 0x180000, gicc interface 30
+  cpu 31: mpidr 0x190000, gicc interface 31
+  cpu 32: mpidr 0x220000, gicc interface 32
+  cpu 33: mpidr 0x230000, gicc interface 33
+  cpu 34: mpidr 0x280000, gicc interface 34
+  cpu 35: mpidr 0x290000, gicc interface 35
+  cpu 36: mpidr 0x2c0000, gicc interface 36
+  cpu 37: mpidr 0x2d0000, gicc interface 37
+  cpu 38: mpidr 0x260000, gicc interface 38
+  cpu 39: mpidr 0x270000, gicc interface 39
+  cpu 40: mpidr 0x1c0000, gicc interface 40
+  cpu 41: mpidr 0x1d0000, gicc interface 41
+  cpu 42: mpidr 0x160000, gicc interface 42
+  cpu 43: mpidr 0x170000, gicc interface 43
+  cpu 44: mpidr 0xc0000, gicc interface 44
+  cpu 45: mpidr 0xd0000, gicc interface 45
+  cpu 46: mpidr 0x60000, gicc interface 46
+  cpu 47: mpidr 0x70000, gicc interface 47
+  cpu 48: mpidr 0x100060000, gicc interface 48
+  cpu 49: mpidr 0x100070000, gicc interface 49
+  cpu 50: mpidr 0x1000c0000, gicc interface 50
+  cpu 51: mpidr 0x1000d0000, gicc interface 51
+  cpu 52: mpidr 0x100160000, gicc interface 52
+  cpu 53: mpidr 0x100170000, gicc interface 53
+  cpu 54: mpidr 0x1001c0000, gicc interface 54
+  cpu 55: mpidr 0x1001d0000, gicc interface 55
+  cpu 56: mpidr 0x100260000, gicc interface 56
+  cpu 57: mpidr 0x100270000, gicc interface 57
+  cpu 58: mpidr 0x1002c0000, gicc interface 58
+  cpu 59: mpidr 0x1002d0000, gicc interface 59
+  cpu 60: mpidr 0x100280000, gicc interface 60
+  cpu 61: mpidr 0x100290000, gicc interface 61
+  cpu 62: mpidr 0x100220000, gicc interface 62
+  cpu 63: mpidr 0x100230000, gicc interface 63
+  cpu 64: mpidr 0x100180000, gicc interface 64
+  cpu 65: mpidr 0x100190000, gicc interface 65
+  cpu 66: mpidr 0x100120000, gicc interface 66
+  cpu 67: mpidr 0x100130000, gicc interface 67
+  cpu 68: mpidr 0x100080000, gicc interface 68
+  cpu 69: mpidr 0x100090000, gicc interface 69
+  cpu 70: mpidr 0x100020000, gicc interface 70
+  cpu 71: mpidr 0x100030000, gicc interface 71
+  cpu 72: mpidr 0x100040000, gicc interface 72
+  cpu 73: mpidr 0x100050000, gicc interface 73
+  cpu 74: mpidr 0x1000e0000, gicc interface 74
+  cpu 75: mpidr 0x1000f0000, gicc interface 75
+  cpu 76: mpidr 0x100140000, gicc interface 76
+  cpu 77: mpidr 0x100150000, gicc interface 77
+  cpu 78: mpidr 0x1001e0000, gicc interface 78
+  cpu 79: mpidr 0x1001f0000, gicc interface 79
+  cpu 80: mpidr 0x100240000, gicc interface 80
+  cpu 81: mpidr 0x100250000, gicc interface 81
+  cpu 82: mpidr 0x1002e0000, gicc interface 82
+  cpu 83: mpidr 0x1002f0000, gicc interface 83
+  cpu 84: mpidr 0x1002a0000, gicc interface 84
+  cpu 85: mpidr 0x1002b0000, gicc interface 85
+  cpu 86: mpidr 0x100200000, gicc interface 86
+  cpu 87: mpidr 0x100210000, gicc interface 87
+  cpu 88: mpidr 0x1001a0000, gicc interface 88
+  cpu 89: mpidr 0x1001b0000, gicc interface 89
+  cpu 90: mpidr 0x100100000, gicc interface 90
+  cpu 91: mpidr 0x100110000, gicc interface 91
+  cpu 92: mpidr 0x1000a0000, gicc interface 92
+  cpu 93: mpidr 0x1000b0000, gicc interface 93
+  cpu 94: mpidr 0x100000000, gicc interface 94
+  cpu 95: mpidr 0x100010000, gicc interface 95
+  cpu 96: mpidr 0x3002e0000, gicc interface 96
+  cpu 97: mpidr 0x3002f0000, gicc interface 97
+  cpu 98: mpidr 0x300240000, gicc interface 98
+  cpu 99: mpidr 0x300250000, gicc interface 99
+  cpu 100: mpidr 0x3001e0000, gicc interface 100
+  cpu 101: mpidr 0x3001f0000, gicc interface 101
+  cpu 102: mpidr 0x300140000, gicc interface 102
+  cpu 103: mpidr 0x300150000, gicc interface 103
+  cpu 104: mpidr 0x3000e0000, gicc interface 104
+  cpu 105: mpidr 0x3000f0000, gicc interface 105
+  cpu 106: mpidr 0x300040000, gicc interface 106
+  cpu 107: mpidr 0x300050000, gicc interface 107
+  cpu 108: mpidr 0x300000000, gicc interface 108
+  cpu 109: mpidr 0x300010000, gicc interface 109
+  cpu 110: mpidr 0x3000a0000, gicc interface 110
+  cpu 111: mpidr 0x3000b0000, gicc interface 111
+  cpu 112: mpidr 0x300100000, gicc interface 112
+  cpu 113: mpidr 0x300110000, gicc interface 113
+  cpu 114: mpidr 0x3001a0000, gicc interface 114
+  cpu 115: mpidr 0x3001b0000, gicc interface 115
+  cpu 116: mpidr 0x300200000, gicc interface 116
+  cpu 117: mpidr 0x300210000, gicc interface 117
+  cpu 118: mpidr 0x3002a0000, gicc interface 118
+  cpu 119: mpidr 0x3002b0000, gicc interface 119
+  cpu 120: mpidr 0x3002c0000, gicc interface 120
+  cpu 121: mpidr 0x3002d0000, gicc interface 121
+  cpu 122: mpidr 0x300260000, gicc interface 122
+  cpu 123: mpidr 0x300270000, gicc interface 123
+  cpu 124: mpidr 0x3001c0000, gicc interface 124
+  cpu 125: mpidr 0x3001d0000, gicc interface 125
+  cpu 126: mpidr 0x300160000, gicc interface 126
+  cpu 127: mpidr 0x300170000, gicc interface 127
+  cpu 128: mpidr 0x3000c0000, gicc interface 128
+  cpu 129: mpidr 0x3000d0000, gicc interface 129
+  cpu 130: mpidr 0x300060000, gicc interface 130
+  cpu 131: mpidr 0x300070000, gicc interface 131
+  cpu 132: mpidr 0x300020000, gicc interface 132
+  cpu 133: mpidr 0x300030000, gicc interface 133
+  cpu 134: mpidr 0x300080000, gicc interface 134
+  cpu 135: mpidr 0x300090000, gicc interface 135
+  cpu 136: mpidr 0x300120000, gicc interface 136
+  cpu 137: mpidr 0x300130000, gicc interface 137
+  cpu 138: mpidr 0x300180000, gicc interface 138
+  cpu 139: mpidr 0x300190000, gicc interface 139
+  cpu 140: mpidr 0x300220000, gicc interface 140
+  cpu 141: mpidr 0x300230000, gicc interface 141
+  cpu 142: mpidr 0x300280000, gicc interface 142
+  cpu 143: mpidr 0x300290000, gicc interface 143
+  cpu 144: mpidr 0x200280000, gicc interface 144
+  cpu 145: mpidr 0x200290000, gicc interface 145
+  cpu 146: mpidr 0x200220000, gicc interface 146
+  cpu 147: mpidr 0x200230000, gicc interface 147
+  cpu 148: mpidr 0x200180000, gicc interface 148
+  cpu 149: mpidr 0x200190000, gicc interface 149
+  cpu 150: mpidr 0x200120000, gicc interface 150
+  cpu 151: mpidr 0x200130000, gicc interface 151
+  cpu 152: mpidr 0x200080000, gicc interface 152
+  cpu 153: mpidr 0x200090000, gicc interface 153
+  cpu 154: mpidr 0x200020000, gicc interface 154
+  cpu 155: mpidr 0x200030000, gicc interface 155
+  cpu 156: mpidr 0x200060000, gicc interface 156
+  cpu 157: mpidr 0x200070000, gicc interface 157
+  cpu 158: mpidr 0x2000c0000, gicc interface 158
+  cpu 159: mpidr 0x2000d0000, gicc interface 159
+  cpu 160: mpidr 0x200160000, gicc interface 160
+  cpu 161: mpidr 0x200170000, gicc interface 161
+  cpu 162: mpidr 0x2001c0000, gicc interface 162
+  cpu 163: mpidr 0x2001d0000, gicc interface 163
+  cpu 164: mpidr 0x200260000, gicc interface 164
+  cpu 165: mpidr 0x200270000, gicc interface 165
+  cpu 166: mpidr 0x2002c0000, gicc interface 166
+  cpu 167: mpidr 0x2002d0000, gicc interface 167
+  cpu 168: mpidr 0x2002a0000, gicc interface 168
+  cpu 169: mpidr 0x2002b0000, gicc interface 169
+  cpu 170: mpidr 0x200200000, gicc interface 170
+  cpu 171: mpidr 0x200210000, gicc interface 171
+  cpu 172: mpidr 0x2001a0000, gicc interface 172
+  cpu 173: mpidr 0x2001b0000, gicc interface 173
+  cpu 174: mpidr 0x200100000, gicc interface 174
+  cpu 175: mpidr 0x200110000, gicc interface 175
+  cpu 176: mpidr 0x2000a0000, gicc interface 176
+  cpu 177: mpidr 0x2000b0000, gicc interface 177
+  cpu 178: mpidr 0x200000000, gicc interface 178
+  cpu 179: mpidr 0x200010000, gicc interface 179
+  cpu 180: mpidr 0x200040000, gicc interface 180
+  cpu 181: mpidr 0x200050000, gicc interface 181
+  cpu 182: mpidr 0x2000e0000, gicc interface 182
+  cpu 183: mpidr 0x2000f0000, gicc interface 183
+  cpu 184: mpidr 0x200140000, gicc interface 184
+  cpu 185: mpidr 0x200150000, gicc interface 185
+  cpu 186: mpidr 0x2001e0000, gicc interface 186
+  cpu 187: mpidr 0x2001f0000, gicc interface 187
+  cpu 188: mpidr 0x200240000, gicc interface 188
+  cpu 189: mpidr 0x200250000, gicc interface 189
+  cpu 190: mpidr 0x2002e0000, gicc interface 190
+  cpu 191: mpidr 0x2002f0000, gicc interface 191
+Chosen UART:
+  kind: 8250
+  regs: 0xb5000000, 0x1000
+  irq: 856
+  clock: 0
+Chosen interrupt controller:
+  kind: gicv3
+  regs: 0x9fc000000, 0x10000
+        0x9fc100000, 0x0
+Generic timer from fdt:
+  frequency: 0 Hz (not stated; kernel uses CNTFRQ_EL0)
+  phys: INTID 30
+  virt: INTID 27
+  hyp-phys: INTID 26
+  hyp-virt: INTID 28
+kernel:
+  text: 0xffff000000000000, 0x1d1000
+  data: 0xffff0000001e1000, 0x166000
+  entry: 0xffff000000093808
+rtc: firmware time is 2026-12-15 02:03:22 (1797300202)
+Kernel stack at 0xffff000002a3b000
+System provided memory map:
+  phys: 0x40000b00000-0x40001900000, virt: 0x00000000-0x00e00000, size = 0x00e00000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40001900000-0x40013926000, virt: 0x00000000-0x12026000, size = 0x12026000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x40013926000-0x4001392b000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x4001392b000-0x4001392c000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x4001392c000-0x40013df0000, virt: 0x00000000-0x004c4000, size = 0x004c4000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x40013df0000-0x40013df2000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40013df2000-0x40013ffb000, virt: 0x00000000-0x00209000, size = 0x00209000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x40013ffb000-0x40013ffe000, virt: 0x00000000-0x00003000, size = 0x00003000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40013ffe000-0x400141f3000, virt: 0x00000000-0x001f5000, size = 0x001f5000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x400141f3000-0x400141f4000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x400141f4000-0x40014626000, virt: 0x00000000-0x00432000, size = 0x00432000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x40014626000-0x40014628000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40014628000-0x400147a8000, virt: 0x00000000-0x00180000, size = 0x00180000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x400147a8000-0x400147aa000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x400147aa000-0x40014834000, virt: 0x00000000-0x0008a000, size = 0x0008a000, type: EfiLoaderCode (0x1), attr: 0xe
+  phys: 0x40014834000-0x40014836000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x40014836000-0x40014837000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40014837000-0x40014843000, virt: 0x00000000-0x0000c000, size = 0x0000c000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x40014843000-0x40014844000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40014844000-0x400148c4000, virt: 0x00000000-0x00080000, size = 0x00080000, type: EfiLoaderData (0x2), attr: 0xe
+  phys: 0x400148c4000-0x40014f18000, virt: 0x00000000-0x00654000, size = 0x00654000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40014f18000-0x40014f3f000, virt: 0x00000000-0x00027000, size = 0x00027000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40014f3f000-0x40014f4a000, virt: 0x00000000-0x0000b000, size = 0x0000b000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40014f4a000-0x40014f8a000, virt: 0x00000000-0x00040000, size = 0x00040000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40014f8a000-0x40014f90000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40014f90000-0x40014fdc000, virt: 0x00000000-0x0004c000, size = 0x0004c000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40014fdc000-0x40014fe7000, virt: 0x00000000-0x0000b000, size = 0x0000b000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40014fe7000-0x40014ff4000, virt: 0x00000000-0x0000d000, size = 0x0000d000, type: EfiACPIReclaimMemory (0x9), attr: 0xe
+  phys: 0x40014ff4000-0x40014ff7000, virt: 0x00000000-0x00003000, size = 0x00003000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40014ff7000-0x40014ff9000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiACPIReclaimMemory (0x9), attr: 0xe
+  phys: 0x40014ff9000-0x400150f9000, virt: 0x00000000-0x00100000, size = 0x00100000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x400150f9000-0x400151d4000, virt: 0x00000000-0x000db000, size = 0x000db000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x400151d4000-0x40015200000, virt: 0x00000000-0x0002c000, size = 0x0002c000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40015200000-0x4001523d000, virt: 0x00000000-0x0003d000, size = 0x0003d000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x4001523d000-0x4001527b000, virt: 0x00000000-0x0003e000, size = 0x0003e000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x4001527b000-0x40015295000, virt: 0x00000000-0x0001a000, size = 0x0001a000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40015295000-0x400152b0000, virt: 0x00000000-0x0001b000, size = 0x0001b000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x400152b0000-0x400152c0000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiReservedMemoryType (0x0), attr: 0xe
+  phys: 0x400152c0000-0x40015321000, virt: 0x00000000-0x00061000, size = 0x00061000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40015321000-0x40015325000, virt: 0x00000000-0x00004000, size = 0x00004000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40015325000-0x40015376000, virt: 0x00000000-0x00051000, size = 0x00051000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40015376000-0x40015380000, virt: 0x00000000-0x0000a000, size = 0x0000a000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40015380000-0x40015390000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiReservedMemoryType (0x0), attr: 0xe
+  phys: 0x40015390000-0x40015496000, virt: 0x00000000-0x00106000, size = 0x00106000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40015496000-0x40015497000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40015497000-0x400154ef000, virt: 0x00000000-0x00058000, size = 0x00058000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x400154ef000-0x400154fc000, virt: 0x00000000-0x0000d000, size = 0x0000d000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x400154fc000-0x40015527000, virt: 0x00000000-0x0002b000, size = 0x0002b000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40015527000-0x40015528000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40015528000-0x40015539000, virt: 0x00000000-0x00011000, size = 0x00011000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40015539000-0x4001553d000, virt: 0x00000000-0x00004000, size = 0x00004000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x4001553d000-0x40015570000, virt: 0x00000000-0x00033000, size = 0x00033000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40015570000-0x40015578000, virt: 0x00000000-0x00008000, size = 0x00008000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40015578000-0x40015579000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiACPIReclaimMemory (0x9), attr: 0xe
+  phys: 0x40015579000-0x40015581000, virt: 0x00000000-0x00008000, size = 0x00008000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40015581000-0x4001558e000, virt: 0x00000000-0x0000d000, size = 0x0000d000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x4001558e000-0x40015596000, virt: 0x00000000-0x00008000, size = 0x00008000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40015596000-0x400155ab000, virt: 0x00000000-0x00015000, size = 0x00015000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x400155ab000-0x400155b3000, virt: 0x00000000-0x00008000, size = 0x00008000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x400155b3000-0x400155bf000, virt: 0x00000000-0x0000c000, size = 0x0000c000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x400155bf000-0x40016190000, virt: 0x00000000-0x00bd1000, size = 0x00bd1000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40016190000-0x40016570000, virt: 0x00000000-0x003e0000, size = 0x003e0000, type: EfiRuntimeServicesCode (0x5), attr: 0x800000000000000e
+  phys: 0x40016570000-0x400168a0000, virt: 0x00000000-0x00330000, size = 0x00330000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x400168a0000-0x40016d50000, virt: 0x00000000-0x004b0000, size = 0x004b0000, type: EfiRuntimeServicesData (0x6), attr: 0x800000000000000e
+  phys: 0x40016d50000-0x40016d5a000, virt: 0x00000000-0x0000a000, size = 0x0000a000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x40016d5a000-0x40016d5b000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40016d5b000-0x40016d8e000, virt: 0x00000000-0x00033000, size = 0x00033000, type: EfiBootServicesCode (0x3), attr: 0xe
+  phys: 0x40016d8e000-0x40018000000, virt: 0x00000000-0x01272000, size = 0x01272000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40018000000-0x4001f000000, virt: 0x00000000-0x07000000, size = 0x07000000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x4001f000000-0x40020000000, virt: 0x00000000-0x01000000, size = 0x01000000, type: EfiBootServicesData (0x4), attr: 0xe
+  phys: 0x40020000000-0x43000000000, virt: 0x00000000-0x2fe0000000, size = 0x2fe0000000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x60000000000-0x63000000000, virt: 0x00000000-0x3000000000, size = 0x3000000000, type: EfiConventionalMemory (0x7), attr: 0xe
+  phys: 0x40000000000-0x40000b00000, virt: 0x00000000-0x00b00000, size = 0x00b00000, type: EfiReservedMemoryType (0x0), attr: 0xe
+Efi loader symbols offset: 0x400147aa000:
+Current Exception Level EL2
+TTBR0: 40017fef000 TTBRx: 40017fef000 SCTLR: 30c5183d TCR: 80853510
+MMU Enabled, Granularity 4KB, bits 48
+Kernel entry accessibility W: 0 R: 0
+kernel_args: version 1, 7541 bytes
+Calling ExitBootServices. So long, EFI!
+Welcome to kernel debugger output!
+DeBeOS -- ARM-first, descended from Haiku/BeOS
+Haiku revision: hrev59996, debug level: 2
+kernel build roottable-guard-1, compiled Dec 14 2026 22:55:23
+PSCI conduit: smc
+arm64: VHE host, thread pointer in TPIDR_EL2 (702 kernel sites patched)
+arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x410fd841)
+arm64_pmu: overflow interrupt gsiv from madt = 23 (architected PPI 7)
+arm64_pmu: PMUv3 present (PMUVer 7), 64 bit event counters, enabled by boot setting
+arm64: cpu 0 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64_pmu: 6 of 8 event counters programmed on all CPUs (1 reserved for sampling)
+arm64_pmu:   [0] 0x0008 inst-retired
+arm64_pmu:   [1] 0x0023 stall_frontend
+arm64_pmu:   [2] 0x0024 stall_backend
+arm64_pmu:   [3] 0x0003 data-l1
+arm64_pmu:   [4] 0x0017 l2
+arm64_pmu:   [5] 0x0005 data-tlb
+arm64_pmu:   [7] 0x0011 cpu-cycles -- sampling, period 10000000 cycles
+early: pulling page 400148c6000 (1 so far)
+early: pulling page 40014ac7000 (2 so far)
+early: pulling page 40014cc8000 (3 so far)
+early: pulling page 40014ec9000 (4 so far)
+kernel malloc: using slab_heap
+early: pulling page 400136ee000 (5 so far)
+early: pulling page 400134ed000 (6 so far)
+early: pulling page 400132ec000 (7 so far)
+early: pulling page 400130eb000 (8 so far)
+early: pulling page 402022b6000 (4096 so far)
+early: pulling page 404022b6000 (8192 so far)
+early: pulling page 406024b6000 (12288 so far)
+early: pulling page 408024b6000 (16384 so far)
+early: pulling page 40a024b6000 (20480 so far)
+mark_page_range_in_use(0x0, 0x40000b00): start page is before free list
+arm64: cpu 0: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arch_vm_translation_map_init_post_area
+uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+reserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+gicv3: gicd 0x9fc000000 (size 0x10000), arch rev 4, typer 0xe97f051e, fallback stride 0x40000
+gicv3: redistributor region 0: 0x9fc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+gicv3: redistributor region 1: 0xafc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+gicv3: redistributor region 2: 0xbfc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+gicv3: redistributor region 3: 0xcfc100000 size 0xc00000, stride 0x40000, 48 PEs, arch rev 4
+gicv3: 992 interrupt lines, 960 extended spis, gicd_ctlr 0x12
+gicv3: 192 redistributor(s) across 4 region(s) for 192 cpu(s); 192 report vlpis, 0 report last
+arm64: cpu 75: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 168: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 120: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 57: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 48: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 78: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 139: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 70: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 71: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 76: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 77: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 118: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 60: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 92: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 70 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 57 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 58: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 118 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 96: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 102: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 71 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 79: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 82: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 85: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 94: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 32: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 114: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 48 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 136: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 47: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 79 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 10: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 53: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 34: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 166: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 49: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 136 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 55: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 72: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 75 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 58 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 49 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 32 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 166 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 119: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 88: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 52: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 55 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 164: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 50: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 8: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 96 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 114 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 124: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 88 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 56: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 73: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 126: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 92 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 47 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 56 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 50 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 14: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 97: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 140: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 72 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 74: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 76 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 61: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 13: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 34 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 167: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 124 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 54: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 169: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 51: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 52 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 115: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 126 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 104: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 170: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 125: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 90: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 98: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 102 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 74 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 78 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 97 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 142: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 73 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 44: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 10 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 54 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 59: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 98 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 42: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 77 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 59 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 138: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 42 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 112: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 44 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 11: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 69: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 41: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 115 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 138 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 43: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 127: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 89: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 139 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 43 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 80: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 99: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 80 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 51 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 105: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 81: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 127 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 119 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 93: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 99 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 81 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 100: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 169 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 125 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 120 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 93 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 121: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 66: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 35: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 110: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 82 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 167 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 33: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 116: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 66 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 121 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 89 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 164 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 94 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 122: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 95: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 140 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 83: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 95 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 122 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 64: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 12: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 60 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 53 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 83 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 67: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 61 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 64 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 116 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 11 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 62: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 90 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 188: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 62 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 188 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 31: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 112 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 100 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 189: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 63: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 13 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 86: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 91: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 101: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 84: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 68: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 84 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 67 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 86 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 189 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 85 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 68 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 69 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 91 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 104 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 87: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 8 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 87 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 63 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 1: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 65: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 110 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 130: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 130 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 1 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 2: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 2 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 3: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 3 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 4: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 4 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 5: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 131: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 131 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 132: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 132 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 5 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 6: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 6 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 45: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 45 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 7: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 168 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 117: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 103: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 113: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 128: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 113 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 105 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 165: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 165 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 65 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 191: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 14 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 7 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 15: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 15 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 20: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 191 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 107: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 190: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 33 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 190 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 111: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 186: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 111 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 187: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 20 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 21: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 128 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 129: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 129 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 134: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 134 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 135: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 135 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 137: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 117 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 186 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 123: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 123 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 21 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 16: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 16 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 17: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 137 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 18: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 18 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 17 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 19: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 19 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 22: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 22 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 40: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 46: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 46 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 40 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 38: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 41 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 38 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 39: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 23: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 39 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 23 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 28: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 29: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 28 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 29 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 30: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 31 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 30 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 12 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 36: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 37: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 36 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 37 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 142 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 143: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 35 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 143 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 141: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 103 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 141 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 101 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 9: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 144: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 9 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 144 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 145: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 146: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 145 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 146 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 147: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 24: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 147 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 24 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 25: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 26: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 25 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 26 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 27: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 170 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 27 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 187 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 171: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 162: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 171 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 162 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 163: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 172: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 163 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 172 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 106: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 107 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 106 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 173: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 160: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 173 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 160 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 133: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 161: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 133 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 161 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 184: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 149: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 184 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 149 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 108: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 109: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 108 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 109 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 148: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 185: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 148 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 185 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 150: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 151: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 150 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 151 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 182: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 183: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 182 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 183 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 174: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 175: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 174 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 175 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 158: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 159: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 158 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 159 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 176: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 177: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 176 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 177 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 156: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 157: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 156 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 157 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 152: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 153: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 152 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 153 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 180: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 181: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 180 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 181 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 154: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 155: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 154 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 155 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 178: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 179: empty TTBR0 table 0x400148c4000 (TTBR0 0x400148c4000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+arm64: cpu 178 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64: cpu 179 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+arm64 CPU: MIDR_EL1 0x410fd841 -- ARM Neoverse-V3 r0p1
+arm64 CPU: core clock 3300100299 Hz (3300 MHz), measured against the generic timer
+arch_timer: generic timer at 1000000000 Hz (CNTFRQ_EL0), max interval 2147483 us, EL2 physical timer on INTID 26 (firmware)
+io-interrupt: vector 26 assigned to CPU 0
+allocate_commpage_entry(2, 8) -> 0x0000000000000200
+arch_rtc_init: firmware time 1797300202 s at 184356156 us uptime
+arch_vm_translation_map_init_post_sem
+scheduler_init: found 192 logical cpus and 0 cache levels
+scheduler switches: single core: false, cpu load tracking: true, core load tracking: true, cpu freq scaling: false
+scheduler: switching to low latency mode
+gicv3-its: ITS id 2 at 0x9fc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 3 at 0xafc040000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 4 at 0xafc080000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 5 at 0xafc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 8 at 0xbfc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: ITS id 11 at 0xcfc0c0000: typer 0x4bf800026f33: itt entry size 4, 16 event id bits, 20 device id bits, pta 0, up to 512 collections
+gicv3-its: device table: two-level, 16384 bytes, 20 DeviceID bits (ITS has 20), entry 8 bytes, granule 4096
+gicv3-its: lpis enabled on 192 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 12288 KiB of pending tables, boot redistributor 0x9fc100000 (processor 0)
+allocate_io_interrupt_vectors: allocated 256 vectors starting from 1020
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0x9fc0d0040 (ITS id 2, 1 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xafc050040 (ITS id 3, 2 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xafc090040 (ITS id 4, 3 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xafc0d0040 (ITS id 5, 4 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xbfc0d0040 (ITS id 8, 5 of 6)
+gicv3-its: ready, 256 vectors from 1020, 192 collection(s), translater 0xcfc0d0040 (ITS id 11, 6 of 6)
+allocate_commpage_entry(3, 4) -> 0x0000000000000208

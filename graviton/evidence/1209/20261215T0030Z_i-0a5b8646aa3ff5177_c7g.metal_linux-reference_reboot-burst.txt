@@ -1,0 +1,50 @@
+== 6.18.65-133.195.amzn2023.aarch64
+        Device (GPO0)
+        {
+            Name (_HID, "ARMH0061")  // _HID: Hardware ID
+            Name (_ADR, Zero)  // _ADR: Address
+            Name (_UID, Zero)  // _UID: Unique ID
+            Method (_AEI, 0, Serialized)  // _AEI: ACPI Event Interrupts
+            {
+                Name (RBUF, ResourceTemplate ()
+                {
+                    GpioInt (Edge, ActiveHigh, Exclusive, PullUp, 0x0000,
+                        "GPO0", 0x00, ResourceConsumer, ,
+                        )
+                        {   // Pin list
+                            0x0000
+                        }
+                })
+                Return (RBUF) /* \_SB_.GPO0._AEI.RBUF */
+            }
+            Method (_E00, 0, NotSerialized)  // _Exx: Edge-Triggered GPE, xx=0x00-0xFF
+            {
+                Notify (PWRB, 0x80) // Status Change
+            }
+            Name (_CRS, ResourceTemplate ()  // _CRS: Current Resource Settings
+            {
+                QWordMemory (ResourceProducer, PosDecode, MinFixed, MaxFixed, NonCacheable, ReadWrite,
+                    0x0000000000000000, // Granularity
+                    0x000000B8FDB08000, // Range Minimum
+                    0x000000B8FDB08FFF, // Range Maximum
+                    0x0000000000000000, // Translation Offset
+                    0x0000000000001000, // Length
+                    ,, , AddressRangeMemory, TypeStatic)
+                Interrupt (ResourceConsumer, Level, ActiveHigh, Exclusive, ,, )
+                {
+                    0x0000002B,
+                }
+            })
+        }
+        Device (PWRB)
+        {
+            Name (_HID, "PNP0C0C" /* Power Button Device */)  // _HID: Hardware ID
+            Name (_ADR, Zero)  // _ADR: Address
+            Name (_UID, Zero)  // _UID: Unique ID
+        }
+    }
+}
+== irqlog (epoch, cumulative ARMH0061 pin-0 interrupts sampled every 200 ms; previous boot; logind HandlePowerKey=ignore)
+1797294571.442015579 0
+1797294578.448102964 1
+last sample: 1797294600.472573084 1

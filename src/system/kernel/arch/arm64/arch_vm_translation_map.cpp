@@ -300,7 +300,18 @@ map_page_early(phys_addr_t ptPa, int level, addr_t va, phys_addr_t pa,
 			table = pteVal & kPteAddrMask;
 		} else {
 			table = vm_allocate_early_physical_page(args) << page_bits;
-			dprintf("early: pulling page %lx\n", table);
+			// One line per table page is fine on a small guest, but mapping
+			// the vm_page array of a metal box with a 1856 GiB hole between
+			// its NUMA nodes pulls 22447 of them (c9g.metal-48xl, #1181): 670
+			// KB of serial that pushes the loader and early kernel out of
+			// get-console-output's buffer. Keep the first few and then a
+			// running count.
+			static uint32 sPulledPages = 0;
+			sPulledPages++;
+			if (sPulledPages <= 8 || (sPulledPages % 4096) == 0) {
+				dprintf("early: pulling page %lx (%" B_PRIu32 " so far)\n",
+					table, sPulledPages);
+			}
 			uint64_t* newTableVa = TableFromPa(table);
 
 			if (type == 0x1) {

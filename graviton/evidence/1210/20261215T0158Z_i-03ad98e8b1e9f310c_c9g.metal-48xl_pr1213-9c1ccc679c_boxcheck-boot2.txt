@@ -1,0 +1,48 @@
+== boot count
+0
+== this boot: gicv3-its / IORT / MSI / errors
+  KERN: PCI: segment 2: IORT present, MSI DeviceIDs come from it
+  KERN: PCI: segment 3: IORT present, MSI DeviceIDs come from it
+  KERN: PCI: IORT: segment 3 rid 0x500 -> ITS DeviceID 0x10500 on ITS id 3 (ITS group node 0x48)
+  KERN: gicv3-its: ITS id 3: mapped DeviceID 0x10500, doorbell 0xafc050040
+  KERN: gicv3-its: ITS id 3: allocated 1 vector(s) from 1020 for DeviceID 0x10500 in 54058 us
+  KERN: msix configured for 1 vectors
+  KERN: nvme_disk: using MSI-X
+  KERN: package_daemon: [414806813:   259] KERN: PCI: IORT: segment 2 rid 0x400 -> ITS DeviceID 0x400 on ITS id 4 (ITS group node 0x60)
+  KERN: gicv3-its: ITS id 4: mapped DeviceID 0x400, doorbell 0xafc090040
+  KERN: package_daemon: [414956522:   259] KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 60549 us
+  KERN: msix configured for 2 vectors
+  KERN: ena: using MSI-X, management irq 1021, io irq 1022
+  KERN: ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+  KERN: interrupts: rebalanced vector 1022 from CPU 5 to CPU 150
+  KERN: ena: fault injection: keep-alive suppression = 1
+  KERN: ena: keep-alive deadline missed (6692 ms since the last event, limit 6000 ms, reason keep-alive timeout); miss 1 of 2 (datapath idle), not resetting yet
+  KERN: [33mena:[0m keep-alive watchdog timeout: 7763 ms since the last event (limit 6000 ms), reason keep-alive timeout, after 2 consecutive missed deadlines
+  KERN: ena: resetting the device, reason 1 (reset #1)
+  KERN: gicv3-its: freed 2 vector(s) from 1021 in 184 us
+  KERN: PCI: IORT: segment 2 rid 0x400 -> ITS DeviceID 0x400 on ITS id 4 (ITS group node 0x60)
+  KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 161 us
+  KERN: msix configured for 2 vectors
+  KERN: ena: using MSI-X, management irq 1021, io irq 1022
+  KERN: ena: device reset completed in 1156 ms (reset #1); interrupts since: 12 management, 0 io
+  KERN: interrupts: rebalanced vector 1022 from CPU 7 to CPU 170
+  KERN: ena: fault injection: keep-alive suppression = 1
+  KERN: ena: keep-alive deadline missed (6019 ms since the last event, limit 6000 ms, reason keep-alive timeout); miss 1 of 2 (datapath idle), not resetting yet
+  KERN: [33mena:[0m keep-alive watchdog timeout: 7089 ms since the last event (limit 6000 ms), reason keep-alive timeout, after 2 consecutive missed deadlines
+  KERN: ena: resetting the device, reason 1 (reset #2)
+  KERN: gicv3-its: freed 2 vector(s) from 1021 in 195 us
+  KERN: PCI: IORT: segment 2 rid 0x400 -> ITS DeviceID 0x400 on ITS id 4 (ITS group node 0x60)
+  KERN: gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 203 us
+  KERN: msix configured for 2 vectors
+  KERN: ena: using MSI-X, management irq 1021, io irq 1022
+  KERN: ena: device reset completed in 1189 ms (reset #2); interrupts since: 12 management, 0 io
+== error counts (this boot)
+command queue stalled              0
+timed out waiting                  0
+did not become quiescent           0
+mapping its collections failed     0
+no further commands                0
+could not be discarded             0
+== net
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet addr: 10.129.5.249, Bcast: 10.129.7.255, Mask: 255.255.252.0

@@ -1,0 +1,76 @@
+# c8g.metal-24xl, PR #1214 image ami-034aaff0705aa1813 (non-packaged pl061_acpi_event sha256 74e4d052a401d07d...), us-east-2
+# rtest.sh summaries. NOTE: the field 't(last guest serial line before firmware)' is mislabelled: it is the first
+# firmware line. The guest's own last line is in the timestamped capture below (first column = s since request).
+# Captures from the 01:41:38Z reboot were block-buffered (timestamps unusable) and are not included.
+== reboot on i-021c65933720af028 at 2026-12-15T01:41:38Z (serial offset 237446)
+t(last guest serial line before firmware)=241s
+t(first pl061 signalled)=3s t(new boot loader output)=nones t(next boot banner)=238s t(stopped)=n/as
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 0 signalled; running _E00
+== stop on i-021c65933720af028 at 2026-12-15T02:26:49Z (serial offset 510169)
+t(last guest serial line before firmware)=1s
+t(first pl061 signalled)=3s t(new boot loader output)=nones t(next boot banner)=n/as t(stopped)=238s
+before next boot: 1 'signalled' lines, 0 'could not queue', 0 unhandled/stuck lines
+      1 pl061: pin 0 signalled; running _E00
+
+## timestamped serial c8gm.txt.stop.1797301609.ts (app_server/USB spam removed; first 60 lines)
+1 pl061: pin 0 signalled; running _E00
+261 [2J[01;01H[=3h[2J[09D[2J[04Ddiscovered uart from acpi: base=83700000, irq=856, clock=0, reg_shift=0
+261 acpi: searching 12 entries for table 'APIC'
+261 acpi: Looking for 'APIC'. Skipping 'FACP'
+261 acpi: Looking for 'APIC'. Skipping 'HEST'
+261 acpi: Looking for 'APIC'. Skipping 'GTDT'
+261 acpi: Found 'APIC' @ 0x0000010014e1fed4
+261 discovered gic its from acpi: id 1 at b8fc080000
+261 discovered gic from acpi: version=4, gicd=b8fc000000, gicr=b8fc180000 (size 0), its=b8fc080000, 96 pes
+261 acpi: pmu overflow gsiv (madt gicc performance interrupt) = 23
+261   gicr region 0: b8fc180000 (size 1800000), 96 redistributors, stride 40000
+261 acpi: searching 12 entries for table 'GTDT'
+261 acpi: Looking for 'GTDT'. Skipping 'FACP'
+261 acpi: Looking for 'GTDT'. Skipping 'HEST'
+261 acpi: Found 'GTDT' @ 0x0000010014e1fecc
+261 generic timer from acpi gtdt (revision 2, 96 bytes):
+261   frequency: not stated by this table; kernel uses CNTFRQ_EL0
+261   counter block: 0xffffffffffffffff (not provided)
+261   phys timer interrupt: 30
+261   virt timer interrupt: 27
+261   hyp-phys timer interrupt: 26
+261 acpi: searching 12 entries for table 'FACP'
+261 acpi: Found 'FACP' @ 0x0000010014e1febc
+261 discovered psci from acpi: conduit=smc
+261 efi/fdt: Probing for device trees from UEFI...
+261 GOP protocol not found
+261 Welcome to the DeBeOS boot loader! (based on Haiku)
+261 Haiku revision: hrev59996
+261 efi/network: EFI reports network unavaiable
+261 add_partitions_for(0x0000010014c06558, mountFS = no)
+261 add_partitions_for(fd = 0, mountFS = no)
+261 0x0000010014c065b0 Partition::Partition
+261 0x0000010014c065b0 Partition::Scan()
+261 check for partitioning_system: GUID Partition Map
+261 EFI header: EFI PART
+261 EFI revision: 10000
+261 header size: 92
+261 header CRC: 366e07dd
+261 absolute block: 1
+261 alternate block: 41943039
+261 first usable block: 34
+261 last usable block: 41943006
+261 disk GUID: 989dfd2d-b5ad-48ef-9317-bdb078fae526
+261 entries block: 2
+261 entry size:  128
+261 entry count: 128
+262 entries CRC: e5dd75c
+262 EFI header: EFI PART
+262 EFI revision: 10000
+262 header size: 92
+262 header CRC: d8efdb53
+262 absolute block: 41943039
+262 alternate block: 1
+262 first usable block: 34
+262 last usable block: 41943006
+262 disk GUID: 989dfd2d-b5ad-48ef-9317-bdb078fae526
+262 entries block: 41943007
+262 entry size:  128
+262 entry count: 128
+262 entries CRC: e5dd75c
