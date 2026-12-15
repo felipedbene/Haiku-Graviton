@@ -85,6 +85,10 @@ What it checks:
      prune (keep 0); a target with a snapshot-only hand pin stays a hand pin
      through demotion and two promotes; prune keeps a plain candidate whose
      snapshot alone is hand-protected or unreadable.
+     Delta review 4: an outgoing canonical whose snapshots cannot be listed is
+     demoted with pinned-by=hand (case 10); prune keeps a candidate whose
+     snapshot alone carries auto-delete=no, an instance-store image whose only
+     protection is pinned-by=<name>, and labels an AMI-side hand pin as such.
 
   --script PATH  the haiku-canonical to test (default: the sibling). Pointing it
                  at the pre-fix script must make this FAIL.
@@ -591,6 +595,10 @@ def t_promote_snapshot_lookup_failures(script):
             check("prune SKIPPED" in r.out, "%s closing prune skipped" % tag)
             check("or a snapshot lookup" in r.out, "%s SKIPPED message names a snapshot lookup" % tag)
             check(r.tags(who).get("auto-delete") == "no", "%s %s AMI still tagged auto-delete=no" % (tag, who))
+            if who == "ami-cur":
+                check(r.tags("ami-cur").get("pinned-by") == "hand",
+                      "%s demoted canonical with unlistable snapshots gets pinned-by=hand, never haiku-canonical (got %s)"
+                      % (tag, r.tags("ami-cur")))
 
 
 def t_prune_multi_canonical(script):
@@ -935,6 +943,32 @@ def t_one_hand_rule_everywhere(script):
     check("ami-free" not in r.state["images"], "unprotected ami-free retired")
 
 
+def t_prune_keep_reasons(script):
+    print("delta review 4: prune keeps snapshot auto-delete=no, instance-store pinned-by=<name>; exact labels")
+    st = account({
+        "ami-canon": image("2026-12-15T10:00:00.000Z", {"candidate": "true", "canonical": "true", "auto-delete": "no"}),
+        "ami-snapno": image("2026-12-14T10:00:00.000Z", {"candidate": "true"}),
+        "ami-istore": image("2026-12-13T10:00:00.000Z", {"candidate": "true", "pinned-by": "alice"}, nsnaps=0),
+        "ami-amihand": image("2026-12-12T10:00:00.000Z", {"candidate": "true", "pinned-by": "bob"}),
+        "ami-free": image("2026-12-11T10:00:00.000Z", {"candidate": "true"}),
+    })
+    st["images"]["ami-istore"]["root"] = "instance-store"
+    st["snaps"]["snap-snapno-0"]["tags"]["auto-delete"] = "no"
+    st["snaps"]["snap-amihand-0"]["tags"] = {}
+    r = Run(script, st, ["prune", "--apply", "--keep", "0"])
+    show(r)
+    check(r.rc == 0, "exit 0")
+    check(any("KEEP" in l and "(protected: snapshot auto-delete=no)" in l for l in r.line("ami-snapno")),
+          "ami-snapno is KEEP (protected: snapshot auto-delete=no)")
+    check(any("KEEP" in l and "hand pin on the AMI" in l and "pinned-by=alice" in l for l in r.line("ami-istore")),
+          "instance-store ami-istore with only pinned-by=alice is KEEP (hand pin on the AMI)")
+    check(any("KEEP" in l and "hand pin on the AMI" in l and "pinned-by=bob" in l and "snapshot" not in l
+              for l in r.line("ami-amihand")), "ami-amihand label names the AMI, not a snapshot")
+    check({"ami-snapno", "ami-istore", "ami-amihand"} <= set(r.state["images"])
+          and {"snap-snapno-0", "snap-amihand-0"} <= set(r.state["snaps"]), "all three kept with their snapshots")
+    check("ami-free" not in r.state["images"], "unprotected ami-free retired")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--script", default=os.path.join(HERE, "haiku-canonical"))
@@ -949,7 +983,7 @@ def main():
               t_promote_unreleased_older_pin, t_two_failure_hand_pin,
               t_promote_hand_pinned_target, t_prune_each_canonical_guard,
               t_release_skips_hand_taken_pin, t_release_snapshot_and_exact_values,
-              t_one_hand_rule_everywhere):
+              t_one_hand_rule_everywhere, t_prune_keep_reasons):
         t(a.script)
     if FAILURES:
         print("haiku-canonical-selftest: %d FAILED" % len(FAILURES))

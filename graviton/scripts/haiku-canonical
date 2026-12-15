@@ -119,9 +119,9 @@ pin_state() {
 # pin: fail safe); rc 1 when all are readable and none is a hand pin. Sets
 # SH_PB to the first named pinned-by (not haiku-canonical) on a snapshot.
 SNAP_PIN_QUERY='Snapshots[].[SnapshotId,join(`""`,[`"ad="`,Tags[?Key==`auto-delete`].Value|[0]||`""`]),join(`""`,[`"rf="`,Tags[?Key==`rollback-for`].Value|[0]||`""`]),join(`""`,[`"pb="`,Tags[?Key==`pinned-by`].Value|[0]||`""`])]'
-SH_PB=""
+SH_PB="" SH_AD=""
 snaps_hand() {
-	SH_PB=""
+	SH_PB="" SH_AD=""
 	[ $# -gt 0 ] || return 1
 	local out n sid ad rf pb rc=1
 	out="$(aws ec2 describe-snapshots --region "$REGION" --snapshot-ids "$@" \
@@ -134,7 +134,17 @@ snaps_hand() {
 		if [ -z "$SH_PB" ] && [ -n "$pb" ] && [ "$pb" != "$PIN_VAL" ]; then
 			SH_PB="$pb"
 		fi
-		! is_hand_pin "${ad#ad=}" "${rf#rf=}" "$pb" || rc=0
+		ad="${ad#ad=}"
+		# First protective snapshot auto-delete (anything but unset/yes/true):
+		# not a hand pin by itself (no is the script's own value), but prune
+		# must not delete a snapshot a person protected that way.
+		if [ -z "$SH_AD" ]; then
+			case "$(printf '%s' "$ad" | tr '[:upper:]' '[:lower:]')" in
+				''|yes|true) ;;
+				*) SH_AD="$ad" ;;
+			esac
+		fi
+		! is_hand_pin "$ad" "${rf#rf=}" "$pb" || rc=0
 	done <<< "$out"
 	return $rc
 }
@@ -149,25 +159,29 @@ snaps_hand() {
 # sets IH_AD / IH_RF / IH_PB (the AMI's values; IH_AD=<unreadable> when the AMI
 # read fails), IH_READ (1 when every read worked, else 0) and IH_MARK (the
 # marker a hand pin carries: a named pinned-by on the AMI, else one on a
-# snapshot, else "hand").
-IH_AD="" IH_RF="" IH_PB="" IH_READ=1 IH_MARK=""
+# snapshot, else "hand") and IH_WHY (why it is a hand pin, for messages).
+IH_AD="" IH_RF="" IH_PB="" IH_READ=1 IH_MARK="" IH_WHY=""
 image_is_hand_pin() {
 	local ami="$1" pt hand=1 src=0
 	shift
-	IH_AD="" IH_RF="" IH_PB="" IH_READ=1
+	IH_AD="" IH_RF="" IH_PB="" IH_READ=1 IH_WHY=""
 	if pt="$(pin_state "$ami")"; then
 		IFS=$'\t' read -r IH_AD IH_RF IH_PB <<< "$pt"
 		IH_AD="${IH_AD#ad=}"; IH_RF="${IH_RF#rf=}"; IH_PB="${IH_PB#pb=}"
-		! is_hand_pin "$IH_AD" "$IH_RF" "$IH_PB" || hand=0
+		if is_hand_pin "$IH_AD" "$IH_RF" "$IH_PB"; then
+			hand=0
+			IH_WHY="hand pin on the AMI: auto-delete=${IH_AD:-<unset>}, ${PIN_KEY}=${IH_PB:-<unset>}"
+		fi
 	else
 		IH_READ=0
 		IH_AD="<unreadable>"
 		hand=0
+		IH_WHY="AMI tags unreadable"
 	fi
 	snaps_hand "$@" || src=$?
 	case "$src" in
-		0) hand=0 ;;
-		2) hand=0; IH_READ=0 ;;
+		0) hand=0; [ -n "$IH_WHY" ] || IH_WHY="hand pin on a snapshot" ;;
+		2) hand=0; IH_READ=0; IH_WHY="snapshot tags unreadable" ;;
 	esac
 	if [ -n "$IH_PB" ] && [ "$IH_PB" != "$PIN_VAL" ]; then
 		IH_MARK="$IH_PB"
@@ -272,8 +286,9 @@ cmd_prune() {
 
 	# Iterate rows in order (newest first). Keep the first `keep` unprotected
 	# images; retire the remainder. The canonical and every protected image
-	# (auto-delete=no or rollback-for) are always kept and do not consume a
-	# keep slot.
+	# (rollback-for, a protective auto-delete, a hand pin on the AMI or any
+	# snapshot, unreadable tags, a protective snapshot auto-delete) are always
+	# kept and do not consume a keep slot.
 	local line date ami cn ad rf snaps
 	while IFS=$'\t' read -r date ami cn ad rf snaps; do
 		[ -n "$ami" ] || continue
@@ -303,16 +318,20 @@ cmd_prune() {
 				continue
 				;;
 		esac
-		# Same hand-pin rule as promote: a person may protect only a snapshot
-		# (auto-delete=never, pinned-by=<name>, ...). Unreadable snapshot tags
-		# also protect (fail safe).
-		if [ -n "$snaps" ] && image_is_hand_pin "$ami" ${snaps//,/ }; then
+		# Same hand-pin rule as promote, on the AMI (e.g. only pinned-by=<name>,
+		# instance-store images included) or on any snapshot (auto-delete=never,
+		# pinned-by=<name>, ...). Unreadable tags also protect (fail safe). And a
+		# snapshot carrying any protective auto-delete -- including "no", the
+		# SpringClean value a person is most likely to type -- keeps the image,
+		# so prune never deletes a snapshot a person protected.
+		if image_is_hand_pin "$ami" ${snaps//,/ }; then
 			protected=$((protected + 1))
-			if [ "$IH_READ" != 1 ]; then
-				echo "  KEEP  ${ami}  ${date}  (protected: tags unreadable)"
-			else
-				echo "  KEEP  ${ami}  ${date}  (protected: hand pin on a snapshot)"
-			fi
+			echo "  KEEP  ${ami}  ${date}  (protected: ${IH_WHY})"
+			continue
+		fi
+		if [ -n "$SH_AD" ]; then
+			protected=$((protected + 1))
+			echo "  KEEP  ${ami}  ${date}  (protected: snapshot auto-delete=${SH_AD})"
 			continue
 		fi
 		if [ "$kept" -lt "$keep" ]; then
@@ -365,10 +384,13 @@ cmd_promote() {
 			aws ec2 delete-tags --region "$REGION" --resources "$id" \
 				--tags "Key=${TAG_KEY},Value=${TAG_VAL}"
 			demoted="${demoted} ${id}"
+			local snaps_listed=1
 			if ! old_snaps="$(image_snaps "$id")"; then
 				old_snaps=""
+				snaps_listed=0
 				pinned_ok=0
-				echo "warning: could not list the snapshots of ${id}; pinning the AMI only," \
+				echo "warning: could not list the snapshots of ${id}; pinning the AMI only" \
+					"as a hand pin (${PIN_KEY}=${PIN_HAND} unless it has a named marker)," \
 					"releasing no older pin and skipping the closing prune." \
 					"Tag its snapshots rollback-for=${target} auto-delete=no by hand" >&2
 			fi
@@ -378,13 +400,14 @@ cmd_promote() {
 			# the pinned-by marker. A canonical that image_is_hand_pin calls a hand
 			# pin -- by its AMI tags or by any snapshot's -- is pinned with its hand
 			# marker, and no later promote releases it. If any of its tags cannot be
-			# read, it is a hand pin too (fail safe) and the closing prune is
-			# skipped. (Snapshots that cannot be listed already skip the release
-			# and the prune for this run; they do not by themselves make a hand pin.)
+			# read, or its snapshots cannot be listed (a snapshot we cannot see may
+			# be hand-protected), it is a hand pin too (fail safe): it never gets
+			# pinned-by=haiku-canonical, and the closing prune is skipped.
 			local pin_desc hand=0 ad pin_tags mark
 			if image_is_hand_pin "$id" ${old_snaps}; then
 				hand=1
 			fi
+			[ "$snaps_listed" = 1 ] || hand=1
 			ad="$IH_AD"
 			mark="$IH_MARK"
 			if [ "$IH_READ" != 1 ]; then
