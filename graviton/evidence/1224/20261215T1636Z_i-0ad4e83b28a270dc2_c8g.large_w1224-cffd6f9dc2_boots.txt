@@ -1,0 +1,10 @@
+# haiku-boot-cycle results. Three runs, each numbering its boots from 1:
+# run A = launch,reboot,stop (no knob); run B = reboot with both knobs set to 'off'; run C = reboot with smp_test_early_call_mismatch_cpu 1.
+A 16:47:04 i-0ad4e83b28a270dc2 boot 1 via launch: good | trigger 16:36:31 (api) | ssm Online@16:43:55 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached 16:36:51
+A 16:47:38 i-0ad4e83b28a270dc2 boot 2 via reboot: good | trigger 16:47:04 (local) | ssm Online@16:47:32 | login yes | boot-to-app_server 22.3s | rwp-lines 0 | guard-lines 0 | capture full
+A 16:48:27 i-0ad4e83b28a270dc2 boot 3 via stop: good | trigger 16:48:03 (api) | ssm Online@16:48:24 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached 16:48:07
+A 16:48:27 i-0ad4e83b28a270dc2 done
+B 16:49:38 i-0ad4e83b28a270dc2 boot 1 via reboot: good | trigger 16:49:04 (local) | ssm Online@16:49:35 | login yes | boot-to-app_server 23.7s | rwp-lines 0 | guard-lines 2 | capture full
+B 16:49:38 i-0ad4e83b28a270dc2 done
+C 16:49:57 i-0ad4e83b28a270dc2 boot 1 via reboot: PANIC | trigger 16:49:46 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 2 | capture full
+C 16:49:57 i-0ad4e83b28a270dc2 STOPPED on PANIC
