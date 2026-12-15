@@ -1,0 +1,332 @@
+06:13:35.139 Welcome to the DeBeOS boot loader! (based on Haiku)
+06:13:35.141 Haiku revision: debeos-r70890-g0aff58efc2-dirty
+06:13:35.191 efi/network: EFI reports network unavaiable
+06:13:35.193 add_partitions_for(0x0000010014c06558, mountFS = no)
+06:13:35.195 add_partitions_for(fd = 0, mountFS = no)
+06:13:35.243 0x0000010014c065b0 Partition::Partition
+06:13:35.245 0x0000010014c065b0 Partition::Scan()
+06:13:35.247 check for partitioning_system: GUID Partition Map
+06:13:35.295 EFI header: EFI PART
+06:13:35.297 EFI revision: 10000
+06:13:35.299 header size: 92
+06:13:35.300 header CRC: 366e07dd
+06:13:35.302 absolute block: 1
+06:13:35.304 alternate block: 41943039
+06:13:35.337 first usable block: 34
+06:13:35.339 last usable block: 41943006
+06:13:35.341 disk GUID: 989dfd2d-b5ad-48ef-9317-bdb078fae526
+06:13:35.342 entries block: 2
+06:13:35.389 entry size:  128
+06:13:35.391 entry count: 128
+06:13:35.393 entries CRC: e5dd75c
+06:13:35.395 EFI header: EFI PART
+06:13:35.397 EFI revision: 10000
+06:13:35.398 header size: 92
+06:13:35.452 header CRC: d8efdb53
+06:13:35.453 absolute block: 41943039
+06:13:35.455 alternate block: 1
+06:13:35.457 first usable block: 34
+06:13:35.459 last usable block: 41943006
+06:13:35.494 disk GUID: 989dfd2d-b5ad-48ef-9317-bdb078fae526
+06:13:35.495 entries block: 41943007
+06:13:35.497 entry size:  128
+06:13:35.499 entry count: 128
+06:13:35.536 entries CRC: e5dd75c
+06:13:35.538 [  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+06:13:35.588       unique id: eda3ea95-10fb-4dd3-93e2-73cd71ce95e8
+06:13:35.590       start block: 8192
+06:13:35.592       end block: 73727
+06:13:35.593       size: 31.999 MB
+06:13:35.595       attributes: 0
+06:13:35.640       name: EFI system partition
+06:13:35.642 [  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+06:13:35.692       unique id: 6e30fb30-d925-422f-97a1-443a9c25f6ac
+06:13:35.694       start block: 73728
+06:13:35.696       end block: 41943006
+06:13:35.698       size: 20443.983 MB
+06:13:35.699       attributes: 0
+06:13:35.740       name: Haiku BFS
+06:13:35.742   priority: 960
+06:13:35.744 check for partitioning_system: Intel Partition Map
+06:13:35.746 intel: Found GPT signature, ignoring.
+06:13:35.792 check for partitioning_system: Intel Extended Partition
+06:13:35.793 efi_gpt_scan_partition(cookie = 0x0000010014c066b8)
+06:13:35.844 0x0000010014c0a798 Partition::Partition
+06:13:35.846 0x0000010014c065b0 Partition::AddChild 0x0000010014c0a798
+06:13:35.896 0x0000010014c0a798 Partition::SetParent 0x0000010014c065b0
+06:13:35.898 new child partition!
+06:13:35.899 0x0000010014c0a898 Partition::Partition
+06:13:35.938 0x0000010014c065b0 Partition::AddChild 0x0000010014c0a898
+06:13:35.940 0x0000010014c0a898 Partition::SetParent 0x0000010014c065b0
+06:13:35.942 new child partition!
+06:13:36.042 0x0000010014c065b0 Partition::Scan(): scan child 0x0000010014c0a798 (start = 4194304, size = 33554432, parent = 0x0000010014c065b0)!
+06:13:36.044 0x0000010014c0a798 Partition::Scan()
+06:13:36.046 check for partitioning_system: GUID Partition Map
+06:13:36.095 check for partitioning_system: Intel Partition Map
+06:13:36.096 check for partitioning_system: Intel Extended Partition
+06:13:36.147 0x0000010014c065b0 Partition::Scan(): scan child 0x0000010014c0a898 (start = 37748736, size = 21437070848, parent = 0x0000010014c065b0)!
+06:13:36.189 0x0000010014c0a898 Partition::Scan()
+06:13:36.191 check for partitioning_system: GUID Partition Map
+06:13:36.241 check for partitioning_system: Intel Partition Map
+06:13:36.243 check for partitioning_system: Intel Extended Partition
+06:13:36.245 0x0000010014c065b0 Partition::~Partition
+06:13:36.303 0x0000010014c0a798 Partition::SetParent 0x0000000000000000
+06:13:36.305 0x0000010014c0a898 Partition::SetParent 0x0000000000000000
+06:13:36.345 0x0000010014c0a898 Partition::_Mount check for file_system: BFS Filesystem
+06:13:36.347 PackageVolumeInfo::SetTo()
+06:13:36.387 PackageVolumeInfo::_InitState(): failed to parse activated-packages: No such file or directory
+06:13:36.439 load kernel kernel_arm64...
+06:13:37.295 smbios: found v3 at 0x000001001abd0000
+06:13:37.300 smp: 96 cpus:
+06:13:37.315   cpu 0: mpidr 0x0, gicc interface 0
+06:13:37.333   cpu 1: mpidr 0x10000, gicc interface 1
+06:13:37.395   cpu 2: mpidr 0x20000, gicc interface 2
+06:13:37.397   cpu 3: mpidr 0x30000, gicc interface 3
+06:13:37.398   cpu 4: mpidr 0x40000, gicc interface 4
+06:13:37.447   cpu 5: mpidr 0x50000, gicc interface 5
+06:13:37.449   cpu 6: mpidr 0x60000, gicc interface 6
+06:13:37.451   cpu 7: mpidr 0x70000, gicc interface 7
+06:13:37.489   cpu 8: mpidr 0x80000, gicc interface 8
+06:13:37.491   cpu 9: mpidr 0x90000, gicc interface 9
+06:13:37.541   cpu 10: mpidr 0xa0000, gicc interface 10
+06:13:37.543   cpu 11: mpidr 0xb0000, gicc interface 11
+06:13:37.545   cpu 12: mpidr 0xc0000, gicc interface 12
+06:13:37.594   cpu 13: mpidr 0xd0000, gicc interface 13
+06:13:37.595   cpu 14: mpidr 0xe0000, gicc interface 14
+06:13:37.597   cpu 15: mpidr 0xf0000, gicc interface 15
+06:13:37.655   cpu 16: mpidr 0x100000, gicc interface 16
+06:13:37.657   cpu 17: mpidr 0x110000, gicc interface 17
+06:13:37.659   cpu 18: mpidr 0x120000, gicc interface 18
+06:13:37.687   cpu 19: mpidr 0x130000, gicc interface 19
+06:13:37.689   cpu 20: mpidr 0x140000, gicc interface 20
+06:13:37.740   cpu 21: mpidr 0x150000, gicc interface 21
+06:13:37.741   cpu 22: mpidr 0x160000, gicc interface 22
+06:13:37.743   cpu 23: mpidr 0x170000, gicc interface 23
+06:13:37.792   cpu 24: mpidr 0x180000, gicc interface 24
+06:13:37.794   cpu 25: mpidr 0x190000, gicc interface 25
+06:13:37.844   cpu 26: mpidr 0x1a0000, gicc interface 26
+06:13:37.846   cpu 27: mpidr 0x1b0000, gicc interface 27
+06:13:37.848   cpu 28: mpidr 0x1c0000, gicc interface 28
+06:13:37.886   cpu 29: mpidr 0x1d0000, gicc interface 29
+06:13:37.888   cpu 30: mpidr 0x1e0000, gicc interface 30
+06:13:37.890   cpu 31: mpidr 0x1f0000, gicc interface 31
+06:13:37.938   cpu 32: mpidr 0x200000, gicc interface 32
+06:13:37.940   cpu 33: mpidr 0x210000, gicc interface 33
+06:13:37.993   cpu 34: mpidr 0x220000, gicc interface 34
+06:13:37.995   cpu 35: mpidr 0x230000, gicc interface 35
+06:13:37.996   cpu 36: mpidr 0x240000, gicc interface 36
+06:13:38.045   cpu 37: mpidr 0x250000, gicc interface 37
+06:13:38.047   cpu 38: mpidr 0x260000, gicc interface 38
+06:13:38.049   cpu 39: mpidr 0x270000, gicc interface 39
+06:13:38.087   cpu 40: mpidr 0x280000, gicc interface 40
+06:13:38.089   cpu 41: mpidr 0x290000, gicc interface 41
+06:13:38.139   cpu 42: mpidr 0x2a0000, gicc interface 42
+06:13:38.141   cpu 43: mpidr 0x2b0000, gicc interface 43
+06:13:38.143   cpu 44: mpidr 0x2c0000, gicc interface 44
+06:13:38.191   cpu 45: mpidr 0x2d0000, gicc interface 45
+06:13:38.193   cpu 46: mpidr 0x2e0000, gicc interface 46
+06:13:38.195   cpu 47: mpidr 0x2f0000, gicc interface 47
+06:13:38.244   cpu 48: mpidr 0x300000, gicc interface 48
+06:13:38.246   cpu 49: mpidr 0x310000, gicc interface 49
+06:13:38.288   cpu 50: mpidr 0x320000, gicc interface 50
+06:13:38.290   cpu 51: mpidr 0x330000, gicc interface 51
+06:13:38.292   cpu 52: mpidr 0x340000, gicc interface 52
+06:13:38.341   cpu 53: mpidr 0x350000, gicc interface 53
+06:13:38.342   cpu 54: mpidr 0x360000, gicc interface 54
+06:13:38.344   cpu 55: mpidr 0x370000, gicc interface 55
+06:13:38.393   cpu 56: mpidr 0x380000, gicc interface 56
+06:13:38.394   cpu 57: mpidr 0x390000, gicc interface 57
+06:13:38.445   cpu 58: mpidr 0x3a0000, gicc interface 58
+06:13:38.447   cpu 59: mpidr 0x3b0000, gicc interface 59
+06:13:38.448   cpu 60: mpidr 0x3c0000, gicc interface 60
+06:13:38.487   cpu 61: mpidr 0x3d0000, gicc interface 61
+06:13:38.489   cpu 62: mpidr 0x3e0000, gicc interface 62
+06:13:38.490   cpu 63: mpidr 0x3f0000, gicc interface 63
+06:13:38.539   cpu 64: mpidr 0x400000, gicc interface 64
+06:13:38.541   cpu 65: mpidr 0x410000, gicc interface 65
+06:13:38.592   cpu 66: mpidr 0x420000, gicc interface 66
+06:13:38.593   cpu 67: mpidr 0x430000, gicc interface 67
+06:13:38.595   cpu 68: mpidr 0x440000, gicc interface 68
+06:13:38.644   cpu 69: mpidr 0x450000, gicc interface 69
+06:13:38.645   cpu 70: mpidr 0x460000, gicc interface 70
+06:13:38.647   cpu 71: mpidr 0x470000, gicc interface 71
+06:13:38.696   cpu 72: mpidr 0x480000, gicc interface 72
+06:13:38.698   cpu 73: mpidr 0x490000, gicc interface 73
+06:13:38.738   cpu 74: mpidr 0x4a0000, gicc interface 74
+06:13:38.740   cpu 75: mpidr 0x4b0000, gicc interface 75
+06:13:38.742   cpu 76: mpidr 0x4c0000, gicc interface 76
+06:13:38.790   cpu 77: mpidr 0x4d0000, gicc interface 77
+06:13:38.792   cpu 78: mpidr 0x4e0000, gicc interface 78
+06:13:38.794   cpu 79: mpidr 0x4f0000, gicc interface 79
+06:13:38.842   cpu 80: mpidr 0x500000, gicc interface 80
+06:13:38.844   cpu 81: mpidr 0x510000, gicc interface 81
+06:13:38.895   cpu 82: mpidr 0x520000, gicc interface 82
+06:13:38.896   cpu 83: mpidr 0x530000, gicc interface 83
+06:13:38.898   cpu 84: mpidr 0x540000, gicc interface 84
+06:13:38.937   cpu 85: mpidr 0x550000, gicc interface 85
+06:13:38.938   cpu 86: mpidr 0x560000, gicc interface 86
+06:13:38.940   cpu 87: mpidr 0x570000, gicc interface 87
+06:13:38.989   cpu 88: mpidr 0x580000, gicc interface 88
+06:13:38.991   cpu 89: mpidr 0x590000, gicc interface 89
+06:13:39.041   cpu 90: mpidr 0x5a0000, gicc interface 90
+06:13:39.043   cpu 91: mpidr 0x5b0000, gicc interface 91
+06:13:39.045   cpu 92: mpidr 0x5c0000, gicc interface 92
+06:13:39.093   cpu 93: mpidr 0x5d0000, gicc interface 93
+06:13:39.095   cpu 94: mpidr 0x5e0000, gicc interface 94
+06:13:39.097   cpu 95: mpidr 0x5f0000, gicc interface 95
+06:13:39.145 Chosen UART:
+06:13:39.147   kind: 8250
+06:13:39.149   regs: 0x83700000, 0x1000
+06:13:39.151   irq: 856
+06:13:39.152   clock: 0
+06:13:39.154 Chosen interrupt controller:
+06:13:39.156   kind: gicv3
+06:13:39.187   regs: 0xb8fc000000, 0x10000
+06:13:39.189         0xb8fc180000, 0x0
+06:13:39.191 Generic timer from fdt:
+06:13:39.240   frequency: 0 Hz (not stated; kernel uses CNTFRQ_EL0)
+06:13:39.241   phys: INTID 30
+06:13:39.243   virt: INTID 27
+06:13:39.245   hyp-phys: INTID 26
+06:13:39.247 kernel:
+06:13:39.292   text: 0xffff000000000000, 0x1d2000
+06:13:39.293   data: 0xffff0000001e2000, 0x168000
+06:13:39.295   entry: 0xffff000000093808
+06:13:39.344 rtc: firmware time is 2026-12-15 06:13:38 (1797315218)
+06:13:39.346 Kernel stack at 0xffff00000285b000
+06:13:39.347 System provided memory map:
+06:13:39.386   phys: 0x10000500000-0x10001300000, virt: 0x00000000-0x00e00000, size = 0x00e00000, type: EfiBootServicesData (0x4), attr: 0xe
+06:13:39.438   phys: 0x10001300000-0x10014062000, virt: 0x00000000-0x12d62000, size = 0x12d62000, type: EfiConventionalMemory (0x7), attr: 0xe
+06:13:39.490   phys: 0x10014062000-0x10014d86000, virt: 0x00000000-0x00d24000, size = 0x00d24000, type: EfiLoaderData (0x2), attr: 0xe
+06:13:39.542   phys: 0x10014d86000-0x10014e10000, virt: 0x00000000-0x0008a000, size = 0x0008a000, type: EfiLoaderCode (0x1), attr: 0xe
+06:13:39.595   phys: 0x10014e10000-0x10014e20000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiACPIReclaimMemory (0x9), attr: 0xe
+06:13:39.637   phys: 0x10014e20000-0x10014e21000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiConventionalMemory (0x7), attr: 0xe
+06:13:39.690   phys: 0x10014e21000-0x10014e27000, virt: 0x00000000-0x00006000, size = 0x00006000, type: EfiLoaderData (0x2), attr: 0xe
+06:13:39.793   phys: 0x10014e27000-0x10014e2c000, virt: 0x00000000-0x00005000, size = 0x00005000, type: EfiReservedMemoryType (0x0), attr: 0xe
+06:13:39.845   phys: 0x10014e2c000-0x10018b62000, virt: 0x00000000-0x03d36000, size = 0x03d36000, type: EfiConventionalMemory (0x7), attr: 0xe
+06:13:39.888   phys: 0x10018b62000-0x10018b65000, virt: 0x00000000-0x00003000, size = 0x00003000, type: EfiBootServicesData (0x4), attr: 0xe
+06:13:39.944   phys: 0x10018b65000-0x10018bef000, virt: 0x00000000-0x0008a000, size = 0x0008a000, type: EfiConventionalMemory (0x7), attr: 0xe
+06:13:39.986   phys: 0x10018bef000-0x10019c60000, virt: 0x00000000-0x01071000, size = 0x01071000, type: EfiBootServicesData (0x4), attr: 0xe
+06:13:40.039   phys: 0x10019c60000-0x10019f42000, virt: 0x00000000-0x002e2000, size = 0x002e2000, type: EfiConventionalMemory (0x7), attr: 0xe
+06:13:40.091   phys: 0x10019f42000-0x1001a430000, virt: 0x00000000-0x004ee000, size = 0x004ee000, type: EfiBootServicesCode (0x3), attr: 0xe
+06:13:40.143   phys: 0x1001a430000-0x1001a810000, virt: 0x00000000-0x003e0000, size = 0x003e0000, type: EfiRuntimeServicesCode (0x5), attr: 0x800000000000000e
+06:13:40.188   phys: 0x1001a810000-0x1001abb0000, virt: 0x00000000-0x003a0000, size = 0x003a0000, type: EfiConventionalMemory (0x7), attr: 0xe
+06:13:40.293   phys: 0x1001abb0000-0x1001aff0000, virt: 0x00000000-0x00440000, size = 0x00440000, type: EfiRuntimeServicesData (0x6), attr: 0x800000000000000e
+06:13:40.345   phys: 0x1001aff0000-0x1001afff000, virt: 0x00000000-0x0000f000, size = 0x0000f000, type: EfiConventionalMemory (0x7), attr: 0xe
+06:13:40.387   phys: 0x1001afff000-0x1001b000000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0xe
+06:13:40.439   phys: 0x1001b000000-0x1001e05b000, virt: 0x00000000-0x0305b000, size = 0x0305b000, type: EfiConventionalMemory (0x7), attr: 0xe
+06:13:40.491   phys: 0x1001e05b000-0x1001e08e000, virt: 0x00000000-0x00033000, size = 0x00033000, type: EfiBootServicesCode (0x3), attr: 0xe
+06:13:40.543   phys: 0x1001e08e000-0x10020000000, virt: 0x00000000-0x01f72000, size = 0x01f72000, type: EfiBootServicesData (0x4), attr: 0xe
+06:13:40.596   phys: 0x10020000000-0x13000000000, virt: 0x00000000-0x2fe0000000, size = 0x2fe0000000, type: EfiConventionalMemory (0x7), attr: 0xe
+06:13:40.638   phys: 0x10000000000-0x10000500000, virt: 0x00000000-0x00500000, size = 0x00500000, type: EfiReservedMemoryType (0x0), attr: 0xe
+06:13:40.690 Efi loader symbols offset: 0x10014d86000:
+06:13:40.692 Current Exception Level EL2
+06:13:40.693 TTBR0: 1001efef000 TTBRx: 1001efef000 SCTLR: 30c5183d TCR: 80853510
+06:13:40.742 MMU Enabled, Granularity 4KB, bits 48
+06:13:40.744 Kernel entry accessibility W: 0 R: 0
+06:13:40.746 kernel_args: version 1, 7541 bytes
+06:13:40.794 Calling ExitBootServices. So long, EFI!
+06:13:40.796 Welcome to kernel debugger output!
+06:13:40.798 DeBeOS -- ARM-first, descended from Haiku/BeOS
+06:13:40.837 Haiku revision: debeos-r70890-g0aff58efc2-dirty, debug level: 2
+06:13:40.839 kernel build roottable-guard-1, compiled Dec 15 2026 05:34:37
+06:13:40.888 PSCI conduit: smc
+06:13:40.890 arm64: VHE host, thread pointer in TPIDR_EL2 (702 kernel sites patched)
+06:13:40.941 arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x410fd4f1)
+06:13:40.993 arm64_pmu: overflow interrupt gsiv from madt = 23 (architected PPI 7)
+06:13:40.995 arm64_pmu: PMUv3 present (PMUVer 6), 64 bit event counters, enabled by boot setting
+06:13:41.045 arm64: cpu 0 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+06:13:41.087 arm64_pmu: 5 of 6 event counters programmed on all CPUs (1 reserved for sampling)
+06:13:41.089 arm64_pmu:   [0] 0x0008 inst-retired
+06:13:41.091 arm64_pmu:   [1] 0x0023 stall_frontend
+06:13:41.139 arm64_pmu:   [2] 0x0024 stall_backend
+06:13:41.141 arm64_pmu:   [3] 0x0003 data-l1
+06:13:41.143 arm64_pmu:   [4] 0x0017 l2
+06:13:41.191 arm64_pmu:   [5] 0x0011 cpu-cycles -- sampling, period 10000000 cycles
+06:13:41.193 early: pulling page 10014d88000 (1 so far)
+06:13:41.244 early: pulling page 10013ec4000 (2 so far)
+06:13:41.245 early: pulling page 10013cc3000 (3 so far)
+06:13:41.247 early: pulling page 10013ac2000 (4 so far)
+06:13:41.296 kernel malloc: using slab_heap
+06:13:41.298 early: pulling page 10013722000 (5 so far)
+06:13:41.300 early: pulling page 10013521000 (6 so far)
+06:13:41.338 early: pulling page 10013320000 (7 so far)
+06:13:41.340 early: pulling page 1001311f000 (8 so far)
+06:13:41.773 mark_page_range_in_use(0x0, 0x10000500): start page is before free list
+06:13:41.889 arm64: cpu 0: empty TTBR0 table 0x10014d86000 (TTBR0 0x10014d86000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+06:13:41.891 arch_vm_translation_map_init_post_area
+06:13:41.994 uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+06:13:41.996 reserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+06:13:42.046 gicv3: gicd 0xb8fc000000 (size 0x10000), arch rev 4, typer 0x17f041e, fallback stride 0x40000
+06:13:42.098 gicv3: redistributor region 0: 0xb8fc180000 size 0x1800000, stride 0x40000, 96 PEs, arch rev 4
+06:13:42.100 gicv3: 992 interrupt lines, 0 extended spis, gicd_ctlr 0x12
+06:13:42.140 gicv3: 96 redistributor(s) across 1 region(s) for 96 cpu(s); 96 report vlpis, 0 report last
+06:13:42.193 gicv3: cpu 64 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:42.245 gicv3-dbg: cpu 64 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:42.287 gicv3: cpu 65 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:42.391 gicv3-dbg: cpu 65 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:42.393 gicv3: cpu 66 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:42.496 gicv3-dbg: cpu 66 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:42.538 gicv3: cpu 67 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:42.591 gicv3-dbg: cpu 67 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:42.643 gicv3: cpu 68 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:42.737 gicv3-dbg: cpu 68 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:42.739 gicv3: cpu 69 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:42.842 gicv3-dbg: cpu 69 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:42.843 gicv3: cpu 70 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:42.946 gicv3-dbg: cpu 70 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:42.988 gicv3: cpu 71 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:43.040 gicv3-dbg: cpu 71 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:43.092 gicv3: cpu 72 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:43.186 gicv3-dbg: cpu 72 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:43.188 gicv3: cpu 73 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:43.301 gicv3-dbg: cpu 73 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:43.303 gicv3: cpu 74 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:43.395 gicv3-dbg: cpu 74 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:43.437 gicv3: cpu 75 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:43.489 gicv3-dbg: cpu 75 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:43.541 gicv3: cpu 76 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:43.636 gicv3-dbg: cpu 76 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:43.637 gicv3: cpu 77 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:43.740 gicv3-dbg: cpu 77 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:43.792 gicv3: cpu 78 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:43.845 gicv3-dbg: cpu 78 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:43.887 gicv3: cpu 79 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:43.991 gicv3-dbg: cpu 79 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:43.993 gicv3: cpu 80 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:44.095 gicv3-dbg: cpu 80 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:44.097 gicv3: cpu 81 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:44.190 gicv3-dbg: cpu 81 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:44.242 gicv3: cpu 82 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:44.294 gicv3-dbg: cpu 82 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:44.336 gicv3: cpu 83 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:44.440 gicv3-dbg: cpu 83 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:44.442 gicv3: cpu 84 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:44.545 gicv3-dbg: cpu 84 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:44.597 gicv3: cpu 85 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:44.639 gicv3-dbg: cpu 85 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:44.691 gicv3: cpu 86 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:44.743 gicv3-dbg: cpu 86 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:44.796 gicv3: cpu 87 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:44.889 gicv3-dbg: cpu 87 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:44.891 gicv3: cpu 88 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:44.994 gicv3-dbg: cpu 88 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:45.036 gicv3: cpu 89 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:45.088 gicv3-dbg: cpu 89 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:45.140 gicv3: cpu 90 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:45.245 gicv3-dbg: cpu 90 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:45.246 gicv3: cpu 91 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:45.339 gicv3-dbg: cpu 91 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:45.341 gicv3: cpu 92 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:45.443 gicv3-dbg: cpu 92 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:45.495 gicv3: cpu 93 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:45.537 gicv3-dbg: cpu 93 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:45.592 gicv3: cpu 94 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:45.687 gicv3-dbg: cpu 94 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:45.689 gicv3: cpu 95 has interrupt 0 disabled: isenabler0 0x0, gicr_ctlr 0x6
+06:13:45.789 gicv3-dbg: cpu 95 early: ran seq 2 fn 0xffff00000018dfc8 cookie 0xffff000000c82400 (now seq 2 fn 0xffff00000018de24 cookie 0x0000000000000000, prev fn 0xffff00000018dfc8), lambda readback 0x0 ctlr 0x0
+06:13:45.791 gicv3-dbg: ICI check: 32 of 96 missing
+06:13:45.841 PANIC: gicv3: interrupt 0 is disabled on 32 of 96 cpus, first cpu 64
+06:13:45.843 
+06:13:45.845 Welcome to Kernel Debugging Land...
+06:13:45.893 revision: debeos-r70890-g0aff58efc2-dirty
