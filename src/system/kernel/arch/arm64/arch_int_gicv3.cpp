@@ -90,14 +90,25 @@ GICv3InterruptController::GICv3InterruptController(const intc_info& info)
 
 	// Test hook for the guard below: "gicv3_test_skip_ici_cpu <n>" in the
 	// kernel settings file leaves the ICI disabled on CPU n, which must then
-	// panic naming that CPU.
+	// panic naming that CPU. Anything but a CPU number is ignored: strtol()
+	// alone would read "off" as CPU 0 and panic the boot CPU on every boot
+	// (#1224).
 	char skip[16];
 	size_t skipLength = sizeof(skip);
 	if (get_safemode_option("gicv3_test_skip_ici_cpu", skip, &skipLength)
 			== B_OK) {
-		fTestSkipIciCpu = strtol(skip, NULL, 0);
-		dprintf("gicv3: test: not enabling the ICI on cpu %" B_PRId32 "\n",
-			fTestSkipIciCpu);
+		char* end;
+		long cpu = strtol(skip, &end, 10);
+		if (end == skip || *end != '\0' || skipLength >= sizeof(skip)
+			|| cpu < 0 || cpu >= smp_get_num_cpus()) {
+			dprintf("gicv3: test: ignoring gicv3_test_skip_ici_cpu \"%s\": "
+				"not a cpu number below %" B_PRId32 "\n", skip,
+				smp_get_num_cpus());
+		} else {
+			fTestSkipIciCpu = cpu;
+			dprintf("gicv3: test: not enabling the ICI on cpu %" B_PRId32 "\n",
+				fTestSkipIciCpu);
+		}
 	}
 
 	EnableInterrupt(ICI_IRQ);
