@@ -1,0 +1,2 @@
+21:56:37 i-0f5fee7c0f6b694f2 boot 1 via reboot: good | trigger 21:50:52 (local) | ssm Online@21:56:29 | login yes | boot-to-app_server 28.9s | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+21:56:37 i-0f5fee7c0f6b694f2 done

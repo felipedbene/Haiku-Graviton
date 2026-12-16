@@ -41,6 +41,7 @@
 #include "VMAnonymousCache.h"
 #include "VMPageQueue.h"
 #include "ModifiedPageQueue.h"
+#include "vm_page_segments.h"
 
 
 //#define TRACE_VM_PAGE
@@ -103,10 +104,12 @@ static VMPageQueue sActivePageQueue;
 static VMPageQueue sCachedPageQueue;
 
 static vm_page *sPages;
-static page_num_t sPhysicalPageOffset;
 static page_num_t sNumPages;
 static page_num_t sNonExistingPages;
 	// pages in the sPages array that aren't backed by physical memory
+static vm_page_segment sPageSegments[MAX_PHYSICAL_MEMORY_RANGE];
+static uint32 sPageSegmentCount;
+	// which physical pages sPages covers; see vm_page_segments.h
 static uint64 sIgnoredPages;
 	// pages of physical memory ignored by the boot loader (and thus not
 	// available here)
@@ -1047,7 +1050,17 @@ dump_page_stats(int argc, char **argv)
 				swappableModifiedInactive++;
 		}
 
-		// track free and cached pages runs
+		// track free and cached pages runs; a run ends where the array
+		// crosses into another segment, since it is not contiguous there
+		if (i > 0 && sPages[i].physical_page_number
+				!= sPages[i - 1].physical_page_number + 1) {
+			if (currentFreeRun.Length() > longestFreeRun.Length())
+				longestFreeRun = currentFreeRun;
+			if (currentCachedRun.Length() > longestCachedRun.Length())
+				longestCachedRun = currentCachedRun;
+			currentFreeRun.start = currentFreeRun.end = i;
+			currentCachedRun.start = currentCachedRun.end = i;
+		}
 		if (pageState == PAGE_STATE_FREE || pageState == PAGE_STATE_CLEAR) {
 			currentFreeRun.end = i + 1;
 			currentCachedRun.end = i + 1;
@@ -1622,35 +1635,14 @@ clear_page(struct vm_page *page)
 }
 
 
-static status_t
-mark_page_range_in_use(page_num_t startPage, page_num_t length, bool wired)
+/*!	Marks \a length entries of sPages from \a index on as wired or unused.
+	The caller holds sFreePageQueuesLock for writing.
+*/
+static void
+mark_page_index_range_in_use(page_num_t index, page_num_t length, bool wired)
 {
-	TRACE(("mark_page_range_in_use: start %#" B_PRIxPHYSADDR ", len %#"
-		B_PRIxPHYSADDR "\n", startPage, length));
-
-	if (sPhysicalPageOffset > startPage) {
-		dprintf("mark_page_range_in_use(%#" B_PRIxPHYSADDR ", %#" B_PRIxPHYSADDR
-			"): start page is before free list\n", startPage, length);
-		if (sPhysicalPageOffset - startPage >= length)
-			return B_OK;
-		length -= sPhysicalPageOffset - startPage;
-		startPage = sPhysicalPageOffset;
-	}
-
-	startPage -= sPhysicalPageOffset;
-
-	if (startPage + length > sNumPages) {
-		dprintf("mark_page_range_in_use(%#" B_PRIxPHYSADDR ", %#" B_PRIxPHYSADDR
-			"): range would extend past free list\n", startPage, length);
-		if (startPage >= sNumPages)
-			return B_OK;
-		length = sNumPages - startPage;
-	}
-
-	WriteLocker locker(sFreePageQueuesLock);
-
 	for (page_num_t i = 0; i < length; i++) {
-		vm_page *page = &sPages[startPage + i];
+		vm_page *page = &sPages[index + i];
 		switch (page->State()) {
 			case PAGE_STATE_FREE:
 			case PAGE_STATE_CLEAR:
@@ -1680,9 +1672,61 @@ mark_page_range_in_use(page_num_t startPage, page_num_t length, bool wired)
 			default:
 				// uh
 				panic("mark_page_range_in_use: page %#" B_PRIxPHYSADDR
-					" in non-free state %d!\n", startPage + i, page->State());
+					" in non-free state %d!\n", page->physical_page_number,
+					page->State());
 				break;
 		}
+	}
+}
+
+
+static status_t
+mark_page_range_in_use(page_num_t startPage, page_num_t length, bool wired)
+{
+	TRACE(("mark_page_range_in_use: start %#" B_PRIxPHYSADDR ", len %#"
+		B_PRIxPHYSADDR "\n", startPage, length));
+
+	if (sPageSegmentCount == 0 || length == 0)
+		return B_OK;
+
+	// Only the parts that fall inside a segment have vm_page entries; a hole
+	// between segments has none to mark.
+	const vm_page_segment& first = sPageSegments[0];
+	const vm_page_segment& last = sPageSegments[sPageSegmentCount - 1];
+	if (startPage < first.physicalStart) {
+		dprintf("mark_page_range_in_use(%#" B_PRIxPHYSADDR ", %#" B_PRIxPHYSADDR
+			"): start page is before free list\n", startPage, length);
+	}
+	if (startPage + length > last.physicalStart + last.count) {
+		dprintf("mark_page_range_in_use(%#" B_PRIxPHYSADDR ", %#" B_PRIxPHYSADDR
+			"): range would extend past free list\n", startPage, length);
+	}
+
+	WriteLocker locker(sFreePageQueuesLock);
+
+	bool marked = false;
+	for (uint32 s = 0; s < sPageSegmentCount; s++) {
+		const vm_page_segment& segment = sPageSegments[s];
+		const page_num_t from = std::max(startPage,
+			(page_num_t)segment.physicalStart);
+		const page_num_t to = std::min(startPage + length,
+			(page_num_t)(segment.physicalStart + segment.count));
+		if (from >= to)
+			continue;
+		mark_page_index_range_in_use(segment.index
+			+ (from - segment.physicalStart), to - from, wired);
+		marked = true;
+	}
+
+	// A wired (allocated) range wholly inside a hole between segments has no
+	// entries to mark. The loader should never report one; say so if it does.
+	// (Unused ranges are the gaps between RAM ranges, which may well lie in
+	// such a hole.)
+	if (!marked && wired && startPage >= first.physicalStart
+		&& startPage + length <= last.physicalStart + last.count) {
+		dprintf("mark_page_range_in_use(%#" B_PRIxPHYSADDR ", %#" B_PRIxPHYSADDR
+			"): range lies in a hole between vm_page segments\n", startPage,
+			length);
 	}
 
 	return B_OK;
@@ -2430,92 +2474,65 @@ reserve_pages(uint32 missing, int priority, bool dontWait)
 }
 
 
-/*!	The vm_page array covers the whole span from the first to the last
-	physical memory range, holes included. A small range far above the rest
-	can cost more in vm_page entries for the hole than it provides: c7g.metal
-	has 126 GiB below 0x20_0000_0000 and 2 GiB at 0x81_0000_0000, and the
-	388 GiB hole would take 7.6 GiB of vm_page to gain those 2 GiB. Drop such
-	a tail (it is reported as ignored memory) unless something already lives
-	in it.
-*/
-static void
-drop_expensive_tail_ranges(kernel_args* args)
-{
-	for (uint32 i = 1; i < args->num_physical_memory_ranges; i++) {
-		const addr_range& previous = args->physical_memory_range[i - 1];
-		const phys_addr_t holeStart = previous.start + previous.size;
-		const phys_addr_t tailStart = args->physical_memory_range[i].start;
-		if (tailStart <= holeStart)
-			continue;
-
-		phys_size_t tailSize = 0;
-		for (uint32 j = i; j < args->num_physical_memory_ranges; j++)
-			tailSize += args->physical_memory_range[j].size;
-
-		const phys_size_t holeCost
-			= (tailStart - holeStart) / B_PAGE_SIZE * sizeof(vm_page);
-		if (holeCost <= tailSize)
-			continue;
-
-		bool inUse = false;
-		for (uint32 j = 0; j < args->num_physical_allocated_ranges; j++) {
-			const addr_range& allocated = args->physical_allocated_range[j];
-			if (allocated.size != 0
-				&& allocated.start + allocated.size > tailStart) {
-				inUse = true;
-				break;
-			}
-		}
-		if (inUse)
-			continue;
-
-		dprintf("vm_page: ignoring %" B_PRIu64 " MiB of memory from %#"
-			B_PRIxPHYSADDR " on: the %" B_PRIu64 " MiB hole below it would "
-			"cost %" B_PRIu64 " MiB of vm_page\n", (uint64)(tailSize >> 20),
-			tailStart, (uint64)((tailStart - holeStart) >> 20),
-			(uint64)(holeCost >> 20));
-		args->ignored_physical_memory += tailSize;
-		args->num_physical_memory_ranges = i;
-		return;
-	}
-}
-
-
 void
 vm_page_init_num_pages(kernel_args *args)
 {
-	drop_expensive_tail_ranges(args);
-
-	// calculate the size of memory by looking at the physical_memory_range array
-	sPhysicalPageOffset = args->physical_memory_range[0].start / B_PAGE_SIZE;
-	page_num_t physicalPagesEnd = sPhysicalPageOffset
-		+ args->physical_memory_range[0].size / B_PAGE_SIZE;
-
-	sNonExistingPages = 0;
+	// The array covers each run of physical memory, not the span from the
+	// first range to the last: a large hole between ranges starts a new
+	// segment and costs no vm_page entries (vm_page_segments.h, #1173).
+	uint64 totalPages;
+	uint64 holePages;
+	sPageSegmentCount = vm_page_build_segments(args->physical_memory_range,
+		args->num_physical_memory_ranges, B_PAGE_SIZE,
+		kVMPageMinSparseHolePages, sPageSegments, MAX_PHYSICAL_MEMORY_RANGE,
+		&totalPages, &holePages);
+	sNumPages = totalPages;
+	sNonExistingPages = holePages;
 	sIgnoredPages = args->ignored_physical_memory / B_PAGE_SIZE;
 
-	for (uint32 i = 1; i < args->num_physical_memory_ranges; i++) {
-		page_num_t start = args->physical_memory_range[i].start / B_PAGE_SIZE;
-		if (start > physicalPagesEnd)
-			sNonExistingPages += start - physicalPagesEnd;
-		physicalPagesEnd = start
-			+ args->physical_memory_range[i].size / B_PAGE_SIZE;
-
 #ifdef LIMIT_AVAILABLE_MEMORY
-		page_num_t available
-			= physicalPagesEnd - sPhysicalPageOffset - sNonExistingPages;
-		if (available > LIMIT_AVAILABLE_MEMORY * (1024 * 1024 / B_PAGE_SIZE)) {
-			physicalPagesEnd = sPhysicalPageOffset + sNonExistingPages
-				+ LIMIT_AVAILABLE_MEMORY * (1024 * 1024 / B_PAGE_SIZE);
-			break;
+	// Cut the array off once it covers the limit, and recount the kept holes
+	// of what is left. The last segment is cut by entries, so if it keeps
+	// holes the result is slightly under the limit; a debugging aid.
+	const page_num_t limit
+		= LIMIT_AVAILABLE_MEMORY * (1024 * 1024 / B_PAGE_SIZE);
+	if (sNumPages - sNonExistingPages > limit) {
+		page_num_t available = 0;
+		sNonExistingPages = 0;
+		for (uint32 i = 0; i < sPageSegmentCount; i++) {
+			vm_page_segment& segment = sPageSegments[i];
+			const page_num_t memory = segment.count - segment.holes;
+			if (available + memory >= limit) {
+				segment.count = limit - available + segment.holes;
+				sNonExistingPages += segment.holes;
+				sPageSegmentCount = i + 1;
+				break;
+			}
+			available += memory;
+			sNonExistingPages += segment.holes;
 		}
-#endif
+		sNumPages = sPageSegments[sPageSegmentCount - 1].index
+			+ sPageSegments[sPageSegmentCount - 1].count;
 	}
+#endif
 
-	TRACE(("first phys page = %#" B_PRIxPHYSADDR ", end %#" B_PRIxPHYSADDR "\n",
-		sPhysicalPageOffset, physicalPagesEnd));
-
-	sNumPages = physicalPagesEnd - sPhysicalPageOffset;
+	phys_addr_t span = 0;
+	if (sPageSegmentCount > 0) {
+		const vm_page_segment& last = sPageSegments[sPageSegmentCount - 1];
+		span = (last.physicalStart + last.count
+			- sPageSegments[0].physicalStart) * B_PAGE_SIZE;
+	}
+	dprintf("vm_page: %" B_PRIu32 " segment(s), %" B_PRIuPHYSADDR " pages "
+		"(%" B_PRIu64 " MiB of vm_page) for %" B_PRIu64 " MiB of physical "
+		"span\n", sPageSegmentCount, sNumPages,
+		(uint64)(sNumPages * sizeof(vm_page)) >> 20, (uint64)(span >> 20));
+	for (uint32 i = 0; i < sPageSegmentCount; i++) {
+		dprintf("vm_page: segment %" B_PRIu32 ": %#" B_PRIxPHYSADDR " - %#"
+			B_PRIxPHYSADDR "\n", i,
+			(phys_addr_t)sPageSegments[i].physicalStart * B_PAGE_SIZE,
+			(phys_addr_t)(sPageSegments[i].physicalStart
+				+ sPageSegments[i].count) * B_PAGE_SIZE);
+	}
 }
 
 
@@ -2543,25 +2560,30 @@ vm_page_init(kernel_args *args)
 		(phys_addr_t)(sNumPages * sizeof(vm_page))));
 
 	// initialize the free page table
-	for (uint32 i = 0; i < sNumPages; i++) {
-		new(&sPages[i]) vm_page(sPhysicalPageOffset + i);
-		sFreePageQueue.Append(&sPages[i]);
+	for (uint32 s = 0; s < sPageSegmentCount; s++) {
+		const vm_page_segment& segment = sPageSegments[s];
+		for (page_num_t j = 0; j < segment.count; j++) {
+			vm_page* page = &sPages[segment.index + j];
+			new(page) vm_page(segment.physicalStart + j);
+			sFreePageQueue.Append(page);
 
 #if VM_PAGE_ALLOCATION_TRACKING_AVAILABLE
-		sPages[i].allocation_tracking_info.Clear();
+			page->allocation_tracking_info.Clear();
 #endif
+		}
 	}
 
 	sUnreservedFreePages = sNumPages;
 
 	TRACE(("initialized table\n"));
 
-	// mark the ranges between usable physical memory unused
+	// mark the ranges between usable physical memory unused (only the holes
+	// kept inside a segment have entries)
 	phys_addr_t previousEnd = 0;
 	for (uint32 i = 0; i < args->num_physical_memory_ranges; i++) {
 		phys_addr_t base = args->physical_memory_range[i].start;
 		phys_size_t size = args->physical_memory_range[i].size;
-		if (base > previousEnd) {
+		if (i > 0 && base > previousEnd) {
 			mark_page_range_in_use(previousEnd / B_PAGE_SIZE,
 				(base - previousEnd) / B_PAGE_SIZE, false);
 		}
@@ -3075,19 +3097,9 @@ vm_page*
 vm_page_allocate_page_run(uint32 flags, page_num_t length,
 	const physical_address_restrictions* restrictions, int priority)
 {
-	// compute start and end page index
-	page_num_t requestedStart
-		= std::max(restrictions->low_address / B_PAGE_SIZE, sPhysicalPageOffset)
-			- sPhysicalPageOffset;
-	page_num_t start = requestedStart;
-	page_num_t end;
-	if (restrictions->high_address > 0) {
-		end = std::max(restrictions->high_address / B_PAGE_SIZE,
-				sPhysicalPageOffset)
-			- sPhysicalPageOffset;
-		end = std::min(end, sNumPages);
-	} else
-		end = sNumPages;
+	// the requested physical page range, end exclusive (0: no limit)
+	const page_num_t lowPage = restrictions->low_address / B_PAGE_SIZE;
+	const page_num_t highPage = restrictions->high_address / B_PAGE_SIZE;
 
 	// compute alignment mask
 	page_num_t alignmentMask
@@ -3095,8 +3107,9 @@ vm_page_allocate_page_run(uint32 flags, page_num_t length,
 	ASSERT(((alignmentMask + 1) & alignmentMask) == 0);
 		// alignment must be a power of 2
 
-	// compute the boundary mask
-	uint32 boundaryMask = 0;
+	// compute the boundary mask (page_num_t: page numbers pass 2^32 above
+	// 16 TiB, and a 32-bit mask would clear their high bits)
+	page_num_t boundaryMask = 0;
 	if (restrictions->boundary != 0) {
 		page_num_t boundary = restrictions->boundary / B_PAGE_SIZE;
 		// boundary must be a power of two and not less than alignment and
@@ -3121,67 +3134,80 @@ vm_page_allocate_page_run(uint32 flags, page_num_t length,
 	bool useCached = (freePages > 0) && ((page_num_t)freePages > (length * 2));
 
 	for (;;) {
-		if (alignmentMask != 0 || boundaryMask != 0) {
-			page_num_t offsetStart = start + sPhysicalPageOffset;
+		// A run has to be physically contiguous, so it never leaves the
+		// segment it starts in. Within a segment, start is a physical page
+		// number and its entry is at segment.index + (start - physicalStart).
+		for (uint32 s = 0; s < sPageSegmentCount; s++) {
+			const vm_page_segment& segment = sPageSegments[s];
+			page_num_t start = std::max(lowPage,
+				(page_num_t)segment.physicalStart);
+			page_num_t end = segment.physicalStart + segment.count;
+			if (highPage > 0)
+				end = std::min(end, highPage);
 
-			// enforce alignment
-			if ((offsetStart & alignmentMask) != 0)
-				offsetStart = (offsetStart + alignmentMask) & ~alignmentMask;
+			for (;;) {
+				if (alignmentMask != 0 || boundaryMask != 0) {
+					// enforce alignment
+					if ((start & alignmentMask) != 0)
+						start = (start + alignmentMask) & ~alignmentMask;
 
-			// enforce boundary
-			if (boundaryMask != 0 && ((offsetStart ^ (offsetStart
-					+ length - 1)) & boundaryMask) != 0) {
-				offsetStart = (offsetStart + length - 1) & boundaryMask;
+					// enforce boundary
+					if (boundaryMask != 0 && ((start ^ (start
+							+ length - 1)) & boundaryMask) != 0) {
+						start = (start + length - 1) & boundaryMask;
+					}
+				}
+
+				if (start + length > end)
+					break;
+
+				const page_num_t index
+					= segment.index + (start - segment.physicalStart);
+				bool foundRun = true;
+				page_num_t i;
+				for (i = 0; i < length; i++) {
+					uint32 pageState = sPages[index + i].State();
+					if (pageState != PAGE_STATE_FREE
+						&& pageState != PAGE_STATE_CLEAR
+						&& (pageState != PAGE_STATE_CACHED || !useCached)) {
+						foundRun = false;
+						break;
+					}
+				}
+
+				if (foundRun) {
+					i = allocate_page_run(index, length, flags,
+						freeClearQueueLocker);
+					if (i == length) {
+						reservation.count = 0;
+						return &sPages[index];
+					}
+
+					// apparently a cached page couldn't be allocated -- skip
+					// it and continue
+					freeClearQueueLocker.Lock();
+				}
+
+				start += i + 1;
 			}
-
-			start = offsetStart - sPhysicalPageOffset;
 		}
 
-		if (start + length > end) {
-			if (!useCached) {
-				// The first iteration with free pages only was unsuccessful.
-				// Try again also considering cached pages.
-				useCached = true;
-				start = requestedStart;
-				continue;
-			}
-
-			dprintf("vm_page_allocate_page_run(): Failed to allocate run of "
-				"length %" B_PRIuPHYSADDR " (%" B_PRIuPHYSADDR " %"
-				B_PRIuPHYSADDR ") in second iteration (align: %" B_PRIuPHYSADDR
-				" boundary: %" B_PRIuPHYSADDR ")!\n", length, requestedStart,
-				end, restrictions->alignment, restrictions->boundary);
-
-			freeClearQueueLocker.Unlock();
-			vm_page_unreserve_pages(&reservation);
-			return NULL;
+		if (!useCached) {
+			// The first iteration with free pages only was unsuccessful.
+			// Try again also considering cached pages.
+			useCached = true;
+			continue;
 		}
 
-		bool foundRun = true;
-		page_num_t i;
-		for (i = 0; i < length; i++) {
-			uint32 pageState = sPages[start + i].State();
-			if (pageState != PAGE_STATE_FREE
-				&& pageState != PAGE_STATE_CLEAR
-				&& (pageState != PAGE_STATE_CACHED || !useCached)) {
-				foundRun = false;
-				break;
-			}
-		}
+		dprintf("vm_page_allocate_page_run(): Failed to allocate run of "
+			"length %" B_PRIuPHYSADDR " (%" B_PRIuPHYSADDR " %" B_PRIuPHYSADDR
+			") in second iteration (align: %" B_PRIuPHYSADDR " boundary: %"
+			B_PRIuPHYSADDR ")!\n", length, lowPage, highPage,
+			restrictions->alignment, restrictions->boundary);
 
-		if (foundRun) {
-			i = allocate_page_run(start, length, flags, freeClearQueueLocker);
-			if (i == length) {
-				reservation.count = 0;
-				return &sPages[start];
-			}
-
-			// apparently a cached page couldn't be allocated -- skip it and
-			// continue
-			freeClearQueueLocker.Lock();
-		}
-
-		start += i + 1;
+		freeClearQueueLocker.Unlock();
+		vm_page_unreserve_pages(&reservation);
+		return NULL;
 	}
 }
 
@@ -3196,14 +3222,27 @@ vm_page_at_index(int32 index)
 vm_page *
 vm_lookup_page(page_num_t pageNumber)
 {
-	if (pageNumber < sPhysicalPageOffset)
+	// The last segment holds most of the RAM on every Graviton box (all but
+	// the low 2 GiB on c8g/c9g.large), so try it first; with one segment
+	// that is the whole lookup.
+	if (sPageSegmentCount == 0)
+		return NULL;
+	const vm_page_segment& last = sPageSegments[sPageSegmentCount - 1];
+	if (pageNumber >= last.physicalStart) {
+		if (pageNumber - last.physicalStart >= last.count)
+			return NULL;
+		return &sPages[last.index + (pageNumber - last.physicalStart)];
+	}
+	if (sPageSegmentCount == 1)
 		return NULL;
 
-	pageNumber -= sPhysicalPageOffset;
-	if (pageNumber >= sNumPages)
+	const int32 s = vm_page_find_segment(sPageSegments, sPageSegmentCount,
+		pageNumber);
+	if (s < 0)
 		return NULL;
 
-	return &sPages[pageNumber];
+	const vm_page_segment& segment = sPageSegments[s];
+	return &sPages[segment.index + (pageNumber - segment.physicalStart)];
 }
 
 
@@ -3361,7 +3400,10 @@ vm_page_get_stats(system_info *info)
 phys_addr_t
 vm_page_max_address()
 {
-	return ((phys_addr_t)sPhysicalPageOffset + sNumPages) * B_PAGE_SIZE - 1;
+	if (sPageSegmentCount == 0)
+		return 0;
+	const vm_page_segment& last = sPageSegments[sPageSegmentCount - 1];
+	return ((phys_addr_t)last.physicalStart + last.count) * B_PAGE_SIZE - 1;
 }
 
 
