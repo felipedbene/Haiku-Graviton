@@ -393,6 +393,7 @@ int main() {
 	printf("%s  early: %#zx byte allocation maps up to its end (top %#llx)\n",
 		ok ? "ok  " : "FAIL", size, (unsigned long long)(sTop - base));
 	if (!ok) fails++;
+#ifndef NO_TAIL
 	struct Case { const char* name; std::vector<std::pair<uint64, uint64>> map;
 		uint64 allocatedAt; uint32 keep; };
 	Case cases[] = { MAPS };
@@ -415,6 +416,7 @@ int main() {
 			c.map.size(), (unsigned long long)(a.ignored_physical_memory >> 20));
 		if (!ok) fails++;
 	}
+#endif
 	return fails ? 1 : 0;
 }
 """
@@ -422,12 +424,20 @@ int main() {
 
 def check_early(tree):
 	early = extract_function(tree.read("vm_init"), "vm_allocate_early")
-	tail = extract_function(tree.read("vm_page"), "drop_expensive_tail_ranges")
+	vm_page = tree.read("vm_page")
+	tail = extract_function(vm_page, "drop_expensive_tail_ranges")
+	# Since #1173 the vm_page array is segmented (vm_page_segments.h): a hole
+	# costs nothing, so no tail range is dropped. haiku-vm-page-segments-
+	# selftest checks that layout; here only the early allocation remains.
+	segmented = "vm_page_build_segments(" in vm_page
 	check(early is not None, "kernel has vm_allocate_early()")
-	check(tail is not None, "kernel has drop_expensive_tail_ranges() "
-		"(a far, small tail range is not worth its vm_page hole)")
-	if early is None or tail is None:
+	check(tail is not None or segmented, "kernel has drop_expensive_tail_ranges() "
+		"(a far, small tail range is not worth its vm_page hole), or a "
+		"segmented vm_page array that makes holes free")
+	if early is None or (tail is None and not segmented):
 		return
+	if tail is None:
+		tail = "#define NO_TAIL"
 	cases = []
 	for name, ranges in MEMORY_MAPS.items():
 		pairs = ", ".join(f"{{{a:#x}ull, {b:#x}ull}}" for a, b in ranges)

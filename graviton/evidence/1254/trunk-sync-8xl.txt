@@ -1,0 +1,3 @@
+[system] Done.
+files in one sync: 36
+aws s3 sync (the bake's pool step): 0 of 20 syncs damaged at least one hpkg (0 damaged files)

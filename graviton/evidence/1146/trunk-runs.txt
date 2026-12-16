@@ -1,0 +1,30 @@
+# pwrite1146 on trunk bfs (hrev59996 canonical ami-02db26ca181636cd2), c9g.2xlarge i-0b9ac64afc9ec0886,
+# files on the BFS boot volume. Output as printed (tail of each run).
+
+$ ./pwrite1146 /boot/home/t 30 8 64 256 0 | tail -5
+round 29: chunk 8 (offset 2097152): 32768 zero words, 0 wrong words, first bad byte at +0
+round 29: chunk 14 (offset 3670016): 32768 zero words, 0 wrong words, first bad byte at +0
+round 29: chunk 54 (offset 14155776): 32768 zero words, 0 wrong words, first bad byte at +0
+round 29: chunk 55 (offset 14417920): 32768 zero words, 0 wrong words, first bad byte at +0
+pwrite1146: 27 of 30 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 0)
+$ ./pwrite1146 /boot/home/t 10 8 64 256 1 | tail -2
+pwrite1146: 0 of 10 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 1)
+$ ./pwrite1146 /boot/home/t 5 10 8 8192 0 | tail -4
+round 0: chunk 1 (offset 8388608): 1048576 zero words, 0 wrong words, first bad byte at +0
+round 1: chunk 3 (offset 25165824): 1048576 zero words, 0 wrong words, first bad byte at +0
+round 1: chunk 4 (offset 33554432): 1048576 zero words, 0 wrong words, first bad byte at +0
+pwrite1146: 2 of 5 rounds lost data (threads 10, parts 8, chunk 8388608, prealloc 0)
+
+# same box after a reboot back onto trunk (A/B, override removed)
+$ wl.sh   (checkfs, pwrite1146 50 rounds, cp -R /boot/system/lib digest round trip, checkfs)
+checkfs before: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed
+pwrite1146: 43 of 50 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 0)
+distinct digests of cp -R manifest (1=match): 1
+checkfs after: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed
+$ ./pwrite1146 /boot/home/t 10 10 8 8192 0 | tail -3
+round 9: chunk 3 (offset 25165824): 1048576 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 4 (offset 33554432): 1048576 zero words, 0 wrong words, first bad byte at +0
+pwrite1146: 4 of 10 rounds lost data (threads 10, parts 8, chunk 8388608, prealloc 0)
+
+# steps.sh on trunk (the same script as fix-steps.txt): the kernel PANICKED in step 2/3,
+# see trunk-kdl-console.txt (VMCache::InsertPage from Inode::FillGapWithZeros).

@@ -1,0 +1,3 @@
+21:59:35 i-03e92d3383d6a0447 boot 1 via reboot: good | trigger 21:50:52 (local) | ssm Online@21:59:27 | login yes | boot-to-app_server 259.7s | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+22:07:58 i-03e92d3383d6a0447 boot 2 via reboot: good | trigger 21:59:35 (local) | ssm Online@22:07:49 | login yes | boot-to-app_server 260.5s | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+22:07:58 i-03e92d3383d6a0447 done

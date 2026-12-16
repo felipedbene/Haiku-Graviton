@@ -1,0 +1,26 @@
+# baseline with canonical ami-02db26ca181636cd2 agent amazon_ssm_agent-3.3.3270.0-10, before any install
+$ aws ssm send-command --document-name AmazonCloudWatch-ManageAgent --parameters action=status  -> 60cf4aa3-c568-426e-9228-558c4350f316
+{
+    "Status": "Success",
+    "Requested": "2026-12-16T15:09:56.601000+00:00",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Linux]'. Step name: ControlCloudWatchAgentLinux"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        }
+    ]
+}

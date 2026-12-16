@@ -1,0 +1,9 @@
+mounted /dev/disk/virtual/files/16/1 (native raw 1797445913)
+pool content (sha256 against --pool-sha256):
+  A: 13 package(s) checked, 0 differ; 13 not in the pool
+  B: 13 package(s) checked, 0 differ; 13 not in the pool
+  rewritten by the bake (differ from the pool on BOTH images, information only): gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
+
+PASS: same file list, same package set and versions, same entry names in every hpkg, every pool package byte-identical to the pool
+rc=0
+Unregistered file disk device "/dev/disk/virtual/files/16/raw" (ID: 16)

@@ -1,0 +1,8 @@
+pkgman search --installed-only -D -a, before (15:09Z) vs after (16:01Z):
+2,3c2,4
+< -----------------------------------------------------------------------
+< <system> amazon_ssm_agent 3.3.3270.0-10 arm64
+---
+> -------------------------------------------------------------------------
+> <system> amazon_cloudwatch_agent 1.300075.0-2 arm64
+> <system> amazon_ssm_agent 3.3.3270.0-11 arm64

@@ -1,0 +1,406 @@
+#!/usr/bin/env python3
+"""Offline selftest for the vm_page array layout over physical memory (#1173).
+
+Compiles the real src/system/kernel/vm/vm_page_segments.h with the host g++
+and runs vm_page_build_segments() and vm_page_find_segment() against the
+physical memory of real instances, taken from the EFI memory maps the DeBeOS
+loader printed on their serial consoles (graviton/evidence/1161 and 1181):
+c8g.large, c7g.metal, c8g.metal-24xl and c9g.metal-48xl. The EFI map is turned
+into kernel_args ranges the way the loader does it (build_physical_memory_list()
+in src/system/boot/platform/efi/arch/generic/generic_mmu.cpp: the loader, boot
+services and conventional types are RAM, everything else is cut out, ranges
+merged and sorted). No AWS access.
+
+Checked, per machine: the array costs vm_page entries for RAM and small holes
+only, never for a hole of kVMPageMinSparseHolePages or more; every RAM page is
+found at the index whose entry carries its physical page number, consecutive
+pages inside a segment have consecutive indices, and pages in a cut hole, below
+the first or above the last segment have no entry. Plus synthetic layouts: the
+#1173 item 1 case (1 GiB low plus 8 GiB at 1 TiB, which the old drop rule
+could only handle by dropping RAM), small holes kept, overlapping and unaligned
+ranges, and more holes than segment slots.
+
+  --trunk   replace the builder with trunk's layout (one array spanning first
+            to last range, holes included) and show the checks fail there
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+HEADER_DIR = os.path.join(REPO, "src/system/kernel/vm")
+HEADER = os.path.join(HEADER_DIR, "vm_page_segments.h")
+
+SERIALS = {
+	"c8g.large": ("graviton/evidence/1161", "c8g.large_d66f216980_serial"),
+	"c7g.metal": ("graviton/evidence/1161", "c7g.metal_d66f216980_serial"),
+	"c8g.metal-24xl": ("graviton/evidence/1161", "c8g.metal-24xl_d66f216980_serial"),
+	"c9g.metal-48xl": ("graviton/evidence/1181", "c9g.metal-48xl_pr1206-66ec0113b4_serial.txt"),
+}
+
+RAM_TYPES = {"EfiLoaderCode", "EfiLoaderData", "EfiBootServicesCode",
+	"EfiBootServicesData", "EfiConventionalMemory"}
+
+GIB = 1 << 30
+
+
+def find_serial(machine):
+	directory, stem = SERIALS[machine]
+	path = os.path.join(REPO, directory)
+	for name in sorted(os.listdir(path)):
+		if stem in name:
+			return os.path.join(path, name)
+	raise SystemExit(f"no serial log for {machine} in {directory}")
+
+
+def efi_map(path):
+	"""(start, end, type) for every EFI memory map line the loader printed."""
+	out = []
+	for line in open(path, errors="replace"):
+		m = re.search(r"phys: (0x[0-9a-f]+)-(0x[0-9a-f]+), virt: .*type: (\w+)", line)
+		if m:
+			out.append((int(m.group(1), 16), int(m.group(2), 16), m.group(3)))
+	if not out:
+		raise SystemExit(f"{path}: no EFI memory map")
+	return out
+
+
+def subtract(ranges, start, end):
+	out = []
+	for a, b in ranges:
+		if b <= start or a >= end:
+			out.append((a, b))
+			continue
+		if a < start:
+			out.append((a, start))
+		if b > end:
+			out.append((end, b))
+	return out
+
+
+def kernel_ranges(entries):
+	"""build_physical_memory_list(): RAM types inserted (merged), every other
+	type removed, sorted."""
+	ram = sorted((a, b) for a, b, t in entries if t in RAM_TYPES)
+	merged = []
+	for a, b in ram:
+		if merged and a <= merged[-1][1]:
+			merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+		else:
+			merged.append((a, b))
+	for a, b, t in entries:
+		if t not in RAM_TYPES:
+			merged = subtract(merged, a, b)
+	return sorted(merged)
+
+
+def c_ranges(name, ranges):
+	body = ", ".join(f"{{ 0x{a:x}ull, 0x{b - a:x}ull }}" for a, b in ranges)
+	return f"static const range {name}[] = {{ {body} }};\n"
+
+
+HARNESS = r"""
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+struct range { uint64_t start; uint64_t size; };
+
+#include "vm_page_segments.h"
+
+%TRUNK%
+
+%ARRAYS%
+
+static const uint64_t kPage = 4096;
+static const uint64_t kVmPageSize = 80;		// sizeof(vm_page) on arm64
+static int fails;
+
+static void check(bool ok, const char* what)
+{
+	printf("%s  %s\n", ok ? "ok  " : "FAIL", what);
+	if (!ok)
+		fails++;
+}
+
+static uint32_t build(const range* r, uint32_t n, vm_page_segment* segs,
+	uint32_t max, uint64_t* total, uint64_t* holes)
+{
+#ifdef TRUNK_LAYOUT
+	return trunk_build_segments(r, n, kPage, segs, max, total, holes);
+#else
+	return vm_page_build_segments(r, n, kPage, kVMPageMinSparseHolePages, segs,
+		max, total, holes);
+#endif
+}
+
+// The array an entry index stands for: segment s, physical page.
+static bool index_of(const vm_page_segment* segs, uint32_t count, uint64_t page,
+	uint64_t* index)
+{
+	int32_t s = vm_page_find_segment(segs, count, page);
+	if (s < 0)
+		return false;
+	*index = segs[s].index + (page - segs[s].physicalStart);
+	return true;
+}
+
+// Every RAM page has an entry (its first, last and middle pages are checked
+// for each range, which a hole-skipping off-by-one would miss); pages in a hole
+// of at least kVMPageMinSparseHolePages, and outside the RAM, have none; the
+// array costs no more than RAM plus the small holes.
+static void machine(const char* name, const range* r, uint32_t n,
+	uint32_t wantSegments, uint64_t maxArrayBytes)
+{
+	vm_page_segment segs[32];
+	uint64_t total = 0, holes = 0;
+	uint32_t count = build(r, n, segs, 32, &total, &holes);
+	char what[300];
+
+	uint64_t ram = 0;
+	for (uint32_t i = 0; i < n; i++)
+		ram += r[i].size / kPage;
+	const uint64_t span = (r[n - 1].start + r[n - 1].size - r[0].start) / kPage;
+
+	snprintf(what, sizeof(what), "%s: %u segment(s), want %u", name, count,
+		wantSegments);
+	check(count == wantSegments, what);
+	snprintf(what, sizeof(what), "%s: array %llu MiB of vm_page for %llu GiB "
+		"of RAM (span %llu GiB would be %llu MiB), want <= %llu MiB", name,
+		(unsigned long long)(total * kVmPageSize >> 20),
+		(unsigned long long)(ram * kPage / (1ull << 30)),
+		(unsigned long long)(span * kPage / (1ull << 30)),
+		(unsigned long long)(span * kVmPageSize >> 20),
+		(unsigned long long)(maxArrayBytes >> 20));
+	check(total * kVmPageSize <= maxArrayBytes, what);
+	snprintf(what, sizeof(what), "%s: array = RAM + kept holes (%llu = %llu + "
+		"%llu pages)", name, (unsigned long long)total,
+		(unsigned long long)ram, (unsigned long long)holes);
+	check(total == ram + holes, what);
+	uint64_t segmentHoles = 0, segmentEntries = 0;
+	for (uint32_t i = 0; i < count; i++) {
+		segmentHoles += segs[i].holes;
+		segmentEntries += segs[i].count;
+	}
+	snprintf(what, sizeof(what), "%s: per-segment holes and counts add up "
+		"(%llu holes, %llu entries)", name, (unsigned long long)segmentHoles,
+		(unsigned long long)segmentEntries);
+	check(segmentHoles == holes && segmentEntries == total, what);
+
+	bool covered = true, exact = true, contiguous = true;
+	for (uint32_t i = 0; i < n && covered; i++) {
+		const uint64_t first = r[i].start / kPage;
+		const uint64_t last = first + r[i].size / kPage - 1;
+		const uint64_t probes[] = { first, first + (last - first) / 2, last };
+		for (uint64_t page : probes) {
+			uint64_t index;
+			if (!index_of(segs, count, page, &index) || index >= total) {
+				covered = false;
+				break;
+			}
+			// The entry's physical page number, as vm_page_init() constructs
+			// it, is the page itself.
+			int32_t s = vm_page_find_segment(segs, count, page);
+			if (segs[s].physicalStart + (index - segs[s].index) != page)
+				exact = false;
+			uint64_t next;
+			if (page < last && (!index_of(segs, count, page + 1, &next)
+					|| next != index + 1))
+				contiguous = false;
+		}
+	}
+	snprintf(what, sizeof(what), "%s: every RAM range's first, middle and "
+		"last page has an entry", name);
+	check(covered, what);
+	snprintf(what, sizeof(what), "%s: entry index maps back to its physical "
+		"page", name);
+	check(exact, what);
+	snprintf(what, sizeof(what), "%s: consecutive RAM pages have consecutive "
+		"entries", name);
+	check(contiguous, what);
+
+	bool holesFree = true;
+	for (uint32_t i = 1; i < n; i++) {
+		const uint64_t holeStart = (r[i - 1].start + r[i - 1].size) / kPage;
+		const uint64_t holeEnd = r[i].start / kPage;
+		if (holeEnd - holeStart < kVMPageMinSparseHolePages)
+			continue;
+		uint64_t index;
+		if (index_of(segs, count, holeStart, &index)
+			|| index_of(segs, count, holeEnd - 1, &index)
+			|| index_of(segs, count, holeStart + (holeEnd - holeStart) / 2,
+				&index))
+			holesFree = false;
+	}
+	uint64_t index;
+	snprintf(what, sizeof(what), "%s: no entry for a large hole, below the RAM "
+		"or above it", name);
+	check(holesFree && (r[0].start / kPage == 0
+			|| !index_of(segs, count, r[0].start / kPage - 1, &index))
+		&& !index_of(segs, count, (r[n - 1].start + r[n - 1].size) / kPage,
+			&index), what);
+}
+
+int main()
+{
+	// Real machines. Bounds: RAM plus the small holes, at 80 B per 4 KiB is
+	// 1/51 of RAM; allow 2.1%.
+	// 2 GiB below 0x8000_0000 and the rest at 0x4_0000_0000: the 14 GiB hole
+	// cost 280 MiB of vm_page on a 4 GiB box.
+	machine("c8g.large", c8gl, sizeof(c8gl) / sizeof(c8gl[0]), 2,
+		4ull * (1 << 30) / 48);
+	// 126 GiB low, the 2 GiB MMIO hole at 2 GiB cut, and the 2 GiB at
+	// 0x81_0000_0000 kept (the old drop rule ignored it).
+	machine("c7g.metal", c7gm, sizeof(c7gm) / sizeof(c7gm[0]), 3,
+		128ull * (1 << 30) / 48);
+	// One run from 0x100_0050_0000: nothing to cut, the array is unchanged.
+	machine("c8g.metal-24xl", c8gm, sizeof(c8gm) / sizeof(c8gm[0]), 1,
+		192ull * (1 << 30) / 48);
+	// Two 192 GiB NUMA nodes 1856 GiB apart: 7.5 GiB of vm_page, not 43.75.
+	machine("c9g.metal-48xl", c9gm, sizeof(c9gm) / sizeof(c9gm[0]), 2,
+		384ull * (1 << 30) / 48);
+	{
+		vm_page_segment segs[32];
+		uint64_t total, holes;
+		uint32_t n = build(c7gm, sizeof(c7gm) / sizeof(c7gm[0]), segs, 32,
+			&total, &holes);
+		uint64_t index;
+		check(n > 0 && index_of(segs, n, 0x8100000000ull / kPage, &index)
+			&& index_of(segs, n, 0x817fffffffull / kPage, &index),
+			"c7g.metal: the 2 GiB at 0x81_0000_0000 has entries");
+	}
+
+	// #1173 item 1: 1 GiB low plus 8 GiB at 1 TiB. Nothing is lost, and the
+	// 1023 GiB hole costs nothing.
+	{
+		const range r[] = { { 0x40000000ull, 1ull << 30 },
+			{ 1ull << 40, 8ull << 30 } };
+		machine("1 GiB low + 8 GiB at 1 TiB", r, 2, 2, 9ull * (1 << 30) / 48);
+	}
+	// x86_64 PC, 16 GiB: low memory below 640 KiB, RAM to 0xbfe0_0000, then
+	// the PCI hole up to 4 GiB and the rest above it. The 97-page ISA hole
+	// stays inside the first segment; the ~1 GiB PCI hole is cut.
+	{
+		const range r[] = { { 0x1000ull, 0x9e000ull },
+			{ 0x100000ull, 0xbfd00000ull },
+			{ 0x100000000ull, 0x340000000ull } };
+		machine("x86_64 16 GiB with the PCI hole", r, 3, 2,
+			16ull * (1 << 30) / 48);
+	}
+	// A hole one page short of the threshold stays inside the segment; one of
+	// exactly the threshold is cut.
+	{
+		const uint64_t hole = kVMPageMinSparseHolePages * kPage;
+		const range kept[] = { { 0x40000000ull, 1ull << 30 },
+			{ 0x80000000ull + hole - kPage, 1ull << 30 } };
+		machine("hole one page under the threshold", kept, 2, 1,
+			(2ull << 30) / 48);
+		const range cut[] = { { 0x40000000ull, 1ull << 30 },
+			{ 0x80000000ull + hole, 1ull << 30 } };
+		machine("hole of exactly the threshold", cut, 2, 2, (2ull << 30) / 48);
+	}
+	// Overlapping and unaligned ranges add only what lies past the segment.
+	{
+		const range r[] = { { 0x40000000ull, 0x10000800ull },
+			{ 0x48000000ull, 0x10000000ull }, { 0x50000000ull, 0x1000ull } };
+		vm_page_segment segs[4];
+		uint64_t total, holes;
+		uint32_t n = build(r, 3, segs, 4, &total, &holes);
+		check(n == 1 && total == (0x58000000ull - 0x40000000ull) / kPage
+			&& holes == 0, "overlap: one segment 0x40000000-0x58000000, no "
+			"hole pages");
+	}
+	// More large holes than segment slots: the extra holes are kept (the RAM
+	// is never dropped).
+	{
+		range r[6];
+		for (int i = 0; i < 6; i++)
+			r[i] = range{ (uint64_t)(i + 1) << 32, 1ull << 30 };
+		vm_page_segment segs[3];
+		uint64_t total, holes;
+		uint32_t n = build(r, 6, segs, 3, &total, &holes);
+		uint64_t index;
+		check(n == 3 && index_of(segs, n, (6ull << 32) / kPage, &index)
+			&& index_of(segs, n, ((6ull << 32) + (1ull << 30)) / kPage - 1,
+				&index)
+			&& total == ((2ull << 30) + (3ull << 32) + (1ull << 30)) / kPage,
+			"slots: six ranges in three segments, the last range still has "
+			"entries");
+	}
+	{
+		vm_page_segment segs[1];
+		check(vm_page_find_segment(segs, 0, 5) == -1, "find: no segments");
+	}
+
+	return fails ? 1 : 0;
+}
+"""
+
+
+TRUNK = r"""
+#define TRUNK_LAYOUT
+// trunk's vm_page_init_num_pages(): one array from the first range to the
+// end of the last, holes included.
+static uint32_t trunk_build_segments(const range* r, uint32_t n, uint64_t page,
+	vm_page_segment* segs, uint32_t max, uint64_t* total, uint64_t* holes)
+{
+	if (n == 0 || max == 0) {
+		*total = *holes = 0;
+		return 0;
+	}
+	uint64_t start = r[0].start / page;
+	uint64_t end = start + r[0].size / page;
+	uint64_t gap = 0;
+	for (uint32_t i = 1; i < n; i++) {
+		uint64_t s = r[i].start / page;
+		if (s > end)
+			gap += s - end;
+		end = s + r[i].size / page;
+	}
+	segs[0] = vm_page_segment{ start, end - start, 0, gap };
+	*total = end - start;
+	*holes = gap;
+	return 1;
+}
+"""
+
+
+def main():
+	ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+	ap.add_argument("--trunk", action="store_true")
+	opts = ap.parse_args()
+
+	arrays = ""
+	for name, var in (("c8g.large", "c8gl"), ("c7g.metal", "c7gm"),
+			("c8g.metal-24xl", "c8gm"), ("c9g.metal-48xl", "c9gm")):
+		arrays += c_ranges(var, kernel_ranges(efi_map(find_serial(name))))
+
+	work = tempfile.mkdtemp(prefix="vm-page-segments-selftest-")
+	try:
+		with open(os.path.join(work, "t.cpp"), "w") as f:
+			f.write(HARNESS.replace("%ARRAYS%", arrays)
+				.replace("%TRUNK%", TRUNK if opts.trunk else ""))
+		exe = os.path.join(work, "t")
+		cc = subprocess.run(["g++", "-std=gnu++17", "-Wall", "-Wextra", "-Werror",
+			"-Wno-unused-function", "-I", HEADER_DIR,
+			os.path.join(work, "t.cpp"), "-o", exe], capture_output=True,
+			text=True)
+		if cc.returncode != 0:
+			print("FAIL  harness does not compile\n" + cc.stderr)
+			return 3
+		r = subprocess.run([exe], capture_output=True, text=True)
+		sys.stdout.write(r.stdout)
+		print(f"\n{'PASS' if r.returncode == 0 else 'FAIL'}"
+			+ (" (trunk layout)" if opts.trunk else ""))
+		return r.returncode
+	finally:
+		shutil.rmtree(work)
+
+
+if __name__ == "__main__":
+	sys.exit(main())

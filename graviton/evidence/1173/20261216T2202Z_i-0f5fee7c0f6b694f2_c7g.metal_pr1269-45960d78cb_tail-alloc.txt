@@ -1,0 +1,27 @@
+== before
+134416420864 bytes free      (used/max 3009601536 / 137426022400)
+                           (cached    191479808)
+RAM disk device created as "/dev/disk/virtual/ram/0/raw"
+16642998272 bytes (17 GB, 16 GiB) copied, 3.67751 s, 4.5 GB/s
+RAM disk device created as "/dev/disk/virtual/ram/1/raw"
+16642998272 bytes (17 GB, 16 GiB) copied, 4.11851 s, 4.0 GB/s
+RAM disk device created as "/dev/disk/virtual/ram/2/raw"
+16642998272 bytes (17 GB, 16 GiB) copied, 4.19039 s, 4.0 GB/s
+RAM disk device created as "/dev/disk/virtual/ram/3/raw"
+16642998272 bytes (17 GB, 16 GiB) copied, 4.07408 s, 4.1 GB/s
+RAM disk device created as "/dev/disk/virtual/ram/4/raw"
+16642998272 bytes (17 GB, 16 GiB) copied, 3.88885 s, 4.3 GB/s
+RAM disk device created as "/dev/disk/virtual/ram/5/raw"
+16642998272 bytes (17 GB, 16 GiB) copied, 3.91762 s, 4.2 GB/s
+RAM disk device created as "/dev/disk/virtual/ram/6/raw"
+16642998272 bytes (17 GB, 16 GiB) copied, 3.90974 s, 4.3 GB/s
+RAM disk device created as "/dev/disk/virtual/ram/7/raw"
+16642998272 bytes (17 GB, 16 GiB) copied, 4.04882 s, 4.1 GB/s
+== filled ( /dev/disk/virtual/ram/0/raw /dev/disk/virtual/ram/1/raw /dev/disk/virtual/ram/2/raw /dev/disk/virtual/ram/3/raw /dev/disk/virtual/ram/4/raw /dev/disk/virtual/ram/5/raw /dev/disk/virtual/ram/6/raw /dev/disk/virtual/ram/7/raw)
+1346965504 bytes free      (used/max 136079056896 / 137426022400)
+                           (cached    181530624)
+== after delete
+134492553216 bytes free      (used/max 2933469184 / 137426022400)
+                           (cached    182493184)
+0
+done

@@ -1,0 +1,108 @@
+Wed Dec 16 17:09:40 GMT 2026
+Haiku ip-10-129-4-137.us-east-2.compu R1~beta6+development hrev59996 Dec 15 2026 14:46:16 arm64 arm64 Haiku
+GOPATH before: ls: cannot access '/boot/home/go': No such file or directory
+pkgman install golang rc=0
+go version go1.26.1 haiku/arm64
+branch: 43457973 cloudwatch-agent: start the agent before the first boot after install (Refs #1205)
+108:# "module ... has no directory (run go mod download)" (#1205). go mod download
+111:echo "== go mod download =="
+2:version			1.300075.0-3
+27:# boot: package_daemon runs post-install scripts at once on a live install
+34:post-install-scripts {
+== cloning https://github.com/felipedbene/amazon-cloudwatch-agent at v1.300075.0-haiku.2 into /tmp/amazon-cloudwatch-agent-src.krWUZm ==
+warning: refs/tags/v1.300075.0-haiku.2 6abc6dfcc9df7779da2346147ff521eb9bd84b87 is not a commit!
+Note: switching to '393b212ef9ab7c76acb0b41c9d6699a568c624ff'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+== amazon-cloudwatch-agent 1.300075.0 from v1.300075.0-haiku.2 (393b212ef9ab7c76acb0b41c9d6699a568c624ff) ==
+== go mod download ==
+patched github.com/edsrzf/mmap-go@v1.2.1-0.20241212181136-fad1cd13edbd
+patched github.com/mattn/go-isatty@v0.0.20
+patched github.com/prometheus/prometheus@v0.311.2-0.20260409145810-72293ff1d2e0
+patched golang.org/x/sys@v0.49.0
+patched gopkg.in/fsnotify.v1@v1.4.7
+== amazon-cloudwatch-agent ==
+go.opentelemetry.io/collector/consumer: /boot/system/develop/lib/go/pkg/tool/haiku_arm64/compile: exit status 255
+github.com/goccy/go-json/internal/encoder: /boot/system/develop/lib/go/pkg/tool/haiku_arm64/compile: exit status 255
+build rc=1
+ls: cannot access '/boot/home/amazon_cloudwatch_agent-*.hpkg': No such file or directory
+sha256sum: '/boot/home/amazon_cloudwatch_agent-*.hpkg': No such file or directory
+cp: cannot stat '/boot/home/amazon_cloudwatch_agent-*.hpkg': No such file or directory
+FATAL: pool /boot/home/cwpool holds no amazon_cloudwatch_agent-*.hpkg
+check-pool rc=1
+Error: Failed to open package file "/boot/home/cwpool/amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg": No such file or directory
+Wed Dec 16 17:25:02 GMT 2026
+BUILD-DONE
+===== RETRY
+Wed Dec 16 17:26:11 GMT 2026
+branch: 43457973 cloudwatch-agent: start the agent before the first boot after install (Refs #1205)
+== cloning https://github.com/felipedbene/amazon-cloudwatch-agent at v1.300075.0-haiku.2 into /tmp/amazon-cloudwatch-agent-src.CbLE5a ==
+warning: refs/tags/v1.300075.0-haiku.2 6abc6dfcc9df7779da2346147ff521eb9bd84b87 is not a commit!
+Note: switching to '393b212ef9ab7c76acb0b41c9d6699a568c624ff'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+== amazon-cloudwatch-agent 1.300075.0 from v1.300075.0-haiku.2 (393b212ef9ab7c76acb0b41c9d6699a568c624ff) ==
+== go mod download ==
+patched github.com/edsrzf/mmap-go@v1.2.1-0.20241212181136-fad1cd13edbd
+patched github.com/mattn/go-isatty@v0.0.20
+patched github.com/prometheus/prometheus@v0.311.2-0.20260409145810-72293ff1d2e0
+patched golang.org/x/sys@v0.49.0
+patched gopkg.in/fsnotify.v1@v1.4.7
+== amazon-cloudwatch-agent ==
+== config-translator ==
+== config-downloader ==
+== built v1.300075.0-haiku.2 for haiku/arm64 in /tmp/amazon-cloudwatch-agent-build.2f3fbQ/out ==
+agent version: CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64)
+source digest: sha256:19c5b53352b05ba5b4485a852ddea56bfa98f00ee800141cd120e15b6a95aa71
+== package create (-z zlib) ==
+----- Package Info ----------------
+header size:                     80
+heap size:                 54974314
+TOC size:                      1044
+package attributes size:       1543
+total size:                54974394
+-----------------------------------
+-rw-r--r-- 1 baron root 54974394 Dec 16 17:27 /boot/home/amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg
+af5905fc08143593ed2a7e97e060bee9038a2ec2ff72f6a91dcfaa2e5c5b7996  /boot/home/amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg
+go version go1.26.1 haiku/arm64
+amazon-cloudwatch-agent sha256 3ca614c014db9445b9fb0a93ce32fb99e6f5daa82dcbe13786330a23000add2a
+config-translator sha256 e1031c9885f62fe7b174cad31a7b7aa0ffc83c0f7b3cf642531761dfdb71e7c8
+config-downloader sha256 315bf8c5481c4dccff85db1c38f4984733d79bbc079b9e23f206cee4da335cb5
+build rc=0
+-rw-r--r-- 1 baron root 54974394 Dec 16 17:27 /boot/home/amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg
+af5905fc08143593ed2a7e97e060bee9038a2ec2ff72f6a91dcfaa2e5c5b7996  /boot/home/amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg
+ok: amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg was built from this tree's source (sha256:19c5b53352b05ba5b4485a852ddea56bfa98f00ee800141cd120e15b6a95aa71)
+check-pool rc=0
+	version: 1.300075.0-3
+	post-install script: data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent-setup
+2
+Wed Dec 16 17:28:05 GMT 2026
+BUILD-DONE

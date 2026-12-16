@@ -345,13 +345,16 @@ Inode::Inode(Volume* volume, ino_t id)
 	fAttributes(NULL),
 	fCache(NULL),
 	fMap(NULL),
-	fHasAccessTime(false)
+	fHasAccessTime(false),
+	fGapFillStart(0),
+	fGapFillEnd(0)
 {
 	PRINT(("Inode::Inode(volume = %p, id = %" B_PRIdINO ") @ %p\n",
 		volume, id, this));
 
 	rw_lock_init(&fLock, "bfs inode");
 	recursive_lock_init(&fSmallDataLock, "bfs inode small data");
+	rw_lock_init(&fGapFillLock, "bfs inode gap fill");
 
 	if (UpdateNodeFromDisk() != B_OK) {
 		// TODO: the error code gets eaten
@@ -380,13 +383,16 @@ Inode::Inode(Volume* volume, Transaction& transaction, ino_t id, mode_t mode,
 	fAttributes(NULL),
 	fCache(NULL),
 	fMap(NULL),
-	fHasAccessTime(false)
+	fHasAccessTime(false),
+	fGapFillStart(0),
+	fGapFillEnd(0)
 {
 	PRINT(("Inode::Inode(volume = %p, transaction = %p, id = %" B_PRIdINO
 		") @ %p\n", volume, &transaction, id, this));
 
 	rw_lock_init(&fLock, "bfs inode");
 	recursive_lock_init(&fSmallDataLock, "bfs inode small data");
+	rw_lock_init(&fGapFillLock, "bfs inode gap fill");
 
 	NodeGetter node(volume);
 	status_t status = node.SetToWritable(transaction, this, true);
@@ -428,6 +434,7 @@ Inode::~Inode()
 
 	rw_lock_destroy(&fLock);
 	recursive_lock_destroy(&fSmallDataLock);
+	rw_lock_destroy(&fGapFillLock);
 }
 
 
@@ -1611,28 +1618,54 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
 	locker.Unlock();
 
 	// the transaction doesn't have to be started already
-	if (changeSize && !transaction.IsStarted())
-		transaction.Start(fVolume, BlockNumber());
+	if (changeSize && !transaction.IsStarted()) {
+		status_t status = transaction.Start(fVolume, BlockNumber());
+		if (status != B_OK) {
+			*_length = 0;
+			return status;
+		}
+	}
 
 	WriteLocker writeLocker(fLock);
 
-	// An append must use the end of the file as it is now that we hold the
-	// write lock: the size read above may already be stale. The file is
-	// grown to cover the new data before the lock is dropped, so a
-	// concurrent appender sees the new end and cannot write over this one,
-	// which is what POSIX requires of O_APPEND.
-	if (append)
-		pos = Size();
-
-	// Work around possible race condition: Someone might have shrunken the file
-	// while we had no lock.
-	if (!transaction.IsStarted()
-		&& (uint64)pos + (uint64)length > (uint64)Size()) {
-		writeLocker.Unlock();
-		transaction.Start(fVolume, BlockNumber());
-		writeLocker.Lock();
+	while (true) {
+		// An append must use the end of the file as it is now that we hold
+		// the write lock: the size read above may already be stale. The file
+		// is grown to cover the new data before the lock is dropped, so a
+		// concurrent appender sees the new end and cannot write over this
+		// one, which is what POSIX requires of O_APPEND.
 		if (append)
 			pos = Size();
+
+		// Work around possible race condition: Someone might have shrunken
+		// the file while we had no lock.
+		if (!transaction.IsStarted()
+			&& (uint64)pos + (uint64)length > (uint64)Size()) {
+			writeLocker.Unlock();
+			// A failed start (cache_start_transaction() can return
+			// B_NO_MEMORY) must not loop back here forever.
+			status_t status = transaction.Start(fVolume, BlockNumber());
+			if (status != B_OK) {
+				*_length = 0;
+				return status;
+			}
+			writeLocker.Lock();
+			continue;
+		}
+
+		// Another writer may be zero-filling the gap it opened by writing
+		// past the end of the file (see below). Data written into that gap
+		// before the fill reaches it would be overwritten with zeros, so wait
+		// for the fill to finish. A writer that would start a fill of its own
+		// waits as well, as only one fill can be tracked at a time.
+		if (GapFillOverlaps(pos, length)
+			|| (GapFillRunning() && pos > Size())) {
+			writeLocker.Unlock();
+			WaitForGapFill();
+			writeLocker.Lock();
+			continue;
+		}
+		break;
 	}
 
 	off_t oldSize = Size();
@@ -1659,10 +1692,27 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
 		}
 	}
 
+	// The gap between the old end of the file and pos has to be zeroed. This
+	// cannot be done with fLock held, as the file cache calls back into
+	// bfs_read_pages()/bfs_io(), which read lock it, from this and from the
+	// page writer's thread (see bfs_write_stat()). Once fLock is dropped,
+	// though, another thread can write into the gap, which is already within
+	// the file size, and the fill would then destroy its data (issue 1146).
+	// So the gap is published as being filled before fLock is dropped, and
+	// writers into it wait above until the fill is done.
+	bool fillGap = oldSize < pos;
+	if (fillGap)
+		BeginGapFill(oldSize, pos);
+
 	writeLocker.Unlock();
 
-	if (oldSize < pos)
+	if (fillGap) {
 		FillGapWithZeros(oldSize, pos);
+
+		writeLocker.Lock();
+		EndGapFill();
+		writeLocker.Unlock();
+	}
 
 	// If we don't want to write anything, we can now return (we may
 	// just have changed the file size using the position parameter)
@@ -1675,6 +1725,69 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
 		WriteLockInTransaction(transaction);
 
 	return status;
+}
+
+
+/*!	Returns whether [pos, pos + length) intersects a gap that is being
+	zero-filled. The inode must be locked.
+*/
+bool
+Inode::GapFillOverlaps(off_t pos, off_t length) const
+{
+	return length > 0 && pos < fGapFillEnd && pos + length > fGapFillStart;
+}
+
+
+/*!	Waits until a gap fill that was running when the caller saw it ends.
+	The caller must not hold fLock (the fill needs it) and must recheck its
+	state afterwards.
+*/
+void
+Inode::WaitForGapFill()
+{
+	rw_lock_read_lock(&fGapFillLock);
+	rw_lock_read_unlock(&fGapFillLock);
+}
+
+
+/*!	Publishes [start, end) as being zero-filled. Must be called with fLock
+	write locked, and with no other fill running. Only threads that saw a fill
+	running wait on fGapFillLock, and they do not hold any other lock of this
+	inode while doing so, so acquiring it here cannot deadlock.
+
+	Fills are serialized by the journal, not by this lock: every caller
+	(WriteAt() for an extending write, bfs_write_stat() for a size increase)
+	has started a transaction first, and only one thread can own the volume's
+	journal lock (a recursive_lock, Journal::Lock()) until that transaction is
+	done, which is after the fill has ended. That is what makes it safe to take
+	fLock in EndGapFill() while holding fGapFillLock, the opposite of the order
+	used here: two fills can never run at once, so the inversion cannot form a
+	cycle. The ASSERT(!GapFillRunning()) below is load bearing; a fill path
+	that does not hold a started transaction would break both it and the lock
+	order, and must not be added.
+*/
+void
+Inode::BeginGapFill(off_t start, off_t end)
+{
+	ASSERT_WRITE_LOCKED_INODE(this);
+	ASSERT(!GapFillRunning());
+
+	rw_lock_write_lock(&fGapFillLock);
+	fGapFillStart = start;
+	fGapFillEnd = end;
+}
+
+
+/*!	Ends the fill started by BeginGapFill(), and wakes up its waiters. Must
+	be called with fLock write locked.
+*/
+void
+Inode::EndGapFill()
+{
+	ASSERT_WRITE_LOCKED_INODE(this);
+
+	fGapFillStart = fGapFillEnd = 0;
+	rw_lock_write_unlock(&fGapFillLock);
 }
 
 

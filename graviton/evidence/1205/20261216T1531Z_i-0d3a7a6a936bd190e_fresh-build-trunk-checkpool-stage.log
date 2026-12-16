@@ -1,0 +1,58 @@
+# Fresh builder i-0d3a7a6a936bd190e (builder AMI ami-08d98825dd913c94c, hrev59996), pkgman install golang (go1.26.1 haiku/arm64),
+# trunk 36f82702a7 cloned from GitHub, empty GOPATH. Driven over SSM (AWS-RunShellScript), detached with Python start_new_session.
+#
+# Attempt 1, 15:09Z: `sh graviton/go-arm64/cloudwatch-agent/package/build-hpkg.sh` as in the README:
+#   == amazon-cloudwatch-agent 1.300075.0 from v1.300075.0-haiku.2 (393b212ef9ab7c76acb0b41c9d6699a568c624ff) ==
+#   haiku/build.sh: module github.com/edsrzf/mmap-go@v1.2.1-0.20241212181136-fad1cd13edbd has no directory (run go mod download)
+#   build rc=1
+# -> recipe defect, fixed in PR #1263. For this run, `go mod download` was run by hand in a throwaway clone of the
+#    pinned tag (the cache is outside SRC; the recipe's own dirty checks still ran).
+# Attempt 2, 15:14-15:26Z: modules downloaded (3.3 GB); the build then stopped on
+#   build cache is required, but could not be located: GOCACHE is not defined and neither $XDG_CACHE_HOME nor $HOME are defined
+# -> this harness's fault, not the recipe's: SSM Run Command gives the script no HOME (an SSH login has one).
+# Attempt 3 (below), 15:31Z: HOME=/boot/home, the unmodified trunk recipe. Then check-pool, then staged under
+#   s3://haiku-graviton-668984504585-us-east-2/staging/amazon-cloudwatch-agent/ (hpkg + SOURCE-MANIFEST).
+/boot/system/bin/aws
+total 53688
+-rw-r--r-- 1 baron root 54974213 Dec 16 15:39 amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+Wed Dec 16 15:31:05 GMT 2026
+trunk: 36f82702 arm64: fail AllocateVectors() when its SYNC or INVALLs do not complete (#1220) (#1251)
+module cache (filled by the earlier go mod download): 3.3G
+== cloning https://github.com/felipedbene/amazon-cloudwatch-agent at v1.300075.0-haiku.2 into /tmp/amazon-cloudwatch-agent-src.lxfHnp ==
+warning: refs/tags/v1.300075.0-haiku.2 6abc6dfcc9df7779da2346147ff521eb9bd84b87 is not a commit!
+== amazon-cloudwatch-agent 1.300075.0 from v1.300075.0-haiku.2 (393b212ef9ab7c76acb0b41c9d6699a568c624ff) ==
+patched github.com/edsrzf/mmap-go@v1.2.1-0.20241212181136-fad1cd13edbd
+patched github.com/mattn/go-isatty@v0.0.20
+patched github.com/prometheus/prometheus@v0.311.2-0.20260409145810-72293ff1d2e0
+patched golang.org/x/sys@v0.49.0
+patched gopkg.in/fsnotify.v1@v1.4.7
+== amazon-cloudwatch-agent ==
+== config-translator ==
+== config-downloader ==
+== built v1.300075.0-haiku.2 for haiku/arm64 in /tmp/amazon-cloudwatch-agent-build.X4Q7bf/out ==
+agent version: CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64)
+source digest: sha256:5cb67cc3384b5d235636a0707c9f0868b290f626ede1f0366a3ccc2a6d5baa83
+== package create (-z zlib) ==
+----- Package Info ----------------
+header size:                     80
+heap size:                 54974133
+TOC size:                      1044
+package attributes size:       1478
+total size:                54974213
+-----------------------------------
+-rw-r--r-- 1 baron root 54974213 Dec 16 15:38 /boot/home/amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+e58e4536068f7e1563088f70a292d0f881caccaf69be1200c6dfba205566d828  /boot/home/amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+go version go1.26.1 haiku/arm64
+amazon-cloudwatch-agent sha256 30e0bf6479c95e43e6308ffc17f4293b16bd3351b140c1e5ecdf109e9736e119
+config-translator sha256 e1031c9885f62fe7b174cad31a7b7aa0ffc83c0f7b3cf642531761dfdb71e7c8
+config-downloader sha256 315bf8c5481c4dccff85db1c38f4984733d79bbc079b9e23f206cee4da335cb5
+build rc=0
+-rw-r--r-- 1 baron root 54974213 Dec 16 15:38 /boot/home/amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+e58e4536068f7e1563088f70a292d0f881caccaf69be1200c6dfba205566d828  /boot/home/amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+ok: amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg was built from this tree's source (sha256:5cb67cc3384b5d235636a0707c9f0868b290f626ede1f0366a3ccc2a6d5baa83)
+check-pool rc=0
+Wed Dec 16 15:39:06 GMT 2026
+BUILD-DONE
+s3 cp rc=0
+manifest cp rc=0
+ok: amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg was built from this tree's source (sha256:5cb67cc3384b5d235636a0707c9f0868b290f626ede1f0366a3ccc2a6d5baa83)

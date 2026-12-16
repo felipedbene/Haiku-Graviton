@@ -1,0 +1,18 @@
+== 2026-12-16T15:41:35Z install amazon_cloudwatch_agent
+The following changes will be made:
+  in system:
+    install package amazon_cloudwatch_agent-1.300075.0-1 from local file
+Continue? [yes/no] (yes) : yes
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-16_15:12:13-1"
+[system] Cleaning up ...
+[system] Done.
+<system>    amazon_cloudwatch_agent  1.300075.0-1                   arm64
+<system>    amazon_ssm_agent         3.3.3270.0-11                  arm64
+<system>    debeos_cloudwatch        0.1.0-2                        arm64
+  [;1mx-vnd.debeos-amazon-ssm-agent[0m  service  [32;1mrunning[0m  yes    
+        [;1mx-vnd.debeos-cloudwatch[0m  service  [32;1mrunning[0m  yes    
+ls: cannot access '/opt': No such file or directory
+ls: cannot access '/opt/aws/': No such file or directory
+ls: cannot access '/boot/system/non-packaged/amazon-cloudwatch-agent/': No such file or directory
+sh: line 7: /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl: No such file or directory

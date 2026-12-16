@@ -29,3 +29,26 @@ MAPD with the bare 16-bit BDF (`pci_requester_id()`, `GIC_ITS_DEVICE_ID_BITS`
 Expected and benign on c8g.metal (no RAM below 4 GiB): `vm_page_allocate_page_run()
 … length 2050` comes from the USB stack's `B_32_BIT_CONTIGUOUS` allocator (no USB
 on EC2), and one `length 1` is ENA's 32-bit first try before the fallback.
+
+## Notes on the logs (#1173 item 3)
+
+- **`CPUs: 1` in the c7g.metal SSM log** is the probe, not the box. SSM
+  command `07a17c21-7be3-4afb-a24b-3380d5537cf6` printed
+  `CPUs: $(sysinfo | grep -c 'Neoverse\|ARM ')`, which counts lines, and
+  DeBeOS arm64 `sysinfo` prints one summary line for all CPUs. The box had 64:
+  the line above it reads `64 ARM Neoverse-V1`, and the same log has
+  `smp: 64 cpus`.
+- **The c8g.large SSM excerpt spans two boots.** SSM command
+  `f815dacc-fa1d-4c85-a98d-7f7643843366` cut the syslog at the last
+  `Welcome to the DeBeOS boot loader` banner, but its first line
+  (`Haiku revision: debeos-r70870-gdd56c3f756`) belongs to the earlier
+  dd56c3f756 boot, so the cut started before this boot: the banner is not a
+  reliable boot boundary in the syslog. The other lines are this boot's: the
+  d66f216980 serial has the same `smp: 2 cpus:` (line 118),
+  `kernel_args: version 1, 5233 bytes` (line 170), kernel
+  `Haiku revision: debeos-r70872-gd66f216980-dirty, debug level: 2` (line 174)
+  and `ena: device drives 48 physical address bits` (line 1029), in
+  `20261214T184326Z_i-0dcaf171f9f3d80ca_c8g.large_d66f216980_serial.txt`.
+- The `vm_page: ignoring 2048 MiB ... from 0x8100000000` line on c7g.metal is
+  the drop rule that #1173 removes: with the segmented vm_page array that 2 GiB
+  is used, and the hole below it costs nothing.

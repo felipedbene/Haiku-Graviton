@@ -1,0 +1,3 @@
+21:36:24 i-00e2cd973d9487410 boot 1 via reboot: good | trigger 21:35:51 (local) | ssm Online@21:36:19 | login yes | boot-to-app_server 22.8s | rwp-lines 0 | guard-lines 0 | capture full
+21:36:58 i-00e2cd973d9487410 boot 2 via reboot: good | trigger 21:36:25 (local) | ssm Online@21:36:56 | login yes | boot-to-app_server 23.8s | rwp-lines 0 | guard-lines 0 | capture full
+21:36:58 i-00e2cd973d9487410 done
