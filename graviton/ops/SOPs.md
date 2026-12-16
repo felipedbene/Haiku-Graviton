@@ -1075,7 +1075,9 @@ named per entry.
   amazon_cloudwatch_agent` against the staged copy. Publishing it to green, and baking
   it by default, are separate decisions for the maintainer (its main binary is about
   212 MB).
-- **ManageAgent caveat.** The SSM agent skips `platformType`-gated steps on Haiku (13.11,
-  #1170), which includes `AmazonCloudWatch-ManageAgent`'s Linux step: the document
-  reports Success and does nothing. Drive the ctl through `AWS-RunShellScript` until that
-  is resolved (`graviton/go-arm64/cloudwatch-agent/README.md`).
+- **ManageAgent needs the #1260 SSM agent.** The SSM agent skips `platformType`-gated
+  steps on Haiku (13.11, #1170). `AmazonCloudWatch-ManageAgent` is the one exception
+  (#1260, from `amazon_ssm_agent-3.3.3270.0-11`): its Linux step runs the ctl. On a box
+  with an older agent the document reports Success and does nothing; drive the ctl
+  through `AWS-RunShellScript` there (`graviton/go-arm64/cloudwatch-agent/README.md`,
+  "AmazonCloudWatch-ManageAgent on DeBeOS").

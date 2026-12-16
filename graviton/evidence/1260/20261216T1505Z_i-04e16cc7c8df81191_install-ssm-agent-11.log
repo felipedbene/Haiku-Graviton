@@ -1,0 +1,23 @@
+== 2026-12-16T15:12:12Z install -11
+425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b  /boot/home/acc/amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+Error: Failed to open repository file "/boot/system/cache/package-repositories/DeBeOS": No such file or directory
+  100% repochecksum-1 [65 bytes]
+Validating checksum for DeBeOS...done.
+  100% repocache-2 [808.87 KiB]
+Validating checksum for DeBeOS...done.
+The following changes will be made:
+  in system:
+    upgrade package amazon_ssm_agent-3.3.3270.0-10 to 3.3.3270.0-11 from local file
+Continue? [yes/no] (yes) : yes
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-16_15:12:13"
+[system] Cleaning up ...
+[system] Done.
+== 2026-12-16T15:12:21Z after restart
+<system>    amazon_ssm_agent       3.3.3270.0-11                  arm64
+-rw-r--r-- 1 baron root 36908694 Dec 16 15:11 amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+/boot/system/bin/amazon-ssm-agent                    486        7    0    0 
+acd5e323cb522b4ea08a42aba114fb8f46a63bb511ad1db7c7a5c96d92071e87  /boot/system/bin/amazon-ssm-agent
+7e7f777773ff47dbb4d70013dfc51b7efda70528d61d27dd6f894da0eba2dd91  /boot/system/bin/ssm-agent-worker
+f830ade6b9b4aa4bfeacc259a5c3deff8054e4904e71e70798235b652a3c5c5e  /boot/system/bin/ssm-document-worker
+81140ca517a58d5f1e35859c3d73dedad59c61748fed822d7fe97394b9084204  /boot/system/bin/ssm-session-worker

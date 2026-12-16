@@ -1,0 +1,67 @@
+== 2026-12-16T16:00:48Z back to a box that never had the package
+stop rc=0
+The following changes will be made:
+  in system:
+    uninstall package amazon_cloudwatch_agent-1.300075.0-1
+Continue? [yes/no] (yes) : yes
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-16_15:41:35"
+[system] Cleaning up ...
+[system] Done.
+ls: cannot access '/opt': No such file or directory
+== repack -1 as -2 with post-install-scripts (same files; only the PackageInfo differs)
+extract rc=0
+2:version			1.300075.0-2
+3-architecture		arm64
+4-summary			"Amazon CloudWatch agent (amazon-cloudwatch-agent) for DeBeOS on Graviton"
+--
+26:post-install-scripts {
+27-	"data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent-setup"
+28-}
+total size:                54974248
+-----------------------------------
+create rc=0
+	version: 1.300075.0-2
+	copyright: Amazon.com, Inc. or its affiliates
+	copyright: 2015-2019 InfluxData Inc.
+--
+	post-install script: data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent-setup
+== 2026-12-16T16:01:15Z pkgman install, no reboot
+The following changes will be made:
+  in system:
+    install package amazon_cloudwatch_agent-1.300075.0-2 from local file
+Continue? [yes/no] (yes) : yes
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-16_16:00:49"
+[system] Cleaning up ...
+[system] Done.
+== 2026-12-16T16:01:16Z right after install
+l--------- 1 baron root    29 Dec 16 16:01 /opt -> /boot/system/non-packaged/opt
+-r-xr-xr-x 1 baron root 20608 Dec 16 15:38 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl
+amazon-cloudwatch-agent.d
+common-config.toml
+syslog: none
+### ManageAgent status right after pkgman install of the -2 repack, no reboot  2026-12-16T16:01:18Z  command=b1fadad3-c739-4eae-a4c7-90b768df96f6  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"stopped\",\n  \"starttime\": \"\",\n  \"configstatus\": \"not configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}

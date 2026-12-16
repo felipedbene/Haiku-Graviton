@@ -1,0 +1,48 @@
+##### 3c reboot 1: agent STARTED before reboot
+reboot issued 2026-12-16T15:52:24Z
+box time 2026-12-16T15:53:55Z
+system_time: 88153573
+l--------- 1 baron root 29 Dec 16 15:52 /opt -> /boot/system/non-packaged/opt
+-r-xr-xr-x 1 baron root 20608 Dec 16 15:38 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl
+-rw-rw-r-- 1 baron root 1279 Dec 16 15:44 amazon-cloudwatch-agent.toml
+-rw-r--r-- 1 baron root  959 Dec 16 15:42 common-config.toml
+-rw-r--r-- 1 baron root    0 Dec 16 15:51 enabled
+      [;1mx-vnd.debeos-amazon-cloudwatch-agent[0m  service  [32;1mrunning[0m  yes    
+[;1mx-vnd.debeos-amazon-cloudwatch-agent-setup[0m  job      [31;1mstopped[0m  yes    
+                   [;1mx-vnd.debeos-cloudwatch[0m  service  [32;1mrunning[0m  yes    
+{
+  "status": "running",
+  "starttime": "2026-12-16T15:52:33+0000",
+  "configstatus": "configured",
+  "version": "1.300075.0-haiku.2"
+}
+2026-12-16T15:45:00Z I! Starting AmazonCloudWatchAgent CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64) with log file /boot/system/non-packaged/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log with log target lumberjack
+2026-12-16T15:51:48Z I! Starting AmazonCloudWatchAgent CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64) with log file /boot/system/non-packaged/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log with log target lumberjack
+2026-12-16T15:52:33Z I! Starting AmazonCloudWatchAgent CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64) with log file /boot/system/non-packaged/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log with log target lumberjack
+
+### after reboot 1: a new log line and 7 StatsD increments
+udpsend: sent 7/7 datagrams of 24 bytes to 127.0.0.1:8125
+2026-12-16T15:54:13Z
+1797436464731	2026-12-16T15:54:13Z post-reboot-1 cw1205-1797435947
+2026-12-16T15:48:00+00:00	20.0
+
+##### 3c reboot 2: agent STOPPED before reboot
+reboot issued 2026-12-16T15:56:21Z
+box time 2026-12-16T15:57:52Z
+system_time: 90353011
+l--------- 1 baron root 29 Dec 16 15:56 /opt -> /boot/system/non-packaged/opt
+-r-xr-xr-x 1 baron root 20608 Dec 16 15:38 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl
+-rw-rw-r-- 1 baron root 1279 Dec 16 15:44 amazon-cloudwatch-agent.toml
+-rw-r--r-- 1 baron root  959 Dec 16 15:42 common-config.toml
+      [;1mx-vnd.debeos-amazon-cloudwatch-agent[0m  service  [31;1mstopped[0m  yes    
+[;1mx-vnd.debeos-amazon-cloudwatch-agent-setup[0m  job      [31;1mstopped[0m  yes    
+                   [;1mx-vnd.debeos-cloudwatch[0m  service  [32;1mrunning[0m  yes    
+{
+  "status": "stopped",
+  "starttime": "",
+  "configstatus": "configured",
+  "version": "1.300075.0-haiku.2"
+}
+2026-12-16T15:45:00Z I! Starting AmazonCloudWatchAgent CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64) with log file /boot/system/non-packaged/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log with log target lumberjack
+2026-12-16T15:51:48Z I! Starting AmazonCloudWatchAgent CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64) with log file /boot/system/non-packaged/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log with log target lumberjack
+2026-12-16T15:52:33Z I! Starting AmazonCloudWatchAgent CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64) with log file /boot/system/non-packaged/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log with log target lumberjack

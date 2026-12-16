@@ -1,0 +1,64 @@
+Wed Dec 16 17:50:56 GMT 2026
+Haiku ip-10-129-8-108.us-east-2.compu R1~beta6+development hrev59996 Dec 15 2026 14:46:16 arm64 arm64 Haiku
+GOPATH before: ls: cannot access '/boot/home/go': No such file or directory
+pkgman install golang rc=0
+go version go1.26.1 haiku/arm64
+trunk: 3086873a cloudwatch-agent: start the agent before the first boot after install (Refs #1205) (#1266)
+2:version			1.300075.0-3
+27:# boot: package_daemon runs post-install scripts at once on a live install
+34:post-install-scripts {
+== build attempt 1 ==
+== cloning https://github.com/felipedbene/amazon-cloudwatch-agent at v1.300075.0-haiku.2 into /tmp/amazon-cloudwatch-agent-src.evYe9P ==
+warning: refs/tags/v1.300075.0-haiku.2 6abc6dfcc9df7779da2346147ff521eb9bd84b87 is not a commit!
+changes and commit them, and you can discard any commits you make in this
+== amazon-cloudwatch-agent 1.300075.0 from v1.300075.0-haiku.2 (393b212ef9ab7c76acb0b41c9d6699a568c624ff) ==
+== go mod download ==
+== amazon-cloudwatch-agent ==
+github.com/aws/amazon-cloudwatch-agent/internal/entity: /boot/system/develop/lib/go/pkg/tool/haiku_arm64/compile: exit status 255
+github.com/expr-lang/expr/conf: /boot/system/develop/lib/go/pkg/tool/haiku_arm64/compile: exit status 255
+build rc=1
+Could not map image lines in syslog so far: 2
+== build attempt 2 ==
+== cloning https://github.com/felipedbene/amazon-cloudwatch-agent at v1.300075.0-haiku.2 into /tmp/amazon-cloudwatch-agent-src.5XzUD4 ==
+warning: refs/tags/v1.300075.0-haiku.2 6abc6dfcc9df7779da2346147ff521eb9bd84b87 is not a commit!
+changes and commit them, and you can discard any commits you make in this
+== amazon-cloudwatch-agent 1.300075.0 from v1.300075.0-haiku.2 (393b212ef9ab7c76acb0b41c9d6699a568c624ff) ==
+== go mod download ==
+== amazon-cloudwatch-agent ==
+== config-translator ==
+== config-downloader ==
+== built v1.300075.0-haiku.2 for haiku/arm64 in /tmp/amazon-cloudwatch-agent-build.O8TiWL/out ==
+agent version: CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64)
+source digest: sha256:19c5b53352b05ba5b4485a852ddea56bfa98f00ee800141cd120e15b6a95aa71
+== package create (-z zlib) ==
+----- Package Info ----------------
+header size:                     80
+heap size:                 54974311
+TOC size:                      1044
+package attributes size:       1543
+total size:                54974391
+-----------------------------------
+-rw-r--r-- 1 baron root 54974391 Dec 16 18:07 /boot/home/amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg
+12729881eb1c4013572654fa0525de157cfd9d27310520443503986a8c472a6a  /boot/home/amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg
+go version go1.26.1 haiku/arm64
+amazon-cloudwatch-agent sha256 ab3dc74feed11065c20a295e3190265ab2035638547d2d398457b637ffbea5c8
+config-translator sha256 e1031c9885f62fe7b174cad31a7b7aa0ffc83c0f7b3cf642531761dfdb71e7c8
+config-downloader sha256 315bf8c5481c4dccff85db1c38f4984733d79bbc079b9e23f206cee4da335cb5
+build rc=0
+Could not map image lines in syslog so far: 2
+-rw-r--r-- 1 baron root 54974391 Dec 16 18:07 /boot/home/amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg
+12729881eb1c4013572654fa0525de157cfd9d27310520443503986a8c472a6a  /boot/home/amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg
+ok: amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg was built from this tree's source (sha256:19c5b53352b05ba5b4485a852ddea56bfa98f00ee800141cd120e15b6a95aa71)
+check-pool rc=0
+	version: 1.300075.0-3
+	post-install script: data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent-setup
+Wed Dec 16 18:07:38 GMT 2026
+BUILD-DONE
+
+##### local check-pool of the copy pulled from the builder, against trunk 3086873ab3
+ok: amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg was built from this tree's source (sha256:19c5b53352b05ba5b4485a852ddea56bfa98f00ee800141cd120e15b6a95aa71)
+
+##### staged: uploaded -3, downloaded it back (sha256 12729881eb1c4013572654fa0525de157cfd9d27310520443503986a8c472a6a), check-pool ok on the downloaded copy, then deleted amazon_cloudwatch_agent-1.300075.0-2-arm64.hpkg and amazon_cloudwatch_agent-1.300075.0-2.SOURCE-MANIFEST
+$ aws s3 ls s3://haiku-graviton-668984504585-us-east-2/staging/amazon-cloudwatch-agent/
+2026-12-16 18:10:45   54974391 amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg
+2026-12-16 18:10:47       1712 amazon_cloudwatch_agent-1.300075.0-3.SOURCE-MANIFEST
