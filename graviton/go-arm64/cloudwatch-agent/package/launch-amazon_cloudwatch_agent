@@ -1,0 +1,47 @@
+# launch_daemon jobs for the packaged amazon-cloudwatch-agent (Haiku-Graviton
+# #1205). Ships inside the hpkg as data/launch/amazon_cloudwatch_agent, so
+# packagefs exposes it at /boot/system/data/launch/amazon_cloudwatch_agent.
+#
+# OPT-IN. Installing the package starts nothing but the setup job. The agent
+# service only launches while BOTH files in its `if` exist:
+#   etc/enabled                      made by `amazon-cloudwatch-agent-ctl -a start`,
+#                                    removed by `-a stop`
+#   etc/amazon-cloudwatch-agent.toml made by `-a fetch-config` (the translator)
+# Conditions are tested every time launch_daemon would launch the job: at boot,
+# on `launch_roster start` (LaunchDaemon::_LaunchJob -> Job::CheckCondition) and
+# when it restarts the dead service. So a started agent comes back after a
+# reboot, a stopped one stays down, and an unconfigured one never spins.
+# launch_roster's own enable/disable is not used for this because it is not
+# persistent: every boot re-reads this file.
+#
+# The setup job is one-shot ("job"): it makes /opt -> /boot/system/non-packaged/opt
+# (the root file system is volatile, so every boot) and the agent's directories,
+# so AmazonCloudWatch-ManageAgent finds
+# /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl even while the
+# agent is off. amazon-cloudwatch-agent-run calls it too, so its order against
+# the service does not matter.
+#
+# The service is "legacy" (a POSIX daemon, not a launch-aware BApplication) and
+# has no network condition: the agent retries IMDS and AWS calls itself.
+# PATH is static for the same reason as the SSM agent's job (#376).
+#
+# It coexists with debeos-cloudwatch (x-vnd.debeos-cloudwatch, DeBeOS/Host host
+# metrics) and the SSM agent: it makes no SSM node calls, and on Haiku its host
+# metric inputs are dropped, so the two never publish the same metrics.
+
+job x-vnd.debeos-amazon-cloudwatch-agent-setup {
+	launch /bin/sh /boot/system/data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent-setup
+	legacy
+}
+
+service x-vnd.debeos-amazon-cloudwatch-agent {
+	launch /bin/sh /boot/system/data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent-run
+	if {
+		file_exists /boot/system/non-packaged/amazon-cloudwatch-agent/etc/enabled
+		file_exists /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.toml
+	}
+	env {
+		PATH /boot/system/bin:/bin:/boot/system/non-packaged/bin
+	}
+	legacy
+}

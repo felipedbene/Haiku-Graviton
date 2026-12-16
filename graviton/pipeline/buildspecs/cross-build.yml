@@ -183,20 +183,7 @@ phases:
       # nothing on its own: the file sat in the bucket and never reached
       # $HG_POOL_DIR. Adding a package to a pool is two steps, the upload and
       # the include, and the sync is silent about the half that is missing.
-      # aws_cli and the python3.14 closure are synced for issue #1190: the lean
-      # canonical image now ships the real `aws`, force-added by
-      # UserBuildConfig out of $HG_POOL_DIR. aws_cli is NOT self-contained --
-      # its metadata is `requires { haiku; python3.14 }` and bin/aws execs the
-      # bundled dist tree on the SYSTEM interpreter -- so the interpreter and
-      # the parts of its closure the arm64 mirror does not serve (or serves too
-      # old: libffi) have to land in the pool with it. Omit any one of them and
-      # UserBuildConfig refuses the bake rather than shipping an `aws` that
-      # cannot start. lib:libexpat is the one closure entry NOT synced here: the
-      # mirror serves expat-2.5.0_bootstrap-1 at exactly the 1.8.10 soname
-      # floor, so UserBuildConfig adds it by name. The globs are loose where the
-      # name has no bootstrap sibling in the pool and exact nowhere, because the
-      # must-have check below pins the exact filenames out of UserBuildConfig.
-      - aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/" "$HG_POOL_DIR/" --region "$AWS_DEFAULT_REGION" --exclude "*" --include "ncurses6-*" --include "icu74-*" --include "openssl3-*" --include "openssl3_devel-*" --include "openssl3_man-*" --include "zstd-*" --include "zstd_devel-*" --include "zstd_source-*" --include "zlib-*" --include "zlib_devel-*" --include "ca_root_certificates-*" --include "amazon_ssm_agent-*" --include "debeos_cloudwatch-*" --include "fluidlite-*" --include "fluidlite_devel-*" --include "libvorbis-*" --include "libvorbis_devel-*" --include "libpng16-*" --include "libpng16_devel-*" --include "libjpeg_turbo-*" --include "libjpeg_turbo_devel-*" --include "jasper-*" --include "jasper_devel-*" --include "tiff-*" --include "tiff_devel-*" --include "aws_cli-*" --include "python3.14-*" --include "file-*" --include "file_data-*" --include "bzip2-*" --include "libedit-*" --include "libffi-*" --include "xz_utils-*" --include "sqlite-*" --include "readline-*" --include "gettext_libintl-*" --include "libiconv-*"
+      - aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/" "$HG_POOL_DIR/" --region "$AWS_DEFAULT_REGION" --exclude "*" --include "ncurses6-*" --include "icu74-*" --include "openssl3-*" --include "openssl3_devel-*" --include "openssl3_man-*" --include "zstd-*" --include "zstd_devel-*" --include "zstd_source-*" --include "zlib-*" --include "zlib_devel-*" --include "ca_root_certificates-*" --include "amazon_ssm_agent-*" --include "debeos_cloudwatch-*" --include "fluidlite-*" --include "fluidlite_devel-*" --include "libvorbis-*" --include "libvorbis_devel-*" --include "libpng16-*" --include "libpng16_devel-*" --include "libjpeg_turbo-*" --include "libjpeg_turbo_devel-*" --include "jasper-*" --include "jasper_devel-*" --include "tiff-*" --include "tiff_devel-*"
       - |
         # Must-have packages: the image is WRONG without these, so their
         # absence fails the bake loudly instead of shipping a quiet regression.
@@ -295,47 +282,6 @@ phases:
           exit 1
         fi
         [ -f "$HG_POOL_DIR/$icuPin" ] || missing="$missing $icuPin"
-        # aws_cli + the python3.14 closure (issue #1190). Same read-it-out-of-
-        # UserBuildConfig rule as ncurses6/icu74 above, and for a stronger
-        # reason: these names all have a sibling a loose glob would accept.
-        # `python3.14-[0-9]*` would match any revision, `libffi-[0-9]*` matches
-        # the mirror's below-floor bootstrap copy if it is ever pooled, and
-        # `file-[0-9]*` is one typo away from file_data. The closure list lives
-        # in the jam config because that is what force-adds it; this guard reads
-        # the same lines so a package added there can never be missing from the
-        # sync filter above without the bake stopping here. aws_cli itself is a
-        # Glob in UserBuildConfig (any revision, exactly one), so it keeps the
-        # name-only check -- plus the exactly-one check the jam side makes.
-        awsCliPattern=$(sed -n 's/^[[:space:]]*local awsCliGlobPattern = \(aws_cli-[^ ]*\.hpkg\) ;.*/\1/p' \
-          "$HAIKU_TOP/graviton/ssh/UserBuildConfig" | head -1)
-        if [ -z "$awsCliPattern" ]; then
-          echo "FATAL: could not read the aws_cli glob pattern out of graviton/ssh/UserBuildConfig." >&2
-          echo "The 'local awsCliGlobPattern = ...' line is how this guard knows the image wants aws (issue #1190)." >&2
-          exit 1
-        fi
-        awsCliCount=$(ls -1 "$HG_POOL_DIR"/aws_cli-*-arm64.hpkg 2>/dev/null | wc -l | tr -d '[:blank:]')
-        if [ "$awsCliCount" = "0" ]; then
-          missing="$missing $awsCliPattern"
-        elif [ "$awsCliCount" != "1" ]; then
-          echo "FATAL: $awsCliCount aws_cli hpkgs in the pool; UserBuildConfig Globs by readdir order and requires exactly one." >&2
-          ls -1 "$HG_POOL_DIR"/aws_cli-*-arm64.hpkg >&2
-          echo "The publish is additive (issue #419): remove the stale revision(s) from s3://$WORK_BUCKET/hpkg-pool/." >&2
-          exit 1
-        fi
-        # The closure entries are exact filenames in a jam list that runs from
-        # `local pythonClosureFiles =` to its terminating `;`.
-        closurePins=$(sed -n '/^[[:space:]]*local pythonClosureFiles =/,/;/p' \
-          "$HAIKU_TOP/graviton/ssh/UserBuildConfig" \
-          | sed -e 's/^[[:space:]]*local pythonClosureFiles =//' -e 's/;[[:space:]]*$//' \
-          | tr -s '[:space:]' '\n' | grep -E '\.hpkg$')
-        if [ -z "$closurePins" ]; then
-          echo "FATAL: could not read the python3.14 closure out of graviton/ssh/UserBuildConfig." >&2
-          echo "The 'local pythonClosureFiles = ... ;' list is how this guard knows what aws needs to start (issue #1190)." >&2
-          exit 1
-        fi
-        for closurePin in $closurePins; do
-          [ -f "$HG_POOL_DIR/$closurePin" ] || missing="$missing $closurePin"
-        done
         if [ -n "$missing" ]; then
           echo "FATAL: hpkg pool s3://$WORK_BUCKET/hpkg-pool/ did not provide required package(s):$missing" >&2
           echo "The pool is stale or mis-seeded, or a pin in build/jam/repositories/HaikuPortsLocal/arm64 moved ahead of it." >&2

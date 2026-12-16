@@ -129,6 +129,14 @@ If a leaner launch profile carries only `AmazonSSMManagedInstanceCore`, add
 Without the grant the daemon still runs; each cycle logs a `PutMetricData
 failed: status=403` warning and no data appears in `DeBeOS/Host`.
 
+## The official CloudWatch agent (opt-in)
+
+The official `amazon-cloudwatch-agent` is packaged for DeBeOS as the opt-in hpkg
+`amazon_cloudwatch_agent` (#1205, `graviton/go-arm64/cloudwatch-agent/README.md`).
+It ships CloudWatch Logs, StatsD and SSM-managed configuration, not host
+metrics: on Haiku it drops its host metric inputs, so `debeos-cloudwatch` stays
+the source of `DeBeOS/Host` and both can run on one box. It is not baked.
+
 ## CloudWatch Logs: not shipped
 
 The baked daemon has **no `--logs` flag**. A CloudWatch Logs mode was written on

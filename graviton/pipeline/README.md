@@ -762,8 +762,11 @@ Source → Build { CrossBuild_minimum_mmc ‖ NativeBake_minimum_mmc }
 
 - **`<prefix>-native-bake`** (`buildspecs/native-bake.yml`) runs
   `scripts/haiku-native-bake-driver bake`. The driver launches one builder
-  (`c8g.4xlarge`, falling back to `c7g.4xlarge` and then `m8g.4xlarge`, with a
-  150 GiB root), checks out the exact source commit on it over SSM, and detaches
+  (`c9g.8xlarge`, falling back through `c8g.8xlarge`, `c8g.4xlarge`,
+  `c7g.4xlarge` and `m8g.4xlarge` on capacity, with a 150 GiB gp3 root
+  provisioned at 16000 IOPS / 1000 MB/s; the list and the provisioning come from
+  the `NATIVE_BUILDER_*` constants in `lib/config.ts`), checks out the exact
+  source commit on it over SSM, and detaches
   `scripts/haiku-native-image-bake` with Python's `start_new_session`. It then
   polls a state file every 60 s. The on-box script is the native mirror of
   `cross-build.yml` and uploads the raw to `import/haiku-ec2-native-<stamp>-<run>.raw`.

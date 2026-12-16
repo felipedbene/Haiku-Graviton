@@ -1,0 +1,99 @@
+== packaged binaries: -c default refused, the empty config the agent dies on, ctl against real binaries ==
+== licenses in the hpkg ==
+  licenses                               0  2026-12-16 03:47:34  drwxr-xr-x
+    Amazon Software License           4756  2026-12-16 03:47:34  -rw-r--r--
+    MIT                               1148  2026-12-16 03:47:34  -rw-r--r--
+.PackageInfo                          1560  2026-12-16 03:47:35  -rw-r--r--
+	description: The real upstream Amazon CloudWatch agent (github.com/aws/amazon-cloudwatch-agent, tag v1.300075.0, MIT; the Haiku amazon-cloudwatch-agent-ctl, derived from upstream's macOS ctl, is under the Amazon Software License), built for DeBeOS (Haiku) arm64 from the felipedbene/amazon-cloudwatch-agent fork with the DeBeOS haiku/arm64 Go toolchain. Ships CloudWatch Logs (file tailing), StatsD and collectd listeners and EMF, configured with amazon-cloudwatch-agent-ctl or the AmazonCloudWatch-ManageAgent SSM document (fetch-config from SSM Parameter Store, start, stop, status). OPT-IN: the agent does not run until it is configured and started; ctl start keeps it on across reboots, ctl stop turns it off. Host metric inputs (cpu, mem, disk, net, swap, processes, ...) are dropped on Haiku with a log line until gopsutil has a Haiku backend; host metrics come from debeos_cloudwatch (DeBeOS/Host), which this package does not replace. DeBeOS-Source-Digest: sha256:12b44f7806e7d12c42352413dd5c35eca46187600e662154de03283be1331a9a
+	license: MIT
+	license: Amazon Software License
+    Amazon Software License           4756  2026-12-16 03:47:34  -rw-r--r--
+    MIT                               1148  2026-12-16 03:47:34  -rw-r--r--
+== packaged translator on upstream's -c default config ==
+D! [EC2] Found active network interface
+
+{
+	"agent": {
+		"run_as_user": "cwagent"
+	},
+	"metrics": {
+		"metrics_collected": {
+			"mem": {
+				"measurement": [
+					"mem_used_percent"
+				]
+			},
+			"disk": {
+				"measurement": [
+					"used_percent"
+				],
+				"resources": [
+					"*"
+				]
+			}
+		},
+		"append_dimensions": {
+			"ImageId": "${aws:ImageId}",
+			"InstanceId": "${aws:InstanceId}",
+			"InstanceType": "${aws:InstanceType}",
+			"AutoScalingGroupName": "${aws:AutoScalingGroupName}"
+		}
+	}
+}
+
+translator rc=1
+2026/12/16 03:49:02 I! no supported metrics input is left on haiku; the agent runs without a metrics pipeline (logs, if configured, are unaffected).
+haiku: host metric inputs not supported yet, dropped: [disk mem] (Haiku-Graviton#1205)
+2026/12/16 03:49:02 E! failed to generate merged json config: haiku: nothing is left to run: the configuration's only metrics inputs [disk mem] are not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205), and it has no logs or traces. Configure logs.logs_collected, or a statsd or collectd input; DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host)
+E! config-translator process exited with non-zero status: 1
+default.tmp
+== the empty config the old drop produced (agent-only JSON: nothing dropped, so upstream handling): the real agent on it ==
+D! [EC2] Found active network interface
+2026/12/16 03:49:02 Configuration validation first phase succeeded
+-- TOML:
+[agent]
+  collection_jitter = "0s"
+  debug = false
+  flush_interval = "1s"
+  flush_jitter = "0s"
+  hostname = ""
+  interval = "60s"
+  logfile = "/boot/system/non-packaged/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log"
+  logtarget = "lumberjack"
+  metric_batch_size = 1000
+  metric_buffer_limit = 10000
+  omit_hostname = false
+  precision = ""
+  quiet = false
+  round_interval = false
+  run_as_user = "root"
+-- files:
+agent-only.json.tmp
+env-config.json
+out.toml
+agent exited rc=1 after 1s
+== ctl from the branch with the packaged binaries (scratch dirs, stub launch_roster) ==
+-- ctl -a start, unconfigured:
+amazon-cloudwatch-agent is not configured; it stays stopped. Configure it first, for example:
+    amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c ssm:<parameter-name> -s
+On DeBeOS upstream's default configuration (mem and disk) has nothing to run: host metric inputs are not supported yet (Haiku-Graviton #1205).
+rc=1
+amazon-cloudwatch-agent.d
+common-config.toml
+-- ctl -a fetch-config -m ec2 -c default -s:
+rc=1
+2026/12/16 03:49:03 I! metrics_collected.disk is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 03:49:03 I! metrics_collected.mem is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 03:49:03 I! no supported metrics input is left on haiku; the agent runs without a metrics pipeline (logs, if configured, are unaffected).
+haiku: host metric inputs not supported yet, dropped: [disk mem] (Haiku-Graviton#1205)
+E! config-translator process exited with non-zero status: 1
+Configuration validation first phase failed
+amazon-cloudwatch-agent.d
+common-config.toml
+-- ctl -a stop, nothing running:
+rc=0
+launch_roster stop x-vnd.debeos-amazon-cloudwatch-agent
+R3-DONE
+2026-12-16T03:49:02Z I! Starting AmazonCloudWatchAgent CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64) with log file /boot/system/non-packaged/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log with log target lumberjack
+2026-12-16T03:49:02Z I! AWS SDK log level not set
+2026-12-16T03:49:02Z E! Error running agent: cannot resolve the configuration: cannot retrieve the configuration: unable to read the file file:/boot/home/cw-smoke/in/amazon-cloudwatch-agent.yaml: open /boot/home/cw-smoke/in/amazon-cloudwatch-agent.yaml: no such file or directory
