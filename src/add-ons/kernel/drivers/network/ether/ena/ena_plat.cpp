@@ -71,6 +71,8 @@ ena_dma_alloc(void* dmadev, size_t size, ena_mem_handle_t* dma, int mapflags,
 		area = create_area_etc(B_SYSTEM_TEAM, "ena dma buffer", size,
 			B_CONTIGUOUS, B_KERNEL_READ_AREA | B_KERNEL_WRITE_AREA, 0, 0,
 			&virtualRestrictions, &physicalRestrictions, &address);
+		if (area >= B_OK)
+			device->earlyDmaWidened = true;
 	}
 	if (area < B_OK) {
 		dprintf("ena: failed to allocate %" B_PRIuSIZE " bytes of DMA memory: "
@@ -93,6 +95,14 @@ ena_dma_alloc(void* dmadev, size_t size, ena_mem_handle_t* dma, int mapflags,
 	dma->paddr = entry.address;
 	dma->area = area;
 	dma->size = size;
+
+	// Remember how high the buffers allocated before the device reported its
+	// width reach (B_CONTIGUOUS: the buffer ends at paddr + size), so
+	// ena_device_init() can check them against the width once it is known.
+	if (device != NULL && !device->dmaWidthKnown
+		&& entry.address + size > device->earlyDmaEnd) {
+		device->earlyDmaEnd = entry.address + size;
+	}
 
 	return ENA_COM_OK;
 }

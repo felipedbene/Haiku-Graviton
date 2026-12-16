@@ -656,6 +656,11 @@ struct ena_haiku_device {
 	uint32				dmaWidth;
 	bool				dmaWidthKnown;
 		// set once the device has reported dmaWidth
+	phys_addr_t			earlyDmaEnd;
+		// end of the highest DMA buffer allocated before dmaWidth was known
+		// (0: none); checked against dmaWidth once it is
+	bool				earlyDmaWidened;
+		// one of those needed the ENA_MAX_PHYS_ADDR_SIZE_BITS retry
 
 	uint32				managementIrq;
 	uint32				ioIrq;

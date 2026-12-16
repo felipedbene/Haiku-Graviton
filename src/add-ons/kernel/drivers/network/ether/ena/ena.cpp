@@ -694,6 +694,23 @@ ena_device_init(ena_haiku_device* device,
 		device->dmaWidthKnown = true;
 		TRACE_ALWAYS("device drives %" B_PRIu32 " physical address bits\n",
 			device->dmaWidth);
+
+		/* The buffers allocated before this point (the read-less register
+		   mailbox) were bounded by a guess: 32 bits, or 2^48 where no RAM
+		   lies below 4 GiB (ena_dma_alloc()). Check the guess held. They are
+		   not reallocated; one the device cannot reach would only show as
+		   failing register reads, so say so here instead. */
+		const phys_addr_t reach = (phys_addr_t)1 << device->dmaWidth;
+		if (device->earlyDmaEnd > reach) {
+			ERROR("a DMA buffer allocated before the device reported its "
+				"width ends at %#" B_PRIxPHYSADDR ", beyond its %" B_PRIu32
+				"-bit reach (%#" B_PRIxPHYSADDR ")\n", device->earlyDmaEnd,
+				device->dmaWidth, reach);
+		} else if (device->earlyDmaWidened) {
+			TRACE_ALWAYS("pre-query DMA buffers end at %#" B_PRIxPHYSADDR
+				", inside the device's %" B_PRIu32 " bits\n",
+				device->earlyDmaEnd, device->dmaWidth);
+		}
 	}
 
 	result = ena_com_admin_init(comDev, &sAenqHandlers);
@@ -2798,6 +2815,8 @@ ena_init_device(void* _info, void** _cookie)
 	   this same window. */
 	device->dmaWidth = 32;
 	device->dmaWidthKnown = false;
+	device->earlyDmaEnd = 0;
+	device->earlyDmaWidened = false;
 
 	/* Enable memory space and bus mastering. */
 	uint16 command = device->pci->read_pci_config(device->pciDevice,
