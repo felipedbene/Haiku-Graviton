@@ -1610,15 +1610,106 @@ ena_release_io_queues(ena_haiku_device* device)
 }
 
 
-/*!	Allocates one contiguous DMA area of \a count packet slots.
+/*!	How many packet slots the non-contiguous fallback lays into one page.
 
-	Carving a single contiguous area means each slot's physical address is a
-	fixed offset from the first, so they are resolved once here rather than on
-	every refill.
+	The device needs each slot physically contiguous. In the paged fallback the
+	pages are not contiguous with one another, so a slot must not straddle a page
+	boundary -- only floor(page / slot) of them fit per page, and the next page
+	starts fresh. ENA_PACKET_BUFFER_SIZE (1920) against a 4096 page gives two.
+*/
+static inline uint16
+ena_buffers_per_page()
+{
+	return (uint16)(B_PAGE_SIZE / ENA_PACKET_BUFFER_SIZE);
+}
+
+
+/*!	Byte offset of slot \a i inside a buffer area.
+
+	A contiguous area packs slots end to end. The paged fallback places at most
+	ena_buffers_per_page() slots in each page and starts the next page fresh, so
+	no slot straddles a page and each stays physically contiguous for DMA.
+*/
+static inline size_t
+ena_buffer_slot_offset(bool paged, uint16 i)
+{
+	if (!paged)
+		return (size_t)i * ENA_PACKET_BUFFER_SIZE;
+
+	const uint16 perPage = ena_buffers_per_page();
+	return (size_t)(i / perPage) * B_PAGE_SIZE
+		+ (size_t)(i % perPage) * ENA_PACKET_BUFFER_SIZE;
+}
+
+
+/*!	Resolves the physical address of slot \a i at \a data.
+
+	Contiguous areas resolve by arithmetic from \a physicalBase -- one physical
+	run, fixed stride. The paged fallback resolves per slot with
+	get_memory_map(): each slot is wholly inside one page, so exactly one
+	physical_entry covers it. Because a B_FULL_LOCK area cannot carry the DMA
+	high_address restriction (the VM forces any restricted area onto the
+	contiguous page-run allocator, which is the path that just failed), each
+	resolved page is checked against the device's DMA ceiling here instead. On
+	current EC2 instance types every page is far below it; a page above it is
+	refused so the caller abandons the paged pool rather than hand the device an
+	address it cannot reach.
+*/
+static status_t
+ena_resolve_slot_physical(ena_haiku_device* device, bool paged, addr_t data,
+	phys_addr_t physicalBase, size_t offset, phys_addr_t* _physical)
+{
+	if (!paged) {
+		*_physical = physicalBase + offset;
+		return B_OK;
+	}
+
+	physical_entry entry;
+	status_t status = get_memory_map((void*)data, ENA_PACKET_BUFFER_SIZE,
+		&entry, 1);
+	if (status != B_OK)
+		return status;
+
+	if (device->dmaWidth < (sizeof(phys_addr_t) * 8)) {
+		const phys_addr_t ceiling = (phys_addr_t)1 << device->dmaWidth;
+		if (entry.address + ENA_PACKET_BUFFER_SIZE > ceiling) {
+			ERROR("non-contiguous buffer page at %#" B_PRIxPHYSADDR " exceeds "
+				"the %u-bit device DMA ceiling; abandoning the paged pool\n",
+				entry.address, device->dmaWidth);
+			return B_NO_MEMORY;
+		}
+	}
+
+	*_physical = entry.address;
+	return B_OK;
+}
+
+
+/*!	Allocates a DMA area of \a count packet slots, preferring one contiguous run.
+
+	Fast path: a single B_CONTIGUOUS area, so each slot's physical address is a
+	fixed offset from the first and is resolved once by arithmetic. \a *_paged is
+	set false.
+
+	Fallback (#1226): the contiguous run can fail on physical fragmentation after
+	hours of network load -- the pages exist, just not \a count worth in a row --
+	and on a device reset that turns a transient shortage into a permanently dead
+	NIC. When it fails, allocate a B_FULL_LOCK area instead: its pages are wired
+	but NOT physically contiguous, so it needs only single free pages and rides
+	out fragmentation. Slots are laid out one-page-at-a-time (see
+	ena_buffer_slot_offset) and their physical addresses resolved per slot, so
+	the pool as a whole need not be contiguous while each slot still is. \a
+	*_paged is set true and \a *_physicalBase is left zero (not meaningful).
+
+	The fallback carries no physical-address restriction on purpose: the VM
+	forces any area with a low/high restriction onto the contiguous page-run
+	allocator (vm.cpp), which is exactly the path that just failed. The DMA
+	ceiling is enforced per page afterwards in ena_resolve_slot_physical().
 */
 static status_t
 ena_allocate_buffer_area(ena_haiku_device* device, const char* name,
-	uint16 count, area_id* _area, addr_t* _base, phys_addr_t* _physicalBase)
+	uint16 count, area_id* _area, addr_t* _base, phys_addr_t* _physicalBase,
+	bool* _paged)
 {
 	size_t areaSize = ROUNDUP((size_t)count * ENA_PACKET_BUFFER_SIZE,
 		B_PAGE_SIZE);
@@ -1633,20 +1724,42 @@ ena_allocate_buffer_area(ena_haiku_device* device, const char* name,
 	area_id area = create_area_etc(B_SYSTEM_TEAM, name, areaSize, B_CONTIGUOUS,
 		B_KERNEL_READ_AREA | B_KERNEL_WRITE_AREA, 0, 0, &virtualRestrictions,
 		&physicalRestrictions, &base);
+	if (area >= B_OK) {
+		physical_entry entry;
+		status_t status = get_memory_map(base, B_PAGE_SIZE, &entry, 1);
+		if (status != B_OK) {
+			delete_area(area);
+			return status;
+		}
+
+		*_area = area;
+		*_base = (addr_t)base;
+		*_physicalBase = entry.address;
+		*_paged = false;
+		return B_OK;
+	}
+
+	const uint16 perPage = ena_buffers_per_page();
+	const size_t pages = ((size_t)count + perPage - 1) / perPage;
+	const size_t pagedSize = pages * B_PAGE_SIZE;
+
+	TRACE_ALWAYS("%s: contiguous run of %" B_PRIuSIZE " pages unavailable (%s) "
+		"-- falling back to a non-contiguous (paged) pool of %" B_PRIuSIZE
+		" pages\n", name, areaSize / B_PAGE_SIZE, strerror(area), pages);
+
+	virtual_address_restrictions pagedVirtual = {};
+	physical_address_restrictions pagedPhysical = {};
+	base = NULL;
+	area = create_area_etc(B_SYSTEM_TEAM, name, pagedSize, B_FULL_LOCK,
+		B_KERNEL_READ_AREA | B_KERNEL_WRITE_AREA, 0, 0, &pagedVirtual,
+		&pagedPhysical, &base);
 	if (area < B_OK)
 		return area;
 
-	physical_entry entry;
-	status_t status = get_memory_map(base, B_PAGE_SIZE, &entry, 1);
-	if (status != B_OK) {
-		delete_area(area);
-		return status;
-	}
-
 	*_area = area;
 	*_base = (addr_t)base;
-	*_physicalBase = entry.address;
-
+	*_physicalBase = 0;
+	*_paged = true;
 	return B_OK;
 }
 
@@ -1667,29 +1780,42 @@ ena_setup_buffers(ena_haiku_device* device)
 
 	addr_t base;
 	phys_addr_t physicalBase;
+	bool paged;
 	status_t status = ena_allocate_buffer_area(device, "ena rx buffers",
-		device->rxRingSize, &device->rxBufferArea, &base, &physicalBase);
+		device->rxRingSize, &device->rxBufferArea, &base, &physicalBase, &paged);
 	if (status != B_OK)
 		return status;
 
 	for (uint16 i = 0; i < device->rxRingSize; i++) {
-		device->rxBuffers[i].data
-			= (void*)(base + (size_t)i * ENA_PACKET_BUFFER_SIZE);
-		device->rxBuffers[i].physicalAddress
-			= physicalBase + (phys_addr_t)i * ENA_PACKET_BUFFER_SIZE;
+		const size_t offset = ena_buffer_slot_offset(paged, i);
+		const addr_t data = base + offset;
+		phys_addr_t physical;
+		status = ena_resolve_slot_physical(device, paged, data, physicalBase,
+			offset, &physical);
+		if (status != B_OK)
+			return status;
+
+		device->rxBuffers[i].data = (void*)data;
+		device->rxBuffers[i].physicalAddress = physical;
 		device->rxBuffers[i].index = i;
 	}
 
 	status = ena_allocate_buffer_area(device, "ena tx buffers",
-		device->txRingSize, &device->txBufferArea, &base, &physicalBase);
+		device->txRingSize, &device->txBufferArea, &base, &physicalBase, &paged);
 	if (status != B_OK)
 		return status;
 
 	for (uint16 i = 0; i < device->txRingSize; i++) {
-		device->txBuffers[i].slot.data
-			= (void*)(base + (size_t)i * ENA_PACKET_BUFFER_SIZE);
-		device->txBuffers[i].slot.physicalAddress
-			= physicalBase + (phys_addr_t)i * ENA_PACKET_BUFFER_SIZE;
+		const size_t offset = ena_buffer_slot_offset(paged, i);
+		const addr_t data = base + offset;
+		phys_addr_t physical;
+		status = ena_resolve_slot_physical(device, paged, data, physicalBase,
+			offset, &physical);
+		if (status != B_OK)
+			return status;
+
+		device->txBuffers[i].slot.data = (void*)data;
+		device->txBuffers[i].slot.physicalAddress = physical;
 		device->txBuffers[i].slot.index = i;
 
 		/* Every transmit request id starts out available. */
@@ -1927,39 +2053,25 @@ static void	ena_reclaim_transmitted(ena_haiku_device* device);
 
 	- Bring-up is ena_device_bringup(), the same function attach uses, so the
 	  command sequence cannot drift between the two paths.
+
+	Runs with resetLock held and `resetting` already published by the entry
+	(ena_watchdog_reset() or ena_watchdog_retry_reset()). One call is one
+	bring-up attempt. On success the device is live and the recoverable-reset
+	counters are cleared; on a failed bring-up a bounded backoff is armed and the
+	device is left mid-recovery for the watchdog to retry, and only after
+	ENA_MAX_RESET_ATTEMPTS consecutive failures is it latched inert -- so a
+	transient allocation shortage during a reset no longer kills the NIC (#1226,
+	docs/watchdog-design.md §5, §7).
 */
 static status_t
-ena_watchdog_reset(ena_haiku_device* device,
+ena_reset_cycle(ena_haiku_device* device,
 	enum ena_regs_reset_reason_types reason)
 {
-	MutexLocker resetLocker(device->resetLock);
-
-	/* Losing a race with teardown is not a failure; it means there is nothing
-	   left worth resetting. */
-	if (device->watchdogExiting || device->deviceDead)
-		return B_CANCELED;
-
 	const bigtime_t startedAt = system_time();
 	atomic_add(&device->resetCount, 1);
-	TRACE_ALWAYS("resetting the device, reason %d (reset #%" B_PRId32 ")\n",
-		(int)reason, device->resetCount);
-
-	/* Publish the flag before anything is dismantled, so a datapath call that
-	   takes txLock/rxLock after this point sees it and returns instead of
-	   touching a queue that is about to disappear. */
-	device->resetting = true;
-
-#ifdef ENA_DEBUG_FAULT_INJECTION
-	/* Mode 1 is "one timeout", and this is the point at which that timeout has
-	   happened, so it is the right place to clear it. Doing it in the keep-alive
-	   handler instead -- which is what the first version did -- cleared the flag
-	   on the next event and so never produced a timeout at all. */
-	if (device->suppressKeepAlive == 1) {
-		device->suppressKeepAlive = 0;
-		TRACE_ALWAYS("fault injection: single-timeout request satisfied, "
-			"suppression cleared\n");
-	}
-#endif
+	TRACE_ALWAYS("resetting the device, reason %d (reset #%" B_PRId32 "%s)\n",
+		(int)reason, device->resetCount,
+		device->resetFailures > 0 ? " -- retry after a failed bring-up" : "");
 
 	/* Tell the stack the link is gone. This is the single most consequential
 	   line here: ethernet_link_checker() polls ETHER_GET_LINK_STATE every second
@@ -2072,16 +2184,56 @@ ena_watchdog_reset(ena_haiku_device* device,
 
 	status_t status = ena_device_bringup(device);
 	if (status != B_OK) {
-		/* Leave the device inert rather than half-built, and stop the watchdog
-		   from trying again forever. An operator can still see this in the
-		   syslog; the alternative is a reset loop that makes the instance worse
-		   than the wedged NIC it was trying to fix. */
-		ERROR("reset failed to bring the device back: %s -- device is now "
-			"inert and the watchdog is disabled\n", strerror(status));
-		device->deviceDead = true;
-		device->resetting = false;
+		device->resetFailures++;
+
+		/* The bring-up failure is most often a transient contiguous-allocation
+		   shortage under fragmentation (#1226): the page writer is still
+		   draining and a 480-page run is momentarily unavailable. Latching the
+		   device inert on the first such failure -- which is what the original
+		   did -- turns a transient shortage into a permanently dead NIC on a
+		   console-less box. So retry with backoff instead, and keep the watchdog
+		   armed.
+
+		   The retry is bounded two ways so it can never become the tight reset
+		   loop §7 of docs/watchdog-design.md calls worse than a dead NIC: the
+		   backoff doubles each attempt, and after ENA_MAX_RESET_ATTEMPTS
+		   consecutive failures the device is declared dead and the watchdog is
+		   parked -- a genuinely broken device still terminates. */
+		if (device->resetFailures >= ENA_MAX_RESET_ATTEMPTS) {
+			ERROR("reset failed to bring the device back: %s -- gave up after %"
+				B_PRIu32 " consecutive attempts; device is now inert and the "
+				"watchdog is disabled\n", strerror(status),
+				device->resetFailures);
+			device->deviceDead = true;
+			device->resetting = false;
+			device->resetRetryAfter = 0;
+			return status;
+		}
+
+		uint32 shift = device->resetFailures - 1;
+		if (shift > ENA_RESET_RETRY_BACKOFF_MAX_SHIFT)
+			shift = ENA_RESET_RETRY_BACKOFF_MAX_SHIFT;
+		const bigtime_t backoff = (bigtime_t)ENA_RESET_RETRY_BACKOFF_US << shift;
+
+		/* Leave `resetting` SET: the device is half-built, and the datapath
+		   guard (resetting || deviceDead) must keep readers and the transmit
+		   path off the freed rings until a later attempt succeeds. The watchdog
+		   loop sees resetRetryAfter and retries once it elapses, holding the
+		   datapath off throughout the window. */
+		device->resetRetryReason = (int32)reason;
+		device->resetRetryAfter = system_time() + backoff;
+		ERROR("reset failed to bring the device back: %s -- attempt %" B_PRIu32
+			" of %d; keeping the watchdog armed and retrying after %" B_PRId64
+			" ms of backoff (bounded, no tight reset loop)\n", strerror(status),
+			device->resetFailures, ENA_MAX_RESET_ATTEMPTS, backoff / 1000);
 		return status;
 	}
+
+	/* The device is live again. Clear the recoverable-reset state so a future
+	   failure starts a fresh attempt count and the watchdog stops treating this
+	   device as mid-recovery. */
+	device->resetFailures = 0;
+	device->resetRetryAfter = 0;
 
 	/* The receive ring belongs to the reset, not to ena_open(): the buffers were
 	   freed and reallocated above, so the descriptors have to be reposted. Only
@@ -2124,6 +2276,77 @@ ena_watchdog_reset(ena_haiku_device* device,
 		device->managementInterrupts, device->ioInterrupts);
 
 	return B_OK;
+}
+
+
+/*!	The initial entry to a device reset: locks, bows out of a race with
+	teardown, publishes \a resetting so the datapath stops touching the queues,
+	and hands off to ena_reset_cycle() for the first bring-up attempt. A failed
+	bring-up is not fatal here -- ena_reset_cycle() arms a bounded backoff and
+	ena_watchdog_retry_reset() takes over (#1226).
+*/
+static status_t
+ena_watchdog_reset(ena_haiku_device* device,
+	enum ena_regs_reset_reason_types reason)
+{
+	MutexLocker resetLocker(device->resetLock);
+
+	/* Losing a race with teardown is not a failure; it means there is nothing
+	   left worth resetting. */
+	if (device->watchdogExiting || device->deviceDead)
+		return B_CANCELED;
+
+	/* Already mid-recovery from an earlier failed reset: the retry path owns it,
+	   and starting a second cycle here would reset resetFailures and defeat the
+	   attempt cap. */
+	if (device->resetting)
+		return B_BUSY;
+
+	/* Publish the flag before anything is dismantled, so a datapath call that
+	   takes txLock/rxLock after this point sees it and returns instead of
+	   touching a queue that is about to disappear. It stays set across the whole
+	   recovery, including any backoff between failed attempts. */
+	device->resetting = true;
+
+#ifdef ENA_DEBUG_FAULT_INJECTION
+	/* Mode 1 is "one timeout", and this is the point at which that timeout has
+	   happened, so it is the right place to clear it. Doing it in the keep-alive
+	   handler instead -- which is what the first version did -- cleared the flag
+	   on the next event and so never produced a timeout at all. */
+	if (device->suppressKeepAlive == 1) {
+		device->suppressKeepAlive = 0;
+		TRACE_ALWAYS("fault injection: single-timeout request satisfied, "
+			"suppression cleared\n");
+	}
+#endif
+
+	return ena_reset_cycle(device, reason);
+}
+
+
+/*!	Retries a reset whose previous bring-up failed, once the backoff elapses.
+
+	Driven by ena_watchdog() when resetRetryAfter comes due. The device is still
+	held in \a resetting from the first attempt, so the datapath stayed off the
+	half-built device throughout the backoff. Re-runs the same teardown and
+	bring-up with the original reason; ena_reset_cycle() re-arms the backoff if
+	this attempt also fails, or latches the device dead once the attempt cap is
+	reached.
+*/
+static void
+ena_watchdog_retry_reset(ena_haiku_device* device)
+{
+	MutexLocker resetLocker(device->resetLock);
+
+	if (device->watchdogExiting || device->deviceDead)
+		return;
+	/* Nothing to retry if the device is no longer mid-recovery -- e.g. a
+	   concurrent teardown cleared it. */
+	if (!device->resetting || device->resetRetryAfter == 0)
+		return;
+
+	ena_reset_cycle(device,
+		(enum ena_regs_reset_reason_types)device->resetRetryReason);
 }
 
 
@@ -2190,16 +2413,36 @@ ena_watchdog_check_admin_state(ena_haiku_device* device)
 }
 
 
-/*!	The original keep-alive liveness check, unchanged but now one of several.
+/*!	The keep-alive liveness check, now one of several.
 
-	\a moving is whether the datapath advanced in the interval just ended.
-	Returns true when a reset was performed. A device that asked (via a hardware
-	hint) not to be keep-alive-watchdogged is skipped here but still covered by
-	the admin, fatal and transmit checks -- honouring the hint can only reduce
-	resets, which is the conservative direction.
+	\a moving is whether the datapath advanced in the interval just ended; \a
+	trafficDelta is by how many rx+tx frames, so the trace can report what the
+	watchdog actually sampled rather than a bare idle/moving label. Returns true
+	when a reset was performed. A device that asked (via a hardware hint) not to
+	be keep-alive-watchdogged is skipped here but still covered by the admin,
+	fatal and transmit checks -- honouring the hint can only reduce resets, which
+	is the conservative direction.
+
+	On whether the 6000 ms timeout should fire at all while the datapath is
+	moving (#1226 item 4): it still does, deliberately. Traffic buys patience,
+	not immunity -- a device that moves frames while its management path is dead
+	is a partial wedge and is exactly what the watchdog exists to catch
+	(docs/watchdog-design.md §4). What moving traffic earns is the far larger
+	ENA_KEEP_ALIVE_MISSES_WITH_TRAFFIC bound before the reset, not an exemption
+	from it. The #1226 confusion was a reporting defect, not a policy one: the
+	log read "(datapath idle)" on miss 1 while the operator believed the datapath
+	was still moving, because \a moving is sampled from the rx+tx FRAME counters,
+	which plateau the moment completions and submissions stall under memory
+	pressure even though the device is under active load. The counters genuinely
+	did not advance in that interval, so the idle bound (and the reset) were
+	defensible; the bare word "idle" was not. The trace below now prints the
+	frame delta and says "this interval", so a quiet link (delta 0, nothing
+	arriving) is distinguishable from a load-induced plateau (delta 0 while the
+	box is saturated) in the log instead of being guessed at.
 */
 static bool
-ena_watchdog_check_keep_alive(ena_haiku_device* device, bool moving)
+ena_watchdog_check_keep_alive(ena_haiku_device* device, bool moving,
+	uint64 trafficDelta)
 {
 	if (device->hwHintNoKeepAliveTimeout) {
 		device->keepAliveMisses = 0;
@@ -2247,23 +2490,27 @@ ena_watchdog_check_keep_alive(ena_haiku_device* device, bool moving)
 	if (device->keepAliveMisses < required) {
 		TRACE_ALWAYS("keep-alive deadline missed (%" B_PRId64 " ms since the "
 			"last event, limit %d ms, reason %s); miss %" B_PRIu32 " of %"
-			B_PRIu32 "%s, not resetting yet\n", age / 1000,
+			B_PRIu32 " (datapath %s this interval: %+" B_PRId64 " rx+tx "
+			"frames), not resetting yet\n", age / 1000,
 			ENA_KEEP_ALIVE_TIMEOUT_US / 1000,
 			reason == ENA_REGS_RESET_MISSING_ADMIN_INTERRUPT
 				? "missing admin interrupt" : "keep-alive timeout",
 			device->keepAliveMisses, required,
-			moving ? " (datapath still moving)" : " (datapath idle)");
+			moving ? "moving" : "made no progress", (int64)trafficDelta);
 		return false;
 	}
 
 	ERROR("keep-alive watchdog timeout: %" B_PRId64 " ms since the last "
 		"event (limit %d ms), reason %s, after %" B_PRIu32 " consecutive "
-		"missed deadlines%s\n", age / 1000,
+		"missed deadlines (datapath %s over the run: %+" B_PRId64 " rx+tx "
+		"frames in the last interval%s)\n", age / 1000,
 		ENA_KEEP_ALIVE_TIMEOUT_US / 1000,
 		reason == ENA_REGS_RESET_MISSING_ADMIN_INTERRUPT
 			? "missing admin interrupt" : "keep-alive timeout",
 		device->keepAliveMisses,
-		moving ? " (datapath still moving -- resetting anyway)" : "");
+		moving ? "still moving" : "made no progress", (int64)trafficDelta,
+		moving ? " -- resetting anyway, a frame-moving device with a dead "
+			"management path is a partial wedge" : "");
 
 	device->keepAliveMisses = 0;
 	ena_watchdog_reset(device, reason);
@@ -2458,6 +2705,19 @@ ena_watchdog(void* arg)
 		if (device->watchdogExiting)
 			break;
 
+		/* Recoverable-reset retry (#1226). A previous reset could not bring the
+		   device back and armed a backoff window, holding `resetting` set so the
+		   datapath stays off the half-built device. Retry when the window
+		   elapses. This runs ahead of the eligibility test below, which would
+		   otherwise skip any device with `resetting` set and so never retry.
+		   Every run-counter is already zero through here (they are cleared on
+		   the way into a reset), so there is nothing to carry across. */
+		if (device->resetRetryAfter != 0 && !device->deviceDead) {
+			if (system_time() >= device->resetRetryAfter)
+				ena_watchdog_retry_reset(device);
+			continue;
+		}
+
 		/* Do not even look before the device is running, or while a reset is in
 		   flight. Double entry is prevented here, by construction, rather than
 		   by a flag test at the trigger. */
@@ -2486,10 +2746,16 @@ ena_watchdog(void* arg)
 		   not a deadline was missed during it. Shared by the keep-alive and
 		   receive-stall checks. */
 		const uint64 traffic = device->rxFrames + device->txFrames;
-		const bool moving = traffic != device->watchdogLastTraffic;
+		/* Unsigned, and guarded against a counter reset (a reset zeroes neither
+		   rxFrames nor txFrames today, but watchdogLastTraffic is cleared on the
+		   way through one, which can make `traffic` smaller than the stored
+		   value for one tick). A wrap would otherwise print a nonsense delta. */
+		const uint64 trafficDelta = traffic >= device->watchdogLastTraffic
+			? traffic - device->watchdogLastTraffic : 0;
+		const bool moving = trafficDelta != 0;
 		device->watchdogLastTraffic = traffic;
 
-		if (ena_watchdog_check_keep_alive(device, moving))
+		if (ena_watchdog_check_keep_alive(device, moving, trafficDelta))
 			continue;
 
 		/* Datapath-progress checks the keep-alive liveness test is blind to. */

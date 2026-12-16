@@ -334,6 +334,30 @@ extern "C" {
    measured on hardware. */
 #define ENA_RX_STALL_CHECKS_BEFORE_LOG	5
 
+/* Recoverable reset (#1226). A reset re-negotiates the device fine and then has
+   to reallocate the packet-buffer pool; after hours of network load that
+   allocation can fail on physical fragmentation rather than exhaustion. Such a
+   failure is transient -- the page writer drains and the fragmentation eases --
+   so a reset that fails on it must back off and try again from the watchdog,
+   never latch the device inert the way the first version did.
+
+   The bound is what keeps the retry from becoming the tight reset loop §7 of
+   docs/watchdog-design.md calls strictly worse than a dead NIC: at most
+   ENA_MAX_RESET_ATTEMPTS consecutive bring-ups are attempted, and only then is
+   the device declared dead and the watchdog parked. A genuinely broken device
+   therefore still terminates instead of resetting forever. */
+#define ENA_MAX_RESET_ATTEMPTS		6
+
+/* Backoff after a failed bring-up, doubled each further consecutive failure up
+   to ENA_RESET_RETRY_BACKOFF_MAX_SHIFT: 0.5 s, 1 s, 2 s, 4 s, 8 s. Each retry is
+   strictly slower than the last, so the reset rate falls away instead of
+   pinning a console-less box in a reset loop; the five waits before the sixth
+   attempt gives up total ~15.5 s, which also gives the VM time to defragment and
+   is the window the transient allocation failure is expected to clear inside.
+   The datapath stays blocked (`resetting` held) across the whole window. */
+#define ENA_RESET_RETRY_BACKOFF_US	500000
+#define ENA_RESET_RETRY_BACKOFF_MAX_SHIFT	4
+
 #define ENA_ADMIN_POLL_TIMEOUT_US	500000
 #define ENA_MIN_POLL_DELAY_US		100
 
@@ -783,9 +807,25 @@ struct ena_haiku_device {
 	   null page. */
 	bool				resetting;
 	mutex				resetLock;
-	/* Reset gave up. The device is left inert rather than half-built. */
+	/* Reset gave up. The device is left inert rather than half-built. Set only
+	   after ENA_MAX_RESET_ATTEMPTS consecutive bring-ups have failed (#1226): a
+	   single failed bring-up no longer latches it, so a transient allocation
+	   shortage during a reset is retried instead of killing the NIC. */
 	bool				deviceDead;
 	int32				resetCount;
+
+	/* Recoverable-reset state, watchdog-thread only (written under resetLock).
+	   resetFailures counts consecutive bring-ups that have failed since the last
+	   success; it is zeroed the moment a bring-up succeeds. resetRetryAfter is the
+	   system_time() before which no retry is attempted -- the backoff window from
+	   ENA_RESET_RETRY_BACKOFF_US. While it is non-zero the device is held in
+	   `resetting` (datapath blocked) and the watchdog retries when it elapses;
+	   it is zero whenever a reset is not mid-recovery. resetRetryReason carries the
+	   ena_regs_reset_reason_types of the reset being retried, so the retry logs the
+	   same cause. See docs/watchdog-design.md §5. */
+	uint32				resetFailures;
+	bigtime_t			resetRetryAfter;
+	int32				resetRetryReason;
 
 	/* Counters the device reports in the keep-alive descriptor. */
 	uint64				hwRxDrops;
