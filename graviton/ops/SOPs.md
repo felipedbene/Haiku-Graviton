@@ -968,13 +968,12 @@ named per entry.
   it is patched. Until a Haiku patch path exists, check what is installed with
   `pkgman` and the `AWS:Application` inventory (`../go-arm64/ssm-agent/README.md`,
   "Step preconditions").
-- **Exception since #1260: `AmazonCloudWatch-*` documents run their Linux steps.** For a
-  document named `AmazonCloudWatch-…` the agent checks preconditions as `linux`, so
-  `AmazonCloudWatch-ManageAgent`'s `ControlCloudWatchAgentLinux` step really runs
-  `amazon-cloudwatch-agent-ctl` (Windows and MacOS steps stay skipped). Every other
-  document is as above. A red `AmazonCloudWatch-NetworkFlowMonitorManageAgent` run on a
-  Haiku node (`systemctl: not found`) is expected, not an agent regression
-  (`../go-arm64/ssm-agent/README.md`, "Step preconditions").
+- **Exception since #1260: `AmazonCloudWatch-ManageAgent` runs its Linux step.** For that
+  one document (exact name) the agent checks preconditions as `linux`, so its
+  `ControlCloudWatchAgentLinux` step really runs `amazon-cloudwatch-agent-ctl` (Windows and
+  MacOS steps stay skipped). Every other document, including the other
+  `AmazonCloudWatch-*` ones such as `AmazonCloudWatch-NetworkFlowMonitorManageAgent`, is as
+  above: gated steps skipped (`../go-arm64/ssm-agent/README.md`, "Step preconditions").
 - **Check.** Before blaming SSM for a wave that will not start, run these read-only
   checks in this order; all are `describe`/`list` and safe:
 

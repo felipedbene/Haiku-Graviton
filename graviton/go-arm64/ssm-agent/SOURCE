@@ -5,4 +5,4 @@
 # bump the revision in package/amazon_ssm_agent.PackageInfo. See ../README.md.
 repo https://github.com/felipedbene/amazon-ssm-agent
 tag 3.3.3270.0-haiku.2
-commit b7fb2f656786ba8d6078e0dd781034a9499e596c
+commit 08a81baefac985933ac0c0b90722d530e7d742aa

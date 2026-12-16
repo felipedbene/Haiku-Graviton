@@ -51,7 +51,7 @@ same recipe is in the fork's `HAIKU.md`, "Moving to a new upstream tag":
 1. `git checkout -b haiku/<new> <new>` (upstream tag).
 2. Cherry-pick the port commits only: `git cherry-pick <old>..<version commit>^`
    (for 3.3.3270.0: `3.3.3270.0..11c7fe3^`), then the port fixes made after the
-   version commit, in order (for 3.3.3270.0: `9848dcf`, #1260). Leave out the
+   version commit, in order (for 3.3.3270.0: `9848dcf` and `3785350`, #1260). Leave out the
    old version commit and the `HAIKU.md` commits.
 3. Write `<new>` into `VERSION`, run
    `go run agent/version/versiongenerator/version-gen.go`, keep only `VERSION`
@@ -88,15 +88,15 @@ same recipe is in the fork's `HAIKU.md`, "Moving to a new upstream tag":
 >   `PatchMacOS`, each `platformType`-gated) shows Success with every step
 >   skipped on Haiku instead of failing. That is green with no patching done.
 >   A future Haiku patch path has to replace this, not rely on it.
-> - **Exception, `AmazonCloudWatch-*` documents (issue #1260, from
->   `amazon_ssm_agent-3.3.3270.0-11`).** For a document whose name starts with
->   `AmazonCloudWatch-` (bare, as an ARN, or with a `:<version>` suffix; the
->   match is case-sensitive) `preconditionPlatformType` returns `linux`, so
->   its Linux steps run and its Windows and MacOS steps are still skipped.
->   This is what lets `AmazonCloudWatch-ManageAgent` run its
->   `ControlCloudWatchAgentLinux` step against the DeBeOS
->   `amazon-cloudwatch-agent-ctl` (#1205). SSM reserves the `Amazon` name
->   prefix (CreateDocument refuses it), so only Amazon-owned documents match.
+> - **Exception, `AmazonCloudWatch-ManageAgent` only (issue #1260, from
+>   `amazon_ssm_agent-3.3.3270.0-11`).** For the document named exactly
+>   `AmazonCloudWatch-ManageAgent` (bare, as an ARN, or with a `:<version>`
+>   suffix; case-sensitive) `preconditionPlatformType` returns `linux`, so its
+>   `ControlCloudWatchAgentLinux` step runs against the DeBeOS
+>   `amazon-cloudwatch-agent-ctl` (#1205) and its Windows and MacOS steps are
+>   still skipped. The list is `linuxPreconditionDocuments` in
+>   `precondition_platform.go`. SSM reserves the `Amazon` name prefix
+>   (CreateDocument refuses it), so only the Amazon-owned document matches.
 >   The executers pass `DocumentInformation.DocumentName` through
 >   `RunPluginsForDocument` (`basicexecuter.go`, the document worker's
 >   `main.go`); `RunPlugins` keeps its signature and passes no name.
@@ -104,22 +104,22 @@ same recipe is in the fork's `HAIKU.md`, "Moving to a new upstream tag":
 >   are still skipped. Every other document behaves as above, so
 >   `AWS-RunPatchBaseline` and `EpoxyChronicleInstallationDocument` are
 >   unchanged.
-> - **Trade-off of the exception:** in us-east-2 the prefix matches three
->   Amazon documents (`aws ssm list-documents --filters Key=Owner,Values=Amazon
->   Key=Name,Values=AmazonCloudWatch-`). `AmazonCloudWatch-ManageAgent` is the
->   one this is for. `AmazonCloudWatch-MigrateCloudWatchAgent` gates every step
->   on Windows and still skips everything. The only step of
->   `AmazonCloudWatch-NetworkFlowMonitorManageAgent` is Linux-gated and runs
->   `systemctl`, so on Haiku it now **fails** (`systemctl: not found`) instead
->   of being skipped. A new Linux-gated step in any `AmazonCloudWatch-*`
->   document also runs on Haiku without a change here.
+> - **Why only that name:** the other Amazon `AmazonCloudWatch-*` documents
+>   (`aws ssm list-documents --filters Key=Owner,Values=Amazon
+>   Key=Name,Values=AmazonCloudWatch-`) stay skipped.
+>   `AmazonCloudWatch-NetworkFlowMonitorManageAgent`'s only step is
+>   Linux-gated and runs `systemctl`, which DeBeOS does not have, and
+>   `AmazonCloudWatch-MigrateCloudWatchAgent` gates every step on Windows. A
+>   new Linux-gated step added to `AmazonCloudWatch-ManageAgent` itself would
+>   run on Haiku without a change here.
 > - **Tests** (`precondition_platform_test.go`,
 >   `controlchannel_platformtype_test.go`, and since #1260 the two
 >   `documentname_test.go`): `Linux`/`Windows`/`MacOS`-gated
 >   steps skip on Haiku, in either argument order; an ungated step runs;
 >   Linux behaviour is unchanged; `OpenControlChannel` sends `linux`. For
->   `AmazonCloudWatch-*` names only the Linux step runs; the name parser is
->   table-tested (ARN, version suffix, case, bare prefix); and on Haiku the
+>   `AmazonCloudWatch-ManageAgent` only the Linux step runs; the other
+>   `AmazonCloudWatch-*` documents stay skipped; the name parser is
+>   table-tested (ARN, version suffix, case, near-miss names); and on Haiku the
 >   basicexecuter and document-worker runners are checked to pass the
 >   document name. They run
 >   on the Linux cross-host and, as test binaries, on a DeBeOS box, where they
