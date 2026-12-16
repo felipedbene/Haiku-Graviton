@@ -38,7 +38,10 @@ runs once at install time (the package's `post-install-scripts`) and again at
 every boot (a launch_daemon job), so `AmazonCloudWatch-ManageAgent` finds the
 ctl right after `pkgman install`, with no reboot. The agent runs only after it
 is configured and started, and then stays on across reboots until it is
-stopped:
+stopped. launch_daemon reads launch files only when it starts, so until the
+first boot after the install it has no agent job; until then the ctl's `start`
+runs the service's command itself and `stop` sends the agent SIGTERM, as
+launch_daemon would:
 
 ```sh
 amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c ssm:<parameter> -s   # configure + start

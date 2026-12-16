@@ -25,7 +25,10 @@
 #   That service only runs while ${ENABLED_FILE} and the TOML both exist, so
 #   `start` creates the marker and `stop` removes it. That is what keeps the
 #   agent on, or off, across a reboot (launch_roster's own enable/disable does
-#   not persist).
+#   not persist). Until the first boot after the package is installed,
+#   launch_daemon has no such job (it reads launch files only when it starts),
+#   so `start` runs the service's command itself and `stop` signals the agent;
+#   see cwa_launch.
 # - Status reads the agent's pid file instead of `launchctl list`, and the
 #   start time from the pid file's mtime (no `ps -o lstart` or BSD date here).
 # - The binaries come from the package, ${CMDDIR}; the writable agent
@@ -50,6 +53,7 @@ readonly AGENTDIR="${CWA_AGENTDIR:-/boot/system/non-packaged/amazon-cloudwatch-a
 readonly CMDDIR="${CWA_CMDDIR:-/boot/system/data/amazon_cloudwatch_agent/bin}"
 readonly LAUNCH_ROSTER="${CWA_LAUNCH_ROSTER:-launch_roster}"
 readonly SETUP="${CWA_SETUP:-${CMDDIR}/amazon-cloudwatch-agent-setup}"
+readonly RUN="${CMDDIR}/amazon-cloudwatch-agent-run"
 readonly CONFDIR="${AGENTDIR}/etc"
 readonly LOGDIR="${AGENTDIR}/logs"
 readonly VARDIR="${AGENTDIR}/var"
@@ -146,6 +150,28 @@ cwa_setup() {
      mkdir -p "${CONFDIR}" "${JSON_DIR}" "${LOGDIR}" "${VARDIR}"
 }
 
+# launch_daemon reads the launch files only when it starts, at boot
+# (src/servers/launch/LaunchDaemon.cpp, LaunchDaemon::ReadyToRun; nothing
+# re-reads them later). So between `pkgman install` and the next boot it has no
+# ${AGENT_JOB}, and launch_roster fails with "Name not found" (#1205). Then run
+# the service's command ourselves, detached. At the next boot launch_daemon
+# knows the job, and etc/enabled makes it start the agent as usual. Until then
+# nothing restarts an agent that dies.
+cwa_launch() {
+     if out="$("${LAUNCH_ROSTER}" start "${AGENT_JOB}" 2>&1)"; then
+          return 0
+     fi
+     case "${out}" in
+     *'Name not found'*)
+          echo "amazon-cloudwatch-agent-ctl: launch_daemon has no ${AGENT_JOB} until the next boot (the package was installed after boot); starting the agent directly" >&2
+          nohup /bin/sh "${RUN}" </dev/null >/dev/null 2>&1 &
+          ;;
+     *)
+          printf '%s\n' "${out}" >&2
+          ;;
+     esac
+}
+
 cwa_start() {
      mode="${1:-}"
 
@@ -164,7 +190,7 @@ cwa_start() {
      fi
 
      touch "${ENABLED_FILE}"
-     "${LAUNCH_ROSTER}" start "${AGENT_JOB}"
+     cwa_launch
 
      waited=0
      while [ "$(cwa_runstatus)" != 'running' ] && [ "${waited}" -lt "${START_WAIT}" ]; do
@@ -187,7 +213,12 @@ cwa_stop() {
      # Always, even with no live agent pid: the service may be
      # amazon-cloudwatch-agent-run sleeping out its crash backoff, and it must
      # not exec the agent when it wakes.
-     "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" >/dev/null 2>&1 || true
+     if ! "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" >/dev/null 2>&1; then
+          # No job yet (see cwa_launch): the agent was started directly, so
+          # stop it the way launch_daemon would (_StopJob: SIGTERM).
+          pid="$(cwa_pid)"
+          [ -z "${pid}" ] || kill -TERM "${pid}" 2>/dev/null || true
+     fi
 
      waited=0
      while [ "$(cwa_runstatus)" = 'running' ] && [ "${waited}" -lt "${STOP_WAIT}" ]; do
