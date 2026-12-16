@@ -1057,7 +1057,8 @@ named per entry.
   here. (2) After merge, annotated tag `<upstream tag>-haiku.<N+1>` on the tip. (3) Here:
   move `tag` and `commit` in `SOURCE`, bump the revision in
   `amazon_cloudwatch_agent.PackageInfo` (`haiku-hpkg-provenance check-bump` fails without
-  it; editing the ctl, run, setup or launch file needs the bump too), run
+  it; editing the ctl, run, setup or launch file, or `amazon-software-license.txt`, needs
+  the bump too: all five are manifest inputs), run
   `package/build-hpkg.sh` on a builder with `golang`. The build refuses a tag that is not
   the pinned commit and an agent whose version is not the fork tag.
 - **Opt-in: no bake pool.** The package is in neither `UserBuildConfig` nor

@@ -16,7 +16,9 @@ backend, so on Haiku the fork's translator drops the `cpu`, `mem`, `disk`,
 `nvidia_gpu` inputs with one `I!` line each, instead of logging errors every
 interval or publishing 0/0. A configuration that the drop leaves with nothing
 to run (no metrics input, no logs, no traces) is refused: config-translator
-exits 1, so `fetch-config` fails and the old configuration stays. Upstream's
+exits 1, so `fetch-config` fails and the old configuration stays: the running
+TOML and the JSON files in `etc/amazon-cloudwatch-agent.d/` are both left as
+they were, since the ctl removes the refused download (`*.tmp`) again. Upstream's
 `-c default` configuration (`mem` and `disk` only) is one, so on DeBeOS
 `ctl -a start` with no configuration refuses too, instead of applying it. Host metrics stay with `debeos-cloudwatch`
 (`DeBeOS/Host`, `../debeos-cloudwatch/`); the two run side by side and never
@@ -172,8 +174,10 @@ fails without it).
   ManageAgent step. `--mutate` applies each of these on its own and shows the
   test catches it: upstream's root-by-name check, an un-removed pid file,
   upstream's `start` that applies `-c default`, a failed start that leaves
-  `etc/enabled`, a `stop` that skips `launch_roster stop` with no live pid,
-  and a run script that does not check again after the crash backoff.
+  `etc/enabled` or only removes it without stopping the service, a `stop`
+  that skips `launch_roster stop` with no live pid, a run script that does not
+  check `etc/enabled` or the TOML again after the crash backoff, and a refused
+  `fetch-config` that leaves its `.tmp` download behind.
 - `graviton/scripts/haiku-hpkg-provenance-selftest`: the manifest, check-pool,
   the recipe's pin checks, and that nothing bakes the package.
 - In the fork: `go test ./translator/cmdutil/ ./translator/config/

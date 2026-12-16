@@ -280,6 +280,15 @@ cwa_pid() {
      fi
 }
 
+# A refused configuration leaves nothing behind: config-downloader has only
+# added <name>.tmp files (it removes stale .tmp files first, and existing configs
+# are replaced only after validation, below), so removing them leaves the JSON
+# directory matching the TOML that keeps running. Upstream leaves the .tmp files
+# until the next download.
+cwa_drop_new_configs() {
+     rm -f "${JSON_DIR}"/*.tmp
+}
+
 cwa_config() {
      config_location="${1:-}"
      restart="${2:-}"
@@ -321,6 +330,7 @@ cwa_config() {
           if ! runTranslatorCommand=$("${CMDDIR}/config-translator" --input "${JSON}" --input-dir "${JSON_DIR}" --output "${TOML}" --mode ${mode} --config "${COMMON_CONIG}" --multi-config ${multi_config}); then
                echo "${runTranslatorCommand}"
                echo "Configuration validation first phase failed" >&2
+               cwa_drop_new_configs
                exit 1
           fi
           echo "${runTranslatorCommand}"
@@ -332,6 +342,7 @@ cwa_config() {
                echo "Configuration validation second phase failed"
                echo "======== Error Log ========"
                cat "${CV_LOG_FILE}"
+               cwa_drop_new_configs
                exit 1
           fi
           echo "Configuration validation second phase succeeded"

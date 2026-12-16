@@ -32,7 +32,9 @@ start, the way SSM runs it.
             has nothing to run on Haiku; a top-level-only YAML glob) and the
             fixes for a lost stop and a crash loop (a failed start that leaves
             etc/enabled; `stop` skipping `launch_roster stop` with no live pid;
-            the run script not checking etc/enabled again after its backoff;
+            the run script not checking etc/enabled, or the TOML, again
+            after its backoff; a failed start that only removes the marker; a
+            refused fetch-config that leaves its .tmp behind;
             setup repointing an /opt symlink that is not its own). Exit 0 when
             every mutation is caught.
 
@@ -507,11 +509,16 @@ def test_ctl(work):
         # A refused config leaves a running agent and its config alone.
         box.run("-a", "fetch-config", "-c", "ssm:AmazonCloudWatch-good", "-s")
         toml = open(box.path("etc/amazon-cloudwatch-agent.toml")).read()
+        jd = box.path("etc/amazon-cloudwatch-agent.d")
+        before = sorted(os.listdir(jd))
         rc, out = box.run("-a", "fetch-config", "-c", "default", "-s")
         st, _, _ = box.status()
         check(rc == 1 and st == "running" and open(box.path("etc/amazon-cloudwatch-agent.toml")).read() == toml
               and os.path.exists(box.path("etc/enabled")),
               "a refused fetch-config -s keeps the running agent and its TOML")
+        check(sorted(os.listdir(jd)) == before == ["ssm_AmazonCloudWatch-good"],
+              "a refused fetch-config leaves the JSON configs as they were (no refused .tmp left: %r)"
+              % sorted(os.listdir(jd)))
         box.run("-a", "stop")
 
         # A start that does not come up turns the agent off again.
@@ -526,6 +533,11 @@ def test_ctl(work):
         check(rc == 1 and "turning it off" in out and not os.path.exists(box.path("etc/enabled"))
               and st == "stopped" and box.agent_runs() == n,
               "a start that does not come up turns the agent off (no etc/enabled left, no restarts)")
+        calls = box.calls_text()
+        i_start = calls.find("launch_roster start %s" % JOB)
+        check(i_start >= 0 and calls.find("launch_roster stop %s" % JOB, i_start) > i_start
+              and not os.path.exists(os.path.join(box.state, "super")),
+              "a failed start runs launch_roster stop (the service is stopped, not just unmarked)")
     finally:
         box.kill_all()
 
@@ -642,6 +654,25 @@ def test_backoff_stop(work):
               "(backoff seen %s, stop rc %s, status %s, %s runs after stop, launch_daemon %s)"
               % (in_backoff, rc, st, box.agent_runs() - runs,
                  "still running" if os.path.exists(os.path.join(box.state, "super")) else "idle"))
+        # The TOML re-check: the configuration is removed (not the marker)
+        # while the run script waits out its backoff.
+        rc, out = box.run("-a", "fetch-config", "-c", "ssm:AmazonCloudWatch-x", "-s")
+        check(rc == 0 and box.status()[0] == "running", "configured agent started again")
+        write(crash, "", 0o644)
+        before = waits()
+        if box.wait_for(lambda: os.path.exists(team_file), 5):
+            os.kill(int(open(team_file).read()), signal.SIGKILL)
+        in_backoff = box.wait_for(lambda: waits() > before, 5)
+        os.remove(crash)
+        runs = box.agent_runs()
+        rc, out = box.run("-a", "remove-config", "-c", "all")
+        time.sleep(3 + 2)
+        st, cfg, _ = box.status()
+        check(in_backoff and rc == 0 and cfg == "not configured" and st == "stopped"
+              and box.agent_runs() == runs and os.path.exists(box.path("etc/enabled"))
+              and "not starting the agent" in open(launch_log).read().rsplit("died; waiting", 1)[-1],
+              "crash, then remove-config -c all during the backoff: the run script re-checks the TOML and "
+              "does not start the agent (%s runs after)" % (box.agent_runs() - runs))
     finally:
         box.kill_all()
 
@@ -727,6 +758,20 @@ def m_run_no_recheck(d):
     sub_once(os.path.join(d, RUN), r'\t\tif \[ ! -f "\$ENABLED" \].*?\n\t\tfi\n', '', regex=True)
 
 
+def m_run_no_toml_recheck(d):
+    sub_once(os.path.join(d, RUN), ' || [ ! -f "$TOML" ]; then\n\t\t\techo "amazon-cloudwatch-agent-run: stopped',
+             '; then\n\t\t\techo "amazon-cloudwatch-agent-run: stopped')
+
+
+def m_failed_start_only_unmarks(d):
+    sub_once(os.path.join(d, CTL), '          cwa_stop\n          exit 1\n', '          rm -f "${ENABLED_FILE}"\n          exit 1\n')
+
+
+def m_refused_tmp_kept(d):
+    sub_once(os.path.join(d, CTL), 'cwa_drop_new_configs() {\n     rm -f "${JSON_DIR}"/*.tmp\n}',
+             'cwa_drop_new_configs() {\n     :\n}')
+
+
 def m_lost_stop(d):
     m_stop_early_return(d)
     m_run_no_recheck(d)
@@ -749,6 +794,9 @@ MUTATIONS = [
     ("failed start keeps etc/enabled", m_failed_start_keeps_enabled, "does not come up turns the agent off", ("ctl",)),
     ("stop returns early with no pid", m_stop_early_return, "even when no agent pid is live", ("backoff",)),
     ("run does not re-check after backoff", m_run_no_recheck, "re-checks etc/enabled after the backoff", ("backoff",)),
+    ("run does not re-check the TOML after backoff", m_run_no_toml_recheck, "re-checks the TOML", ("backoff",)),
+    ("failed start only removes the marker", m_failed_start_only_unmarks, "a failed start runs launch_roster stop", ("ctl",)),
+    ("refused fetch-config keeps its .tmp", m_refused_tmp_kept, "leaves the JSON configs as they were", ("ctl",)),
     ("both: the stop is lost", m_lost_stop, "nothing runs after BACKOFF", ("backoff",)),
     ("setup repoints a foreign /opt", m_setup_takes_opt, "/opt symlink to somewhere else is left alone", ("setup",)),
     ("YAML glob top level only", m_yaml_top_level, "nested YAMLs", ("run",)),
