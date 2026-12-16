@@ -188,7 +188,19 @@ POOL_INCLUDES=(
 )
 include_args=()
 for pat in "${POOL_INCLUDES[@]}"; do include_args+=(--include "$pat"); done
-aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/" "$HG_POOL_DIR/" --region "$REGION" \
+# With aws-cli's CLASSIC transfer client, not the CRT client the aws_cli hpkg
+# defaults to (#1254). CRT writes each 8 MiB part of a multipart object with
+# pwrite() from its own thread, out of order. On a BFS without the #1146 fix,
+# that loses parts: the zero-fill of a later part's gap overwrites an earlier
+# part. That is the 8 MiB hole the oven baked into amazon_ssm_agent. Classic
+# queues every write to one I/O thread (awscli/s3transfer/manager.py:279-283 at
+# 2.44.0), so no two writes to a file overlap in time. It is also the faster
+# download client on DeBeOS (graviton/evidence/1203/ab-download/). The builder
+# runs whatever kernel its AMI carries, so this holds until that AMI has the
+# #1146 fix; the parity gate's --pool-sha256 check backs it either way.
+POOL_AWS_CONFIG="$WORK/aws-config.pool-sync"
+printf '[default]\ns3 =\n    preferred_transfer_client = classic\n' > "$POOL_AWS_CONFIG"
+AWS_CONFIG_FILE="$POOL_AWS_CONFIG" aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/" "$HG_POOL_DIR/" --region "$REGION" \
 	--exclude "*" "${include_args[@]}"
 echo "  pool files: $(ls "$HG_POOL_DIR" | wc -l)"
 

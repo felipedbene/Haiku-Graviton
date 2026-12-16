@@ -1,0 +1,30 @@
+loop 1 copy 1 of amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg: sha 87aaa8b00334c3331137516bb75900d7d63167f379e63fc4abf21f166cfa82d6
+loop 1 copy 8 of amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg: sha 0c3d4f8dd769cadebd0ac975f48d208959c49e15f2c93a40a08538cba564a043
+loop 1 copy 23 of amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg: sha 448ec97e8c9a49b62cb411893575fddcfec347a870cb4af7690643fba0c5430c
+loop 1 (amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg): 3 of 25 copies damaged
+loop 2 copy 3 of amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg: sha c95c76d2453c158e483dfa1100d0a2b457c677be8165fdb227fa5446184775f6
+loop 2 copy 4 of amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg: sha 7cc32e9223b5d65412c35b3db184acae27ca6d3af19cd24aa32925d07b661b81
+loop 2 copy 25 of amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg: sha 0c3d4f8dd769cadebd0ac975f48d208959c49e15f2c93a40a08538cba564a043
+loop 2 (amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg): 3 of 25 copies damaged
+loop 3 copy 1 of aws_cli-2.44.0-3-arm64.hpkg: sha 9efb0ea55bcd93f648557fbf6f4aabfd94c3c4f5cc5e4dd5a1e5fa215fcae058
+loop 3 copy 12 of aws_cli-2.44.0-3-arm64.hpkg: sha c51573541e0431ec9a9d7d4b4dc7ae105d956f2a30c58cf8296d75345f017ead
+loop 3 copy 25 of aws_cli-2.44.0-3-arm64.hpkg: sha c64c0520d929e8ecace92c74f791da010dc96e0d6d3fdeabb43f9d28699d26bb
+loop 3 (aws_cli-2.44.0-3-arm64.hpkg): 3 of 25 copies damaged
+loop 4 copy 1 of aws_cli-2.44.0-3-arm64.hpkg: sha 70c8e70950abb7d27736e965848a42d3bd9f396a929f01d3d429f6351ea7bc41
+loop 4 copy 6 of aws_cli-2.44.0-3-arm64.hpkg: sha eb411b28f78446ecc0b5ac90397bcb289c0837c396e449ffde6cc5d1914a913f
+loop 4 copy 16 of aws_cli-2.44.0-3-arm64.hpkg: sha 53d3dd66f9dd3f9ef2cd70a1fcffeda4e8af322b08940749d0046b387e45bd76
+loop 4 copy 21 of aws_cli-2.44.0-3-arm64.hpkg: sha c51573541e0431ec9a9d7d4b4dc7ae105d956f2a30c58cf8296d75345f017ead
+loop 4 (aws_cli-2.44.0-3-arm64.hpkg): 4 of 25 copies damaged
+bad-1-1.hpkg zero runs >=1MiB (offset, length): [(25165824, 8388608)]
+bad-1-23.hpkg zero runs >=1MiB (offset, length): [(11534336, 22020096)]
+bad-1-8.hpkg zero runs >=1MiB (offset, length): [(16777216, 16777216)]
+bad-2-25.hpkg zero runs >=1MiB (offset, length): [(16777216, 16777216)]
+bad-2-3.hpkg zero runs >=1MiB (offset, length): [(16777216, 1048576), (25165824, 8388608)]
+bad-2-4.hpkg zero runs >=1MiB (offset, length): [(16777216, 7340032), (25165824, 8388608)]
+bad-3-1.hpkg zero runs >=1MiB (offset, length): [(25165824, 1048576)]
+bad-3-12.hpkg zero runs >=1MiB (offset, length): [(25165824, 8388608)]
+bad-3-25.hpkg zero runs >=1MiB (offset, length): []
+bad-4-1.hpkg zero runs >=1MiB (offset, length): [(16777216, 8388608)]
+bad-4-16.hpkg zero runs >=1MiB (offset, length): [(13631488, 3145728)]
+bad-4-21.hpkg zero runs >=1MiB (offset, length): [(25165824, 8388608)]
+bad-4-6.hpkg zero runs >=1MiB (offset, length): [(16777216, 6291456), (25165824, 8388608)]
