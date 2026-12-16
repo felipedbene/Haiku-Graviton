@@ -244,6 +244,58 @@ def append(path, text):
         f.write(text)
 
 
+def cwa_fresh_builder(work, cwa_src, saved_src, bh, top):
+    """#1205: on a fresh builder the module cache is empty. The fork's
+    haiku/build.sh copies the overlaid modules out of it, so build-hpkg.sh must
+    fill it (go mod download, in SRC) before calling haiku/build.sh. Stubs: a go
+    that targets haiku/arm64 and records `mod download` by writing a marker into
+    GOPATH, a `package` tool, and a fork checkout whose haiku/build.sh fails as
+    the real one does when the marker is missing, and prints a sentinel and
+    stops otherwise (nothing after it is under test here)."""
+    d = os.path.join(work, "cwa-fresh")
+    stub, src, gopath = (os.path.join(d, x) for x in ("bin", "src", "gopath"))
+    os.makedirs(stub)
+    os.makedirs(os.path.join(src, "haiku"))
+    os.makedirs(gopath)
+    with open(os.path.join(stub, "go"), "w") as f:
+        f.write('#!/bin/sh\n'
+                'case "$1 $2" in\n'
+                '"env GOOS") echo haiku ;;\n'
+                '"env GOARCH") echo arm64 ;;\n'
+                '"mod download") mkdir -p "$GOPATH/pkg/mod" && pwd > "$GOPATH/pkg/mod/downloaded-in" ;;\n'
+                '*) echo "stub go: $*" >&2; exit 1 ;;\n'
+                'esac\n')
+    with open(os.path.join(stub, "package"), "w") as f:
+        f.write("#!/bin/sh\nexit 0\n")
+    for t in ("go", "package"):
+        os.chmod(os.path.join(stub, t), 0o755)
+    with open(os.path.join(src, "haiku", "build.sh"), "w") as f:
+        f.write('[ -f "$GOPATH/pkg/mod/downloaded-in" ] || '
+                '{ echo "haiku/build.sh: module x@v1 has no directory (run go mod download)" >&2; exit 1; }\n'
+                'echo "STUB haiku/build.sh reached with a filled module cache" >&2\nexit 1\n')
+    for args in (["init", "-q"], ["add", "-A"],
+                 ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "fork"]):
+        run(["git", "-C", src] + args)
+    sha = run(["git", "-C", src, "rev-parse", "HEAD"])[1].strip()
+    tag = re.search(r"(?m)^tag (\S+)", saved_src).group(1)
+    run(["git", "-C", src, "tag", tag])
+    with open(cwa_src, "w") as f:
+        f.write(re.sub(r"(?m)^commit .*$", "commit " + sha, saved_src))
+    env = dict(os.environ, TOP=top, GOPATH=gopath, PATH=stub + os.pathsep + os.environ["PATH"],
+               TMPDIR=d)
+    try:
+        rc, out = run(["sh", bh, src], env=env)
+    finally:
+        with open(cwa_src, "w") as f:
+            f.write(saved_src)
+    marker = os.path.join(gopath, "pkg", "mod", "downloaded-in")
+    where = open(marker).read().strip() if os.path.exists(marker) else ""
+    check(os.path.realpath(where) == os.path.realpath(src) and "STUB haiku/build.sh reached" in out
+          and "has no directory" not in out,
+          "cwagent build-hpkg.sh fills the module cache (go mod download in SRC) before "
+          "haiku/build.sh, so a fresh builder builds (rc=%d: %s)" % (rc, out.strip().splitlines()[-1:]))
+
+
 def git(top, *args):
     return run(["git", "-C", top] + list(args))
 
@@ -561,6 +613,7 @@ def arm_main(work):
     check(rc7 != 0 and "not a full sha" in out7, "cwagent build-hpkg.sh refuses a commit that is not a sha")
     with open(cwa_src, "w") as f:
         f.write(saved_src)
+    cwa_fresh_builder(work, cwa_src, saved_src, bh, cwa_top)
     # Opt-in (#1205): nothing bakes it.
     for rel in ("graviton/pipeline/buildspecs/cross-build.yml", "graviton/ssh/UserBuildConfig"):
         body = open(os.path.join(ROOT, rel)).read()
