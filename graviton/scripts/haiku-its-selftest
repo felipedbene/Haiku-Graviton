@@ -23,9 +23,10 @@ Checked:
          reads around the caches), every property byte it reads is at PoC
          before EnableLPIs and before every INVALL -- including the byte the
          AllocateVectors rollback rewrites -- and the pending table is cleaned
-         before EnableLPIs; a shareability-only downgrade and a PENDBASER-only
-         downgrade are each acted on, the latter without touching the
-         property table; with no downgrade nothing is cleaned
+         before EnableLPIs; a shareability-only, a non-cacheable Inner
+         Shareable and a PENDBASER-only downgrade are each acted on, the last
+         without touching the property table; with no downgrade nothing is
+         cleaned
   #1220  AllocateVectors() fails, and keeps the vectors off other devices, when
          the SYNC after its last MAPTI or its closing INVALLs never complete
   #1215  an Init() that fails after the ITSes came up (no redistributor for

@@ -1391,8 +1391,10 @@ test_single_its_mismatched_id()
 }
 
 
-// #1216: half the redistributors downgrade PROPBASER and PENDBASER to
-// non-cacheable, non-shareable. Every property byte they read has to be at
+// #1216: half the redistributors downgrade PROPBASER and PENDBASER to the
+// default bypassAttrs, non-cacheable and non-shareable (the share-only, Outer
+// Shareable, NC + Inner Shareable and PENDBASER-only downgrades have tests of
+// their own below). Every property byte they read has to be at
 // PoC by the time EnableLPIs or an INVALL makes them read it (the model checks
 // that on each, as a violation), and the pending tables cleaned before
 // EnableLPIs. Then allocate, move, free, and allocate again.
@@ -1527,6 +1529,17 @@ test_downgraded_outer_shareable()
 }
 
 
+// #1216, delta review of #1252: Normal Non-cacheable but still Inner
+// Shareable, so only the cacheability clause of the predicate catches it.
+// This is where we are stricter than Linux, which does not flush for a
+// cacheability-only downgrade.
+static void
+test_downgraded_nc_inner_shareable()
+{
+	run_downgrade(true, true, GICR_BASER_CACHE_NC | GICR_BASER_SHAREABILITY);
+}
+
+
 // #1216, review of #1252: only PENDBASER is downgraded. The pending table is
 // cleaned before EnableLPIs; the property table is left alone.
 static void
@@ -1537,7 +1550,7 @@ test_downgraded_pendbaser_only()
 
 
 // #1216, the default: no redistributor downgrades, so nothing is cleaned --
-// the clean costs a DC CVAC per byte changed, only paid where it is needed.
+// the clean costs a DC CIVAC per byte changed, only paid where it is needed.
 static void
 test_no_downgrade_no_clean()
 {
@@ -1734,6 +1747,8 @@ static const Test kTests[] = {
 	{ "1216-rollback-downgraded-cleaned", test_rollback_downgraded_cleaned },
 	{ "1216-downgraded-share-only", test_downgraded_share_only },
 	{ "1216-downgraded-outer-shareable", test_downgraded_outer_shareable },
+	{ "1216-downgraded-nc-inner-shareable",
+		test_downgraded_nc_inner_shareable },
 	{ "1216-downgraded-pendbaser-only", test_downgraded_pendbaser_only },
 	{ "1220-final-invall-hang-fails-allocation",
 		test_final_invall_hang_fails_allocation },
