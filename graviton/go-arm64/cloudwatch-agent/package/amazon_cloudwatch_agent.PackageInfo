@@ -1,5 +1,5 @@
 name			amazon_cloudwatch_agent
-version			1.300075.0-1
+version			1.300075.0-2
 architecture		arm64
 summary			"Amazon CloudWatch agent (amazon-cloudwatch-agent) for DeBeOS on Graviton"
 description		"The real upstream Amazon CloudWatch agent (github.com/aws/amazon-cloudwatch-agent, tag v1.300075.0, MIT; the Haiku amazon-cloudwatch-agent-ctl, derived from upstream's macOS ctl, is under the Amazon Software License), built for DeBeOS (Haiku) arm64 from the felipedbene/amazon-cloudwatch-agent fork with the DeBeOS haiku/arm64 Go toolchain. Ships CloudWatch Logs (file tailing), StatsD and collectd listeners and EMF, configured with amazon-cloudwatch-agent-ctl or the AmazonCloudWatch-ManageAgent SSM document (fetch-config from SSM Parameter Store, start, stop, status). OPT-IN: the agent does not run until it is configured and started; ctl start keeps it on across reboots, ctl stop turns it off. Host metric inputs (cpu, mem, disk, net, swap, processes, procstat, ...) are dropped on Haiku with a log line until gopsutil has a Haiku backend, and a configuration left with nothing to run is refused; host metrics come from debeos_cloudwatch (DeBeOS/Host), which this package does not replace."
@@ -22,4 +22,15 @@ requires {
 }
 urls {
 	"https://github.com/aws/amazon-cloudwatch-agent"
+}
+# Run the setup script when the package is installed, not only at the next
+# boot: package_daemon runs post-install scripts at once on a live install
+# (src/servers/package/CommitTransactionHandler.cpp, _RunPostInstallScripts),
+# with the path relative to the installation location (/boot/system). Without
+# it /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl is
+# missing until a reboot or a first ctl call, and AmazonCloudWatch-ManageAgent
+# fails "CloudWatch Agent not installed" (#1205). The launch file's boot job
+# still makes /opt at every boot.
+post-install-scripts {
+	"data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent-setup"
 }

@@ -33,9 +33,12 @@ about 212 MB, so baking it into the lean image is a separate decision. An
 operator installs it on a box (`pkgman install amazon_cloudwatch_agent` once it
 is in a repo, or the hpkg copied into `/boot/system/packages`).
 
-Installed, it starts nothing but a boot job that makes the paths below. The
-agent runs only after it is configured and started, and then stays on across
-reboots until it is stopped:
+Installed, it starts nothing. Its setup script, which makes the paths below,
+runs once at install time (the package's `post-install-scripts`) and again at
+every boot (a launch_daemon job), so `AmazonCloudWatch-ManageAgent` finds the
+ctl right after `pkgman install`, with no reboot. The agent runs only after it
+is configured and started, and then stays on across reboots until it is
+stopped:
 
 ```sh
 amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c ssm:<parameter> -s   # configure + start

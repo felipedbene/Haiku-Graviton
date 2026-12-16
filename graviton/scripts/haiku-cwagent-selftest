@@ -338,6 +338,15 @@ def test_launch_file():
     check('PKG_DATA=data/amazon_cloudwatch_agent' in build
           and 'data/launch/amazon_cloudwatch_agent' in build,
           "build-hpkg.sh installs the scripts and launch file where the launch file looks")
+    # #1205: package_daemon runs post-install scripts on a live install, with the
+    # path relative to /boot/system (CommitTransactionHandler::_RunPostOrPreScript).
+    # Without one, ManageAgent fails "CloudWatch Agent not installed" until a reboot.
+    info = re.sub(r"(?m)#.*$", "", open(os.path.join(PKG, "amazon_cloudwatch_agent.PackageInfo")).read())
+    post = re.search(r"post-install-scripts\s*\{(.*?)\}", info, re.S)
+    scripts = re.findall(r'"([^"]+)"', post.group(1)) if post else []
+    check(["/boot/system/" + s for s in scripts] == [REAL_PKGBIN + "/amazon-cloudwatch-agent-setup"]
+          and "amazon-cloudwatch-agent-setup" in re.search(r'(?m)^SCRIPTS="([^"]*)"', build).group(1),
+          "the package runs the packaged setup script at install time (post-install-scripts)")
 
 
 def test_setup(work):
