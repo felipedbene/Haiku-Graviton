@@ -1045,3 +1045,28 @@ named per entry.
   and run `check-pool` per pool (`ok: … built from this tree's source`); (d) publish.
   The PR that adds the check (#1186) is itself such a merge: the pools held the unstamped
   `0.1.0-1` until it.
+
+### 13.14 Changing the official CloudWatch agent: fork PR, then tag, then recipe bump (#1205)
+
+- **Where the code is.** The haiku/arm64 port of `amazon-cloudwatch-agent` lives in the
+  fork <https://github.com/felipedbene/amazon-cloudwatch-agent>, on branch
+  `haiku/<upstream tag>`, one commit per concern (`haiku/HAIKU.md` in the fork). This repo
+  holds only the pin, `graviton/go-arm64/cloudwatch-agent/SOURCE` (repo, tag, commit), and
+  the package (`package/`: recipe, Haiku ctl, run and setup scripts, launch file).
+- **Change.** (1) PR against the fork branch, commit message says why and links the issue
+  here. (2) After merge, annotated tag `<upstream tag>-haiku.<N+1>` on the tip. (3) Here:
+  move `tag` and `commit` in `SOURCE`, bump the revision in
+  `amazon_cloudwatch_agent.PackageInfo` (`haiku-hpkg-provenance check-bump` fails without
+  it; editing the ctl, run, setup or launch file needs the bump too), run
+  `package/build-hpkg.sh` on a builder with `golang`. The build refuses a tag that is not
+  the pinned commit and an agent whose version is not the fork tag.
+- **Opt-in: no bake pool.** The package is in neither `UserBuildConfig` nor
+  `cross-build.yml`, so a merge that moves its pin breaks no bake. Stage it under
+  `staging/amazon-cloudwatch-agent/` and run `haiku-hpkg-provenance check-pool --package
+  amazon_cloudwatch_agent` against the staged copy. Publishing it to green, and baking
+  it by default, are separate decisions for the maintainer (its main binary is about
+  212 MB).
+- **ManageAgent caveat.** The SSM agent skips `platformType`-gated steps on Haiku (13.11,
+  #1170), which includes `AmazonCloudWatch-ManageAgent`'s Linux step: the document
+  reports Success and does nothing. Drive the ctl through `AWS-RunShellScript` until that
+  is resolved (`graviton/go-arm64/cloudwatch-agent/README.md`).
