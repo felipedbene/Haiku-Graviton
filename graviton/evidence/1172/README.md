@@ -24,5 +24,13 @@ c9g.large, c7g.metal and c8g.metal-24xl (`*_haiku-4a8b01955d_*`).
   on each box ran commands and returned their output: see
   `20261216T181609Z_ssm-command-history.txt` (`Success` invocations
   between 20:25Z and 20:37Z on 2026-12-14 for all five boxes). That shows the
-  agent worked; it is not a quoted `PingStatus Online`. The next acceptance
+  agent worked; it is not a quoted `PingStatus Online`. The file's 10 `Failed`
+  rows are not agent failures (read back with `get-command-invocation` and
+  `list-command-invocations --details` on 2026-12-16). Five, one per box, are
+  the acceptance probe: its last line runs `uptime`, which DeBeOS does not
+  ship, so it exits 127 after every earlier section has printed. The other
+  five are the account's `EpoxyChronicleInstallationDocument` association
+  (`InstallChronicleOnLinux`: `/root/.chronicle` cannot be written and there
+  is no `python3`). Command `c047716b` targeted two boxes, so it appears
+  twice. The next acceptance
   run should quote `describe-instance-information` `PingStatus` verbatim.
