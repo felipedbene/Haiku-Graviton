@@ -41,3 +41,25 @@ Files:
 - `trunk-runs.txt` and `fix-runs.txt`: the runs above, as printed.
 - `fix-steps.txt`: the step-wise run on the fix.
 - `trunk-kdl-console.txt`: the console around the trunk panic.
+
+## Live acceptance at head `30b5c0c6e1` (after the independent review's SHIP)
+
+The run used one box: c9g.8xlarge `i-0853f108fb67fe93a` (32 vCPUs, canonical
+`ami-02db26ca181636cd2`, now terminated). The `bfs` was built from this head
+(sha256 `ad4b0872…`) and preloaded as above. The trunk arm then ran on the
+same box after the override was removed and the box rebooted (`listimage`:
+16 @ `0x…2360000` on the fix, 47 @ `0x…2124000` on trunk).
+
+| Run | trunk | fix |
+|---|---|---|
+| `pwrite1146 300 8 64 256` | — | **0/300** |
+| `pwrite1146 50 10 5 8192` (aws-cli shape: 10 threads x 8 MiB parts) | — | **0/50** |
+| `pwrite1146 20 8 64 256 1` (prealloc control) | — | 0/20 |
+| aws-cli 2.44.0 `s3 cp` (CRT), 4 loops x 25, dirty-page pressure (`cploop-pressure.sh`) | **6/100** damaged; 3 have the issue's exact hole `(16777216, 8388608)` | **0/100** |
+| checkfs, before and after each arm | `0 not allocated, 0 already set, 1 could be freed` | the same |
+
+On the fix arm, the checkfs taken after the 370 `pwrite1146` rounds is the
+"before" of `accept-30b5c0c6e1-fix-awscli.txt`. The first aws-cli section of
+`accept-30b5c0c6e1-fix-pwrite-checkfs.txt` is invalid: the canonical AMI has
+no aws-cli, so every copy failed to run. The log marks this, and the rerun
+installed `aws_cli` first.
