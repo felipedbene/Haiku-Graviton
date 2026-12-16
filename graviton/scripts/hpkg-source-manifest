@@ -31,8 +31,9 @@
 #     static Go binary. The pinned commits fix every source the install tree is
 #     built from (#1190).
 #   amazon_cloudwatch_agent: the upstream tag, the fork pin (cloudwatch-agent/
-#     SOURCE), the four files packaged verbatim (the launch file and the ctl,
-#     run and setup scripts), and the Go toolchain, for the same reason as the
+#     SOURCE), the five files packaged verbatim (the launch file, the ctl,
+#     run and setup scripts, and the Amazon Software License text the ctl is
+#     under), and the Go toolchain, for the same reason as the
 #     SSM agent: it is a static Go binary (#1205).
 # Build scripts are deliberately NOT inputs: editing build-hpkg.sh does not
 # change what is in the package, and must not demand a rebuild.
@@ -183,6 +184,7 @@ manifest() {
 		file_line cloudwatch-agent/package/amazon-cloudwatch-agent-ctl
 		file_line cloudwatch-agent/package/amazon-cloudwatch-agent-run
 		file_line cloudwatch-agent/package/amazon-cloudwatch-agent-setup
+		file_line cloudwatch-agent/package/amazon-software-license.txt
 		;;
 	debeos_cloudwatch)
 		info="debeos-cloudwatch/package/debeos_cloudwatch.PackageInfo"

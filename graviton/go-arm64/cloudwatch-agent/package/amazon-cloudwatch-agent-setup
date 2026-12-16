@@ -24,12 +24,17 @@
 #
 # and copies the packaged common-config.toml template into etc/ if there is none.
 #
-# It replaces only what it made: a missing path, a symlink to the wrong place,
-# or an empty /opt directory. Anything else (a real /opt with files in it, a real
-# bin/ directory from a manual install) is left alone and reported on stderr,
-# and the script exits 1 so the caller sees it.
+# It makes a missing path and replaces an empty directory. It repoints a
+# symlink that points elsewhere only for the two paths inside directories this
+# package owns (agent dir bin, non-packaged/opt/aws/amazon-cloudwatch-agent).
+# /opt is not ours: if it is a symlink to somewhere else (an operator's or
+# another package's), it is left alone. So is anything else in the way: a real
+# /opt with files in it, or a real bin/ directory from a manual install. Each
+# such case is reported on stderr, and the script exits 1 so the caller sees
+# it. ManageAgent then cannot find the ctl at its /opt path until the operator
+# sorts /opt out; amazon-cloudwatch-agent-ctl on PATH still works.
 #
-# The CWA_* overrides exist for haiku-cwagent-setup-selftest only.
+# The CWA_* overrides exist for graviton/scripts/haiku-cwagent-selftest only.
 set -u
 
 OPT="${CWA_OPT:-/opt}"
@@ -43,12 +48,23 @@ rc=0
 say() { echo "amazon-cloudwatch-agent-setup: $*"; }
 warn() { echo "amazon-cloudwatch-agent-setup: $*" >&2; rc=1; }
 
-# link TARGET PATH: make PATH a symlink to TARGET unless something we did not
-# make is in the way.
+# link TARGET PATH [ours]: make PATH a symlink to TARGET unless something we did
+# not make is in the way. With "ours", PATH is inside a directory this package
+# owns, and a symlink there that points elsewhere is repointed.
 link() {
-	target="$1"; path="$2"
+	target="$1"; path="$2"; owned="${3:-}"
 	if [ -L "$path" ]; then
 		[ "$(readlink "$path")" = "$target" ] && return 0
+		# Another spelling of the same directory (a trailing slash, a
+		# relative link) is fine.
+		if [ -d "$path" ] && [ -d "$target" ] \
+			&& [ "$(cd "$path" && pwd -P)" = "$(cd "$target" && pwd -P)" ]; then
+			return 0
+		fi
+		if [ "$owned" != ours ]; then
+			warn "$path is a symlink to $(readlink "$path"), not to $target; left alone"
+			return
+		fi
 		rm -f "$path" || { warn "cannot replace symlink $path"; return; }
 		say "$path pointed elsewhere; now -> $target"
 	elif [ -d "$path" ]; then
@@ -79,7 +95,7 @@ if [ ! -e "$AGENTDIR/etc/common-config.toml" ]; then
 		&& chmod 644 "$AGENTDIR/etc/common-config.toml"; } \
 		|| warn "cannot create $AGENTDIR/etc/common-config.toml"
 fi
-link "$PKGBIN" "$AGENTDIR/bin"
-link "$AGENTDIR" "$NONPKG_OPT/aws/amazon-cloudwatch-agent"
+link "$PKGBIN" "$AGENTDIR/bin" ours
+link "$AGENTDIR" "$NONPKG_OPT/aws/amazon-cloudwatch-agent" ours
 link "$NONPKG_OPT" "$OPT"
 exit $rc

@@ -28,6 +28,9 @@
 #                                       setup script copies it into etc/ once
 #   data/amazon_cloudwatch_agent/{source-manifest,toolchain,NOTICE,THIRD-PARTY}
 #   data/licenses/MIT                   the fork's LICENSE
+#   data/licenses/Amazon Software License  amazon-software-license.txt: the
+#                                       ctl is derived from upstream's darwin
+#                                       ctl, which is under the ASL
 #
 # Inputs: OUTDIR (default /boot/home), STAGING (default
 # /boot/home/amazon-cloudwatch-agent-pkg/root), GOPATH (default /boot/home/go;
@@ -59,7 +62,7 @@ die() { echo "build-hpkg.sh: $*" >&2; exit 1; }
 [ -f "$MANIFEST_GEN" ] || die "no $MANIFEST_GEN (run from a checkout of the repo)"
 
 # The pin and version checks come first: they need no Haiku tools, so
-# haiku-cwagent-hpkg-selftest runs them anywhere.
+# haiku-hpkg-provenance-selftest runs them anywhere (CWA_CHECK_PIN_ONLY=1).
 VERSION="$(sed -n 's/^version[[:space:]]*//p' "$PKGINFO" | head -1 | tr -d '\r"[:space:]')"
 printf '%s\n' "$VERSION" | grep -Eqx '[0-9]+(\.[0-9]+)*-[0-9]+' \
 	|| die "malformed version '$VERSION' in $PKGINFO (want <upstream>-<rev>)"
@@ -126,6 +129,7 @@ done
 ln -s "../$PKG_DATA/bin/amazon-cloudwatch-agent-ctl" "$STAGING/bin/amazon-cloudwatch-agent-ctl"
 cp "$PKGDIR/launch-amazon_cloudwatch_agent" "$STAGING/data/launch/amazon_cloudwatch_agent"
 cp "$SRC/LICENSE" "$STAGING/data/licenses/MIT"
+cp "$PKGDIR/amazon-software-license.txt" "$STAGING/data/licenses/Amazon Software License"
 cp "$SRC/cfg/commonconfig/common-config.toml" "$STAGING/$PKG_DATA/common-config.toml"
 cp "$SRC/NOTICE" "$STAGING/$PKG_DATA/NOTICE"
 cp "$SRC/THIRD-PARTY" "$STAGING/$PKG_DATA/THIRD-PARTY"

@@ -14,7 +14,11 @@ SSM document. What it does **not** do yet: host metrics. gopsutil has no Haiku
 backend, so on Haiku the fork's translator drops the `cpu`, `mem`, `disk`,
 `diskio`, `net`, `netstat`, `swap`, `processes`, `procstat`, `ethtool` and
 `nvidia_gpu` inputs with one `I!` line each, instead of logging errors every
-interval or publishing 0/0. Host metrics stay with `debeos-cloudwatch`
+interval or publishing 0/0. A configuration that the drop leaves with nothing
+to run (no metrics input, no logs, no traces) is refused: config-translator
+exits 1, so `fetch-config` fails and the old configuration stays. Upstream's
+`-c default` configuration (`mem` and `disk` only) is one, so on DeBeOS
+`ctl -a start` with no configuration refuses too, instead of applying it. Host metrics stay with `debeos-cloudwatch`
 (`DeBeOS/Host`, `../debeos-cloudwatch/`); the two run side by side and never
 publish the same metric. The gopsutil backend is #1205 step 4.
 
@@ -37,6 +41,11 @@ amazon-cloudwatch-agent-ctl -a status
 amazon-cloudwatch-agent-ctl -a stop                                         # off, also after a reboot
 ```
 
+`-a start` before any configuration exits 1 and changes nothing. A start that
+does not come up within 45 s turns the agent off again (it removes
+`etc/enabled`), so a failed start does not leave a dying agent to restart at
+every boot.
+
 ## Files
 
 | file | job |
@@ -48,6 +57,7 @@ amazon-cloudwatch-agent-ctl -a stop                                         # of
 | `package/amazon-cloudwatch-agent-run` | what the launch service runs: execs the agent |
 | `package/amazon-cloudwatch-agent-setup` | makes the agent directory and the `/opt` path |
 | `package/launch-amazon_cloudwatch_agent` | the launch_daemon setup job and opt-in service |
+| `package/amazon-software-license.txt` | the Amazon Software License, which the ctl is under; shipped as `data/licenses/Amazon Software License` |
 | `tests/manageagent-v18-linux-step.sh` | test fixture: `AmazonCloudWatch-ManageAgent`'s Linux step, verbatim |
 
 ## Layout on a box
@@ -58,7 +68,7 @@ amazon-cloudwatch-agent-ctl -a stop                                         # of
 | `/boot/system/bin/amazon-cloudwatch-agent-ctl` | symlink to the packaged ctl, so it is on `PATH` |
 | `/boot/system/non-packaged/amazon-cloudwatch-agent/` | the agent directory (`internal/agentdir` in the fork): `etc/` (JSON, TOML, YAML, env config, the `enabled` marker), `logs/`, `var/` (pid file) |
 | `…/amazon-cloudwatch-agent/bin` | symlink to the packaged `bin/` |
-| `/opt` | symlink to `/boot/system/non-packaged/opt`, made at every boot (the root file system is volatile, and files cannot be written under a plain `/opt` directory) |
+| `/opt` | symlink to `/boot/system/non-packaged/opt`, made at every boot (the root file system is volatile, and files cannot be written under a plain `/opt` directory). If `/opt` already exists as a symlink to somewhere else, or as a directory with files in it, setup leaves it alone and reports it (exit 1); ManageAgent's path is then missing until the operator fixes `/opt`, and `amazon-cloudwatch-agent-ctl` on `PATH` still works |
 | `/boot/system/non-packaged/opt/aws/amazon-cloudwatch-agent` | symlink to the agent directory |
 
 So `/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl`, the path
@@ -78,13 +88,30 @@ own enable/disable is not used because it does not persist across a boot.
 launch_daemon restarts a dead service at once, without a throttle (the `TODO` in
 `LaunchDaemon.cpp`'s team-quit handler). `amazon-cloudwatch-agent-run` waits 30 s
 before a start that follows a start less than 30 s earlier, so a bad config
-cannot spin a CPU.
+cannot spin a CPU. During that wait there is no agent pid, so two things make
+`ctl -a stop` hold anyway: the ctl always runs `launch_roster stop`, which ends
+the waiting run script, and the run script checks `etc/enabled` and the TOML
+again after the wait and exits without starting the agent if either is gone.
 
 The Haiku ctl keeps upstream's command line, actions and status JSON. It
 differs from upstream's macOS ctl in: launch_daemon instead of launchd; status
 from the pid file instead of `launchctl list`; the root check is uid 0 (on
-DeBeOS uid 0 is named `baron`, not `root`); and POSIX `sh` only (the canonical
-image has no `tar`, `curl`, `python3` or `which`).
+DeBeOS uid 0 is named `baron`, not `root`); `start` with no configuration
+refuses instead of applying `-c default`; a failed start turns the agent off;
+the downloader's and translator's output is shown when they fail; and POSIX
+`sh` only (the canonical image has no `tar`, `curl`, `python3` or `which`).
+
+## Licenses
+
+The agent and the fork are MIT (`data/licenses/MIT`, the fork's `LICENSE`).
+The ctl is derived from upstream's `packaging/darwin/amazon-cloudwatch-agent-ctl`,
+whose header puts it under the Amazon Software License; the header is kept
+verbatim, and the package declares both licenses and ships the ASL text as
+`data/licenses/Amazon Software License`. `package/amazon-software-license.txt`
+is the ASL as Amazon distributes it with its ASL-licensed code, verbatim from
+`awslabs/amazon-kinesis-producer` v0.12.11 `LICENSE` (identical, but for a
+leading blank line, to `awslabs/amazon-kinesis-client` v1.6.0 `LICENSE.txt`).
+The ctl's header points to <https://aws.amazon.com/asl/>.
 
 ## AmazonCloudWatch-ManageAgent on DeBeOS
 
@@ -140,9 +167,14 @@ fails without it).
 ## Tests
 
 - `graviton/scripts/haiku-cwagent-selftest`: the ctl, run and setup scripts and
-  the launch file, offline, against stubs, plus the ManageAgent step.
-  `--mutate` puts back upstream's root-by-name check and an un-removed pid file
-  and shows the test catches both.
+  the launch file, offline, against stubs (the launch_roster stub restarts a
+  dead service while its conditions hold, as launch_daemon does), plus the
+  ManageAgent step. `--mutate` applies each of these on its own and shows the
+  test catches it: upstream's root-by-name check, an un-removed pid file,
+  upstream's `start` that applies `-c default`, a failed start that leaves
+  `etc/enabled`, a `stop` that skips `launch_roster stop` with no live pid,
+  and a run script that does not check again after the crash backoff.
 - `graviton/scripts/haiku-hpkg-provenance-selftest`: the manifest, check-pool,
   the recipe's pin checks, and that nothing bakes the package.
-- In the fork: `go test ./translator/cmdutil/ ./translator/config/`.
+- In the fork: `go test ./translator/cmdutil/ ./translator/config/
+  ./translator/context/`.

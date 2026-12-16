@@ -31,13 +31,21 @@
 # - The binaries come from the package, ${CMDDIR}; the writable agent
 #   directory (etc, logs, var) is ${AGENTDIR}, the fork's internal/agentdir.
 # - Root is uid 0 (Haiku's root user is not called "root").
+# - `start` with no configuration refuses instead of applying upstream's
+#   default: that config has only mem and disk, which the fork drops on Haiku,
+#   so there would be nothing to run (config-translator now says so and exits
+#   1). A `start` that does not come up turns the agent off again, so a failed
+#   start never leaves etc/enabled behind to restart a dying agent at every
+#   boot.
+# - `stop` always asks launch_daemon to stop the service, even with no agent
+#   pid: amazon-cloudwatch-agent-run may be waiting out its crash backoff.
 # - POSIX sh only: the canonical image has no tar, curl, python3 or which.
 
 set -e
 set -u
 
-# The CWA_* overrides exist for haiku-cwagent-ctl-selftest. Nothing on a box
-# sets them.
+# The CWA_* overrides exist for graviton/scripts/haiku-cwagent-selftest.
+# Nothing on a box sets them.
 readonly AGENTDIR="${CWA_AGENTDIR:-/boot/system/non-packaged/amazon-cloudwatch-agent}"
 readonly CMDDIR="${CWA_CMDDIR:-/boot/system/data/amazon_cloudwatch_agent/bin}"
 readonly LAUNCH_ROSTER="${CWA_LAUNCH_ROSTER:-launch_roster}"
@@ -63,8 +71,9 @@ readonly ENV_CONFIG="${CONFDIR}/env-config.json"
 readonly ALL_CONFIG='all'
 
 # Seconds to wait for the agent to come up after `start` and to go away after
-# `stop`.
-readonly START_WAIT="${CWA_START_WAIT:-15}"
+# `stop`. START_WAIT covers amazon-cloudwatch-agent-run's crash backoff (30 s)
+# plus the agent's own start (its EC2 network check alone can take 5 s).
+readonly START_WAIT="${CWA_START_WAIT:-45}"
 readonly STOP_WAIT="${CWA_STOP_WAIT:-30}"
 
 UsageString="
@@ -99,7 +108,8 @@ UsageString="
             auto:                                   detect the environment automatically.
 
         -c: configuration
-            default:                                default configuration for quick trial.
+            default:                                default configuration for quick trial (on DeBeOS
+                                                    it has nothing to run, see below).
             ssm:<parameter-store-name>:             ssm parameter store name
             file:<file-path>:                       file path on the host
             all:                                    all existing configs. Only apply to remove-config action.
@@ -120,8 +130,10 @@ UsageString="
             configuration on each fetch-config/append-config or agent restart.
 
         On DeBeOS (Haiku) host metric inputs (cpu, mem, disk, net, swap,
-        processes, ...) are dropped with a log line: there is no gopsutil
-        backend yet. debeos-cloudwatch publishes host metrics (DeBeOS/Host).
+        processes, procstat, ...) are dropped with a log line: there is no
+        gopsutil backend yet. debeos-cloudwatch publishes host metrics
+        (DeBeOS/Host). A configuration left with nothing to run is refused, and
+        start refuses to run without a configuration.
 
 "
 
@@ -142,9 +154,13 @@ cwa_start() {
           return 0
      fi
 
+     # Upstream applies `-c default` here. On Haiku that config has nothing
+     # left to run (see the header), so refuse and leave the agent off.
      if [ ! -f "${TOML}" ]; then
-          echo "amazon-cloudwatch-agent is not configured. Applying default configuration before starting it."
-          cwa_config 'default' 'false' "${mode}" 'default' 'false'
+          echo "amazon-cloudwatch-agent is not configured; it stays stopped. Configure it first, for example:" >&2
+          echo "    amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c ssm:<parameter-name> -s" >&2
+          echo "On DeBeOS upstream's default configuration (mem and disk) has nothing to run: host metric inputs are not supported yet (Haiku-Graviton #1205)." >&2
+          exit 1
      fi
 
      touch "${ENABLED_FILE}"
@@ -156,7 +172,8 @@ cwa_start() {
           waited=$((waited + 1))
      done
      if [ "$(cwa_runstatus)" != 'running' ]; then
-          echo "amazon-cloudwatch-agent did not start within ${START_WAIT}s; see ${LOGDIR}/amazon-cloudwatch-agent.log and ${LOGDIR}/launch.log" >&2
+          echo "amazon-cloudwatch-agent did not start within ${START_WAIT}s; turning it off again. See ${LOGDIR}/amazon-cloudwatch-agent.log and ${LOGDIR}/launch.log" >&2
+          cwa_stop
           exit 1
      fi
 }
@@ -167,11 +184,10 @@ cwa_stop() {
      # as a crash loop.
      rm -f "${VARDIR}/last-start"
 
-     if [ "$(cwa_runstatus)" = 'stopped' ]; then
-          return 0
-     fi
-
-     "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" || true
+     # Always, even with no live agent pid: the service may be
+     # amazon-cloudwatch-agent-run sleeping out its crash backoff, and it must
+     # not exec the agent when it wakes.
+     "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" >/dev/null 2>&1 || true
 
      waited=0
      while [ "$(cwa_runstatus)" = 'running' ] && [ "${waited}" -lt "${STOP_WAIT}" ]; do
@@ -281,10 +297,16 @@ cwa_config() {
      if [ "${config_location}" = "${ALL_CONFIG}" ]; then
           rm -rf "${JSON_DIR}"/*
      else
+          dualstack_flag=''
           if [ "${use_dualstack}" = 'true' ]; then
-               runDownloaderCommand=$("${CMDDIR}/config-downloader" --output-dir "${JSON_DIR}" --download-source "${config_location}" --mode ${mode} --config "${COMMON_CONIG}" --multi-config ${multi_config} --dualstack)
-          else
-               runDownloaderCommand=$("${CMDDIR}/config-downloader" --output-dir "${JSON_DIR}" --download-source "${config_location}" --mode ${mode} --config "${COMMON_CONIG}" --multi-config ${multi_config})
+               dualstack_flag='--dualstack'
+          fi
+          # Not a bare assignment: under set -e a failing $(...) would exit
+          # without printing what the downloader said.
+          if ! runDownloaderCommand=$("${CMDDIR}/config-downloader" --output-dir "${JSON_DIR}" --download-source "${config_location}" --mode ${mode} --config "${COMMON_CONIG}" --multi-config ${multi_config} ${dualstack_flag}); then
+               echo "${runDownloaderCommand}"
+               echo "Fail to fetch the config!" >&2
+               exit 1
           fi
           echo "${runDownloaderCommand}"
      fi
@@ -294,7 +316,13 @@ cwa_config() {
           rm -f "${TOML}"
           rm -f "${OTEL_YAML}"
      else
-          runTranslatorCommand=$("${CMDDIR}/config-translator" --input "${JSON}" --input-dir "${JSON_DIR}" --output "${TOML}" --mode ${mode} --config "${COMMON_CONIG}" --multi-config ${multi_config})
+          # On Haiku the translator also fails when the configuration has
+          # nothing left to run (only unsupported host metric inputs).
+          if ! runTranslatorCommand=$("${CMDDIR}/config-translator" --input "${JSON}" --input-dir "${JSON_DIR}" --output "${TOML}" --mode ${mode} --config "${COMMON_CONIG}" --multi-config ${multi_config}); then
+               echo "${runTranslatorCommand}"
+               echo "Configuration validation first phase failed" >&2
+               exit 1
+          fi
           echo "${runTranslatorCommand}"
 
           runAgentSchemaTestCommand="${CMDDIR}/amazon-cloudwatch-agent -schematest -config ${TOML}"
