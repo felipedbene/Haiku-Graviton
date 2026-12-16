@@ -1,0 +1,240 @@
+### status right after pkgman install, before any reboot or setup  2026-12-16T15:41:59Z  command=082ef84d-f66e-48fd-8c1a-50a0504f30c4  params={"action":["status"]}
+{
+    "Status": "Failed",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Failed",
+            "RC": 1,
+            "Output": "CloudWatch Agent not installed.  Please install it using the AWS-ConfigureAWSPackage SSM Document.\n\n----------ERROR-------\nfailed to run commands: exit status 1"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### status after first reboot (boot setup job ran), never configured  2026-12-16T15:43:36Z  command=27e88126-7276-4474-86b5-27168dbb1a45  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"stopped\",\n  \"starttime\": \"\",\n  \"configstatus\": \"not configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### 3a configure (fetch-config ssm:AmazonCloudWatch-cw1205-accept, restart=yes)  2026-12-16T15:45:03Z  command=67e45dbc-00aa-4f5c-81bf-38c1856054c8  params={"action":["configure"],"mode":["ec2"],"optionalConfigurationSource":["ssm"],"optionalConfigurationLocation":["AmazonCloudWatch-cw1205-accept"],"optionalRestart":["yes"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Starting config-downloader, this will map back to a call to amazon-cloudwatch-agent\nExecuting /boot/system/non-packaged/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent with arguments: [config-downloader -mode ec2 -download-source ssm:AmazonCloudWatch-cw1205-accept -output-dir /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.d -config /boot/system/non-packaged/amazon-cloudwatch-agent/etc/common-config.toml -multi-config default]I! Trying to detect region from ec2\nD! [EC2] Found active network interface\n2026/12/16 15:44:59 D! Fallback shared credentials file(s): [.aws/credentials], shared config file(s): []\n2026/12/16 15:44:59 D! Successfully created credential sessions\n2026/12/16 15:44:59 D! Using credential ASIA<redacted> from EC2RoleProvider\nStarting config-translator, this will map back to a call to amazon-cloudwatch-agent\nExecuting /boot/system/non-packaged/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent with arguments: [config-translator -output /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.toml -mode ec2 -config /boot/system/non-packaged/amazon-cloudwatch-agent/etc/common-config.toml -multi-config default -input /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -input-dir /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.d]2026/12/16 15:44:59 Reading json config file path: /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.d/ssm_AmazonCloudWatch-cw1205-accept.tmp ...\n2026/12/16 15:44:59 I! Valid Json input schema.\nI! Trying to detect region from ec2\nD! [EC2] Found active network interface\n2026/12/16 15:44:59 D! ec2tagger processor required because append_dimensions is set\n2026/12/16 15:44:59 Configuration validation first phase succeeded\n/boot/system/data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent -schematest -config /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.toml\nConfiguration validation second phase succeeded\nConfiguration validation succeeded\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### 3a status after configure  2026-12-16T15:45:31Z  command=addf7ba6-6923-4cf7-bce4-24f6c39600f1  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"running\",\n  \"starttime\": \"2026-12-16T15:45:00+0000\",\n  \"configstatus\": \"configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### 3a stop  2026-12-16T15:51:45Z  command=cb9643f9-eada-472b-aab2-491efc785094  params={"action":["stop"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": ""
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### 3a status after stop  2026-12-16T15:51:47Z  command=a881bca6-81cd-4a55-bbb6-46221fc33fb2  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"stopped\",\n  \"starttime\": \"\",\n  \"configstatus\": \"configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### 3a start  2026-12-16T15:51:54Z  command=33df5297-cd9c-4323-8757-a68df7a64aa0  params={"action":["start"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": ""
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### 3a status after start  2026-12-16T15:52:11Z  command=80669a74-9e35-4db0-ac63-39580813951f  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"running\",\n  \"starttime\": \"2026-12-16T15:51:48+0000\",\n  \"configstatus\": \"configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### 3c stop before reboot 2  2026-12-16T15:56:19Z  command=4e724617-6c47-4c1f-8bdd-091a7633c766  params={"action":["stop"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": ""
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### start again for 3d/3e  2026-12-16T15:58:16Z  command=c7dce58a-b594-4d14-96b4-a43710a8ab4c  params={"action":["start"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": ""
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}

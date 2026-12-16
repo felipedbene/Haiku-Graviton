@@ -1,0 +1,21 @@
+# c9g.8xlarge i-0853f108fb67fe93a, fix BFS (head 30b5c0c6e1), script accept-ab.sh
+[system] Done.
+/boot/system/bin/aws
+aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64
+probe copy: 425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b (pool 425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b)
+== checkfs before
+        706 nodes checked,
+0 blocks not allocated,
+0 blocks already set,
+1 blocks could be freed
+== #1254 A/B: aws s3 cp (CRT) x 100 under dirty-page pressure, fix BFS
+loop 1 (amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg): 0 of 25 copies damaged
+loop 2 (amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg): 0 of 25 copies damaged
+loop 3 (aws_cli-2.44.0-3-arm64.hpkg): 0 of 25 copies damaged
+loop 4 (aws_cli-2.44.0-3-arm64.hpkg): 0 of 25 copies damaged
+== checkfs after
+        714 nodes checked,
+0 blocks not allocated,
+0 blocks already set,
+1 blocks could be freed
+ACC2-DONE

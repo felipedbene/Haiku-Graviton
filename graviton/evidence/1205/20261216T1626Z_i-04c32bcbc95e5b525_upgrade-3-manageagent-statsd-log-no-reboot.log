@@ -1,0 +1,219 @@
+##### pkgman upgrade to the -3 from PR #1266 (no reboot)
+== 2026-12-16T17:34:54Z system_time(us since boot)=4093984579
+The following changes will be made:
+  in system:
+    upgrade package amazon_cloudwatch_agent-1.300075.0-2 to 1.300075.0-3 from local file
+Continue? [yes/no] (yes) : yes
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-16_16:44:49"
+[system] Cleaning up ...
+[system] Done.
+== 2026-12-16T17:34:55Z right after install, system_time=4094807160
+amazon_cloudwatch_agent-1.300075.0-3-arm64.hpkg
+amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+l--------- 1 baron root 29 Dec 16 16:44 /opt -> /boot/system/non-packaged/opt
+-r-xr-xr-x 1 baron root 22086 Dec 16 17:27 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl
+1
+launch_roster: Could not get target or job info for "x-vnd.debeos-amazon-cloudwatch-agent": Name not found
+agent procs listed
+
+##### AmazonCloudWatch-ManageAgent on -3, no reboot
+### status right after pkgman upgrade to -3, no reboot  2026-12-16T17:35:17Z  command=e5c664cb-6160-4010-af28-f3f1c75933a4  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"stopped\",\n  \"starttime\": \"\",\n  \"configstatus\": \"configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### configure ssm:AmazonCloudWatch-cw1205-final, restart=no  2026-12-16T17:35:25Z  command=3bc3b5f6-f384-4cc5-a086-33ae9fbfcb23  params={"action":["configure"],"mode":["ec2"],"optionalConfigurationSource":["ssm"],"optionalConfigurationLocation":["AmazonCloudWatch-cw1205-final"],"optionalRestart":["no"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Starting config-downloader, this will map back to a call to amazon-cloudwatch-agent\nExecuting /boot/system/non-packaged/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent with arguments: [config-downloader -multi-config default -mode ec2 -download-source ssm:AmazonCloudWatch-cw1205-final -output-dir /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.d -config /boot/system/non-packaged/amazon-cloudwatch-agent/etc/common-config.toml]I! Trying to detect region from ec2\nD! [EC2] Found active network interface\n2026/12/16 17:35:21 D! Fallback shared credentials file(s): [.aws/credentials], shared config file(s): []\n2026/12/16 17:35:21 D! Successfully created credential sessions\n2026/12/16 17:35:21 D! Using credential ASIA…REDACTED from EC2RoleProvider\nStarting config-translator, this will map back to a call to amazon-cloudwatch-agent\nExecuting /boot/system/non-packaged/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent with arguments: [config-translator -input /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -input-dir /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.d -output /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.toml -mode ec2 -config /boot/system/non-packaged/amazon-cloudwatch-agent/etc/common-config.toml -multi-config default]2026/12/16 17:35:22 Reading json config file path: /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.d/ssm_AmazonCloudWatch-cw1205-final.tmp ...\n2026/12/16 17:35:22 I! Valid Json input schema.\nI! Trying to detect region from ec2\nD! [EC2] Found active network interface\n2026/12/16 17:35:22 D! ec2tagger processor required because append_dimensions is set\n2026/12/16 17:35:22 Configuration validation first phase succeeded\n/boot/system/data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent -schematest -config /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.toml\nConfiguration validation second phase succeeded\nConfiguration validation succeeded\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### status after configure  2026-12-16T17:35:27Z  command=f18b98d2-a65e-4676-bf20-308bd000de87  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"stopped\",\n  \"starttime\": \"\",\n  \"configstatus\": \"configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### start  2026-12-16T17:35:34Z  command=cd40a830-5b6a-4cfa-9a29-bce951849f67  params={"action":["start"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "\n----------ERROR-------\namazon-cloudwatch-agent-ctl: launch_daemon has no x-vnd.debeos-amazon-cloudwatch-agent until the next boot (the package was installed after boot); starting the agent directly\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### status after start  2026-12-16T17:35:36Z  command=74c67381-944d-471c-a893-dcdda9df82c9  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"running\",\n  \"starttime\": \"2026-12-16T17:35:27+0000\",\n  \"configstatus\": \"configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+
+##### StatsD (udpsend) and log lines
+2026-12-16T17:35:47Z
+udpsend: sent 20/20 datagrams of 24 bytes to 127.0.0.1:8125
+udpsend rc=0
+2026-12-16T17:35:47Z cw1205-fix3 no-reboot line 1
+2026-12-16T17:35:48Z cw1205-fix3 no-reboot line 2
+2026-12-16T17:35:49Z cw1205-fix3 no-reboot line 3
+2026-12-16T17:35:50Z cw1205-fix3 no-reboot line 4
+2026-12-16T17:35:51Z cw1205-fix3 no-reboot line 5
+system_time=4152173528
+2026-12-16T17:35:52Z
+
+##### CloudWatch, 2026-12-16T17:38:45Z
+$ aws logs filter-log-events --log-group-name DeBeOS/cwagent-1205-final --filter-pattern "\"cw1205-fix3\""
+i-04c32bcbc95e5b525	1797442548459	1797442554801	2026-12-16T17:35:47Z cw1205-fix3 no-reboot line 1
+i-04c32bcbc95e5b525	1797442549462	1797442554801	2026-12-16T17:35:48Z cw1205-fix3 no-reboot line 2
+i-04c32bcbc95e5b525	1797442550463	1797442554801	2026-12-16T17:35:49Z cw1205-fix3 no-reboot line 3
+i-04c32bcbc95e5b525	1797442551465	1797442554801	2026-12-16T17:35:50Z cw1205-fix3 no-reboot line 4
+i-04c32bcbc95e5b525	1797442555963	1797442562072	2026-12-16T17:35:51Z cw1205-fix3 no-reboot line 5
+DeBeOS/cwagent-1205-final	1
+$ aws cloudwatch get-metric-statistics --namespace CWAgent --metric-name debeos_cw1205_accept --dimensions InstanceId=i-04c32bcbc95e5b525 metric_type=counter --period 60 --statistics Sum SampleCount (columns: label / SampleCount Sum Timestamp Unit)
+debeos_cw1205_accept
+DATAPOINTS	1.0	20.0	2026-12-16T17:35:00+00:00	None
+
+##### stop with no launch_daemon job (SIGTERM path)
+### stop (no launch_daemon job yet)  2026-12-16T17:38:04Z  command=2136e499-5b33-49c7-ab11-88ebca4530a5  params={"action":["stop"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": ""
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### status after stop  2026-12-16T17:38:06Z  command=db46baf5-a8ce-4898-9cd5-d2b435c25844  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"stopped\",\n  \"starttime\": \"\",\n  \"configstatus\": \"configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+ls: cannot access '/boot/system/non-packaged/amazon-cloudwatch-agent/etc/enabled': No such file or directory
+2026-12-16T17:37:57Z I! {"caller":"otelcol@v0.150.0/collector.go:375","msg":"Received signal from OS","resource":{"service.instance.id":"de2d9574-c8c6-40a7-8783-cb46f62ef234","service.name":"CWAgent","service.version":"1.300075.0-haiku.2"},"signal":"termination requested"}
+2026-12-16T17:37:57Z I! {"caller":"service@v0.150.0/service.go:278","msg":"Starting shutdown...","resource":{"service.instance.id":"de2d9574-c8c6-40a7-8783-cb46f62ef234","service.name":"CWAgent","service.version":"1.300075.0-haiku.2"}}
+2026-12-16T17:37:57Z I! {"caller":"service@v0.150.0/service.go:292","msg":"Shutdown complete.","resource":{"service.instance.id":"de2d9574-c8c6-40a7-8783-cb46f62ef234","service.name":"CWAgent","service.version":"1.300075.0-haiku.2"}}
+system_time=4287993566

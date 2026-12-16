@@ -1,0 +1,50 @@
+-rw-r--r-- 1 baron root 21474836480 Dec 15 21:00 bad.raw
+-rw-r--r-- 1 baron root 21474836480 Dec 15 20:07 clean.raw
+62411eca718c2b712de89c0cea28311d1c577e0138d8ab6971c4267d073489de  clean.raw
+A: bad.raw
+B: clean.raw
+files: A 141, B 128    packages: A 40, B 27
+
+size drift (information only, never a failure): 6 of 27 packages
+  package                          same-size     payload A     payload B  payload contain.
+  bash                            150/150         13484222      13484222   +0.00%   +0.00%
+  coreutils                       214/214         21224510      21224510   +0.00%   -0.00%
+  gcc_syslibs                      17/17          22364307      22364307   +0.00%   -0.00%
+  haiku                          3340/3340       112873183     112873183   +0.00%   -0.00%
+  haiku_datatranslators           661/661          5392774       5392774   +0.00%   -0.01%
+  openssh_debeos                   44/44           9744149       9744149   +0.00%   -0.00%
+
+pool content (sha256 against --pool-sha256):
+  A: 25 package(s) checked, 1 differ; 14 not in the pool
+  B: 13 package(s) checked, 0 differ; 13 not in the pool
+  rewritten by the bake (differ from the pool on BOTH images, information only): gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
+
+FAIL: 27 difference(s)
+  package content differs from the pool: A: system/packages/amazon_ssm_agent-3.3.3270.0-10-arm64.hpkg (image 0143897a4a1cab9fdb1488b662e565ccf4929bdc37cd232e0f29056f55c36ac4, pool 5e4d71449c02885ce38dc63c1a42095d0e85cb19cefbc1ad830c7852b724de80)
+  file only in A: system/packages/aws_cli-2.44.0-3-arm64.hpkg (f)
+  file only in A: system/packages/bzip2-1.0.8-3-arm64.hpkg (f)
+  file only in A: system/packages/expat-2.5.0_bootstrap-1-arm64.hpkg (f)
+  file only in A: system/packages/file-5.43-2-arm64.hpkg (f)
+  file only in A: system/packages/file_data-5.43-2-any.hpkg (f)
+  file only in A: system/packages/gettext_libintl-1.0-1-arm64.hpkg (f)
+  file only in A: system/packages/libedit-20230828_3.1-1-arm64.hpkg (f)
+  file only in A: system/packages/libffi-3.4.6-1-arm64.hpkg (f)
+  file only in A: system/packages/libiconv-1.18-1-arm64.hpkg (f)
+  file only in A: system/packages/python3.14-3.14.7-1-arm64.hpkg (f)
+  file only in A: system/packages/readline-8.3.003-1-arm64.hpkg (f)
+  file only in A: system/packages/sqlite-3.50.4.0-1-arm64.hpkg (f)
+  file only in A: system/packages/xz_utils-5.8.3-1-arm64.hpkg (f)
+  package only in A: aws_cli-2.44.0-3
+  package only in A: bzip2-1.0.8-3
+  package only in A: expat-2.5.0_bootstrap-1
+  package only in A: file-5.43-2
+  package only in A: file_data-5.43-2
+  package only in A: gettext_libintl-1.0-1
+  package only in A: libedit-20230828_3.1-1
+  package only in A: libffi-3.4.6-1
+  package only in A: libiconv-1.18-1
+  package only in A: python3.14-3.14.7-1
+  package only in A: readline-8.3.003-1
+  package only in A: sqlite-3.50.4.0-1
+  package only in A: xz_utils-5.8.3-1
+rc=1

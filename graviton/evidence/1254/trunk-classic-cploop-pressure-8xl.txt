@@ -1,0 +1,4 @@
+loop 1 (amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg): 0 of 25 copies damaged
+loop 2 (amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg): 0 of 25 copies damaged
+loop 3 (aws_cli-2.44.0-3-arm64.hpkg): 0 of 25 copies damaged
+loop 4 (aws_cli-2.44.0-3-arm64.hpkg): 0 of 25 copies damaged

@@ -1,0 +1,39 @@
+# haiku-repo-publish-ephemeral, HG_REPO_S3=s3://haiku-graviton-hpkg-668984504585-us-east-2/debeos-repo-green/arm64, HG_CF_DIST=EZBGMRSQZAMKW
+# key lines only; the index listing is trimmed to the amazon_ssm_agent entry (full log ~6650 lines)
+haiku-repo-publish-ephemeral: host tools: s3://haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw/cache/host-tools
+haiku-repo-publish-ephemeral: publisher peer: profile DebeosOpsStack-BuilderProfile-TV2bY5Gffqf1, subnet subnet-0df64575553052055, sg sg-005169c338d6cb51b
+haiku-repo-publish-ephemeral: launching Ubuntu arm64 publisher c7g.large from ami-054d829f056135088 (profile DebeosOpsStack-BuilderProfile-TV2bY5Gffqf1)
+haiku-repo-publish-ephemeral: publisher i-0bc9e78e420e73bd8 launched; waiting for it to answer SSM + finish bootstrap
+haiku-repo-publish-ephemeral: waiting for publisher i-0bc9e78e420e73bd8 (SSM + /var/lib/haiku-publisher-ready, budget 1200s)
+haiku-repo-publish-ephemeral: publisher ready
+haiku-repo-publish-ephemeral: uploading 1 package(s) to s3://haiku-graviton-668984504585-us-east-2/scratch/bake-1216-ssm11/incoming
+haiku-repo-publish-ephemeral: running haiku-repo-add on the publisher over SSM
+== 1. pull current repo packages from s3://haiku-graviton-hpkg-668984504585-us-east-2/debeos-repo-green/arm64/packages/ ==
+   3299 package(s) currently published
+== 2. pull incoming new packages from s3://haiku-graviton-668984504585-us-east-2/scratch/bake-1216-ssm11/incoming ==
+== 3. re-stamp incoming to vendor DeBeOS + packager DeBeOS <packages@debene.dev> and stage under canonical names ==
+   + amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg (from 'amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg', vendor 'DeBeOS' -> 'DeBeOS', packager 'DeBeOS <debeos@debene.dev>' -> 'DeBeOS <packages@debene.dev>')
+== 4. rebuild repo.info + index over 3299 package(s) ==
+amazon_ssm_agent (3.3.3270.0-11)
+== 4b. coherence: every '==' requirement satisfiable within the union ==
+== repo coherence: 3299 package(s) from /tmp/tmp.cTKWZh7vvH/repo-out/repo
+== 5. upload packages (new, immutable) then index (last) ==
+== 6. invalidate CloudFront /arm64/repo* on EZBGMRSQZAMKW ==
+== 7. clear consumed incoming (only packages we published) ==
+PUBLISHED 1 new package(s); skipped 0; repo now has 3299 (was 3299).
+publish-lock: acquiring s3://haiku-graviton-hpkg-668984504585-us-east-2/debeos-repo-green/arm64/.publish.lock (holder=ip-10-129-9-231-1879-fbd2551d324f, ttl=300s, mode=wait)
+publish-lock: acquired (holder=ip-10-129-9-231-1879-fbd2551d324f)
+publish-lock: released (holder=ip-10-129-9-231-1879-fbd2551d324f)
+haiku-repo-publish-ephemeral: done -- repo updated with 1 package(s); publisher torn down on exit
+haiku-repo-publish-ephemeral: terminating ephemeral publisher i-0bc9e78e420e73bd8
+rc=0
+## green after (S3) 2026-12-16T18:51:20Z
+2026-12-16 18:48:39   36908705 debeos-repo-green/arm64/packages/amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+repo.sha256 S3=4bbafd26918dfff1c1b455e292f1aff7637e66eb2ac5d74c013156ba20c4f2e8 served=4bbafd26918dfff1c1b455e292f1aff7637e66eb2ac5d74c013156ba20c4f2e8
+terminated
+2026-12-16 18:42:43   36908694 scratch/bake-1216-ssm11/incoming/amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+## notes
+# green sha256 of amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg (re-stamped packager at publish, so it differs from the pool file 425b6e42...):
+3ca5f5227752d4296fa4a7d1e84e8a3577130e6d2eeac042746fc56e54a568b8
+# before: green held amazon_ssm_agent-3.3.3270.0-9 only; after: -11 only (haiku-repo-add replaced the older revision; count stayed 3299).
+# the incoming object listed above was removed by hand at 2026-12-16T18:52Z.

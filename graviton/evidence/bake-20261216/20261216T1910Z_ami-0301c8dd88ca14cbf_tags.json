@@ -1,0 +1,68 @@
+{
+    "Id": "ami-0301c8dd88ca14cbf",
+    "Name": "haiku-oven-1797447477",
+    "Created": "2026-12-16T19:05:44.000Z",
+    "Snap": "snap-048f841f88852400c",
+    "Tags": [
+        {
+            "Key": "perf-rx-mbps",
+            "Value": "4920.8"
+        },
+        {
+            "Key": "perf-gate-at",
+            "Value": "2026-12-16T19:10:00Z"
+        },
+        {
+            "Key": "source-branch",
+            "Value": "unknown"
+        },
+        {
+            "Key": "baked-by",
+            "Value": "cdk-pipeline"
+        },
+        {
+            "Key": "Name",
+            "Value": "haiku-oven-1797447477"
+        },
+        {
+            "Key": "project",
+            "Value": "haiku-graviton"
+        },
+        {
+            "Key": "perf-tx-mbps",
+            "Value": "4961.3"
+        },
+        {
+            "Key": "debeos-revision",
+            "Value": "debeos-r70959-gbc3ed45726"
+        },
+        {
+            "Key": "oven",
+            "Value": "true"
+        },
+        {
+            "Key": "perf-gate",
+            "Value": "pass"
+        },
+        {
+            "Key": "candidate",
+            "Value": "true"
+        },
+        {
+            "Key": "perf-mtu",
+            "Value": "9001"
+        },
+        {
+            "Key": "bake-path",
+            "Value": "native"
+        },
+        {
+            "Key": "haiku-revision",
+            "Value": "hrev59996"
+        },
+        {
+            "Key": "source-commit",
+            "Value": "bc3ed45726956bdbe79622a6b493d48c930a38c4"
+        }
+    ]
+}

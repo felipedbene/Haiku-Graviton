@@ -1,0 +1,19 @@
+# strace of aws-cli 2.44.0 (CRT transfer client, the hpkg's default) downloading
+# amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg (36908694 bytes) on DeBeOS trunk,
+# c9g.2xlarge, 2026-12-16. Command (python traced directly; `aws` is an sh wrapper):
+#   PYTHONPATH=/boot/system/data/aws_cli/dist/lib strace -T -i --no-color \
+#     -e write,open,write_stat,seek -o st.txt /boot/system/bin/python3.14 -s -m awscli \
+#     s3 cp s3://<work-bucket>/hpkg-pool/<pkg> y.hpkg --region us-east-2 --only-show-errors
+# Every open() of the temp file and every write() to those fds (format:
+# write(fd, pos, buffer, length)). Each 8 MiB part is a positional write on its own
+# fd from its own thread; the part at 32 MiB (the tail) lands before the parts below it.
+[  2019] open(-100, "/boot/home/t/y.hpkg.13E32ecE", O_WRONLY|O_CREAT|O_TRUNC, 420) = 36
+[  2035] open(-100, "/boot/home/t/y.hpkg.13E32ecE", O_WRONLY, 0) = 37
+[  2036] open(-100, "/boot/home/t/y.hpkg.13E32ecE", O_WRONLY, 0) = 41
+[  2037] open(-100, "/boot/home/t/y.hpkg.13E32ecE", O_WRONLY, 0) = 42
+[  2038] open(-100, "/boot/home/t/y.hpkg.13E32ecE", O_WRONLY, 0) = 43
+[ 2035] write(37, 0, 0x8824767000, 8388608)
+[ 2036] write(41, 33554432, 0x8824767000, 3354262)
+[ 2037] write(42, 8388608, 0x8824f67000, 8388608)
+[ 2038] write(43, 16777216, 0x8824767000, 8388608)
+[ 2035] write(37, 25165824, 0x8824f67000, 8388608)

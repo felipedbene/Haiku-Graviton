@@ -641,9 +641,31 @@ to_snapshot() {
 	[ -n "$SNAP" ] || die "the $label snapshot reported no id"
 }
 
+# The pool's own digests, for the content check of the parity gate (#1254):
+# every hpkg under hpkg-pool/ is read HERE, on the CodeBuild host, as ONE
+# sequential stream into sha256sum. Never on a DeBeOS box: a parallel ranged
+# download onto BFS is what put the 8 MiB hole into amazon_ssm_agent (#1146),
+# so a digest taken there could carry the same defect it is meant to catch.
+# Sets POOL_SHA256 (sha256sum format, one line per hpkg).
+pool_digests() {
+	local list f d n=0
+	list=$(aws --region "$REGION" s3 ls "s3://$WORK_BUCKET/hpkg-pool/") \
+		|| die "cannot list s3://$WORK_BUCKET/hpkg-pool/ for the pool digests"
+	POOL_SHA256=""
+	while read -r _ _ _ f; do
+		case "$f" in *.hpkg) ;; *) continue ;; esac
+		d=$(aws --region "$REGION" s3 cp "s3://$WORK_BUCKET/hpkg-pool/$f" - --only-show-errors | sha256sum) \
+			|| die "cannot read s3://$WORK_BUCKET/hpkg-pool/$f for its digest"
+		POOL_SHA256+="${d%% *}  $f"$'\n'
+		n=$((n + 1))
+	done <<< "$list"
+	[ "$n" -gt 0 ] || die "no hpkg under s3://$WORK_BUCKET/hpkg-pool/; the package content check cannot run"
+	say "pool digests: $n hpkg(s) read from s3://$WORK_BUCKET/hpkg-pool/"
+}
+
 do_parity() {
 	local ref_raw="${HG_REFERENCE_RAW:?HG_REFERENCE_RAW (the CodeBuild raw)}" native_key="${RAW_S3_KEY:?RAW_S3_KEY}"
-	local ami snap_native snap_ref iid out rc nat_gib ref_gib checker_b64 t0=$SECONDS snap_deadline nat_guid ref_guid
+	local ami snap_native snap_ref iid out rc nat_gib ref_gib checker_b64 pool_b64 t0=$SECONDS snap_deadline nat_guid ref_guid
 	case "$native_key" in "$IMPORT_PREFIX"/haiku-ec2-native-*.raw) ;; *) die "RAW_S3_KEY '$native_key' is not a native raw under $IMPORT_PREFIX/haiku-ec2-native-*.raw" ;; esac
 	[ -f "$ref_raw" ] || die "reference raw $ref_raw not found"
 	[ -f "$here/haiku-image-parity" ] || die "haiku-image-parity not found next to this script"
@@ -669,6 +691,8 @@ do_parity() {
 	[ "${#nat_guid}" = 32 ] && [ "${#ref_guid}" = 32 ] || die "bad GPT disk GUIDs '$nat_guid' / '$ref_guid'"
 	[ "$nat_guid" != "$ref_guid" ] || die "the native and CodeBuild raws share GPT disk GUID $nat_guid; the host could not tell them apart"
 	say "GPT disk GUIDs: native $nat_guid, codebuild $ref_guid"
+	# Before any snapshot, too: an unreadable pool fails with nothing to clean.
+	pool_digests
 
 	sweep_stale haiku-native-parity
 	resolve_subnets
@@ -711,6 +735,10 @@ do_parity() {
 	# The checker travels with the request, from THIS commit's tree, so the gate
 	# that runs is the one under review (no second clone on the host).
 	checker_b64=$(base64 -w0 < "$here/haiku-image-parity")
+	# gzip: the request (checker + digests + this script) must stay under
+	# ssm-run's inline limit, as the parity host has no S3 client to fetch a
+	# staged script with.
+	pool_b64=$(printf '%s' "$POOL_SHA256" | gzip -9 | base64 -w0)
 	rc=0
 	out=$("$SSM_RUN" "$iid" -t "$PARITY_BUDGET" -q <<-EOF
 	set -uo pipefail
@@ -718,6 +746,8 @@ do_parity() {
 	$(watchdog_snippet "$((PARITY_BUDGET + 900))" bootstrap)
 	W='$BOX_WORK'
 	printf '%s' '$checker_b64' | base64 -d > "\$W/haiku-image-parity"
+	printf '%s' '$pool_b64' | base64 -d | python3 -c 'import gzip, sys; sys.stdout.buffer.write(gzip.decompress(sys.stdin.buffer.read()))' > "\$W/pool.sha256" \
+		|| { echo "cannot unpack the pool digests"; exit 2; }
 	# Find each volume by its GPT disk GUID, then the partition on it holding
 	# system/packages. NVME is a variable only so the selftest can run this.
 	NVME=/dev/disk/nvme
@@ -764,7 +794,7 @@ do_parity() {
 	mount_tree "\$nat" /native-image || exit 2
 	mount_tree "\$ref" /codebuild-image || exit 2
 	rc=0
-	python3 "\$W/haiku-image-parity" /native-image /codebuild-image || rc=\$?
+	python3 "\$W/haiku-image-parity" --pool-sha256 "\$W/pool.sha256" /native-image /codebuild-image || rc=\$?
 	unmount /native-image 2>/dev/null; unmount /codebuild-image 2>/dev/null
 	echo "PARITY-RC \$rc"
 	exit \$rc
@@ -778,9 +808,9 @@ do_parity() {
 	result_put PARITY_SECS "$((SECONDS - t0))"
 	case "$marker" in
 		0) [ "$rc" = 0 ] || die "parity printed PASS but ssm-run returned $rc"
-		   say "PARITY PASS: native and CodeBuild images have the same file list, package set and hpkg entry names"
+		   say "PARITY PASS: native and CodeBuild images have the same file list, package set and hpkg entry names, and no pool package differs from the pool on one image only"
 		   result_put PARITY "pass"; return 0 ;;
-		1) result_put PARITY "fail"; die "PARITY FAIL: the native image differs from the CodeBuild image (report above)" ;;
+		1) result_put PARITY "fail"; die "PARITY FAIL: the native image differs from the CodeBuild image, or a package on an image differs from the pool (report above)" ;;
 		"") result_put PARITY "error"; die "parity did not run to a verdict (ssm-run rc $rc); this fails closed" ;;
 		*) result_put PARITY "error"; die "parity tool/input error (rc $marker); this fails closed" ;;
 	esac

@@ -152,6 +152,12 @@ public:
 									const uint8* buffer, size_t* length,
 									bool append = false);
 			status_t			FillGapWithZeros(off_t oldSize, off_t newSize);
+			bool				GapFillOverlaps(off_t pos, off_t length) const;
+			bool				GapFillRunning() const
+									{ return fGapFillEnd > fGapFillStart; }
+			void				WaitForGapFill();
+			void				BeginGapFill(off_t start, off_t end);
+			void				EndGapFill();
 
 			status_t			SetFileSize(Transaction& transaction,
 									off_t size);
@@ -286,6 +292,15 @@ private:
 				// memory (see fill_stat_time()).
 
 			mutable recursive_lock fSmallDataLock;
+
+			rw_lock				fGapFillLock;
+			off_t				fGapFillStart;
+			off_t				fGapFillEnd;
+				// The range [fGapFillStart, fGapFillEnd) is being zero-filled
+				// by FillGapWithZeros() without fLock held (issue 1146); it is
+				// empty when no fill is running. Both fields are protected by
+				// fLock. fGapFillLock is write locked for the duration of the
+				// fill, so that a writer into the range can wait for it.
 			SinglyLinkedList<AttributeIterator> fIterators;
 };
 

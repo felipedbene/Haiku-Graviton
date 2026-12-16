@@ -1,0 +1,27 @@
+# c9g.8xlarge i-0853f108fb67fe93a, trunk BFS (override removed, rebooted), same box and script
+/boot/system/bin/aws
+   47 0xffff000002124000 0xffff000002157000     0          0 bfs
+aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64
+probe copy: 425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b (pool 425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b)
+== checkfs before
+        733 nodes checked,
+0 blocks not allocated,
+0 blocks already set,
+1 blocks could be freed
+== #1254 A/B: aws s3 cp (CRT) x 100 under dirty-page pressure, trunk BFS
+loop 1 (amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg): 1 of 25 copies damaged
+loop 2 (amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg): 3 of 25 copies damaged
+loop 3 (aws_cli-2.44.0-3-arm64.hpkg): 2 of 25 copies damaged
+loop 4 (aws_cli-2.44.0-3-arm64.hpkg): 0 of 25 copies damaged
+bad-1-20.hpkg zero runs >=1MiB (offset, length): [(16777216, 8388608)]
+bad-2-13.hpkg zero runs >=1MiB (offset, length): [(16777216, 8388608)]
+bad-2-17.hpkg zero runs >=1MiB (offset, length): [(16777216, 16777216)]
+bad-2-19.hpkg zero runs >=1MiB (offset, length): [(16777216, 8388608)]
+bad-3-15.hpkg zero runs >=1MiB (offset, length): [(10485760, 2097152), (14680064, 2097152), (25165824, 8388608)]
+bad-3-23.hpkg zero runs >=1MiB (offset, length): [(25165824, 8388608)]
+== checkfs after
+        747 nodes checked,
+0 blocks not allocated,
+0 blocks already set,
+1 blocks could be freed
+ACC3-DONE
