@@ -19,10 +19,13 @@ Checked:
          not go quiet; a device the IORT wires to an ITS that is not running
          is reported and gets the documented fallback
   #1216  when a redistributor downgrades GICR_PROPBASER/PENDBASER to
-         non-cacheable or non-shareable (it reads around the caches), every
-         property byte it reads is at PoC before EnableLPIs and before every
-         INVALL, and the pending table is cleaned before EnableLPIs; with no
-         downgrade nothing is cleaned
+         non-cacheable, or to any shareability other than Inner Shareable (it
+         reads around the caches), every property byte it reads is at PoC
+         before EnableLPIs and before every INVALL -- including the byte the
+         AllocateVectors rollback rewrites -- and the pending table is cleaned
+         before EnableLPIs; a shareability-only downgrade and a PENDBASER-only
+         downgrade are each acted on, the latter without touching the
+         property table; with no downgrade nothing is cleaned
   queue  a command that stalls (sticky Stalled bit, as on hardware: the
          driver never writes CWRITER.Retry) or hangs (CREADR stops, no
          Stalled bit) ends the command stream on that ITS at once: one

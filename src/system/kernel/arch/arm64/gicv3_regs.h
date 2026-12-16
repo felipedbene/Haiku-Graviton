@@ -312,9 +312,14 @@ gic_write64(addr_t address, uint64 value)
 
 // Cleans [address, address + size) to the point of coherency, for memory a
 // GIC reads around the CPU caches (a table whose cacheability or shareability
-// it downgraded, #1216): DC CVAC on every line, then a full-system DSB so the
+// it downgraded, #1216): DC CIVAC on every line, then a full-system DSB so the
 // cleans complete before whatever command makes the GIC read the memory.
-// Linux: gic_flush_dcache_to_poc().
+// Clean-only (DC CVAC) would be enough, as the CPU is the only writer of the
+// property table and never reads the pending table back, but clean+invalidate
+// costs the same here, matches Linux (gic_flush_dcache_to_poc() is
+// dcache_clean_inval_poc()) and is safe on Cortex-A53, where Linux upgrades
+// DC CVAC to DC CIVAC anyway (ARM64_WORKAROUND_CLEAN_CACHE: errata 819472,
+// 826319, 827319, 824069; Raspberry Pi 3 is on the roadmap).
 static inline void
 gic_clean_dcache_poc(const void* address, size_t size)
 {
@@ -324,7 +329,7 @@ gic_clean_dcache_poc(const void* address, size_t size)
 		// CTR_EL0.DminLine: log2 of the smallest D-cache line, in words
 	const addr_t end = (addr_t)address + size;
 	for (addr_t at = (addr_t)address & ~(line - 1); at < end; at += line)
-		__asm__ __volatile__("dc cvac, %0" :: "r" (at) : "memory");
+		__asm__ __volatile__("dc civac, %0" :: "r" (at) : "memory");
 	__asm__ __volatile__("dsb sy" ::: "memory");
 }
 

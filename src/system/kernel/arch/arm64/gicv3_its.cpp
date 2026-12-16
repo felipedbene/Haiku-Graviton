@@ -94,16 +94,21 @@ cpu_for_affinity(uint32 affinity)
 }
 
 
-// Whether a GICR_PROPBASER/PENDBASER readback says the redistributor accesses
-// the table around the CPU caches: Device or Normal Non-cacheable, or
-// Non-shareable (outside the inner-shareable domain our stores are coherent
-// in). Linux treats the same cases as needing a clean to PoC
-// (its_cpu_init_lpis(): RDIST_FLAGS_PROPBASE_NEEDS_FLUSHING).
+// Whether a GICR_PROPBASER/PENDBASER readback says the redistributor may
+// access the table around the CPU caches: Device or Normal Non-cacheable, or
+// any shareability other than the Inner Shareable we asked for (Non-shareable
+// or Outer Shareable: outside the domain our stores are coherent in). Linux
+// cleans to PoC on any shareability change (its_cpu_init_lpis() sets
+// RDIST_FLAGS_PROPBASE_NEEDS_FLUSHING when (tmp ^ val) has shareability bits
+// set) but not on a cacheability-only downgrade; this also cleans for Device
+// and Normal Non-cacheable, which is stricter. Linux additionally rewrites
+// PROPBASER/PENDBASER to Non-cacheable when the GIC reports Non-shareable; that
+// is not needed here, since every byte the GIC reads is cleaned to PoC anyway.
 static bool
 redistributor_bypasses_caches(uint64 readback)
 {
 	return (readback & GICR_BASER_CACHE_MASK) <= GICR_BASER_CACHE_NC
-		|| (readback & GICR_BASER_SHARE_MASK) == 0;
+		|| (readback & GICR_BASER_SHARE_MASK) != GICR_BASER_SHAREABILITY;
 }
 
 
@@ -694,7 +699,6 @@ GICv3ITS::_InitLpis(addr_t gicdRegs, const gicr_region* gicrRegions,
 		return B_NOT_SUPPORTED;
 	}
 	const size_t propSize = (1ul << fLpiIDBits) - GIC_LPI_BASE;
-	fPropertyTableSize = propSize;
 	fPropertyTableNeedsClean = false;
 
 	area_id area;
@@ -1338,7 +1342,10 @@ GICv3ITS::AllocateVectors(uint32 controllerID, uint32 requesterID,
 			// gets its LPI disabled but no DISCARD. A stalled MAPTI was not
 			// executed, so its vector is free again; one that timed out may
 			// still be executed by an ITS that is merely slow, so its vector
-			// is kept, like one whose DISCARD fails.
+			// is kept, like one whose DISCARD fails. The byte goes through
+			// _SetLpiConfig() like every other property-table write, so it is
+			// cleaned to PoC if a redistributor reads around the caches
+			// (#1216).
 			_SetLpiConfig(index, GIC_PRIORITY_DEFAULT);
 			if (status != B_TIMED_OUT)
 				fAllocated[index / 32] &= ~(1u << (index % 32));

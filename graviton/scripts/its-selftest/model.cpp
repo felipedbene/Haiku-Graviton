@@ -94,10 +94,13 @@ struct ModelIts {
 
 struct ModelRedistributor {
 	// Fault injection (#1216): the redistributor downgrades PROPBASER /
-	// PENDBASER to Normal Non-cacheable, Non-shareable and reads those tables
-	// around the CPU caches -- it sees only what was cleaned to PoC.
+	// PENDBASER to bypassAttrs (InnerCache and Shareability fields; Normal
+	// Non-cacheable, Non-shareable unless a test picks otherwise) and reads
+	// those tables around the CPU caches -- it sees only what was cleaned to
+	// PoC.
 	bool		propBypassesCaches;
 	bool		pendBypassesCaches;
+	uint64		bypassAttrs;
 
 	uint64		mpidr;
 	uint64		propbaser;
@@ -161,6 +164,7 @@ reset_world(int32 cpus)
 		// layout only has to be unique.
 		gCPU[i].arch.mpidr = (uint64)(i % 16) | ((uint64)(i / 16) << 8);
 		sRds[i].mpidr = gCPU[i].arch.mpidr;
+		sRds[i].bypassAttrs = GICR_BASER_CACHE_NC;
 	}
 }
 
@@ -502,16 +506,16 @@ gic_read64(addr_t address)
 			return (affinity << 32) | ((uint64)rd << 8)
 				| (rd + 1 == sRds.size() ? GICR_TYPER_LAST : 0);
 		}
-		// Downgraded: InnerCache Normal Non-cacheable, Non-shareable.
+		// Downgraded: the InnerCache and Shareability of bypassAttrs.
 		const uint64 downgrade = GICR_BASER_CACHE_MASK | GICR_BASER_SHARE_MASK;
 		if (offset == GICR_PROPBASER) {
 			return sRds[rd].propBypassesCaches
-				? (sRds[rd].propbaser & ~downgrade) | GICR_BASER_CACHE_NC
+				? (sRds[rd].propbaser & ~downgrade) | sRds[rd].bypassAttrs
 				: sRds[rd].propbaser;
 		}
 		if (offset == GICR_PENDBASER) {
 			return sRds[rd].pendBypassesCaches
-				? (sRds[rd].pendbaser & ~downgrade) | GICR_BASER_CACHE_NC
+				? (sRds[rd].pendbaser & ~downgrade) | sRds[rd].bypassAttrs
 				: sRds[rd].pendbaser;
 		}
 		return 0;
@@ -1405,6 +1409,111 @@ test_downgraded_propbaser_cleaned()
 }
 
 
+// #1216, review of #1252: the AllocateVectors rollback rewrites the byte of
+// the vector whose MAPTI stalled, and that byte has to be cleaned too. The
+// healthy ITS is added first, so FreeVectors()' fallback INVALL goes to it
+// (the stalled ITS drops commands) and makes the downgraded redistributors
+// re-read the table. FreeVectors() releases nothing here, so no clean of its
+// own covers the rolled-back bytes; re-allocating instead would reuse index 2
+// and clean it, hiding a raw store in the rollback.
+static void
+test_rollback_downgraded_cleaned()
+{
+	reset_world(8);
+	for (uint32 rd = 4; rd < 8; rd++) {
+		sRds[rd].propBypassesCaches = true;
+		sRds[rd].pendBypassesCaches = true;
+	}
+	add_its(3);
+	add_its(2).failMaptiAt = 3;
+	GICv3ITS* its = boot();
+	if (its == NULL) {
+		check(false, "Init failed");
+		return;
+	}
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x10, 4, start, address, data) != B_OK,
+		"AllocateVectors succeeded although its third MAPTI stalled");
+	its->FreeVectors(1, 4000);
+	check_caches("after the rollback and an INVALL");
+	check_no_violations();
+	delete its;
+}
+
+
+// Runs a Init/allocate/free cycle on 8 CPUs where redistributors 4-7 report
+// `attrs` for the downgraded registers, then checks it was acted on.
+static void
+run_downgrade(bool prop, bool pend, uint64 attrs)
+{
+	reset_world(8);
+	for (uint32 rd = 4; rd < 8; rd++) {
+		sRds[rd].propBypassesCaches = prop;
+		sRds[rd].pendBypassesCaches = pend;
+		sRds[rd].bypassAttrs = attrs;
+	}
+	add_its(2);
+	GICv3ITS* its = boot();
+	if (its == NULL) {
+		check(false, "Init failed");
+		return;
+	}
+	check(logged("reads the LPI property table around the caches") == prop,
+		prop ? "the PROPBASER downgrade was not acted on"
+			: "the property table was treated as downgraded, but only "
+				"PENDBASER was");
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x10, 8, start, address, data) == B_OK,
+		"AllocateVectors");
+	check_caches("after AllocateVectors (events on all 8 CPUs)");
+	its->FreeVectors(8, start);
+	check_caches("after FreeVectors");
+	if (!prop) {
+		// Only the pending tables: no property-table byte is ever cleaned.
+		const uint64 table = property_table();
+		const size_t size = (1ul << 16) - GIC_LPI_BASE;
+		for (const auto& clean : sCleans) {
+			if (clean.first < table + size
+				&& clean.first + clean.second > table) {
+				check(false, "the property table was cleaned, but only "
+					"PENDBASER was downgraded");
+				break;
+			}
+		}
+	}
+	check_no_violations();
+	delete its;
+}
+
+
+// #1216, review of #1252: a shareability-only downgrade (InnerCache stays
+// Write-back, Shareability Non-shareable) on both registers.
+static void
+test_downgraded_share_only()
+{
+	run_downgrade(true, true, GICR_BASER_INNER_CACHE);
+}
+
+
+// #1216, review of #1252: Outer Shareable, which Linux also flushes for.
+static void
+test_downgraded_outer_shareable()
+{
+	run_downgrade(true, true, GICR_BASER_INNER_CACHE | (2ull << 10));
+}
+
+
+// #1216, review of #1252: only PENDBASER is downgraded. The pending table is
+// cleaned before EnableLPIs; the property table is left alone.
+static void
+test_downgraded_pendbaser_only()
+{
+	run_downgrade(false, true, GICR_BASER_CACHE_NC);
+}
+
+
 // #1216, the default: no redistributor downgrades, so nothing is cleaned --
 // the clean costs a DC CVAC per byte changed, only paid where it is needed.
 static void
@@ -1453,6 +1562,10 @@ static const Test kTests[] = {
 	{ "single-its-mismatched-id", test_single_its_mismatched_id },
 	{ "1216-downgraded-propbaser-cleaned", test_downgraded_propbaser_cleaned },
 	{ "1216-no-downgrade-no-clean", test_no_downgrade_no_clean },
+	{ "1216-rollback-downgraded-cleaned", test_rollback_downgraded_cleaned },
+	{ "1216-downgraded-share-only", test_downgraded_share_only },
+	{ "1216-downgraded-outer-shareable", test_downgraded_outer_shareable },
+	{ "1216-downgraded-pendbaser-only", test_downgraded_pendbaser_only },
 };
 
 
