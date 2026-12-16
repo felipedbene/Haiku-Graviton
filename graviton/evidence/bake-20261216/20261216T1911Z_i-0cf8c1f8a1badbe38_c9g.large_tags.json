@@ -1,0 +1,28 @@
+{
+    "Type": "c9g.large",
+    "State": "running",
+    "Profile": "arn:aws:iam::668984504585:instance-profile/ssm-instance-profile",
+    "Launch": "2026-12-16T19:11:15+00:00",
+    "Tags": [
+        {
+            "Key": "Project",
+            "Value": "haiku-graviton"
+        },
+        {
+            "Key": "Name",
+            "Value": "bake-1216-candidate-test"
+        },
+        {
+            "Key": "Patch Group",
+            "Value": "AccountGuardian-PatchGroup-DO-NOT-DELETE"
+        },
+        {
+            "Key": "auto-stop",
+            "Value": "no"
+        },
+        {
+            "Key": "ephemeral",
+            "Value": "true"
+        }
+    ]
+}
