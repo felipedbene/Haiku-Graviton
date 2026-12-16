@@ -19,3 +19,17 @@ checkout of the fork branch got a **local** tag of that name on
 
 The hpkg from this run is not staged anywhere: it was built from a local tag.
 It is rebuilt from the real tag once the fork PR is merged and tagged.
+
+## Round 2 (fixes for the review of #1259)
+
+Builder `i-04fd7e25a51b688a8` (same AMI and golang), us-east-2, 2026-12-16,
+terminated after the run. The fork is at
+`393b212ef9ab7c76acb0b41c9d6699a568c624ff`, the commit `SOURCE` now pins. Again a
+**local** `v1.300075.0-haiku.2` tag on the builder's checkout, nothing pushed.
+
+| file | what |
+|---|---|
+| `20261216T0321Z_…_round2-fork-tests-mutations-build-hpkg.log` | fork tests natively on haiku/arm64 (`translator/cmdutil`, `translator/config`, `translator/context`, `tool/translator`: ok; the new `TestHaikuCheckSomethingToRun*` and `TestHaikuTarget` pass; `TestGenerateMergedJsonConfigMapHaiku` skips its linux half on haiku). Three mutations, each FAILs the matching test: the translator not calling the check, the check never refusing, `haikuTarget` ignoring `-os`. `build-hpkg.sh` builds the hpkg, and `check-pool` says ok. The first standalone `haiku/build.sh` run in this log hit a one-off `compile: exit status 255` and wrote no binaries, so its smoke steps failed (exit 127). The `build-hpkg.sh` build after it succeeded, and the next file reruns those steps on its binaries |
+| `20261216T0349Z_…_round2-empty-config-and-ctl.log` | the hpkg ships `data/licenses/{MIT,Amazon Software License}` and declares both. The packaged `config-translator` on upstream's `-c default` config (mem and disk) exits 1 with `haiku: nothing is left to run` and writes no TOML. The empty config the old drop produced (same as an agent-only JSON: an empty `[agent]` TOML and no YAML) makes the real agent exit rc 1 within 1 s: `E! Error running agent: cannot resolve the configuration: … amazon-cloudwatch-agent.yaml: no such file or directory`. That is the crash loop the review predicted. The branch's ctl with the packaged binaries: `-a start` unconfigured refuses (rc 1, no `etc/enabled`, no `launch_roster` call); `-a fetch-config -c default -s` fails with the translator's lines and `Configuration validation first phase failed` (rc 1, no TOML, no `etc/enabled`); `-a stop` with nothing running still calls `launch_roster stop` |
+
+This hpkg is not staged anywhere either.
