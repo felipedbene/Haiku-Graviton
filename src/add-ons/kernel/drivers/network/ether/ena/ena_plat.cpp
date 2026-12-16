@@ -71,7 +71,7 @@ ena_dma_alloc(void* dmadev, size_t size, ena_mem_handle_t* dma, int mapflags,
 		area = create_area_etc(B_SYSTEM_TEAM, "ena dma buffer", size,
 			B_CONTIGUOUS, B_KERNEL_READ_AREA | B_KERNEL_WRITE_AREA, 0, 0,
 			&virtualRestrictions, &physicalRestrictions, &address);
-		if (area >= B_OK)
+		if (area >= B_OK && device != NULL)
 			device->earlyDmaWidened = true;
 	}
 	if (area < B_OK) {
