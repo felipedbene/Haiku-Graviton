@@ -22,6 +22,8 @@
 #   non-packaged/opt/aws/amazon-cloudwatch-agent -> non-packaged/amazon-cloudwatch-agent
 #   non-packaged/amazon-cloudwatch-agent/bin     -> /boot/system/data/amazon_cloudwatch_agent/bin
 #
+# and copies the packaged common-config.toml template into etc/ if there is none.
+#
 # It replaces only what it made: a missing path, a symlink to the wrong place,
 # or an empty /opt directory. Anything else (a real /opt with files in it, a real
 # bin/ directory from a manual install) is left alone and reported on stderr,
@@ -33,6 +35,7 @@ set -u
 OPT="${CWA_OPT:-/opt}"
 NONPKG="${CWA_NONPKG:-/boot/system/non-packaged}"
 PKGBIN="${CWA_PKGBIN:-/boot/system/data/amazon_cloudwatch_agent/bin}"
+PKGDATA="$(dirname "$PKGBIN")"
 AGENTDIR="$NONPKG/amazon-cloudwatch-agent"
 NONPKG_OPT="$NONPKG/opt"
 
@@ -66,6 +69,16 @@ for d in "$AGENTDIR" "$AGENTDIR/etc" "$AGENTDIR/etc/amazon-cloudwatch-agent.d" \
 		"$AGENTDIR/logs" "$AGENTDIR/var" "$NONPKG_OPT/aws"; do
 	mkdir -p "$d" || warn "cannot create $d"
 done
+# config-downloader refuses to run without etc/common-config.toml (shared
+# credential, proxy and SSL settings). Upstream's packages install the
+# commented template from cfg/commonconfig/ as a conffile: copy it once, never
+# over an operator's edits.
+if [ ! -e "$AGENTDIR/etc/common-config.toml" ]; then
+	# cp keeps the package file's read-only mode; the copy is the operator's.
+	{ cp "$PKGDATA/common-config.toml" "$AGENTDIR/etc/common-config.toml" \
+		&& chmod 644 "$AGENTDIR/etc/common-config.toml"; } \
+		|| warn "cannot create $AGENTDIR/etc/common-config.toml"
+fi
 link "$PKGBIN" "$AGENTDIR/bin"
 link "$AGENTDIR" "$NONPKG_OPT/aws/amazon-cloudwatch-agent"
 link "$NONPKG_OPT" "$OPT"

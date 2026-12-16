@@ -24,6 +24,8 @@
 #                                       ctl, run and setup scripts
 #   bin/amazon-cloudwatch-agent-ctl     symlink to the ctl, so it is on PATH
 #   data/launch/amazon_cloudwatch_agent the setup job and the opt-in service
+#   data/amazon_cloudwatch_agent/common-config.toml  upstream's template; the
+#                                       setup script copies it into etc/ once
 #   data/amazon_cloudwatch_agent/{source-manifest,toolchain,NOTICE,THIRD-PARTY}
 #   data/licenses/MIT                   the fork's LICENSE
 #
@@ -124,6 +126,7 @@ done
 ln -s "../$PKG_DATA/bin/amazon-cloudwatch-agent-ctl" "$STAGING/bin/amazon-cloudwatch-agent-ctl"
 cp "$PKGDIR/launch-amazon_cloudwatch_agent" "$STAGING/data/launch/amazon_cloudwatch_agent"
 cp "$SRC/LICENSE" "$STAGING/data/licenses/MIT"
+cp "$SRC/cfg/commonconfig/common-config.toml" "$STAGING/$PKG_DATA/common-config.toml"
 cp "$SRC/NOTICE" "$STAGING/$PKG_DATA/NOTICE"
 cp "$SRC/THIRD-PARTY" "$STAGING/$PKG_DATA/THIRD-PARTY"
 

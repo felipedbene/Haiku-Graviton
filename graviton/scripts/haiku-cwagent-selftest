@@ -68,9 +68,12 @@ while [ $# -gt 0 ]; do
 	--output-dir) out="$2"; shift 2 ;;
 	--download-source) src="$2"; shift 2 ;;
 	--multi-config) multi="$2"; shift 2 ;;
+	--config) common="$2"; shift 2 ;;
 	*) shift ;;
 	esac
 done
+# Like tool/downloader: no common config, no download.
+[ -f "$common" ] || { echo "E! failed to open Common Config: open $common: no such file or directory"; exit 1; }
 name="$(printf '%s' "$src" | tr ':/' '__')"
 # Like tool/downloader: "default" and remove clean up, others write <name>.tmp.
 if [ "$multi" = remove ]; then rm -f "$out/$name"; exit 0; fi
@@ -170,6 +173,8 @@ class Box:
         write(os.path.join(self.pkgbin, "config-translator"), STUB_TRANSLATOR)
         write(os.path.join(self.pkgbin, "amazon-cloudwatch-agent"), STUB_AGENT)
         write(os.path.join(self.pkgbin, "CWAGENT_VERSION"), "1.300075.0-haiku.2\n", 0o644)
+        write(os.path.join(os.path.dirname(self.pkgbin), "common-config.toml"),
+              "# [credentials]\n#    shared_credential_profile = \"profile_name\"\n", 0o444)
         write(os.path.join(work, "bin/launch_roster"), STUB_ROSTER)
         launch, conds, setup = parse_launch(open(os.path.join(pkgdir, "launch-amazon_cloudwatch_agent")).read())
         self.launch_real, self.conds_real, self.setup_real = launch, conds, setup
@@ -268,8 +273,14 @@ def test_setup(work):
     for d in ("etc", "etc/amazon-cloudwatch-agent.d", "logs", "var"):
         p = os.path.join(box.agentdir, d)
         check(os.path.isdir(p) and not os.path.islink(p), "agent dir has a real %s/" % d)
+    common = os.path.join(box.agentdir, "etc/common-config.toml")
+    check(os.path.isfile(common) and not os.path.islink(common)
+          and os.access(common, os.W_OK), "etc/common-config.toml is a writable copy of the template")
+    with open(common, "a") as f:
+        f.write("[proxy]\n")
     rc, out = box.run(script=setup)
     check(rc == 0 and out.strip() == "", "second run: no-op, silent, exit 0 (idempotent)")
+    check(open(common).read().endswith("[proxy]\n"), "an edited common-config.toml is kept")
     os.remove(box.opt)
     os.mkdir(box.opt)
     rc, out = box.run(script=setup)
