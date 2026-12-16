@@ -4,5 +4,5 @@
 # `commit`. To ship a port change: tag it in the fork, update tag + commit here,
 # bump the revision in package/amazon_ssm_agent.PackageInfo. See ../README.md.
 repo https://github.com/felipedbene/amazon-ssm-agent
-tag 3.3.3270.0-haiku.1
-commit 3cd613708a5f05b43c6894b0d71edfcd18f4e171
+tag 3.3.3270.0-haiku.2
+commit 9d44fec08347d92e7b9cdc6ce780b6f34042a426

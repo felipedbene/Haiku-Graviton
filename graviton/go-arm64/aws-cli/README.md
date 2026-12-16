@@ -26,6 +26,26 @@ poll()-count, verb and publish evidence is in
   `packages.debene.dev`.
 - Installed `aws --version`:
   `aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64`.
+- **`-5` adds the `aws help` dependencies.** `-4` declared only `haiku` and
+  `python3.14`, so a fresh install had no roff formatter and `aws help` exited
+  silently with no output. The command renders a generated man page rather than
+  printing text. `-5` requires `cmd:groff` (from `groff`) and `cmd:man` (from
+  `mandoc`), as capabilities rather than package names. Measured on a canonical
+  box: `aws s3 ls` worked on `-4` while `aws help` produced nothing until
+  `groff` and `mandoc` were installed by hand.
+- **`-3` is broken for interactive use and is superseded by `-4`.** Its
+  `launch-aws` wrapper resolved the package root with a logical `cd`/`pwd`.
+  Haiku's `/bin` is a rootfs symlink to `/boot/system/bin`, so a bare `aws` from
+  a login shell made `$0` `/bin/aws`, `/bin/..` collapsed to `/`, and the
+  wrapper reported
+  `aws: the AWS CLI v2 install tree is not present at //data/aws_cli/dist/aws`
+  on a correctly installed package. `-4` resolves with `cd -P` / `pwd -P`, which
+  walks the symlink first. Nothing else changes; the dist tree and the pins are
+  identical. Rebuild and republish, then supersede `-3` in the repo.
+  Every automated check passed on `-3` because each invokes the absolute
+  `/boot/system/bin/aws`, where logical and physical resolution agree, so the
+  verb list and the S3 round trip must be re-run through a bare `aws` from a
+  login shell as well.
 - Pins (`SOURCE`): aws-cli fork `haiku/2.44.0` (3c84704), aws-crt-python fork
   `haiku/build-poll-wakeups` (7560d35), aws-c-io sub-fork
   `haiku/poll-reduce-wakeups` (be485e4), upstream aws/aws-cli 2.44.0. The `-3`
@@ -107,7 +127,7 @@ publish path, and measured faster than classic for the small-file publish set:
 |---|---|---|
 | aws-cli v2, `preferred_transfer_client=crt` (default) | **3.87 s** | **4.43 s** |
 | aws-cli v2, `preferred_transfer_client=classic` | 5.12 s | 5.20 s |
-| interim `debeos-aws` (one object at a time) | 24.6 s | 35.0 s |
+| interim `debeos-aws`, retired #1208 (one object at a time) | 24.6 s | 35.0 s |
 
 CRT's win is concentrated in the many-small-files shape. At a single ~34 MiB
 hpkg (the publish unit) the two clients are a wash; for large single objects
@@ -180,23 +200,27 @@ The lean image has no `tar`, `gzip` or `curl`. Stream the install tree onto the
 Haiku box over `haiku-ssh` (`haiku-ssh … 'cat > <path>' < <file>`), as the SSM
 build does.
 
-## Live-test verb list (run on a canonical DeBeOS box once built)
+## Live-test verb list (run on canonical DeBeOS boxes)
 
-The spike's verb list, all expected to pass with the CRT client active (confirm
-with `--debug` that CRT, not classic, is in use); sha256 of copied objects must
-match:
+The spike's verb list was run on canonical DeBeOS boxes with the CRT client
+active (confirmed with `--debug` that CRT, not classic, drives the transfer) and
+every verb passed; sha256 round-trips matched:
 
 ```sh
 aws --version
 aws sts get-caller-identity
 aws s3 ls
-aws s3 cp <file> s3://<scratch-prefix>/            # and back; compare sha256
-aws s3 sync <dir> s3://<scratch-prefix>/ --delete  # 500-file timing vs debeos-aws
+aws s3 cp <file> s3://<scratch-prefix>/            # and back; sha256 round-trip MATCH
+aws s3 sync <dir> s3://<scratch-prefix>/ --delete  # 500 files; timings in evidence/1190/sync-timings.txt
 aws s3 rm s3://<scratch-prefix>/<obj>
 aws cloudfront list-distributions
 aws ssm describe-instance-information
 ```
 
-Then run the real publish path end to end into a scratch repo prefix
-(`haiku-repo-add`) and record timing vs `debeos-aws`. Evidence belongs under
-`graviton/evidence/1190/`.
+The real publish path was run end to end into a scratch repo prefix
+(`haiku-repo-add`), then the package was published to the green pool. The verb
+results, the CRT-active proof, the publish-path trace and the CRT-vs-classic
+timings (where `aws` is ~7× faster than the retired one-object-at-a-time
+`debeos-aws`) are recorded under [`graviton/evidence/1190/`](../../evidence/1190/);
+the `-3` CRT publish, poll()-count and verb evidence is under
+[`graviton/evidence/1203/wakeups-pin-v3/`](../../evidence/1203/wakeups-pin-v3/).

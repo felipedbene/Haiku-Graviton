@@ -1,5 +1,5 @@
 name			aws_cli
-version			2.44.0-3
+version			2.44.0-5
 architecture		arm64
 summary			"Official AWS CLI v2 (aws) for DeBeOS on Graviton"
 description		"The official AWS CLI v2 (github.com/aws/aws-cli, tag 2.44.0, Apache-2.0), built for DeBeOS (Haiku) arm64 from the pinned Haiku port forks felipedbene/aws-cli (branch haiku/2.44.0) and felipedbene/aws-crt-python (branch haiku/build-poll-wakeups, which pins the aws-c-io poll() event-loop backend with the POLLOUT-wakeup-reduction fix), see ../SOURCE. Provides the real `aws` command (cmd:aws), replacing the interim debeos-aws S3/CloudFront client (issue #1190). Ships a packaged default config that selects preferred_transfer_client=crt on Haiku: the poll() event-loop backend (issue #1203) makes the CRT S3 transfer client work, and the -3 revision drops idle POLLOUT interest on downloads (poll() calls 5.6M -> 13k on a 2 GiB download, system CPU 54.7s -> 2.7s) while staying faster than classic for small-file transfers. classic remains available as a documented fallback knob; see package/aws-config and README.md. Runs on the system python3.14 interpreter."
@@ -15,9 +15,18 @@ provides {
 	aws_cli = 2.44.0
 	cmd:aws = 2.44.0
 }
+# cmd:groff and cmd:man are there for `aws help`, which renders its own
+# generated man page rather than printing text. Without a roff formatter and a
+# pager front end the command exits silently with no output, which reads as a
+# broken CLI on an otherwise working install (measured on a canonical box: with
+# -4, `aws s3 ls` worked and `aws help` printed nothing until groff and mandoc
+# were installed by hand). They are capabilities, not package names, so any
+# provider satisfies them: cmd:groff comes from groff, cmd:man from mandoc.
 requires {
 	haiku
 	python3.14
+	cmd:groff
+	cmd:man
 }
 urls {
 	"https://github.com/aws/aws-cli"

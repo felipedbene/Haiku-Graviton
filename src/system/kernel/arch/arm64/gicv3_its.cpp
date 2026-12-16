@@ -94,6 +94,27 @@ cpu_for_affinity(uint32 affinity)
 }
 
 
+// Whether a GICR_PROPBASER/PENDBASER readback says the redistributor may
+// access the table around the CPU caches: Device or Normal Non-cacheable, or
+// any shareability other than the Inner Shareable we asked for (Non-shareable
+// or Outer Shareable). A different shareability means the GIC's accesses and
+// the CPU's Inner Shareable mapping of the table use mismatched attributes,
+// and the Arm ARM (DDI 0487, "Mismatched memory attributes") gives no
+// coherency between them without cache maintenance. Linux
+// cleans to PoC on any shareability change (its_cpu_init_lpis() sets
+// RDIST_FLAGS_PROPBASE_NEEDS_FLUSHING when (tmp ^ val) has shareability bits
+// set) but not on a cacheability-only downgrade; this also cleans for Device
+// and Normal Non-cacheable, which is stricter. Linux additionally rewrites
+// PROPBASER/PENDBASER to Non-cacheable when the GIC reports Non-shareable; that
+// is not needed here, since every byte the GIC reads is cleaned to PoC anyway.
+static bool
+redistributor_bypasses_caches(uint64 readback)
+{
+	return (readback & GICR_BASER_CACHE_MASK) <= GICR_BASER_CACHE_NC
+		|| (readback & GICR_BASER_SHARE_MASK) != GICR_BASER_SHAREABILITY;
+}
+
+
 status_t
 GICv3ITSUnit::Init(phys_addr_t regs, size_t size, uint32 translationID)
 {
@@ -348,8 +369,10 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 		return status;
 
 	status = _InitLpis(gicdRegs, gicrRegions, gicrRegionCount, gicrStride);
-	if (status != B_OK)
+	if (status != B_OK) {
+		_DropUnits();
 		return status;
+	}
 
 	// Independent per-vector assignment records: each LPI travels through its
 	// own ITS collection, so its target CPU is tracked and steered per vector.
@@ -360,6 +383,7 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 		INTERRUPT_TYPE_IRQ, true);
 	if (status != B_OK) {
 		ERROR("unable to allocate interrupt vectors for MSIs\n");
+		_DropUnits();
 		return status;
 	}
 
@@ -410,6 +434,28 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 
 	msi_set_interface(static_cast<MSIInterface*>(this));
 	return B_OK;
+}
+
+
+// Gives up on every ITS that came up, for an Init() that fails after they did
+// (#1215). The caller deletes the controller on failure and ~GICv3ITS() does
+// not touch the units, so without this every ITS stayed enabled, with valid
+// tables and a command queue, and its GICv3ITSUnit leaked. Nothing has been
+// routed through any of them yet (msi_set_interface() has not run), so each is
+// torn down exactly as a MapCollections() failure drops one.
+//
+// The LPI configuration and pending tables _InitLpis() may have handed to
+// redistributors are deliberately not freed: GICR_CTLR.EnableLPIs is a one-way
+// latch, so a redistributor that has it set can keep reading them.
+void
+GICv3ITS::_DropUnits()
+{
+	for (uint32 i = 0; i < fUnitCount; i++) {
+		fUnits[i]->Teardown();
+		delete fUnits[i];
+		fUnits[i] = NULL;
+	}
+	fUnitCount = 0;
 }
 
 
@@ -681,6 +727,7 @@ GICv3ITS::_InitLpis(addr_t gicdRegs, const gicr_region* gicrRegions,
 		return B_NOT_SUPPORTED;
 	}
 	const size_t propSize = (1ul << fLpiIDBits) - GIC_LPI_BASE;
+	fPropertyTableNeedsClean = false;
 
 	area_id area;
 	status_t status = allocate_its_table("gicv3-lpi-config", propSize,
@@ -772,10 +819,22 @@ GICv3ITS::_InitLpis(addr_t gicdRegs, const gicr_region* gicrRegions,
 				|| (propReadback & GICR_BASER_SHARE_MASK)
 					!= GICR_BASER_SHAREABILITY) {
 				ERROR("redistributor %" B_PRIu32 " downgraded PROPBASER to "
-					"cache %" B_PRIu64 " share %" B_PRIu64 "; LPIs may never "
-					"enable on it\n", redistributors,
+					"cache %" B_PRIu64 " share %" B_PRIu64 "\n", redistributors,
 					(uint64)((propReadback & GICR_BASER_CACHE_MASK) >> 7),
 					(uint64)((propReadback & GICR_BASER_SHARE_MASK) >> 10));
+			}
+			// Then it reads the table around our caches (#1216): clean the
+			// whole of it once, before the first EnableLPIs lets any
+			// redistributor read it, and every byte changed from now on (see
+			// _SetLpiConfig()). The table is shared, so one redistributor
+			// that bypasses the caches is enough.
+			if (redistributor_bypasses_caches(propReadback)
+				&& !fPropertyTableNeedsClean) {
+				ERROR("redistributor %" B_PRIu32 " reads the LPI property "
+					"table around the caches; cleaning every update to it to "
+					"the point of coherency\n", redistributors);
+				fPropertyTableNeedsClean = true;
+				gic_clean_dcache_poc((const void*)fPropertyTable, propSize);
 			}
 
 			const uint64 pendReadback = gic_read64(frame + GICR_PENDBASER);
@@ -783,11 +842,16 @@ GICv3ITS::_InitLpis(addr_t gicdRegs, const gicr_region* gicrRegions,
 				|| (pendReadback & GICR_BASER_SHARE_MASK)
 					!= GICR_BASER_SHAREABILITY) {
 				ERROR("redistributor %" B_PRIu32 " downgraded PENDBASER to "
-					"cache %" B_PRIu64 " share %" B_PRIu64 "; LPI delivery may "
-					"not work\n", redistributors,
+					"cache %" B_PRIu64 " share %" B_PRIu64 "\n", redistributors,
 					(uint64)((pendReadback & GICR_BASER_CACHE_MASK) >> 7),
 					(uint64)((pendReadback & GICR_BASER_SHARE_MASK) >> 10));
 			}
+			// The pending table must read as zero (nothing pending) when
+			// EnableLPIs latches. Only the redistributor writes it after that,
+			// so one clean of the zeroed table is all it needs (Linux cleans
+			// it at allocation for the same reason).
+			if (redistributor_bypasses_caches(pendReadback))
+				gic_clean_dcache_poc((const void*)pending, pendingSize);
 
 			gic_write32(frame + GICR_CTLR,
 				gic_read32(frame + GICR_CTLR) | GICR_CTLR_ENABLE_LPIS);
@@ -1025,6 +1089,20 @@ GICv3ITSUnit::_InvalidateCollections()
 }
 
 
+// Writes the property-table byte of the LPI behind vector `index`. Callers
+// follow up with an INVALL (and a dsb before it), which is what makes the
+// redistributors read the change; if one reads the table around the caches
+// the byte is cleaned to the point of coherency here first (#1216).
+void
+GICv3ITS::_SetLpiConfig(uint32 index, uint8 config)
+{
+	volatile uint8* byte = (volatile uint8*)fPropertyTable + index;
+	*byte = config;
+	if (fPropertyTableNeedsClean)
+		gic_clean_dcache_poc((const void*)byte, 1);
+}
+
+
 // Undoes one vector's worth of AllocateVectors(). The caller owns the INVALLs
 // and SYNCs that have to follow, since releasing a run of vectors needs only one
 // of each. Nothing happens for a vector that is not allocated: fVectorDevice and
@@ -1037,8 +1115,7 @@ GICv3ITS::_ReleaseVector(uint32 index)
 		return;
 
 	const uint32 lpi = GIC_LPI_BASE + index;
-	((volatile uint8*)fPropertyTable)[lpi - GIC_LPI_BASE]
-		= GIC_PRIORITY_DEFAULT;
+	_SetLpiConfig(index, GIC_PRIORITY_DEFAULT);
 
 	// If the DISCARD did not go through, the ITT entry may still translate
 	// the device's writes into this LPI, so the vector is kept allocated (its
@@ -1277,30 +1354,38 @@ GICv3ITS::AllocateVectors(uint32 controllerID, uint32 requesterID,
 
 		// Enable the LPI in the shared configuration table before it is
 		// mapped, then let the ITS pick the change up.
-		((volatile uint8*)fPropertyTable)[lpi - GIC_LPI_BASE]
-			= GIC_PRIORITY_DEFAULT | GIC_LPI_CONFIG_ENABLE;
+		_SetLpiConfig(index, GIC_PRIORITY_DEFAULT | GIC_LPI_CONFIG_ENABLE);
 
 		status_t status = unit->_MapInterrupt(requesterID, i, lpi, collection);
-		if (status == B_OK) {
+		const bool mapped = status == B_OK;
+		if (mapped) {
 			// A MAPTI to a new collection takes effect once it is synced
-			// against that collection's redistributor target.
-			unit->_Sync(unit->fCollectionTargets[collection]);
+			// against that collection's redistributor target. A SYNC that
+			// fails leaves the queue dead (fCommandQueueDead), so the
+			// allocation fails here rather than at the next command (#1220).
+			status = unit->_Sync(unit->fCollectionTargets[collection]);
 		}
 		if (status != B_OK) {
 			// Returning with the earlier vectors still committed would leak
 			// them for the rest of the boot -- FreeVectors() is never called
 			// for a request that failed -- and leave their LPIs enabled in the
-			// shared property table with nothing mapped behind them. This one
-			// gets its LPI disabled but no DISCARD. A stalled MAPTI was not
-			// executed, so its vector is free again; one that timed out may
-			// still be executed by an ITS that is merely slow, so its vector
-			// is kept, like one whose DISCARD fails.
-			((volatile uint8*)fPropertyTable)[lpi - GIC_LPI_BASE]
-				= GIC_PRIORITY_DEFAULT;
-			if (status != B_TIMED_OUT)
-				fAllocated[index / 32] &= ~(1u << (index % 32));
+			// shared property table with nothing mapped behind them. A MAPTI
+			// that failed gets its LPI disabled but no DISCARD: a stalled one
+			// was not executed, so its vector is free again; one that timed
+			// out may still be executed by an ITS that is merely slow, so its
+			// vector is kept, like one whose DISCARD fails. A MAPTI whose SYNC
+			// failed was consumed, so it is released like the earlier ones.
+			// The byte goes through _SetLpiConfig() like every other
+			// property-table write, so it is cleaned to PoC if a redistributor
+			// reads around the caches (#1216).
+			if (!mapped) {
+				_SetLpiConfig(index, GIC_PRIORITY_DEFAULT);
+				if (status != B_TIMED_OUT)
+					fAllocated[index / 32] &= ~(1u << (index % 32));
+			}
 
-			for (uint32 j = 0; j < i; j++)
+			const uint32 release = mapped ? i + 1 : i;
+			for (uint32 j = 0; j < release; j++)
 				_ReleaseVector((uint32)found + j);
 
 			__asm__ __volatile__("dsb sy" ::: "memory");
@@ -1313,7 +1398,21 @@ GICv3ITS::AllocateVectors(uint32 controllerID, uint32 requesterID,
 
 	__asm__ __volatile__("dsb sy" ::: "memory");
 
-	unit->_InvalidateCollections();
+	// Without these INVALLs a redistributor may keep the LPIs disabled that
+	// were just enabled, so the device would never interrupt; if they did not
+	// complete the queue is dead, and the allocation is undone rather than
+	// reported as working (#1220). The DISCARDs cannot reach a dead queue
+	// either, so _ReleaseVector() only disables the LPIs and keeps the vectors.
+	status_t status = unit->_InvalidateCollections();
+	if (status != B_OK) {
+		ERROR("ITS id %" B_PRIu32 ": invalidating the LPI configuration for "
+			"DeviceID %#" B_PRIx32 " failed: %s; not using its vectors\n",
+			unit->fTranslationID, requesterID, strerror(status));
+		for (uint32 j = 0; j < count; j++)
+			_ReleaseVector((uint32)found + j);
+		__asm__ __volatile__("dsb sy" ::: "memory");
+		return status;
+	}
 
 	startVector = fVectorBase + found;
 	address = unit->fTranslaterPhysical;
@@ -1432,9 +1531,17 @@ GICv3ITS::SetVectorAffinity(int32 vector, int32 cpu)
 	status_t status = unit->_MoveInterrupt(fVectorDevice[index],
 		fVectorEvent[index], collection);
 	if (status != B_OK) {
-		// The move did not take; the vector still targets its old collection.
+		// A stalled MOVI was not executed, so the vector still targets its old
+		// collection. One that timed out (#1220) may yet be executed by an ITS
+		// that is merely slow, and nothing tells us if it was: the old CPU is
+		// then a guess. It is kept because the queue is dead now
+		// (fCommandQueueDead) -- nothing can move the vector again, and all
+		// that rides on the record is which CPU the affinity code believes
+		// takes the interrupt, not whether it is delivered.
 		return (int32)fVectorCollection[index];
 	}
+	// The MOVI was consumed, so the vector now targets the new collection even
+	// if this SYNC fails; it only waits for the redistributor to catch up.
 	unit->_Sync(unit->fCollectionTargets[collection]);
 
 	fVectorCollection[index] = collection;

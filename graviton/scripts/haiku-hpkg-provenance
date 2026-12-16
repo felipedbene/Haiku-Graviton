@@ -61,6 +61,8 @@ PACKAGES = {
     "golang": "graviton/go-arm64/package/golang.PackageInfo",
     "debeos_cloudwatch": "graviton/go-arm64/debeos-cloudwatch/package/debeos_cloudwatch.PackageInfo",
     "aws_cli": "graviton/go-arm64/aws-cli/package/aws_cli.PackageInfo",
+    "amazon_cloudwatch_agent":
+        "graviton/go-arm64/cloudwatch-agent/package/amazon_cloudwatch_agent.PackageInfo",
 }
 
 REBUILD = {
@@ -88,6 +90,17 @@ To ship trunk's debeos-cloudwatch (graviton/go-arm64/debeos-cloudwatch/README.md
      the tag, commit and version, builds, and stamps the source digest)
   3. REPLACE (not add) the file in s3://<work-bucket>/hpkg-pool/ of every bake pool
      (trunk and oven), then rerun check-pool against the merged tree.""",
+    "amazon_cloudwatch_agent": """\
+To ship trunk's CloudWatch agent source (graviton/go-arm64/cloudwatch-agent/README.md):
+  1. bump the revision in graviton/go-arm64/cloudwatch-agent/package/amazon_cloudwatch_agent.PackageInfo
+  2. on a DeBeOS arm64 builder with golang (pkgman install golang), from a checkout
+     of this tree:
+       sh graviton/go-arm64/cloudwatch-agent/package/build-hpkg.sh
+     (it clones the fork pinned in cloudwatch-agent/SOURCE at its tag, checks the
+     tag, commit and agent version, builds with the fork's haiku/build.sh, and
+     stamps the source digest)
+  3. REPLACE (not add) the file wherever it is staged or published. The package
+     is opt-in, so it is in no bake pool (graviton/ops/SOPs.md 13.14).""",
     "golang": """\
 To ship trunk's toolchain source (graviton/go-arm64/package/README.md):
   1. bump the revision in graviton/go-arm64/package/golang.PackageInfo

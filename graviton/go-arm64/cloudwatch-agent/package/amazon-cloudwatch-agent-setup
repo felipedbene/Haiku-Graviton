@@ -1,0 +1,101 @@
+#!/bin/sh
+# amazon-cloudwatch-agent-setup -- make the agent's directories and the /opt
+# path that AmazonCloudWatch-ManageAgent calls (Haiku-Graviton #1205).
+#
+# Run at every boot by the job x-vnd.debeos-amazon-cloudwatch-agent-setup
+# (data/launch/amazon_cloudwatch_agent), and again by amazon-cloudwatch-agent-ctl
+# and amazon-cloudwatch-agent-run, so it must be idempotent. It never starts
+# the agent.
+#
+# Why. The agent keeps its writable files under the fork's agent directory,
+# /boot/system/non-packaged/amazon-cloudwatch-agent (internal/agentdir: /boot/system
+# is a read-only package filesystem outside non-packaged/ and settings/). The
+# binaries come from the package, read-only, under
+# /boot/system/data/amazon_cloudwatch_agent/bin. AmazonCloudWatch-ManageAgent's
+# Linux step runs a fixed path,
+# /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl. DeBeOS has no
+# /opt; the root file system is volatile, and a file written under a plain
+# `mkdir /opt` fails with "Invalid Argument" (#1205 spike), so /opt has to be a
+# symlink into the boot volume and has to be made again at every boot:
+#
+#   /opt                                    -> /boot/system/non-packaged/opt  (made each boot)
+#   non-packaged/opt/aws/amazon-cloudwatch-agent -> non-packaged/amazon-cloudwatch-agent
+#   non-packaged/amazon-cloudwatch-agent/bin     -> /boot/system/data/amazon_cloudwatch_agent/bin
+#
+# and copies the packaged common-config.toml template into etc/ if there is none.
+#
+# It makes a missing path and replaces an empty directory. It repoints a
+# symlink that points elsewhere only for the two paths inside directories this
+# package owns (agent dir bin, non-packaged/opt/aws/amazon-cloudwatch-agent).
+# /opt is not ours: if it is a symlink to somewhere else (an operator's or
+# another package's), it is left alone. So is anything else in the way: a real
+# /opt with files in it, or a real bin/ directory from a manual install. Each
+# such case is reported on stderr, and the script exits 1 so the caller sees
+# it. ManageAgent then cannot find the ctl at its /opt path until the operator
+# sorts /opt out; amazon-cloudwatch-agent-ctl on PATH still works.
+#
+# The CWA_* overrides exist for graviton/scripts/haiku-cwagent-selftest only.
+set -u
+
+OPT="${CWA_OPT:-/opt}"
+NONPKG="${CWA_NONPKG:-/boot/system/non-packaged}"
+PKGBIN="${CWA_PKGBIN:-/boot/system/data/amazon_cloudwatch_agent/bin}"
+PKGDATA="$(dirname "$PKGBIN")"
+AGENTDIR="$NONPKG/amazon-cloudwatch-agent"
+NONPKG_OPT="$NONPKG/opt"
+
+rc=0
+say() { echo "amazon-cloudwatch-agent-setup: $*"; }
+warn() { echo "amazon-cloudwatch-agent-setup: $*" >&2; rc=1; }
+
+# link TARGET PATH [ours]: make PATH a symlink to TARGET unless something we did
+# not make is in the way. With "ours", PATH is inside a directory this package
+# owns, and a symlink there that points elsewhere is repointed.
+link() {
+	target="$1"; path="$2"; owned="${3:-}"
+	if [ -L "$path" ]; then
+		[ "$(readlink "$path")" = "$target" ] && return 0
+		# Another spelling of the same directory (a trailing slash, a
+		# relative link) is fine.
+		if [ -d "$path" ] && [ -d "$target" ] \
+			&& [ "$(cd "$path" && pwd -P)" = "$(cd "$target" && pwd -P)" ]; then
+			return 0
+		fi
+		if [ "$owned" != ours ]; then
+			warn "$path is a symlink to $(readlink "$path"), not to $target; left alone"
+			return
+		fi
+		rm -f "$path" || { warn "cannot replace symlink $path"; return; }
+		say "$path pointed elsewhere; now -> $target"
+	elif [ -d "$path" ]; then
+		if [ -z "$(ls -A "$path" 2>/dev/null)" ] && rmdir "$path" 2>/dev/null; then
+			say "replaced empty directory $path"
+		else
+			warn "$path is a directory with files in it, not a symlink to $target; left alone"
+			return
+		fi
+	elif [ -e "$path" ]; then
+		warn "$path exists and is not a symlink to $target; left alone"
+		return
+	fi
+	ln -s "$target" "$path" || { warn "cannot make $path -> $target"; return; }
+}
+
+for d in "$AGENTDIR" "$AGENTDIR/etc" "$AGENTDIR/etc/amazon-cloudwatch-agent.d" \
+		"$AGENTDIR/logs" "$AGENTDIR/var" "$NONPKG_OPT/aws"; do
+	mkdir -p "$d" || warn "cannot create $d"
+done
+# config-downloader refuses to run without etc/common-config.toml (shared
+# credential, proxy and SSL settings). Upstream's packages install the
+# commented template from cfg/commonconfig/ as a conffile: copy it once, never
+# over an operator's edits.
+if [ ! -e "$AGENTDIR/etc/common-config.toml" ]; then
+	# cp keeps the package file's read-only mode; the copy is the operator's.
+	{ cp "$PKGDATA/common-config.toml" "$AGENTDIR/etc/common-config.toml" \
+		&& chmod 644 "$AGENTDIR/etc/common-config.toml"; } \
+		|| warn "cannot create $AGENTDIR/etc/common-config.toml"
+fi
+link "$PKGBIN" "$AGENTDIR/bin" ours
+link "$AGENTDIR" "$NONPKG_OPT/aws/amazon-cloudwatch-agent" ours
+link "$NONPKG_OPT" "$OPT"
+exit $rc

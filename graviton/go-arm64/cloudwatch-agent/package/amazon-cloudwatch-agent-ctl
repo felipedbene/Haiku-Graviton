@@ -1,0 +1,516 @@
+#!/bin/sh
+
+# Copyright 2017 Amazon.com, Inc. and its affiliates. All Rights Reserved.
+#
+# Licensed under the Amazon Software License (the "License").
+# You may not use this file except in compliance with the License.
+# A copy of the License is located at
+#
+#   http://aws.amazon.com/asl/
+#
+# or in the "license" file accompanying this file. This file is distributed
+# on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
+# express or implied. See the License for the specific language governing
+# permissions and limitations under the License.
+#
+# DeBeOS (Haiku) variant (Haiku-Graviton #1205), derived from upstream's
+# packaging/darwin/amazon-cloudwatch-agent-ctl at v1.300075.0. The command line,
+# actions, config handling and status JSON are upstream's, so the
+# AmazonCloudWatch-ManageAgent SSM document's Linux step drives it unchanged
+# through /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl
+# (the boot job amazon-cloudwatch-agent-setup makes that path). What differs:
+#
+# - Start/stop use launch_daemon instead of launchd: the service
+#   x-vnd.debeos-amazon-cloudwatch-agent in data/launch/amazon_cloudwatch_agent.
+#   That service only runs while ${ENABLED_FILE} and the TOML both exist, so
+#   `start` creates the marker and `stop` removes it. That is what keeps the
+#   agent on, or off, across a reboot (launch_roster's own enable/disable does
+#   not persist).
+# - Status reads the agent's pid file instead of `launchctl list`, and the
+#   start time from the pid file's mtime (no `ps -o lstart` or BSD date here).
+# - The binaries come from the package, ${CMDDIR}; the writable agent
+#   directory (etc, logs, var) is ${AGENTDIR}, the fork's internal/agentdir.
+# - Root is uid 0 (Haiku's root user is not called "root").
+# - `start` with no configuration refuses instead of applying upstream's
+#   default: that config has only mem and disk, which the fork drops on Haiku,
+#   so there would be nothing to run (config-translator now says so and exits
+#   1). A `start` that does not come up turns the agent off again, so a failed
+#   start never leaves etc/enabled behind to restart a dying agent at every
+#   boot.
+# - `stop` always asks launch_daemon to stop the service, even with no agent
+#   pid: amazon-cloudwatch-agent-run may be waiting out its crash backoff.
+# - POSIX sh only: the canonical image has no tar, curl, python3 or which.
+
+set -e
+set -u
+
+# The CWA_* overrides exist for graviton/scripts/haiku-cwagent-selftest.
+# Nothing on a box sets them.
+readonly AGENTDIR="${CWA_AGENTDIR:-/boot/system/non-packaged/amazon-cloudwatch-agent}"
+readonly CMDDIR="${CWA_CMDDIR:-/boot/system/data/amazon_cloudwatch_agent/bin}"
+readonly LAUNCH_ROSTER="${CWA_LAUNCH_ROSTER:-launch_roster}"
+readonly SETUP="${CWA_SETUP:-${CMDDIR}/amazon-cloudwatch-agent-setup}"
+readonly CONFDIR="${AGENTDIR}/etc"
+readonly LOGDIR="${AGENTDIR}/logs"
+readonly VARDIR="${AGENTDIR}/var"
+readonly RESTART_FILE="${CONFDIR}/restart"
+readonly ENABLED_FILE="${CONFDIR}/enabled"
+readonly PID_FILE="${VARDIR}/amazon-cloudwatch-agent.pid"
+readonly VERSION_FILE="${CMDDIR}/CWAGENT_VERSION"
+readonly AGENT_JOB="x-vnd.debeos-amazon-cloudwatch-agent"
+readonly WORKLOAD_DISCOVERY="${CMDDIR}/workload-discovery"
+
+readonly TOML="${CONFDIR}/amazon-cloudwatch-agent.toml"
+readonly OTEL_YAML="${CONFDIR}/amazon-cloudwatch-agent.yaml"
+readonly JSON="${CONFDIR}/amazon-cloudwatch-agent.json"
+readonly JSON_DIR="${CONFDIR}/amazon-cloudwatch-agent.d"
+readonly CV_LOG_FILE="${LOGDIR}/configuration-validation.log"
+readonly COMMON_CONIG="${CONFDIR}/common-config.toml"
+readonly ENV_CONFIG="${CONFDIR}/env-config.json"
+
+readonly ALL_CONFIG='all'
+
+# Seconds to wait for the agent to come up after `start` and to go away after
+# `stop`. START_WAIT covers amazon-cloudwatch-agent-run's crash backoff (30 s)
+# plus the agent's own start (its EC2 network check alone can take 5 s).
+readonly START_WAIT="${CWA_START_WAIT:-45}"
+readonly STOP_WAIT="${CWA_STOP_WAIT:-30}"
+
+UsageString="
+
+
+        usage: amazon-cloudwatch-agent-ctl -a stop|start|status|status-with-workloads|fetch-config|append-config|remove-config|set-log-level|set-env [-m ec2|onPremise|onPrem|auto] [-c default|ssm:<parameter-store-name>|file:<file-path>] [-s] [-d] [-l INFO|DEBUG|WARN|ERROR|OFF] [-e KEY=VALUE]
+
+        e.g.
+        1. apply a SSM parameter store config on EC2 instance and restart the agent afterwards:
+            amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c ssm:AmazonCloudWatch-Config.json -s
+        2. append a local json config file on onPremise host and restart the agent afterwards:
+            amazon-cloudwatch-agent-ctl -a append-config -m onPremise -c file:/tmp/config.json -s
+        3. query agent status:
+            amazon-cloudwatch-agent-ctl -a status
+        4. apply a SSM parameter store config with dual-stack endpoints:
+            amazon-cloudwatch-agent-ctl -d -a fetch-config -m ec2 -c ssm:AmazonCloudWatch-Config.json -s
+
+        -a: action
+            stop:                                   stop the agent process (and keep it off across reboots).
+            start:                                  start the agent process (and keep it on across reboots).
+            status:                                 get the status of the agent process.
+            status-with-workloads:                  get the status of the agent process and runs workload discovery.
+            fetch-config:                           use this json config as the agent's only configuration.
+            append-config:                          append json config with the existing json configs if any.
+            remove-config:                          remove json config based on the location (ssm parameter store name, file name)
+            set-log-level:                          sets the log level, followed by -l to provide the level in all caps.
+            set-env:                                sets an environment variable for the agent process, followed by -e to provide KEY=VALUE.
+
+        -m: mode
+            ec2:                                    indicate this is on ec2 host.
+            onPremise, onPrem:                      indicate this is on onPremise host.
+            auto:                                   detect the environment automatically.
+
+        -c: configuration
+            default:                                default configuration for quick trial (on DeBeOS
+                                                    it has nothing to run, see below).
+            ssm:<parameter-store-name>:             ssm parameter store name
+            file:<file-path>:                       file path on the host
+            all:                                    all existing configs. Only apply to remove-config action.
+
+        -s: optionally restart after configuring the agent configuration
+            this parameter is used for 'fetch-config', 'append-config', 'remove-config' action only.
+
+        -d: enable dual-stack endpoints for AWS API calls during config download
+            this parameter is used for 'fetch-config', 'append-config' actions only.
+
+        -l: log level to set the agent to INFO, DEBUG, WARN, ERROR, or OFF
+            this parameter is used for 'set-log-level' only.
+
+        -e: environment variable to set for the agent process, in KEY=VALUE format
+            this parameter is used for 'set-env' only.
+            note: values that are also produced by agent config translation (such as
+            proxy, CA bundle, and log level settings) are overwritten from the agent
+            configuration on each fetch-config/append-config or agent restart.
+
+        On DeBeOS (Haiku) host metric inputs (cpu, mem, disk, net, swap,
+        processes, procstat, ...) are dropped with a log line: there is no
+        gopsutil backend yet. debeos-cloudwatch publishes host metrics
+        (DeBeOS/Host). A configuration left with nothing to run is refused, and
+        start refuses to run without a configuration.
+
+"
+
+# The agent directory and the /opt path. The boot job does this too; doing it
+# here as well means a freshly installed package works before the next boot.
+cwa_setup() {
+     if ! "${SETUP}" >/dev/null; then
+          echo "amazon-cloudwatch-agent-ctl: ${SETUP} failed; see its output above" >&2
+     fi
+     mkdir -p "${CONFDIR}" "${JSON_DIR}" "${LOGDIR}" "${VARDIR}"
+}
+
+cwa_start() {
+     mode="${1:-}"
+
+     if [ "$(cwa_runstatus)" = 'running' ]; then
+          touch "${ENABLED_FILE}"
+          return 0
+     fi
+
+     # Upstream applies `-c default` here. On Haiku that config has nothing
+     # left to run (see the header), so refuse and leave the agent off.
+     if [ ! -f "${TOML}" ]; then
+          echo "amazon-cloudwatch-agent is not configured; it stays stopped. Configure it first, for example:" >&2
+          echo "    amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c ssm:<parameter-name> -s" >&2
+          echo "On DeBeOS upstream's default configuration (mem and disk) has nothing to run: host metric inputs are not supported yet (Haiku-Graviton #1205)." >&2
+          exit 1
+     fi
+
+     touch "${ENABLED_FILE}"
+     "${LAUNCH_ROSTER}" start "${AGENT_JOB}"
+
+     waited=0
+     while [ "$(cwa_runstatus)" != 'running' ] && [ "${waited}" -lt "${START_WAIT}" ]; do
+          sleep 1
+          waited=$((waited + 1))
+     done
+     if [ "$(cwa_runstatus)" != 'running' ]; then
+          echo "amazon-cloudwatch-agent did not start within ${START_WAIT}s; turning it off again. See ${LOGDIR}/amazon-cloudwatch-agent.log and ${LOGDIR}/launch.log" >&2
+          cwa_stop
+          exit 1
+     fi
+}
+
+cwa_stop() {
+     rm -f "${ENABLED_FILE}"
+     # A clean stop: amazon-cloudwatch-agent-run must not treat the next start
+     # as a crash loop.
+     rm -f "${VARDIR}/last-start"
+
+     # Always, even with no live agent pid: the service may be
+     # amazon-cloudwatch-agent-run sleeping out its crash backoff, and it must
+     # not exec the agent when it wakes.
+     "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" >/dev/null 2>&1 || true
+
+     waited=0
+     while [ "$(cwa_runstatus)" = 'running' ] && [ "${waited}" -lt "${STOP_WAIT}" ]; do
+          sleep 1
+          waited=$((waited + 1))
+     done
+     pid="$(cwa_pid)"
+     if [ -n "${pid}" ]; then
+          echo "amazon-cloudwatch-agent (pid ${pid}) did not stop within ${STOP_WAIT}s; sending SIGKILL" >&2
+          kill -9 "${pid}" 2>/dev/null || true
+          sleep 1
+     fi
+     rm -f "${PID_FILE}"
+}
+
+# support for restart during upgrade via SSM packages
+cwa_prep_restart() {
+     if [ "$(cwa_runstatus)" = 'running' ]; then
+          touch "$RESTART_FILE"
+     fi
+}
+
+# support for restart during upgrade via SSM packages
+cwa_cond_restart() {
+     if [ -f "${RESTART_FILE}" ]; then
+          cwa_start
+          rm -f "${RESTART_FILE}"
+     fi
+}
+
+cwa_preun() {
+     cwa_stop
+}
+
+cwa_status() {
+     include_workloads="${1:-false}"
+
+     cwa_config_status='configured'
+     if [ ! -f "${TOML}" ]; then
+          cwa_config_status='not configured'
+     fi
+
+     starttime_fmt=''
+     if [ -n "$(cwa_pid)" ]; then
+          # The agent writes its pid file when it starts.
+          starttime_fmt="$(TZ=UTC date -r "${PID_FILE}" +%FT%T%z 2>/dev/null || true)"
+     fi
+
+     version="$(cat "${VERSION_FILE}" 2>/dev/null || echo Unknown)"
+
+     echo "{"
+     echo "  \"status\": \"$(cwa_runstatus)\","
+     echo "  \"starttime\": \"${starttime_fmt}\","
+     echo "  \"configstatus\": \"${cwa_config_status}\","
+     if [ "${include_workloads}" = "true" ]; then
+          workloads_json="[]"
+          if [ -x "${WORKLOAD_DISCOVERY}" ]; then
+               workloads_json="$(${WORKLOAD_DISCOVERY} 2>/dev/null || echo '[]')"
+               if [ -z "${workloads_json}" ]; then
+                    workloads_json="[]"
+               fi
+          fi
+          echo "  \"version\": \"${version}\","
+          echo "  \"workloads\": ${workloads_json}"
+     else
+          echo "  \"version\": \"${version}\""
+     fi
+
+     echo "}"
+}
+
+cwa_runstatus() {
+     if [ -n "$(cwa_pid)" ]; then
+          echo "running"
+     else
+          echo "stopped"
+     fi
+}
+
+# The agent's pid if its pid file names a live process, else nothing. A stale
+# pid file (the agent was killed) reads as stopped.
+cwa_pid() {
+     [ -f "${PID_FILE}" ] || return 0
+     pid="$(tr -d ' \t\r\n' < "${PID_FILE}" 2>/dev/null || true)"
+     case "${pid}" in
+     '' | *[!0-9]*) return 0 ;;
+     esac
+     if kill -0 "${pid}" 2>/dev/null; then
+          echo "${pid}"
+     fi
+}
+
+# A refused configuration leaves nothing behind: config-downloader has only
+# added <name>.tmp files (it removes stale .tmp files first, and existing configs
+# are replaced only after validation, below), so removing them leaves the JSON
+# directory matching the TOML that keeps running. Upstream leaves the .tmp files
+# until the next download.
+cwa_drop_new_configs() {
+     rm -f "${JSON_DIR}"/*.tmp
+}
+
+cwa_config() {
+     config_location="${1:-}"
+     restart="${2:-}"
+     mode="${3:-}"
+     multi_config="${4:-}"
+     use_dualstack="${5:-false}"
+
+     mkdir -p "${CONFDIR}" "${JSON_DIR}"
+
+     if [ "${config_location}" = "${ALL_CONFIG}" ] && [ "${multi_config}" != 'remove' ]; then
+          echo "ignore cwa configuration \"${ALL_CONFIG}\" as it is only supported by action \"remove-config\""
+          return
+     fi
+
+     if [ "${config_location}" = "${ALL_CONFIG}" ]; then
+          rm -rf "${JSON_DIR}"/*
+     else
+          dualstack_flag=''
+          if [ "${use_dualstack}" = 'true' ]; then
+               dualstack_flag='--dualstack'
+          fi
+          # Not a bare assignment: under set -e a failing $(...) would exit
+          # without printing what the downloader said.
+          if ! runDownloaderCommand=$("${CMDDIR}/config-downloader" --output-dir "${JSON_DIR}" --download-source "${config_location}" --mode ${mode} --config "${COMMON_CONIG}" --multi-config ${multi_config} ${dualstack_flag}); then
+               echo "${runDownloaderCommand}"
+               echo "Fail to fetch the config!" >&2
+               exit 1
+          fi
+          echo "${runDownloaderCommand}"
+     fi
+
+     if [ ! "$(ls "${JSON_DIR}")" ]; then
+          echo "all amazon-cloudwatch-agent configurations have been removed"
+          rm -f "${TOML}"
+          rm -f "${OTEL_YAML}"
+     else
+          # On Haiku the translator also fails when the configuration has
+          # nothing left to run (only unsupported host metric inputs).
+          if ! runTranslatorCommand=$("${CMDDIR}/config-translator" --input "${JSON}" --input-dir "${JSON_DIR}" --output "${TOML}" --mode ${mode} --config "${COMMON_CONIG}" --multi-config ${multi_config}); then
+               echo "${runTranslatorCommand}"
+               echo "Configuration validation first phase failed" >&2
+               cwa_drop_new_configs
+               exit 1
+          fi
+          echo "${runTranslatorCommand}"
+
+          runAgentSchemaTestCommand="${CMDDIR}/amazon-cloudwatch-agent -schematest -config ${TOML}"
+          echo "${runAgentSchemaTestCommand}"
+          # We will redirect the verbose error message out
+          if ! ${runAgentSchemaTestCommand} >"${CV_LOG_FILE}" 2>&1; then
+               echo "Configuration validation second phase failed"
+               echo "======== Error Log ========"
+               cat "${CV_LOG_FILE}"
+               cwa_drop_new_configs
+               exit 1
+          fi
+          echo "Configuration validation second phase succeeded"
+          echo "Configuration validation succeeded"
+
+          chmod ug+rw "${TOML}"
+          if [ -f "${OTEL_YAML}" ]; then
+               chmod ug+rw "${OTEL_YAML}"
+          fi
+
+          # for translator:
+          #       default:    only process .tmp files
+          #       append:     process both existing files and .tmp files
+          #       remove:     only process existing files
+          # At this point, all json configs have been validated
+          # multi_config:
+          #       default:    delete non .tmp file, rename .tmp file
+          #       append:     rename .tmp file
+          #       remove:     no-op
+          if [ "${multi_config}" = 'default' ]; then
+               rm -f "${JSON}"
+               for file in "${JSON_DIR}"/*; do
+                    base="${JSON_DIR}/$(basename "${file}" .tmp)"
+                    if [ "${file}" = "${base}" ]; then
+                         rm -f "${file}"
+                    else
+                         mv -f "${file}" "${base}"
+                    fi
+               done
+          elif [ "${multi_config}" = 'append' ]; then
+               for file in "${JSON_DIR}"/*.tmp; do
+                    [ -e "${file}" ] || continue
+                    mv -f "${file}" "${JSON_DIR}/$(basename "${file}" .tmp)"
+               done
+          fi
+
+     fi
+
+     if [ "${restart}" = 'true' ]; then
+          cwa_stop
+          if [ -f "${TOML}" ]; then
+               cwa_start "${mode}"
+          else
+               echo "amazon-cloudwatch-agent has no configuration left; it stays stopped"
+          fi
+     fi
+}
+
+cwa_set_log_level() {
+     log_level="${1:-}"
+     case "${log_level}" in
+     INFO) ;;
+     DEBUG) ;;
+     ERROR) ;;
+     WARN) ;;
+     OFF) ;;
+     *)
+          echo "Invalid log level: ${log_level} ${UsageString}" >&2
+          exit 1
+          ;;
+     esac
+
+     if ! runEnvConfigCommand=$("${CMDDIR}/amazon-cloudwatch-agent" -setenv "CWAGENT_LOG_LEVEL=${log_level}" -envconfig "${ENV_CONFIG}" 2>&1); then
+          echo "${runEnvConfigCommand}" >&2
+          echo "Failed to set CWAGENT_LOG_LEVEL to ${log_level}" >&2
+          exit 1
+     fi
+     echo "${runEnvConfigCommand}"
+     echo "Set CWAGENT_LOG_LEVEL to ${log_level}"
+}
+
+cwa_set_env() {
+     env_kv="${1:-}"
+     case "${env_kv}" in
+     ?*=*) ;;
+     *)
+          echo "Invalid environment variable: '${env_kv}' (expected KEY=VALUE) ${UsageString}" >&2
+          exit 1
+          ;;
+     esac
+
+     if ! runEnvConfigCommand=$("${CMDDIR}/amazon-cloudwatch-agent" -setenv "${env_kv}" -envconfig "${ENV_CONFIG}" 2>&1); then
+          echo "${runEnvConfigCommand}" >&2
+          echo "Failed to set environment variable ${env_kv%%=*}" >&2
+          exit 1
+     fi
+     echo "${runEnvConfigCommand}"
+     echo "Set ${env_kv%%=*}"
+}
+
+main() {
+     action=''
+     config_location='default'
+     restart='false'
+     mode='auto'
+     use_dualstack='false'
+     log_level=''
+     env_kv=''
+
+     OPTIND=1
+     while getopts ":hsa:r:c:m:dl:e:" opt; do
+          case "${opt}" in
+          h)
+               echo "${UsageString}"
+               exit 0
+               ;;
+          s) restart='true' ;;
+          a) action="${OPTARG}" ;;
+          c) config_location="${OPTARG}" ;;
+          m) mode="${OPTARG}" ;;
+          d) use_dualstack='true' ;;
+          l) log_level="${OPTARG}" ;;
+          e) env_kv="${OPTARG}" ;;
+          \?)
+               echo "Invalid option: -${OPTARG} ${UsageString}" >&2
+               ;;
+          :)
+               echo "Option -${OPTARG} requires an argument ${UsageString}" >&2
+               exit 1
+               ;;
+          esac
+     done
+     shift "$((${OPTIND} - 1))"
+
+     case "${mode}" in
+     ec2) ;;
+     onPremise) ;;
+     onPrem) ;;
+     auto) ;;
+     *)
+          echo "Invalid mode: ${mode} ${UsageString}" >&2
+          exit 1
+          ;;
+     esac
+
+     # Haiku's superuser is uid 0 but is not named "root", so test the uid.
+     if [ "${action}" != 'status' ] && [ "${action}" != 'status-with-workloads' ] \
+          && [ "${CWA_UID:-$(id -u)}" != '0' ]; then
+          echo "Please use root (uid 0) to run this script"
+          exit 1
+     fi
+
+     case "${action}" in
+     status | status-with-workloads) ;;
+     *) cwa_setup ;;
+     esac
+
+     case "${action}" in
+     stop) cwa_stop ;;
+     start) cwa_start "${mode}" ;;
+     fetch-config) cwa_config "${config_location}" "${restart}" "${mode}" 'default' "${use_dualstack}" ;;
+     append-config) cwa_config "${config_location}" "${restart}" "${mode}" 'append' "${use_dualstack}" ;;
+     remove-config) cwa_config "${config_location}" "${restart}" "${mode}" 'remove' ;;
+     status) cwa_status "false" ;;
+     status-with-workloads) cwa_status "true" ;;
+     set-log-level) cwa_set_log_level "${log_level}" ;;
+     set-env) cwa_set_env "${env_kv}" ;;
+          # helpers for ssm package scripts to workaround fact that it can't determine if invocation is due to
+          # upgrade or install
+     prep-restart) cwa_prep_restart ;;
+     cond-restart) cwa_cond_restart ;;
+     preun) cwa_preun ;;
+     *)
+          echo "Invalid action: ${action} ${UsageString}" >&2
+          exit 1
+          ;;
+     esac
+     exit 0
+}
+
+main "$@"
