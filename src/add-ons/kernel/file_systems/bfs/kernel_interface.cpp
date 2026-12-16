@@ -909,6 +909,14 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
 		if (!inode->IsFile())
 			return B_BAD_VALUE;
 
+		// A gap fill by a concurrent write must not run into this resize
+		// (see Inode::WriteAt()).
+		while (inode->GapFillRunning()) {
+			rw_lock_write_unlock(&inode->Lock());
+			inode->WaitForGapFill();
+			rw_lock_write_lock(&inode->Lock());
+		}
+
 		off_t oldSize = inode->Size();
 
 		status_t status = inode->SetFileSize(transaction, stat->st_size);
@@ -916,12 +924,17 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
 			return status;
 
 		// fill the new blocks (if any) with zeros
-		if ((mask & B_STAT_SIZE_INSECURE) == 0) {
+		if ((mask & B_STAT_SIZE_INSECURE) == 0 && oldSize < inode->Size()) {
 			// We must not keep the inode locked during a write operation,
-			// or else we might deadlock.
+			// or else we might deadlock. Writers into the new range wait
+			// until it is filled, or the fill would overwrite their data
+			// with zeros (issue 1146).
+			off_t newSize = inode->Size();
+			inode->BeginGapFill(oldSize, newSize);
 			rw_lock_write_unlock(&inode->Lock());
-			inode->FillGapWithZeros(oldSize, inode->Size());
+			inode->FillGapWithZeros(oldSize, newSize);
 			rw_lock_write_lock(&inode->Lock());
+			inode->EndGapFill();
 		}
 
 		if (!inode->IsDeleted()) {
