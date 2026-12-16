@@ -1133,7 +1133,9 @@ GICv3ITS::_ReleaseVector(uint32 index)
 
 // With a two-level device table, the level-2 page covering a DeviceID has to
 // exist before the MAPD that uses it. Pages are allocated on first use and
-// never freed (they are shared by every DeviceID in their range).
+// never freed (they are shared by every DeviceID in their range). A page is
+// one granule: at the 4K every metal so far accepts, 512 DeviceIDs for 8 KiB
+// of contiguous memory (see gicv3_its_table.h).
 status_t
 GICv3ITSUnit::_EnsureDeviceTableLevel2(uint32 deviceID)
 {

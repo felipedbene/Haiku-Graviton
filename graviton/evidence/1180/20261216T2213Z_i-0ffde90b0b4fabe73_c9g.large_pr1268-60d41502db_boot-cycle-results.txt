@@ -1,0 +1,3 @@
+22:21:47 i-0ffde90b0b4fabe73 boot 1 via reboot: good | trigger 22:21:13 (local) | ssm Online@22:21:44 | login yes | boot-to-app_server 23.1s | rwp-lines 0 | guard-lines 0 | capture full
+22:22:25 i-0ffde90b0b4fabe73 boot 2 via reboot: good | trigger 22:21:47 (local) | ssm Online@22:22:20 | login yes | boot-to-app_server 22.4s | rwp-lines 0 | guard-lines 0 | capture full
+22:22:25 i-0ffde90b0b4fabe73 done

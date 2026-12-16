@@ -1,0 +1,34 @@
+# SSM command history for the #1172 acceptance boxes (read 20261216T181609Z, us-east-2).
+# Columns: CommandId, Status, StatusDetails, RequestedDateTime (aws ssm list-command-invocations --instance-id <id>). PingStatus is gone: SSM drops a node from describe-instance-information once it is terminated.
+== i-059122ed6b245699a c7g.large
+4f24d48c-a77c-4ede-88b6-d1ace7ed54c6	Success	Success	2026-12-14T20:30:59.189000+00:00
+b9308ae2-c486-41a5-ba1c-1b3131cef326	Failed	Failed	2026-12-14T20:30:36.081000+00:00
+f602d3e1-06db-4bd0-a6e6-28a0fca4475f	Failed	Failed	2026-12-14T20:25:58+00:00
+707bed93-d888-4ad8-b320-cc3c7a0e2c1a	Success	Success	2026-12-14T20:25:53.111000+00:00
+describe-instance-information: 0 entries (node deregistered after termination)
+== i-0bc61d9a7e35e9fd3 c8g.large
+4187cb48-41ad-4f84-aa45-aec5a038e86c	Success	Success	2026-12-14T20:35:25.880000+00:00
+4386429f-9c26-4c40-89c8-81f001cf8b61	Failed	Failed	2026-12-14T20:35:02.339000+00:00
+5354847c-f15a-4531-af91-faa39b45fda1	Failed	Failed	2026-12-14T20:34:22.652000+00:00
+describe-instance-information: 0 entries (node deregistered after termination)
+== i-083d8c1798aade734 c9g.large
+f3b7956d-1197-4509-a0e0-8ab832548589	Success	Success	2026-12-14T20:37:21.913000+00:00
+0df0587c-97f2-4862-99de-8e4ff6c64c1a	Success	Success	2026-12-14T20:36:51.073000+00:00
+6fef7fa0-d025-4fd3-bef9-277218455f3e	Success	Success	2026-12-14T20:36:31.898000+00:00
+d70ff612-dc27-462b-a6d7-3e29ff6947a2	Failed	Failed	2026-12-14T20:36:22.481000+00:00
+110c4f45-c72e-4625-a829-d7864a9e1ff6	Failed	Failed	2026-12-14T20:36:15.461000+00:00
+describe-instance-information: 0 entries (node deregistered after termination)
+== i-01e68ac50cea64a7a c7g.metal
+77f7b32d-83dc-4b09-9ece-095dcf69ecf1	Success	Success	2026-12-14T20:37:21.945000+00:00
+69003df1-c758-4af6-b0d6-7b8816312fa7	Success	Success	2026-12-14T20:36:51.039000+00:00
+cf5f6b24-2ba2-4f43-84dd-912c45972088	Success	Success	2026-12-14T20:35:25.868000+00:00
+3fc85247-914c-4a01-b81d-9719e4b72fcf	Failed	Failed	2026-12-14T20:35:02.302000+00:00
+c047716b-b700-437c-9c69-a3970988a5c1	Failed	Failed	2026-12-14T20:34:06.009000+00:00
+describe-instance-information: 0 entries (node deregistered after termination)
+== i-039a2e9f5285bba91 c8g.metal-24xl
+e121fe1a-e26e-4812-8569-4b23da7d4876	Success	Success	2026-12-14T20:37:21.891000+00:00
+4613e9ce-3da7-468c-a389-3d6a01539837	Success	Success	2026-12-14T20:36:51.064000+00:00
+e8fb225d-5d30-4377-aa54-324999c90597	Success	Success	2026-12-14T20:35:25.857000+00:00
+f6b81e08-bdbb-496f-a833-50b1b37333fb	Failed	Failed	2026-12-14T20:35:02.336000+00:00
+c047716b-b700-437c-9c69-a3970988a5c1	Failed	Failed	2026-12-14T20:34:06.018000+00:00
+describe-instance-information: 0 entries (node deregistered after termination)

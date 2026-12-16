@@ -149,7 +149,12 @@ map_through(const uint8_t* node, uint32_t id, uint32_t* outID,
 	// A match on the last ID of a range is kept only as a fallback: firmware
 	// that wrote "number of IDs" instead of "number minus one" produces
 	// adjacent ranges overlapping by one, and the next range is the right one
-	// for that ID (Linux iort_id_map() check_overlap, -EAGAIN).
+	// for that ID. Only a range that starts at the ID may replace the
+	// fallback; any other later range that also covers it is a conflicting
+	// mapping and is ignored, so the fallback stands. That is Linux's rule
+	// (drivers/acpi/arm64/iort.c, iort_id_map(): -EAGAIN for the end-of-range
+	// match, then with check_overlap set "if (rid_in != map->input_base)
+	// return -ENXIO;").
 	bool haveFallback = false;
 	uint32_t fallbackID = 0;
 	uint32_t fallbackReference = 0;
@@ -179,6 +184,8 @@ map_through(const uint8_t* node, uint32_t id, uint32_t* outID,
 		const uint32_t idCount = read32(map + kMappingIdCount);
 		// The range is inclusive: ID Count is the number of IDs minus one.
 		if (id < inputBase || (uint64_t)id > (uint64_t)inputBase + idCount)
+			continue;
+		if (haveFallback && id != inputBase)
 			continue;
 
 		if (idCount != 0 && (uint64_t)id == (uint64_t)inputBase + idCount) {

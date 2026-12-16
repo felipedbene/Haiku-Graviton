@@ -59,6 +59,12 @@ struct ModelIts {
 	int			hangDiscardAt;		// the same at the Nth DISCARD
 	int			hangSyncAt;			// ... at the Nth SYNC
 	int			hangInvallAt;		// ... at the Nth INVALL
+	// GITS_BASER fault injection (#1180): Indirect is RES0 (no two-level
+	// tables), and the ITS supports only one page size, which every
+	// GITS_BASER write reads back with instead of the one asked for.
+	bool		noIndirect;
+	bool		forcePageSize;
+	uint64		forcedPageSize;		// GITS_BASER_PAGE_SIZE_*
 	int			discardCount;
 	int			syncCount;
 	int			invallCount;
@@ -570,6 +576,12 @@ gic_write64(addr_t address, uint64 value)
 			// Type and entry size are read-only; the rest is taken as asked.
 			const uint64 readOnly = (7ull << 56) | (0x1full << 48);
 			its->baser[n] = (its->baser[n] & readOnly) | (value & ~readOnly);
+			if (its->noIndirect)
+				its->baser[n] &= ~GITS_BASER_INDIRECT;
+			if (its->forcePageSize) {
+				its->baser[n] = (its->baser[n] & ~GITS_BASER_PAGE_SIZE_MASK)
+					| its->forcedPageSize;
+			}
 			return;
 		}
 		violation("64-bit write to unmodelled ITS register");
@@ -1720,6 +1732,163 @@ test_vector_failure_tears_down_its()
 }
 
 
+// #1180: an ITS with more DeviceID bits than a 1 MiB flat table covers
+// (c8g.metal-24xl: Devbits 20). devbits replaces GITS_TYPER.Devbits.
+static ModelIts&
+add_wide_its(uint32 id, uint32 devbits)
+{
+	ModelIts& its = add_its(id);
+	its.typer = (its.typer & ~(0x1full << 13)) | ((uint64)(devbits - 1) << 13);
+	return its;
+}
+
+
+static int
+count_areas(const char* name, bool freed)
+{
+	int n = 0;
+	for (const auto& area : sAreas) {
+		if (area.second.name == name && area.second.freed == freed)
+			n++;
+	}
+	return n;
+}
+
+
+// #1180 item 5, c8g.metal-24xl with Indirect accepted: a 16 KiB level-1 array
+// at the 4K granule (as on hardware, graviton/evidence/1172), and the level-2
+// page for a DeviceID allocated, and named valid by its level-1 entry, before
+// that DeviceID's MAPD.
+static void
+test_two_level_device_table()
+{
+	reset_world(4);
+	add_wide_its(2, 20);
+	GICv3ITS* its = boot();
+	check(its != NULL, "Init failed");
+	if (its == NULL)
+		return;
+
+	const ModelIts& model = *its_by_id(2);
+	check((model.baser[0] & GITS_BASER_VALID) != 0
+		&& (model.baser[0] & GITS_BASER_INDIRECT) != 0
+		&& (model.baser[0] & GITS_BASER_PAGE_SIZE_MASK)
+			== GITS_BASER_PAGE_SIZE_4K
+		&& (model.baser[0] & 0xff) == 3, "device BASER is not two-level, "
+		"4K, 4 pages");
+	check(logged("device table: two-level, 16384 bytes, 20 DeviceID bits "
+		"(ITS has 20), entry 8 bytes, granule 4096"), "geometry not reported");
+
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x32c00, 1, start, address, data) == B_OK
+		&& model.devices.count(0x32c00) == 1, "DeviceID 0x32c00 not mapped");
+	check(count_areas("gicv3-its-device-l2", false) == 1,
+		"no level-2 page for DeviceID 0x32c00");
+	const uint64* level1 = (const uint64*)physical_to_host(
+		baser_address(model.baser[0]));
+	const uint64 entry = level1[0x32c00 / 512];
+	bool inPage = false;
+	for (const auto& area : sAreas) {
+		if (area.second.name == "gicv3-its-device-l2"
+			&& area_contains(area.second, entry & 0x000ffffffffff000ull))
+			inPage = true;
+	}
+	check((entry & (1ull << 63)) != 0 && inPage,
+		"level-1 entry 0x196 does not name the level-2 page");
+	check(its->AllocateVectors(2, 0x32dff, 1, start, address, data) == B_OK
+		&& count_areas("gicv3-its-device-l2", false) == 1,
+		"a DeviceID in the same 512 got a second level-2 page");
+	check(its->AllocateVectors(2, 0x32e00, 1, start, address, data) == B_OK
+		&& count_areas("gicv3-its-device-l2", false) == 2,
+		"DeviceID 0x32e00 (next 512) got no level-2 page of its own");
+	check_no_violations();
+	delete its;
+}
+
+
+// #1180 item 5: the ITS refuses two-level tables (GITS_BASER.Indirect is
+// RES0). _InitTables() must drop the two-level attempt -- invalidating the
+// BASER before freeing the table -- and fall back to a flat table, which at
+// the 4K granule is clamped to 256 pages, 1 MiB, 17 DeviceID bits. DeviceIDs
+// past 17 bits are then refused rather than indexed past the table.
+static void
+test_two_level_refused_falls_back_flat()
+{
+	reset_world(4);
+	add_wide_its(2, 20).noIndirect = true;
+	GICv3ITS* its = boot();
+	check(its != NULL, "Init failed when the ITS refused two-level tables");
+	if (its == NULL)
+		return;
+
+	const ModelIts& model = *its_by_id(2);
+	check((model.baser[0] & GITS_BASER_VALID) != 0
+		&& (model.baser[0] & GITS_BASER_INDIRECT) == 0
+		&& (model.baser[0] & 0xff) == 255, "device BASER is not flat, 256 "
+		"pages");
+	check(logged("device table: flat, 1048576 bytes, 17 DeviceID bits (ITS "
+		"has 20), entry 8 bytes, granule 4096"), "flat fallback not reported");
+	// The refused two-level table is freed (after BASER0 was cleared: the
+	// model flags a free under a valid BASER); device + collection stay.
+	check(count_areas("gicv3-its-table", true) == 1
+		&& count_areas("gicv3-its-table", false) == 2,
+		"refused two-level table leaked, or a live table freed");
+
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x1ffff, 1, start, address, data) == B_OK
+		&& model.devices.count(0x1ffff) == 1, "DeviceID 0x1ffff not mapped");
+	check(its->AllocateVectors(2, 0x32c00, 1, start, address, data) != B_OK
+		&& model.devices.count(0x32c00) == 0,
+		"DeviceID 0x32c00 mapped past a 17-bit table");
+	check(count_areas("gicv3-its-device-l2", false) == 0,
+		"level-2 page allocated for a flat table");
+	check_no_violations();
+	delete its;
+}
+
+
+// #1180 item 5: both retries in one table. The ITS takes only 64K pages and
+// refuses two-level: 4K two-level is answered with 64K, 64K two-level with
+// no Indirect, and the device table ends up flat at 64K: 8 MiB, 128 pages,
+// all 20 bits.
+static void
+test_granule_and_two_level_refused()
+{
+	reset_world(4);
+	ModelIts& wide = add_wide_its(2, 20);
+	wide.noIndirect = true;
+	wide.forcePageSize = true;
+	wide.forcedPageSize = GITS_BASER_PAGE_SIZE_64K;
+	GICv3ITS* its = boot();
+	check(its != NULL, "Init failed");
+	if (its == NULL)
+		return;
+
+	const ModelIts& model = *its_by_id(2);
+	check((model.baser[0] & GITS_BASER_VALID) != 0
+		&& (model.baser[0] & GITS_BASER_INDIRECT) == 0
+		&& (model.baser[0] & GITS_BASER_PAGE_SIZE_MASK)
+			== GITS_BASER_PAGE_SIZE_64K
+		&& (model.baser[0] & 0xff) == 127, "device BASER is not flat, 64K, "
+		"128 pages");
+	check(logged("device table: flat, 8388608 bytes, 20 DeviceID bits (ITS "
+		"has 20), entry 8 bytes, granule 65536"), "geometry not reported");
+	// Device table: the 4K and the 64K two-level attempts; collection table:
+	// the 4K attempt.
+	check(count_areas("gicv3-its-table", true) == 3
+		&& count_areas("gicv3-its-table", false) == 2,
+		"refused tables leaked, or a live table freed");
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x32c00, 1, start, address, data) == B_OK
+		&& model.devices.count(0x32c00) == 1, "DeviceID 0x32c00 not mapped");
+	check_no_violations();
+	delete its;
+}
+
+
 struct Test {
 	const char*	name;
 	void		(*run)();
@@ -1757,6 +1926,11 @@ static const Test kTests[] = {
 	{ "1215-initlpis-failure-tears-down-its",
 		test_initlpis_failure_tears_down_its },
 	{ "1215-vector-failure-tears-down-its", test_vector_failure_tears_down_its },
+	{ "1180-two-level-device-table", test_two_level_device_table },
+	{ "1180-two-level-refused-falls-back-flat",
+		test_two_level_refused_falls_back_flat },
+	{ "1180-granule-and-two-level-refused",
+		test_granule_and_two_level_refused },
 };
 
 

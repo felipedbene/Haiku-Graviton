@@ -18,6 +18,12 @@ ITS (its doorbell). No AWS access.
              loader-first-its  the loader's MADT walk keeps only the first ITS
              pci-drops-its-id  the bus manager drops the IORT's ITS ID
                         (pci_msi_route.h), so every device asks for any ITS
+             overlap-any  any later range covering an end-of-range match
+                        replaces it, not only one that starts at the RID
+                        (looser than Linux iort_id_map(), #1180)
+             no-deviceid-valid  the SMMUv3 revision >= 5 DEVICEID_VALID
+                        branch is gone, so revision 5 nodes fall back to the
+                        GSIV rule (#1180)
 
 Covered from the real sources: the loader's MADT ITS walk (madt_its.h), the
 IORT walk (IORT.cpp), the bus manager's route (pci_msi_route.h) and the
@@ -251,6 +257,53 @@ def synthetic_overlap():
 	second. Non-zero RC input base too."""
 	return build([ITS_NODE, (2, 0, rc_data(4), [
 		(0x100, 0x100, 0x1000, 0, 0), (0x200, 0x100, 0x2000, 0, 0)])])
+
+
+def synthetic_overlap_conflict(start_range=False):
+	"""Linux's overlap rule (#1180): [0x100, 0x200] -> 0x1000 ends at 0x200,
+	and [0x180, 0x280] -> 0x5000 also covers 0x200 but does not start there.
+	Linux (iort_id_map(), check_overlap) ignores the second for 0x200 and keeps
+	the end-of-range match, 0x1100. With start_range a third range
+	[0x200, 0x300] -> 0x2000 follows, and does start at 0x200: it wins."""
+	maps = [(0x100, 0x100, 0x1000, 0, 0), (0x180, 0x100, 0x5000, 0, 0)]
+	if start_range:
+		maps.append((0x200, 0x100, 0x2000, 0, 0))
+	return build([ITS_NODE, (2, 0, rc_data(6), maps)])
+
+
+def smmu_v3_data(flags=0, gsivs=(0xc3, 0xc4, 0xc5, 0xc6), index=0):
+	"""SMMUv3 node data after the 16-byte header, up to and including the
+	Device ID Mapping Index (offset 64), so mappings start at 68."""
+	d = bytearray(68 - 16)
+	d[24 - 16:28 - 16] = le32(flags)
+	for i, gsiv in enumerate(gsivs):
+		d[44 - 16 + 4 * i:48 - 16 + 4 * i] = le32(gsiv)
+	d[64 - 16:68 - 16] = le32(index)
+	return bytes(d)
+
+
+def synthetic_smmu_rev5(deviceid_valid):
+	"""RC (segment 8) -> SMMUv3 revision 5 -> ITS, with every GSIV wired, so
+	only the revision >= 5 branch of smmu_v3_own_mapping_index() can tell
+	what the Device ID Mapping Index means (#1180).
+
+	deviceid_valid: DEVICEID_VALID set and index 0 naming the SMMU's own MSI
+	mapping, a range that covers every stream (output 0x9999 + id). It has to
+	be skipped: streams map through mapping 1 to 0x50000 + stream. The GSIV
+	rule (all wired -> no own mapping) would not skip it.
+
+	not deviceid_valid: DEVICEID_VALID clear, one GSIV unwired, index 0 the
+	only mapping and the stream path. The index is not meaningful and must
+	not be skipped; the GSIV rule (a GSIV unwired -> index meaningful) would
+	skip it and leave no mapping."""
+	if deviceid_valid:
+		data = smmu_v3_data(flags=1 << 4)
+		maps = [(0, 0xffffffff, 0x9999, 0, 0), (0x10000, 0xffff, 0x50000, 0, 0)]
+	else:
+		data = smmu_v3_data(flags=0, gsivs=(0xc3, 0, 0xc5, 0xc6))
+		maps = [(0x10000, 0xffff, 0x50000, 0, 0)]
+	return build([ITS_NODE, (4, 5, data, maps),
+		(2, 0, rc_data(8), [(0, 0xffff, 0x10000, 1, 0)])])
 
 
 def synthetic_its_ids():
@@ -535,6 +588,18 @@ int main()
 	map("overlap", overlap, sizeof(overlap), 4, 0x0200, IORT_OK, 0x2000);
 	map("overlap", overlap, sizeof(overlap), 4, 0x0300, IORT_OK, 0x2100);
 	map("overlap", overlap, sizeof(overlap), 4, 0x00ff, IORT_NO_MAPPING, 0);
+	// Linux's overlap rule (#1180): a later range replaces an end-of-range
+	// match only if it starts at the RID.
+	map("overlap-conflict", overlapConflict, sizeof(overlapConflict), 6, 0x0200, IORT_OK, 0x1100);
+	map("overlap-conflict", overlapConflict, sizeof(overlapConflict), 6, 0x01ff, IORT_OK, 0x10ff);
+	map("overlap-conflict", overlapConflict, sizeof(overlapConflict), 6, 0x0201, IORT_OK, 0x5081);
+	map("overlap-conflict-then-start", overlapConflictStart, sizeof(overlapConflictStart), 6, 0x0200, IORT_OK, 0x2000);
+	map("overlap-conflict-then-start", overlapConflictStart, sizeof(overlapConflictStart), 6, 0x0201, IORT_OK, 0x5081);
+	// SMMUv3 revision 5 (#1180): with every GSIV wired only DEVICEID_VALID
+	// says the index names the SMMU's own MSI mapping; with it clear the
+	// index means nothing even though a GSIV is unwired.
+	map("smmu-rev5 DEVICEID_VALID", smmuRev5Valid, sizeof(smmuRev5Valid), 8, 0x0123, IORT_OK, 0x50123);
+	map("smmu-rev5 no DEVICEID_VALID", smmuRev5NoValid, sizeof(smmuRev5NoValid), 8, 0x0123, IORT_OK, 0x50123);
 	map("smmu-v2", smmuv2, sizeof(smmuv2), 5, 0x0028, IORT_OK, 0x40028);
 	map("truncated", c8gm, 47, 3, 0, IORT_NO_TABLE, 0);
 	map("truncated", c8gm, 0xb4, 3, 0, IORT_NO_TABLE, 0);
@@ -584,6 +649,8 @@ MUTATIONS = {
 		"	return IORT_ITS_ID_NONE;"),
 	"loader-first-its": (MADT_H, "			if (found < max) {", "			if (found < (max != 0 ? 1u : 0u)) {"),
 	"pci-drops-its-id": (ROUTE_H, "	*controllerID = controller;", "	(void)controller;"),
+	"overlap-any": (IORT_CPP, "		if (haveFallback && id != inputBase)\n			continue;\n", ""),
+	"no-deviceid-valid": (IORT_CPP, "	if (node[kNodeRevision] >= 5) {", "	if (false) {"),
 }
 
 
@@ -613,6 +680,10 @@ def run(mutation):
 		+ c_array("c8gmRev5Plain", patched_c8gm(single_on_smmu=False, rev5=True, deviceid_valid=True))
 		+ c_array("rcsingle", synthetic_rc_single())
 		+ c_array("overlap", synthetic_overlap())
+		+ c_array("overlapConflict", synthetic_overlap_conflict())
+		+ c_array("overlapConflictStart", synthetic_overlap_conflict(start_range=True))
+		+ c_array("smmuRev5Valid", synthetic_smmu_rev5(True))
+		+ c_array("smmuRev5NoValid", synthetic_smmu_rev5(False))
 		+ c_array("itsids", synthetic_its_ids())
 		+ c_array("smmuv2", synthetic_smmu_v2()))
 	work = tempfile.mkdtemp(prefix="iort-selftest-")
