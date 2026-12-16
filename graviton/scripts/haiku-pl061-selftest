@@ -31,7 +31,11 @@ while the re-arm hook is inside its queue_dpc() or its add_timer(): uninit
 must wait for it, so nothing reaches a deleted DPC queue and no timer is
 left set on a freed controller. The harness is single-threaded, so "another
 CPU" is uninit run from inside that call; if uninit waits (spin()), the
-harness unwinds it, lets the hook finish, and runs uninit again.
+harness unwinds it, lets the hook finish, and runs uninit again. One more
+runs uninit after the hook re-added its timer and dropped its count but
+before timer_interrupt() is done with it: the cancel_timer() shim follows
+timer.cpp and does not unlink the timer of a hook it sees running, so uninit
+has to cancel twice.
 
   --mutate   run each mutation below and check that it is noticed:
              legacy        the driver as it was before #1209 (bf97d20ca6)
@@ -43,6 +47,7 @@ harness unwinds it, lets the hook finish, and runs uninit again.
              take-closing  gate: a dispatch run by uninit evaluates AML
              arm-unlocked  driver: pl061_arm() writes GPIOIE without the lock
              no-wait       driver: uninit does not wait for calls in flight
+             one-cancel    driver: uninit calls cancel_timer() only once
              drop-latched  register model: re-enabling a pin drops its latch
                            (checks the scenarios, not the driver)
 
@@ -185,12 +190,23 @@ struct timer { timer* next; int64 schedule_time; void* user_data; uint16 flags;
 static timer* sTimer = NULL;
 static int64 sTimerAt = 0;
 static void (*sOnAddTimer)() = NULL;	// runs once, inside the next add_timer()
+static void (*sOnHookReturn)() = NULL;	// runs once, as the next hook returns
 static status_t add_timer(timer* t, timer_hook hook, bigtime_t period, int32) {
 	if (sOnAddTimer != NULL) { void (*f)() = sOnAddTimer; sOnAddTimer = NULL; f(); }
 	if (sTimer != NULL) SHIM_FAIL("add_timer on a timer that is set");
 	t->hook = hook; sTimer = t; sTimerAt = sNow + period; return B_OK;
 }
+// timer_interrupt()'s cpuData.current_event: set from before the hook is
+// called until after it returns (timer.cpp:265-292), so also in the window
+// after the hook's last statement.
+static timer* sTimerRunning = NULL;
 static bool cancel_timer(timer* t) {
+	// timer.cpp:415-428: for the event whose hook is running, cancel_timer()
+	// clears current_event, waits for the hook to return and returns -- it
+	// does not unlink the timer, even if the hook re-added it. The harness is
+	// single-threaded: a cancel from "another CPU" happens only from a hook
+	// that has already returned (sOnHookReturn), so the wait is over at once.
+	if (t == sTimerRunning) { sTimerRunning = NULL; return true; }
 	if (sTimer == t) { sTimer = NULL; return false; }
 	return true;
 }
@@ -263,10 +279,16 @@ static dpc_module_info* sDPC = &sDPCShim;
 static void delete_area(area_id) {}
 
 // The controller is never really freed, so a use after uninit is reported,
-// not a crash.
+// not a crash. Only a delete of the controller setup() made counts: the
+// harness's own containers allocate and free too.
 static bool sBusFreed = false;
-void operator delete(void*) noexcept { sBusFreed = true; }
-void operator delete(void*, size_t) noexcept { sBusFreed = true; }
+static void* sWatchedBus = NULL;
+static void watched_delete(void* p) {
+	if (p != NULL && p == sWatchedBus) { sBusFreed = true; return; }
+	free(p);
+}
+void operator delete(void* p) noexcept { watched_delete(p); }
+void operator delete(void* p, size_t) noexcept { watched_delete(p); }
 static void remove_io_interrupt_handler(int32, int32 (*)(void*), void*) {}
 
 // PL061 register model
@@ -342,8 +364,15 @@ static void advance(pl061_info* bus, int64 t) {
 			sDpcFree = sNow;
 		} else {
 			timer* tm = sTimer; sTimer = NULL;
+			sTimerRunning = tm;
 			sIntsDisabled = true;
 			tm->hook(tm);
+			// The hook has returned, timer_interrupt() has not yet cleared
+			// current_event.
+			if (sOnHookReturn != NULL) {
+				void (*f)() = sOnHookReturn; sOnHookReturn = NULL; f();
+			}
+			sTimerRunning = NULL;
 			sIntsDisabled = false;
 			if ((sRIS & sIE) != 0) interrupt(bus);
 		}
@@ -358,9 +387,11 @@ static pl061_info* setup(uint8 pins) {
 	sEvaluationsInUninit = 0; sInUninit = false; sRuns.clear(); sInterrupts = 0;
 	sLivelock = false; sIntsDisabled = false; sLocksHeld = 0;
 	sOnAddTimer = NULL; sOnQueueDpc = NULL; sUninitNested = false;
-	sUninitWaited = 0; sBusFreed = false;
+	sUninitWaited = 0; sBusFreed = false; sOnHookReturn = NULL;
+	sTimerRunning = NULL;
 
 	pl061_info* bus = new pl061_info;
+	sWatchedBus = bus;
 #ifdef HAVE_PL061_INIT_STATE
 	pl061_init_state(bus);
 #else
@@ -590,6 +621,26 @@ main()
 		CHECK(sUninitWaited > 0, "uninit did not wait for the hook's add_timer()");
 		common("uninit vs hook add_timer");
 	}
+	{
+		printf("  uninit after the hook re-added its timer, before the hook "
+			"returned (#1221)\n");
+		pl061_info* b = setup(1);
+		sFailQueues = 2;			// the interrupt's and the hook's both fail
+		press(b, 1000, 1);
+		sNestedBus = b; sNestedDone = false;
+		// The hook re-adds its timer and drops its count; uninit runs before
+		// timer_interrupt() is done with it, so cancel_timer() sees the hook
+		// as running.
+		sOnHookReturn = nested_uninit;
+		advance(b, 1000 + kDelay + 10);
+		CHECK(sNestedDone, "uninit waited with nothing in flight");
+		if (!sNestedDone)
+			finish(b);
+		CHECK(sBusFreed, "controller never freed");
+		CHECK(sTimer == NULL, "cancel_timer() met the returning hook and left "
+			"the timer it re-added set: it fires on a freed controller");
+		common("uninit vs returning hook");
+	}
 
 	printf(failures ? "  => %d failure(s)\n" : "  => all passed\n", failures);
 	return failures ? 1 : 0;
@@ -635,6 +686,9 @@ def mutations(driver, gate):
 		"no-wait": (replace_once(driver,
 			"\twhile (atomic_get(&bus->inFlight) != 0)\n\t\tspin(1);\n", "",
 			"no-wait"), gate, False),
+		"one-cancel": (replace_once(driver,
+			"\tcancel_timer(&bus->rearmTimer);\n\tcancel_timer(&bus->rearmTimer);\n",
+			"\tcancel_timer(&bus->rearmTimer);\n", "one-cancel"), gate, False),
 		"drop-latched": (driver, gate, True),
 	}
 

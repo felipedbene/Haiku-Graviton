@@ -122,13 +122,15 @@ struct pl061_info {
 	spinlock		lock;
 	pl061_gate		gate;
 
-	// Calls the gate asked for -- queue_dpc(), add_timer() -- that have been
+	// Calls the gate asked for from the interrupt handler or the re-arm hook
+	// -- queue_dpc(), and add_timer() when that fails -- that have been
 	// decided under the lock but not made yet. Each path takes one in the
 	// same critical section as the gate's answer and drops it as its last
-	// touch of the controller. Uninit waits for zero after closing the gate:
-	// cancel_timer() does not remove a timer its own hook re-adds, and
-	// nothing stops a hook's queue_dpc() from reaching a queue that
-	// delete_dpc_queue() has freed (#1221).
+	// touch of the controller; both run with interrupts disabled. Uninit
+	// waits for zero after closing the gate, because nothing stops such a
+	// queue_dpc() from reaching a queue that delete_dpc_queue() has freed
+	// (#1221). The dispatch takes none: delete_dpc_queue() itself waits for
+	// it.
 	int32			inFlight;
 
 	pl061_event		events[PL061_PIN_COUNT];
@@ -306,7 +308,10 @@ pl061_queue_dispatch(pl061_info* bus)
 {
 	// queue_dpc() is documented to be callable from an interrupt handler.
 	// The gate never has more than one dispatch queued, so the queue cannot
-	// fill; what is left is B_CANCELED during uninit, which the gate ignores.
+	// fill, and uninit waits for this call (bus->inFlight) before
+	// delete_dpc_queue(), so it cannot see B_CANCELED either. A failure is
+	// therefore not expected; the retry is there so that one cannot leave the
+	// pins masked for good.
 	if (sDPC->queue_dpc(bus->dpcQueue, pl061_dispatch_events, bus) != B_OK) {
 		acquire_spinlock(&bus->lock);
 		const bool schedule = pl061_gate_queue_failed(&bus->gate);
@@ -378,18 +383,18 @@ pl061_dispatch_events(void* data)
 	}
 
 	// The pins stay masked until the hold-off has passed (pl061_rearm()).
+	// This add_timer() needs no bus->inFlight count: it runs on the DPC
+	// thread, and uninit's delete_dpc_queue() waits for that thread to exit
+	// (dpc.c: wait_for_thread()) before it cancels the timer.
 	state = disable_interrupts();
 	acquire_spinlock(&bus->lock);
 	const bool schedule = pl061_gate_dispatched(&bus->gate);
-	if (schedule)
-		atomic_add(&bus->inFlight, 1);
 	release_spinlock(&bus->lock);
 	restore_interrupts(state);
 
 	if (schedule) {
 		add_timer(&bus->rearmTimer, pl061_rearm, PL061_REARM_DELAY,
 			B_ONE_SHOT_RELATIVE_TIMER);
-		atomic_add(&bus->inFlight, -1);
 	}
 }
 
@@ -665,12 +670,12 @@ pl061_uninit_driver(void* cookie)
 	release_spinlock(&bus->lock);
 	restore_interrupts(state);
 
-	// A queue_dpc() or add_timer() decided before the gate closed may still be
-	// on its way, on another CPU, from the handler, the dispatch or the re-arm
-	// hook. Let each land before tearing down what it touches: once the count
-	// is zero, no path can queue a dispatch or set the timer again, so the
-	// delete_dpc_queue() and cancel_timer() below are the last word (#1221).
-	// The paths are a few instructions long and never block.
+	// A queue_dpc() (or the add_timer() after a failed one) decided before the
+	// gate closed may still be on its way, on another CPU, from the handler or
+	// the re-arm hook. Let each land before tearing down what it touches: once
+	// the count is zero, neither path can queue a dispatch or set the timer
+	// again (#1221). Both run with interrupts disabled, are a few
+	// instructions long and never block.
 	while (atomic_get(&bus->inFlight) != 0)
 		spin(1);
 
@@ -685,9 +690,19 @@ pl061_uninit_driver(void* cookie)
 	if (bus->dpcQueue != NULL)
 		sDPC->delete_dpc_queue(bus->dpcQueue);
 
-	// Last, after the only thing that sets it; waits for a hook that runs.
-	// With the gate closed and nothing in flight that hook enables, queues and
-	// sets nothing, so it cannot re-add the timer behind this cancel.
+	// Last, after everything that sets it, and twice. The re-arm hook drops
+	// its in-flight count inside pl061_queue_dispatch(), after it may have
+	// re-added the timer but before it has returned to timer_interrupt(),
+	// which only clears current_event once the hook is back
+	// (src/system/kernel/timer.cpp:265-292). A cancel_timer() in that window
+	// finds the hook "running": it waits for it and returns without unlinking
+	// the re-added timer (timer.cpp:415-428). When the first call returns, no
+	// hook is running any more, and with the gate closed and nothing in
+	// flight nothing can add the timer again; so the second call either
+	// unlinks the re-added timer or waits for a hook that does nothing.
+	// The return value is not used: neither call's says whether the timer
+	// can still fire.
+	cancel_timer(&bus->rearmTimer);
 	cancel_timer(&bus->rearmTimer);
 
 	if (bus->registersArea >= 0)
