@@ -18,6 +18,8 @@ Checked:
          invalidates its tables before freeing them, or leaks them if it will
          not go quiet; a device the IORT wires to an ITS that is not running
          is reported and gets the documented fallback
+  #1220  AllocateVectors() fails, and keeps the vectors off other devices, when
+         the SYNC after its last MAPTI or its closing INVALLs never complete
   #1215  an Init() that fails after the ITSes came up (no redistributor for
          the boot CPU, no interrupt vectors) disables every ITS, invalidates its
          BASERs and CBASER and frees its tables, command queue and registers

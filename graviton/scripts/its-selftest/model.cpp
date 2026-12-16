@@ -57,7 +57,11 @@ struct ModelIts {
 	int			hangMaptiAt;		// the queue stops at the Nth MAPTI, no
 									// Stalled bit, and never moves again
 	int			hangDiscardAt;		// the same at the Nth DISCARD
+	int			hangSyncAt;			// ... at the Nth SYNC
+	int			hangInvallAt;		// ... at the Nth INVALL
 	int			discardCount;
+	int			syncCount;
+	int			invallCount;
 	bool		hung;
 	int			submissionsWhileHung;	// CWRITER writes once hung: each
 									// one is a submission that times out
@@ -340,6 +344,14 @@ process_queue(ModelIts& its)
 			return;
 		}
 		if (type == GITS_CMD_DISCARD && ++its.discardCount == its.hangDiscardAt) {
+			its.hung = true;
+			return;
+		}
+		if (type == GITS_CMD_SYNC && ++its.syncCount == its.hangSyncAt) {
+			its.hung = true;
+			return;
+		}
+		if (type == GITS_CMD_INVALL && ++its.invallCount == its.hangInvallAt) {
 			its.hung = true;
 			return;
 		}
@@ -1267,6 +1279,48 @@ test_single_its_mismatched_id()
 }
 
 
+// #1220: the INVALLs that end AllocateVectors() never complete. The LPIs were
+// enabled in the table, but no redistributor was told to re-read it, so the
+// allocation has to fail, not report vectors that may never interrupt.
+static void
+test_final_invall_hang_fails_allocation()
+{
+	reset_world(8);
+	ModelIts& model = add_its(2);
+	add_its(3);
+	GICv3ITS* its = boot();
+	if (its == NULL) {
+		check(false, "Init failed");
+		return;
+	}
+
+	model.hangInvallAt = model.invallCount + 1;
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x10, 2, start, address, data) != B_OK,
+		"AllocateVectors succeeded although its INVALL never completed");
+	check(its_by_id(2)->hung, "the INVALL was never reached");
+	for (uint32 i = 0; i < 2; i++) {
+		check((property_byte(GIC_LPI_BASE + i) & GIC_LPI_CONFIG_ENABLE) == 0,
+			"LPI " + std::to_string(GIC_LPI_BASE + i) + " left enabled");
+	}
+	check(logged("invalidating the LPI configuration for DeviceID 0x10 "
+		"failed"), "failure not reported");
+
+	// Both events are still mapped in the dead ITS's ITT (no DISCARD could
+	// reach it), so their vectors must not be handed to another device.
+	uint32 other;
+	check(its->AllocateVectors(3, 0x20, 1, other, address, data) == B_OK
+		&& address == doorbell(3), "AllocateVectors on the healthy ITS");
+	check(other - start >= 2, "a vector still mapped on the dead ITS was "
+		"handed to another device");
+	check(timed_out_submissions(*its_by_id(2)) == 1, std::to_string(
+		timed_out_submissions(*its_by_id(2))) + " timed-out submissions, want 1");
+	check_no_violations();
+	delete its;
+}
+
+
 // #1215: what an Init() that fails after the ITSes came up must leave behind:
 // every ITS disabled, no valid GITS_BASER or CBASER, and its tables and command
 // queue handed back (Teardown() frees them only once the ITS is quiet and its
@@ -1315,6 +1369,47 @@ test_initlpis_failure_tears_down_its()
 }
 
 
+// #1220: the SYNC after the last MAPTI never completes. The MAPTI itself was
+// consumed, so the event is mapped: the allocation fails and that vector is
+// treated like the earlier ones (LPI disabled, kept, since DISCARD cannot run).
+static void
+test_last_sync_hang_fails_allocation()
+{
+	reset_world(8);
+	ModelIts& model = add_its(2);
+	add_its(3);
+	GICv3ITS* its = boot();
+	if (its == NULL) {
+		check(false, "Init failed");
+		return;
+	}
+
+	// Each MAPTI is followed by its SYNC: the third SYNC is the last MAPTI's.
+	model.hangSyncAt = model.syncCount + 3;
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x10, 3, start, address, data) != B_OK,
+		"AllocateVectors succeeded although its last SYNC never completed");
+	check(its_by_id(2)->hung, "the SYNC was never reached");
+	check(its_by_id(2)->itt.size() == 3, "expected all three events mapped, "
+		"found " + std::to_string(its_by_id(2)->itt.size()));
+	for (uint32 i = 0; i < 3; i++) {
+		check((property_byte(GIC_LPI_BASE + i) & GIC_LPI_CONFIG_ENABLE) == 0,
+			"LPI " + std::to_string(GIC_LPI_BASE + i) + " left enabled");
+	}
+
+	uint32 other;
+	check(its->AllocateVectors(3, 0x20, 1, other, address, data) == B_OK,
+		"AllocateVectors on the healthy ITS");
+	check(other - start >= 3, "a vector still mapped on the dead ITS (index "
+		+ std::to_string(other - 100) + ") was handed to another device");
+	check(timed_out_submissions(*its_by_id(2)) == 1, std::to_string(
+		timed_out_submissions(*its_by_id(2))) + " timed-out submissions, want 1");
+	check_no_violations();
+	delete its;
+}
+
+
 // #1215: the same once LPIs are up, when the kernel has no vectors to give.
 static void
 test_vector_failure_tears_down_its()
@@ -1353,6 +1448,10 @@ static const Test kTests[] = {
 	{ "1210-mapc-failure-drops-one-its", test_mapc_failure_drops_one_its },
 	{ "1210-mapc-failure-its-stays-busy", test_mapc_failure_its_stays_busy },
 	{ "single-its-mismatched-id", test_single_its_mismatched_id },
+	{ "1220-final-invall-hang-fails-allocation",
+		test_final_invall_hang_fails_allocation },
+	{ "1220-last-sync-hang-fails-allocation",
+		test_last_sync_hang_fails_allocation },
 	{ "1215-initlpis-failure-tears-down-its",
 		test_initlpis_failure_tears_down_its },
 	{ "1215-vector-failure-tears-down-its", test_vector_failure_tears_down_its },
