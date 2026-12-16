@@ -1,0 +1,14 @@
+# c7g.large i-059122ed6b245699a, 23 s after the acceptance probe (SSM command b9308ae2, 20:30:36Z) on the same instance and boot: same hostname ip-10-129-5-198, kernel built Dec 14 2026 20:14:48.
+# SSM command 4f24d48c-a77c-4ede-88b6-d1ace7ed54c6 (Success, 2026-12-14T20:30:59Z), script: sysinfo -cpu | head -5; sysinfo | head -8
+# Stdout as SSM returned it (aws ssm get-command-invocation, read 20261216T181609Z):
+2 ARM Neoverse-V1, revision 411fd401 running at 2598MHz
+
+Kernel name: kernel_arm64 built on: Dec 14 2026 20:14:48 version 0xa01
+2 ARM Neoverse-V1, revision 411fd401 running at 2598MHz
+
+3613102080 bytes free      (used/max  576090112 / 4189192192)
+                           (cached    221069312)
+     64951 semaphores free (used/max        585 /      65536)
+      4020 ports free      (used/max         76 /       4096)
+      3984 threads free    (used/max        112 /       4096)
+
