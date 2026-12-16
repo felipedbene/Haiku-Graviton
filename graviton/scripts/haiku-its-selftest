@@ -32,6 +32,13 @@ Checked:
   #1215  an Init() that fails after the ITSes came up (no redistributor for
          the boot CPU, no interrupt vectors) disables every ITS, invalidates its
          BASERs and CBASER and frees its tables, command queue and registers
+  #1180  the device table plan reaches the hardware: a two-level table at
+         the 4K granule gets its level-2 page, named by a valid level-1
+         entry, before the MAPD; an ITS that refuses two-level tables
+         (Indirect RES0), or also insists on 64K pages, gets a flat table
+         after _InitTables() retries, the refused tables are freed only after
+         their BASER is cleared, and DeviceIDs past the flat table's width
+         are refused
   queue  a command that stalls (sticky Stalled bit, as on hardware: the
          driver never writes CWRITER.Retry) or hangs (CREADR stops, no
          Stalled bit) ends the command stream on that ITS at once: one

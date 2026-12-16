@@ -23,8 +23,18 @@
 // first mapped. Small tables stay flat, so an ITS with 16 DeviceID bits (the
 // Nitro c7g/c8g/c9g.large) gets exactly the table it always had. Metal ITSes
 // are wider and do NOT keep the old table: c7g.metal has Devbits 18 (2 MiB
-// flat, so two-level with one 64K level-1 page, as Linux uses there, or 2 MiB
-// flat if Indirect is refused); c8g.metal-24xl has Devbits 20.
+// flat), c8g.metal-24xl has Devbits 20 (8 MiB flat).
+//
+// The granule is whatever the ITS accepts in GITS_BASER, not a fixed 64K. Both
+// metals accepted the 4K granule they advertise (graviton/evidence/1172,
+// "device table: two-level, ... granule 4096"), so c7g.metal gets one 4 KiB
+// level-1 page and c8g.metal-24xl a 16 KiB level-1 array. Each level-2 page
+// is then 4 KiB, 512 DeviceIDs, and costs 8 KiB of contiguous memory
+// (allocate_its_table() over-allocates by the alignment); c8g.metal-24xl's
+// DeviceIDs 0x30000-0x3ffff need at most 128 of them, 1 MiB. Linux uses 64K
+// pages on the same ITS ("psz 64K") only because it asks for 64K first. If
+// Indirect is refused the table is flat instead: 2 MiB (c7g.metal) or, at 4K,
+// the 256-granule clamp of 1 MiB and 17 DeviceID bits (c8g.metal-24xl).
 
 static const uint32_t kItsMaxDeviceTableBits = 24;
 	// Devbits can be 32; nothing on a PCI fabric needs more than 24, and 24 bits
