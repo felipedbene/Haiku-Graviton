@@ -44,8 +44,9 @@ Run Command work** with the real agent on DeBeOS/arm64.
 ## The package
 
 Current: `amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg`, **zlib-compressed**
-(`package create -z zlib`; size, sha256 and `DeBeOS-Source-Digest` are recorded
-in #1261 once the build from the pinned source is staged),
+(36,908,694 bytes; `package create -z zlib`, sha256
+`32e901b7c8360f4b314406926f1b2c8bd425de6430e963520ff685974a9cddac`, stamped
+`DeBeOS-Source-Digest: sha256:15a305ae0f070925c7a0996c297e09861a7b049f24d1300022815e2dcb207b59`),
 built from fork tag `3.3.3270.0-haiku.2` and staged at
 `s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/` with its
 `SOURCE-MANIFEST`. On Haiku it runs the Linux-gated step of
