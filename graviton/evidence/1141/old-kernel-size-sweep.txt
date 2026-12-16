@@ -1,0 +1,28 @@
+Haiku ip-10-129-11-151.us-east-2.comp R1~beta6+development hrev59996 Sep 18 2026 15:24:51 arm64 other Haiku
+38d9cbb828aafea736dd8eae42a8375ba3f4b3ad9934619fc33733c18b15e84c  /boot/system/kernel_arm64
+-rw-r--r-- 1 baron root 120495 Dec 15 19:57 /tmp/m1141/system/packages/zlib-1.3.2-1-arm64.hpkg
+--- first pass, fresh mount
+dd bs=512      0 bytes copied, 0.001035 s, 0.0 kB/s
+dd bs=1024     0 bytes copied, 0.001034 s, 0.0 kB/s
+dd bs=2048     0 bytes copied, 0.001033 s, 0.0 kB/s
+dd bs=4096     0 bytes copied, 0.00102 s, 0.0 kB/s
+dd bs=8192     114688 bytes (115 kB, 112 KiB) copied, 0.010105 s, 11.3 MB/s
+dd bs=16384    114688 bytes (115 kB, 112 KiB) copied, 0.001025 s, 112 MB/s
+dd bs=32768    98304 bytes (98 kB, 96 KiB) copied, 0.001037 s, 94.8 MB/s
+dd bs=65536    65536 bytes (66 kB, 64 KiB) copied, 0.001053 s, 62.2 MB/s
+dd bs=131072   0 bytes copied, 0.001041 s, 0.0 kB/s
+dd bs=1048576  0 bytes copied, 0.001054 s, 0.0 kB/s
+--- raw device reads
+dd raw bs=512      32768 bytes (33 kB, 32 KiB) copied, 0.037257 s, 880 kB/s
+dd raw bs=4096     262144 bytes (262 kB, 256 KiB) copied, 0.036961 s, 7.1 MB/s
+dd raw bs=8192     524288 bytes (524 kB, 512 KiB) copied, 0.037151 s, 14.1 MB/s
+dd raw bs=65536    4194304 bytes (4.2 MB, 4.0 MiB) copied, 0.052832 s, 79.4 MB/s
+dd raw bs=1048576  67108864 bytes (67 MB, 64 MiB) copied, 0.101739 s, 660 MB/s
+dd part1 bs=512      32768 bytes (33 kB, 32 KiB) copied, 0.03541 s, 925 kB/s
+dd part1 bs=4096     262144 bytes (262 kB, 256 KiB) copied, 0.036543 s, 7.2 MB/s
+dd part1 bs=8192     524288 bytes (524 kB, 512 KiB) copied, 0.038004 s, 13.8 MB/s
+dd part1 bs=65536    4194304 bytes (4.2 MB, 4.0 MiB) copied, 0.050632 s, 82.8 MB/s
+dd part1 bs=1048576  67108864 bytes (67 MB, 64 MiB) copied, 0.100212 s, 670 MB/s
+--- second pass on all
+cp: 14 of 27 failed
+Unregistered file disk device "/dev/disk/virtual/files/3/raw" (ID: 3)

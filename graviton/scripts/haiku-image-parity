@@ -50,13 +50,12 @@ Each of <A> and <B> is one of:
     is registered with `diskimage`, every partition is tried with a read-only
     `mount`, the one holding `system/packages` is used, and everything is
     unmounted/unregistered afterwards. Elsewhere, mount it yourself and pass the
-    directory. KNOWN LIMIT (#1141; DeBeOS hrev59996, measured on the #1138 run): reads
-    from a volume mounted off a `diskimage`-registered file fail with
-    B_BAD_ADDRESS once they reach larger files -- `package list`, Python's
-    read() and even `cp` of the 37 MB amazon_ssm_agent hpkg -- so this mode
-    stops with exit 2 on a real image. Until that is fixed, `dd` the image to
-    a spare block device (an EBS volume), mount its BFS partition read-only and
-    pass the directory;
+    directory. Needs an arm64 kernel with 74408357d8 (the physical map area,
+    trunk since 2026-11-04; measured on canonical ami-02db26ca181636cd2).
+    On an older kernel, such as the 2026-09 builder AMI ami-04f851071708c0c9f,
+    single-page reads from a `diskimage` volume fail with B_BAD_ADDRESS
+    (#1141), and this mode stops with exit 2. There, `dd` the image to a spare
+    block device, mount its BFS partition read-only and pass the directory;
   * a manifest JSON written earlier by `--manifest`, so two images that live on
     different hosts can be compared anywhere.
 
