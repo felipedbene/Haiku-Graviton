@@ -1,0 +1,2083 @@
+# sercap connect 22:20:53
+22:21:14.259 pl061: pin 3 signalled; running _E03
+22:21:14.302 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:21:14.365 unknown: [104831635:   399] Failed to decompress chunk data: General system error
+22:21:14.471 unknown: [104864919:   399] CachedDataReader::_ReadCacheLine(): Failed to read into cache (offset: 81330176, length: 65536), trying uncached read (offset: 81386095, length: 7114)
+22:21:14.471 unknown: [104941274:   399] Failed to decompress chunk data: General system error
+22:21:14.532 file_cache: read pages failed: General system error
+22:21:19.311 UEFI firmware (version  built at 09:00:00 on Nov  1 2018)
+22:21:19.966 [2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[0m[35m[40m[2J[01;01H[=3h[2J[01;01H[2J[01;01Hacpi_init: found ACPI RSDP signature at 0x00000000786e0014
+22:21:19.992 acpi: found rsdp at 0x00000000786e0014 oem id: AMAZON, rev 2
+22:21:20.028 acpi: rsdp points to rsdt at 0x786d0074
+22:21:20.033 acpi: found valid XSDT at 0x00000000786d00e8
+22:21:20.049 acpi: searching 9 entries for table 'SPCR'
+22:21:20.097 acpi: Looking for 'SPCR'. Skipping 'FACP'
+22:21:20.097 acpi: Looking for 'SPCR'. Skipping 'APIC'
+22:21:20.150 acpi: Found 'SPCR' @ 0x00000000786d011c
+22:21:20.150 acpi: spcr pci check: revision 2, length 80, pci 1d0f:8250 at 0:00:01.0
+22:21:20.202 acpi: spcr pci check: LocateHandleBuffer(PciRootBridgeIo) status 0x0, 3 handle(s)
+22:21:20.202 acpi: spcr pci check: bridge 0: segment 0, id read ok 0x82501d0f
+22:21:20.261 acpi: spcr pci check: id 0x82501d0f, command 0x12, BAR 0 0x80000000, BAR 1 0x0
+22:21:20.261 acpi: spcr pci check: uart at BAR 0 reads LCR 0x3, LSR 0x0
+22:21:20.300 acpi: spcr console 0x80000000, pci 1d0f:8250 at 0:00:01.0 has BAR 0 0x80000000
+22:21:20.352 discovered uart from acpi: base=80000000, irq=37, clock=0, reg_shift=0
+22:21:20.352 acpi: searching 9 entries for table 'APIC'
+22:21:20.352 acpi: Looking for 'APIC'. Skipping 'FACP'
+22:21:20.404 acpi: Found 'APIC' @ 0x00000000786d0114
+22:21:20.404 discovered gic its from acpi: id 0 at 10080000
+22:21:20.446 discovered gic from acpi: version=3, gicd=10000000, gicr=10200000 (size fdf0000), its=10080000, 2 pes
+22:21:20.498 acpi: pmu overflow gsiv (madt gicc performance interrupt) = 23
+22:21:20.498 acpi: searching 9 entries for table 'GTDT'
+22:21:20.498 acpi: Looking for 'GTDT'. Skipping 'FACP'
+22:21:20.551 acpi: Looking for 'GTDT'. Skipping 'APIC'
+22:21:20.551 acpi: Looking for 'GTDT'. Skipping 'SPCR'
+22:21:20.551 acpi: Found 'GTDT' @ 0x00000000786d0124
+22:21:20.603 generic timer from acpi gtdt (revision 2, 96 bytes):
+22:21:20.603   frequency: not stated by this table; kernel uses CNTFRQ_EL0
+22:21:20.657   counter block: 0xffffffffffffffff (not provided)
+22:21:20.657   sec-phys timer interrupt: 29
+22:21:20.657   phys timer interrupt: 30
+22:21:20.700   virt timer interrupt: 27
+22:21:20.700   hyp-phys timer interrupt: 26
+22:21:20.700 acpi: searching 9 entries for table 'FACP'
+22:21:20.753 acpi: Found 'FACP' @ 0x00000000786d010c
+22:21:20.753 discovered psci from acpi: conduit=hvc
+22:21:20.753 efi/fdt: Probing for device trees from UEFI...
+22:21:20.753 GOP protocol not found
+22:21:20.804 Welcome to the DeBeOS boot loader! (based on Haiku)
+22:21:20.804 Haiku revision: debeos-r70672-gedd7658fd5
+22:21:20.846 efi/network: EFI reports network unavaiable
+22:21:20.846 add_partitions_for(0x0000000078416558, mountFS = no)
+22:21:20.846 add_partitions_for(fd = 0, mountFS = no)
+22:21:20.899 0x00000000784165b0 Partition::Partition
+22:21:20.899 0x00000000784165b0 Partition::Scan()
+22:21:20.950 check for partitioning_system: GUID Partition Map
+22:21:20.950 EFI header: EFI PART
+22:21:20.950 EFI revision: 10000
+22:21:20.950 header size: 92
+22:21:20.950 header CRC: e455d6b9
+22:21:20.950 absolute block: 1
+22:21:21.003 alternate block: 41943039
+22:21:21.003 first usable block: 34
+22:21:21.003 last usable block: 41943006
+22:21:21.003 disk GUID: b613639e-f5fc-4689-ba71-1b42b2ac025c
+22:21:21.055 entries block: 2
+22:21:21.055 entry size:  128
+22:21:21.055 entry count: 128
+22:21:21.055 entries CRC: 72e826aa
+22:21:21.055 EFI header: EFI PART
+22:21:21.055 EFI revision: 10000
+22:21:21.107 header size: 92
+22:21:21.107 header CRC: ad40a37
+22:21:21.107 absolute block: 41943039
+22:21:21.107 alternate block: 1
+22:21:21.107 first usable block: 34
+22:21:21.149 last usable block: 41943006
+22:21:21.149 disk GUID: b613639e-f5fc-4689-ba71-1b42b2ac025c
+22:21:21.149 entries block: 41943007
+22:21:21.149 entry size:  128
+22:21:21.202 entry count: 128
+22:21:21.202 entries CRC: 72e826aa
+22:21:21.202 [  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+22:21:21.254       unique id: f80c73fc-4fa5-4da2-9384-03d3a6413ab0
+22:21:21.254       start block: 8192
+22:21:21.254       end block: 73727
+22:21:21.254       size: 31.999 MB
+22:21:21.255       attributes: 0
+22:21:21.297       name: EFI system partition
+22:21:21.297 [  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+22:21:21.349       unique id: 2891c5eb-4604-4df6-b81c-93f61b7fa06e
+22:21:21.349       start block: 73728
+22:21:21.349       end block: 41943006
+22:21:21.349       size: 20443.983 MB
+22:21:21.401       attributes: 0
+22:21:21.401       name: Haiku BFS
+22:21:21.401   priority: 960
+22:21:21.401 check for partitioning_system: Intel Partition Map
+22:21:21.453 intel: Found GPT signature, ignoring.
+22:21:21.453 check for partitioning_system: Intel Extended Partition
+22:21:21.516 efi_gpt_scan_partition(cookie = 0x00000000784166b8)
+22:21:21.516 0x000000007841a798 Partition::Partition
+22:21:21.516 0x00000000784165b0 Partition::AddChild 0x000000007841a798
+22:21:21.547 0x000000007841a798 Partition::SetParent 0x00000000784165b0
+22:21:21.547 new child partition!
+22:21:21.547 0x000000007841a898 Partition::Partition
+22:21:21.600 0x00000000784165b0 Partition::AddChild 0x000000007841a898
+22:21:21.600 0x000000007841a898 Partition::SetParent 0x00000000784165b0
+22:21:21.652 new child partition!
+22:21:21.704 0x00000000784165b0 Partition::Scan(): scan child 0x000000007841a798 (start = 4194304, size = 33554432, parent = 0x00000000784165b0)!
+22:21:21.704 0x000000007841a798 Partition::Scan()
+22:21:21.704 check for partitioning_system: GUID Partition Map
+22:21:21.746 check for partitioning_system: Intel Partition Map
+22:21:21.746 check for partitioning_system: Intel Extended Partition
+22:21:21.850 0x00000000784165b0 Partition::Scan(): scan child 0x000000007841a898 (start = 37748736, size = 21437070848, parent = 0x00000000784165b0)!
+22:21:21.850 0x000000007841a898 Partition::Scan()
+22:21:21.850 check for partitioning_system: GUID Partition Map
+22:21:21.902 check for partitioning_system: Intel Partition Map
+22:21:21.902 check for partitioning_system: Intel Extended Partition
+22:21:21.954 0x00000000784165b0 Partition::~Partition
+22:21:21.954 0x000000007841a798 Partition::SetParent 0x0000000000000000
+22:21:21.954 0x000000007841a898 Partition::SetParent 0x0000000000000000
+22:21:21.997 0x000000007841a898 Partition::_Mount check for file_system: BFS Filesystem
+22:21:21.997 PackageVolumeInfo::SetTo()
+22:21:22.049 PackageVolumeInfo::_InitState(): failed to parse activated-packages: No such file or directory
+22:21:22.101 load kernel kernel_arm64...
+22:21:22.744 smbios: found v2 at 0x000000007bec0000
+22:21:22.760 smbios: found v3 at 0x000000007bea0000
+22:21:22.766 smp: 2 cpus:
+22:21:22.796   cpu 0: mpidr 0x0, gicc interface 0
+22:21:22.848   cpu 1: mpidr 0x100, gicc interface 1
+22:21:22.848 Chosen UART:
+22:21:22.848   kind: 8250
+22:21:22.848   regs: 0x80000000, 0x1000
+22:21:22.848   irq: 37
+22:21:22.848   clock: 0
+22:21:22.848 Chosen interrupt controller:
+22:21:22.900   kind: gicv3
+22:21:22.900   regs: 0x10000000, 0x10000
+22:21:22.900         0x10200000, 0xfdf0000
+22:21:22.900 Generic timer from fdt:
+22:21:22.953   frequency: 0 Hz (not stated; kernel uses CNTFRQ_EL0)
+22:21:22.953   sec-phys: INTID 29
+22:21:22.953   phys: INTID 30
+22:21:22.953   virt: INTID 27
+22:21:22.953   hyp-phys: INTID 26
+22:21:22.953 kernel:
+22:21:23.005   text: 0xffff000000000000, 0x1d2000
+22:21:23.005   data: 0xffff0000001e2000, 0x167000
+22:21:23.005   entry: 0xffff000000093808
+22:21:23.047 rtc: firmware time is 2026-12-16 22:21:22 (1797459682)
+22:21:23.047 Kernel stack at 0xffff000002685000
+22:21:23.047 System provided memory map:
+22:21:23.099   phys: 0x40000000-0x77a43000, virt: 0x00000000-0x37a43000, size = 0x37a43000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:23.152   phys: 0x77a43000-0x78596000, virt: 0x00000000-0x00b53000, size = 0x00b53000, type: EfiLoaderData (0x2), attr: 0x8
+22:21:23.203   phys: 0x78596000-0x78620000, virt: 0x00000000-0x0008a000, size = 0x0008a000, type: EfiLoaderCode (0x1), attr: 0x8
+22:21:23.245   phys: 0x78620000-0x78630000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiACPIMemoryNVS (0xa), attr: 0x8
+22:21:23.298   phys: 0x78630000-0x786f0000, virt: 0x00000000-0x000c0000, size = 0x000c0000, type: EfiACPIReclaimMemory (0x9), attr: 0x8
+22:21:23.403   phys: 0x786f0000-0x78730000, virt: 0x00000000-0x00040000, size = 0x00040000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+22:21:23.455   phys: 0x78730000-0x7a571000, virt: 0x00000000-0x01e41000, size = 0x01e41000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:23.500   phys: 0x7a571000-0x7a573000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiBootServicesData (0x4), attr: 0x8
+22:21:23.551   phys: 0x7a573000-0x7a5fe000, virt: 0x00000000-0x0008b000, size = 0x0008b000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:23.603   phys: 0x7a5fe000-0x7b624000, virt: 0x00000000-0x01026000, size = 0x01026000, type: EfiBootServicesData (0x4), attr: 0x8
+22:21:23.655   phys: 0x7b624000-0x7b912000, virt: 0x00000000-0x002ee000, size = 0x002ee000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:23.697   phys: 0x7b912000-0x7bc00000, virt: 0x00000000-0x002ee000, size = 0x002ee000, type: EfiBootServicesCode (0x3), attr: 0x8
+22:21:23.752   phys: 0x7bc00000-0x7bd90000, virt: 0x00000000-0x00190000, size = 0x00190000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+22:21:23.797   phys: 0x7bd90000-0x7bfe0000, virt: 0x00000000-0x00250000, size = 0x00250000, type: EfiRuntimeServicesData (0x6), attr: 0x8000000000000008
+22:21:23.849   phys: 0x7bfe0000-0x7bfff000, virt: 0x00000000-0x0001f000, size = 0x0001f000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:23.902   phys: 0x7bfff000-0x7c000000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+22:21:23.953   phys: 0x7c000000-0x7f290000, virt: 0x00000000-0x03290000, size = 0x03290000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:23.998   phys: 0x7f290000-0x7f2c5000, virt: 0x00000000-0x00035000, size = 0x00035000, type: EfiBootServicesCode (0x3), attr: 0x8
+22:21:24.050   phys: 0x7f2c5000-0x80000000, virt: 0x00000000-0x00d3b000, size = 0x00d3b000, type: EfiBootServicesData (0x4), attr: 0x8
+22:21:24.102   phys: 0x400000000-0x4b8000000, virt: 0x00000000-0xb8000000, size = 0xb8000000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:24.154   phys: 0x09010000-0x09011000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiMemoryMappedIO (0xb), attr: 0x8000000000000001
+22:21:24.249   phys: 0x09050000-0x09051000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiMemoryMappedIO (0xb), attr: 0x8000000000000001
+22:21:24.249 Efi loader symbols offset: 0x78596000:
+22:21:24.249 Current Exception Level EL1
+22:21:24.302 TTBR0: 7fffb000 TTBRx: 1de7ec7edbadc0dc SCTLR: 30c519dd TCR: 580803510
+22:21:24.302 MMU Enabled, Granularity 4KB, bits 48
+22:21:24.302 Kernel entry accessibility W: 0 R: 0
+22:21:24.354 kernel_args: version 1, 7541 bytes
+22:21:24.354 Calling ExitBootServices. So long, EFI!
+22:21:24.354 Welcome to kernel debugger output!
+22:21:24.396 DeBeOS -- ARM-first, descended from Haiku/BeOS
+22:21:24.396 Haiku revision: debeos-r70672-gedd7658fd5, debug level: 2
+22:21:24.448 kernel build roottable-guard-1, compiled Dec 16 2026 18:21:19
+22:21:24.448 PSCI conduit: hvc
+22:21:24.448 arm64: thread pointer in TPIDR_EL1
+22:21:24.500 arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x410fd841)
+22:21:24.553 arm64_pmu: overflow interrupt gsiv from madt = 23 (architected PPI 7)
+22:21:24.553 arm64_pmu: PMUv3 present (PMUVer 6), 64 bit event counters, enabled by boot setting
+22:21:24.609 arm64: cpu 0 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+22:21:24.650 arm64_pmu: 1 of 2 event counters programmed on all CPUs (1 reserved for sampling)
+22:21:24.650 arm64_pmu:   [0] 0x0008 inst-retired
+22:21:24.702 arm64_pmu:   [1] 0x0011 cpu-cycles -- sampling, period 10000000 cycles
+22:21:24.702 early: pulling page 400002000 (1 so far)
+22:21:24.702 early: pulling page 400203000 (2 so far)
+22:21:24.751 early: pulling page 400404000 (3 so far)
+22:21:24.751 early: pulling page 400605000 (4 so far)
+22:21:24.751 kernel malloc: using slab_heap
+22:21:24.803 early: pulling page 40097b000 (5 so far)
+22:21:24.803 early: pulling page 400b7c000 (6 so far)
+22:21:24.803 early: pulling page 400d7d000 (7 so far)
+22:21:24.845 early: pulling page 400f7e000 (8 so far)
+22:21:24.898 mark_page_range_in_use(0x0, 0x40000): start page is before free list
+22:21:25.054 arm64: cpu 0: empty TTBR0 table 0x400000000 (TTBR0 0x400000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+22:21:25.054 arch_vm_translation_map_init_post_area
+22:21:25.054 uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+22:21:25.096 reserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+22:21:25.148 gicv3: gicd 0x10000000 (size 0x10000), arch rev 3, typer 0x7a3803, fallback stride 0x20000
+22:21:25.149 gicv3: region 0 spans 2031 strides for 2 pe(s); walking 2
+22:21:25.201 gicv3: redistributor region 0: 0x10200000 size 0xfdf0000, stride 0x20000, 2 PEs, arch rev 3
+22:21:25.274 gicv3: 128 interrupt lines, 0 extended spis, gicd_ctlr 0x52
+22:21:25.274 gicv3: 2 redistributor(s) across 1 region(s) for 2 cpu(s); 0 report vlpis, 1 report last
+22:21:25.307 arm64: cpu 1: empty TTBR0 table 0x400000000 (TTBR0 0x400000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+22:21:25.348 arm64: cpu 1 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+22:21:25.348 arm64 CPU: MIDR_EL1 0x410fd841 -- ARM Neoverse-V3 r0p1
+22:21:25.403 arm64 CPU: core clock 3296080407 Hz (3296 MHz), measured against the generic timer
+22:21:25.457 arch_timer: generic timer at 1000000000 Hz (CNTFRQ_EL0), max interval 2147483 us, EL1 physical timer on INTID 30 (firmware)
+22:21:25.457 io-interrupt: vector 30 assigned to CPU 0
+22:21:25.499 allocate_commpage_entry(2, 8) -> 0x0000000000000200
+22:21:25.551 arch_rtc_init: firmware time 1797459682 s at 6196208 us uptime
+22:21:25.551 arch_vm_translation_map_init_post_sem
+22:21:25.551 scheduler_init: found 2 logical cpus and 0 cache levels
+22:21:25.602 scheduler switches: single core: false, cpu load tracking: true, core load tracking: true, cpu freq scaling: false
+22:21:25.655 scheduler: switching to low latency mode
+22:21:25.697 gicv3-its: ITS id 0 at 0x10080000: typer 0x1ef71: itt entry size 8, 16 event id bits, 16 device id bits, pta 0, up to 65536 collections
+22:21:25.749 gicv3-its: device table: flat, 524288 bytes, 16 DeviceID bits (ITS has 16), entry 8 bytes, granule 65536
+22:21:25.803 gicv3-its: lpis enabled on 2 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 128 KiB of pending tables, boot redistributor 0x10200000 (processor 0)
+22:21:25.854 allocate_io_interrupt_vectors: allocated 256 vectors starting from 1020
+22:21:25.854 gicv3-its: ready, 256 vectors from 1020, 2 collection(s), translater 0x10090040 (ITS id 0, 1 of 1)
+22:21:25.898 gicv3-its: 1 ITS(es) up in 239448 us
+22:21:25.898 slab memory manager: created area 0xffff0000dd001000 (164)
+22:21:25.950 allocate_commpage_entry(3, 4) -> 0x0000000000000208
+22:21:25.950 allocate_commpage_entry(4, 72) -> 0x0000000000000210
+22:21:26.002 allocate_commpage_entry(5, 16) -> 0x0000000000000258
+22:21:26.002 slab memory manager: created area 0xffff0000dd801000 (165)
+22:21:26.002 PCI: pci_module_init
+22:21:26.054 ACPI: RSDP 0x00000000786E0014 000024 (v02 AMAZON)
+22:21:26.054 ACPI: XSDT 0x00000000786D00E8 00006C (v01 AMAZON AMZNFACP 00000001      01000013)
+22:21:26.106 ACPI: FACP 0x00000000786B0000 000114 (v06 AMAZON AMZNFACP 00000001 AMZN 00000001)
+22:21:26.149 ACPI: DSDT 0x0000000078630000 001765 (v02 AMAZON AMZNDSDT 00000001 AMZN 00000001)
+22:21:26.149 ACPI: FACS 0x0000000078620000 000040
+22:21:26.200 ACPI: APIC 0x00000000786C0000 000108 (v04 AMAZON AMZNAPIC 00000001 AMZN 00000001)
+22:21:26.200 ACPI: SPCR 0x00000000786A0000 000050 (v02 AMAZON AMZNSPCR 00000001 AMZN 00000001)
+22:21:26.252 ACPI: GTDT 0x0000000078690000 000060 (v02 AMAZON AMZNGTDT 00000001 AMZN 00000001)
+22:21:26.305 ACPI: MCFG 0x0000000078680000 00005C (v02 AMAZON AMZNMCFG 00000001 AMZN 00000001)
+22:21:26.347 ACPI: SLIT 0x0000000078670000 00002D (v01 AMAZON AMZNSLIT 00000001 AMZN 00000001)
+22:21:26.347 ACPI: IORT 0x0000000078660000 000078 (v01 AMAZON AMZNIORT 00000001 AMZN 00000001)
+22:21:26.399 ACPI: PPTT 0x0000000078650000 0000D4 (v02 AMAZON AMZNPPTT 00000001 AMZN 00000001)
+22:21:26.451 ACPI: SRAT 0x0000000078640000 0000A4 (v03 AMAZON AMZNSRAT 00000001 AMZN 00000001)
+22:21:26.451 ACPI: Forced DSDT copy: length 0x01765 copied locally, original unmapped
+22:21:26.504 ACPI: 1 ACPI AML tables successfully acquired and loaded
+22:21:26.556 publish device: node 0xffff000000940320, path acpi/namespace, module bus_managers/acpi/namespace/device_v1
+22:21:26.556 publish device: node 0xffff000000940320, path acpi/call, module bus_managers/acpi/call/device_v1
+22:21:26.598 +ECAMPCIController::InitDriver()
+22:21:26.598 initialize PCI controller from ACPI
+22:21:26.598 PCI: range from ACPI [0(1),0(1)] with length 1
+22:21:26.651 PCI: range from ACPI [80000000(1),81ffffff(1)] with length 2000000
+22:21:26.651 PCI: range from ACPI [0(1),ffff(1)] with length 10000
+22:21:26.703 PCI: range from ACPI [400000000000(1),400001ffffff(1)] with length 2000000
+22:21:26.755 PCI: ecam region: addr 20000000, segment: 0, buses: 0-0
+22:21:26.755 PCI: ecam region: addr 20000000, segment: 0, buses: 1-23
+22:21:26.797 PCI: ecam region: addr 20000000, segment: 0, buses: 24-2a
+22:21:26.797 PCI: segment 0: IORT present, MSI DeviceIDs come from it
+22:21:26.860 PCI: ECAM at 20000000 (bus 0 base 20000000), segment 0, buses 0-0 from _CRS, 1 decoded, 1 MiB; 0 of 3 MCFG entries are other windows
+22:21:26.860 -ECAMPCIController::InitDriver()
+22:21:26.902 PCI: find_pci_capability ERROR 0:0:0 capability 0x5 empty list
+22:21:26.956 PCI: find_pci_capability ERROR 0:0:0 capability 0x11 empty list
+22:21:26.956 PCI: find_pci_capability ERROR 0:0:0 capability 0x8 empty list
+22:21:26.998 PCI: find_pci_capability ERROR 0:1:0 capability 0x5 empty list
+22:21:26.998 PCI: find_pci_capability ERROR 0:1:0 capability 0x11 empty list
+22:21:27.050 PCI: find_pci_capability ERROR 0:1:0 capability 0x8 empty list
+22:21:27.050 PCI: find_pci_capability ERROR 0:0:0 capability 0x5 empty list
+22:21:27.103 PCI: find_pci_capability ERROR 0:0:0 capability 0x11 empty list
+22:21:27.103 PCI: find_pci_capability ERROR 0:0:0 capability 0x8 empty list
+22:21:27.154 PCI: find_pci_capability ERROR 0:1:0 capability 0x5 empty list
+22:21:27.154 PCI: find_pci_capability ERROR 0:1:0 capability 0x11 empty list
+22:21:27.196 PCI: find_pci_capability ERROR 0:1:0 capability 0x8 empty list
+22:21:27.196 finalize PCI controller from ACPI
+22:21:27.196 IRQ routing table with 2 entries
+22:21:27.249 address 0x1ffff; pin 1; source 0xffff0000dd18a240 0; pci 0:1 pin 2 func mask 1; bios irq: 255; gsi 37; config 0x0a
+22:21:27.302 address 0x4ffff; pin 0; source 0xffff0000dd18a000 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+22:21:27.354 PCI: find_pci_capability ERROR 0:0:0 capability 0x5 empty list
+22:21:27.354 PCI: find_pci_capability ERROR 0:0:0 capability 0x11 empty list
+22:21:27.406 PCI: find_pci_capability ERROR 0:0:0 capability 0x8 empty list
+22:21:27.448 PCI: find_pci_capability ERROR 0:1:0 capability 0x5 empty list
+22:21:27.448 PCI: find_pci_capability ERROR 0:1:0 capability 0x11 empty list
+22:21:27.500 PCI: find_pci_capability ERROR 0:1:0 capability 0x8 empty list
+22:21:27.500 PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+22:21:27.553 PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+22:21:27.553 PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+22:21:27.553 PCI: 3 device(s)
+22:21:27.605 +ECAMPCIController::InitDriver()
+22:21:27.605 initialize PCI controller from ACPI
+22:21:27.605 PCI: range from ACPI [1(1),23(1)] with length 23
+22:21:27.647 PCI: range from ACPI [84000000(1),882fffff(1)] with length 4300000
+22:21:27.701 PCI: range from ACPI [400002000000(1),400021ffffff(1)] with length 20000000
+22:21:27.701 PCI: ecam region: addr 20000000, segment: 0, buses: 0-0
+22:21:27.701 PCI: ecam region: addr 20000000, segment: 0, buses: 1-23
+22:21:27.753 PCI: ecam region: addr 20000000, segment: 0, buses: 24-2a
+22:21:27.753 PCI: segment 0: IORT present, MSI DeviceIDs come from it
+22:21:27.847 PCI: ECAM at 20000000 (bus 1 base 20100000), segment 0, buses 1-23 from _CRS, 35 decoded, 35 MiB; 0 of 3 MCFG entries are other windows
+22:21:27.847 -ECAMPCIController::InitDriver()
+22:21:27.847 PCI: FixupDevices: checking bus 2 behind 1d0f:0200
+22:21:27.899 PCI: FixupDevices: checking bus 3 behind 1d0f:0200
+22:21:27.899 PCI: FixupDevices: checking bus 4 behind 1d0f:0200
+22:21:27.952 PCI: FixupDevices: checking bus 5 behind 1d0f:0200
+22:21:27.952 PCI: FixupDevices: checking bus 6 behind 1d0f:0200
+22:21:27.952 PCI: FixupDevices: checking bus 7 behind 1d0f:0200
+22:21:28.004 PCI: FixupDevices: checking bus 8 behind 1d0f:0200
+22:21:28.004 PCI: FixupDevices: checking bus 9 behind 1d0f:0200
+22:21:28.046 PCI: FixupDevices: checking bus 10 behind 1d0f:0200
+22:21:28.046 PCI: FixupDevices: checking bus 11 behind 1d0f:0200
+22:21:28.098 PCI: FixupDevices: checking bus 12 behind 1d0f:0200
+22:21:28.098 PCI: FixupDevices: checking bus 13 behind 1d0f:0200
+22:21:28.152 PCI: FixupDevices: checking bus 14 behind 1d0f:0200
+22:21:28.152 PCI: FixupDevices: checking bus 15 behind 1d0f:0200
+22:21:28.152 PCI: FixupDevices: checking bus 16 behind 1d0f:0200
+22:21:28.204 PCI: FixupDevices: checking bus 17 behind 1d0f:0200
+22:21:28.204 PCI: FixupDevices: checking bus 18 behind 1d0f:0200
+22:21:28.246 PCI: FixupDevices: checking bus 19 behind 1d0f:0200
+22:21:28.246 PCI: FixupDevices: checking bus 20 behind 1d0f:0200
+22:21:28.300 PCI: FixupDevices: checking bus 21 behind 1d0f:0200
+22:21:28.300 PCI: FixupDevices: checking bus 22 behind 1d0f:0200
+22:21:28.352 PCI: FixupDevices: checking bus 23 behind 1d0f:0200
+22:21:28.352 PCI: FixupDevices: checking bus 24 behind 1d0f:0200
+22:21:28.352 PCI: FixupDevices: checking bus 25 behind 1d0f:0200
+22:21:28.404 PCI: FixupDevices: checking bus 26 behind 1d0f:0200
+22:21:28.404 PCI: FixupDevices: checking bus 27 behind 1d0f:0200
+22:21:28.446 PCI: FixupDevices: checking bus 28 behind 1d0f:0200
+22:21:28.446 PCI: FixupDevices: checking bus 29 behind 1d0f:0200
+22:21:28.499 PCI: FixupDevices: checking bus 30 behind 1d0f:0200
+22:21:28.499 PCI: FixupDevices: checking bus 31 behind 1d0f:0200
+22:21:28.499 PCI: FixupDevices: checking bus 32 behind 1d0f:0200
+22:21:28.551 PCI: FixupDevices: checking bus 33 behind 1d0f:0200
+22:21:28.551 PCI: FixupDevices: checking bus 34 behind 1d0f:0200
+22:21:28.603 PCI: FixupDevices: checking bus 35 behind 1d0f:0200
+22:21:28.655 PCI: dom 1, bus 1, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:21:28.655 PCI: dom 1, bus 2, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:21:28.697 PCI: dom 1, bus 3, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:21:28.749 PCI: dom 1, bus 3, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+22:21:28.749 PCI: dom 1, bus 3, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+22:21:28.802 PCI: dom 1, bus 3, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+22:21:28.854 PCI: dom 1, bus 3, dev  0, func 4, changed PCI bridge control from 0x0000 to 0x0003
+22:21:28.896 PCI: dom 1, bus 3, dev  0, func 5, changed PCI bridge control from 0x0000 to 0x0003
+22:21:28.896 PCI: dom 1, bus 3, dev  0, func 6, changed PCI bridge control from 0x0000 to 0x0003
+22:21:28.948 PCI: dom 1, bus 3, dev  0, func 7, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.001 PCI: dom 1, bus 3, dev  1, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.001 PCI: dom 1, bus 3, dev  1, func 1, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.053 PCI: dom 1, bus 3, dev  1, func 2, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.111 PCI: dom 1, bus 3, dev  1, func 3, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.111 PCI: dom 1, bus 3, dev  1, func 4, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.147 PCI: dom 1, bus 3, dev  1, func 5, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.201 PCI: dom 1, bus 3, dev  1, func 6, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.253 PCI: dom 1, bus 3, dev  1, func 7, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.253 PCI: dom 1, bus 3, dev  2, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.306 PCI: dom 1, bus 3, dev  2, func 1, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.348 PCI: dom 1, bus 3, dev  2, func 2, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.348 PCI: dom 1, bus 3, dev  2, func 3, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.400 PCI: dom 1, bus 3, dev  2, func 4, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.452 PCI: dom 1, bus 3, dev  2, func 5, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.504 PCI: dom 1, bus 3, dev  2, func 6, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.504 PCI: dom 1, bus 3, dev  2, func 7, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.547 PCI: dom 1, bus 3, dev  3, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.599 PCI: dom 1, bus 3, dev  3, func 1, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.599 PCI: dom 1, bus 3, dev  3, func 2, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.651 PCI: dom 1, bus 3, dev  3, func 3, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.705 PCI: dom 1, bus 3, dev  3, func 4, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.755 PCI: dom 1, bus 3, dev  3, func 5, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.755 PCI: dom 1, bus 3, dev  3, func 6, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.797 PCI: dom 1, bus 3, dev  3, func 7, changed PCI bridge control from 0x0000 to 0x0003
+22:21:29.849 finalize PCI controller from ACPI
+22:21:29.849 IRQ routing table with 2 entries
+22:21:29.902 address 0x1ffff; pin 1; source 0xffff0000dd18a240 0; pci 0:1 pin 2 func mask 1; bios irq: 37; gsi 37; config 0x0a
+22:21:29.954 address 0x4ffff; pin 0; source 0xffff0000dd18a000 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+22:21:29.954 PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+22:21:29.996 PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+22:21:29.996 PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+22:21:30.048 PCI: 1:01:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.100 PCI: 1:02:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.100 PCI: 1:03:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.152 PCI: 1:03:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.152 PCI: 1:03:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.205 PCI: 1:03:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.205 PCI: 1:03:00.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.247 PCI: 1:03:00.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.247 PCI: 1:03:00.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.299 PCI: 1:03:00.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.299 PCI: 1:03:01.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.352 PCI: 1:03:01.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.352 PCI: 1:03:01.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.403 PCI: 1:03:01.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.404 PCI: 1:03:01.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.445 PCI: 1:03:01.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.445 PCI: 1:03:01.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.498 PCI: 1:03:01.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.498 PCI: 1:03:02.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.553 PCI: 1:03:02.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.553 PCI: 1:03:02.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.610 PCI: 1:03:02.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.610 PCI: 1:03:02.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.651 PCI: 1:03:02.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.651 PCI: 1:03:02.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.703 PCI: 1:03:02.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.703 PCI: 1:03:03.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.788 PCI: 1:03:03.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.788 PCI: 1:03:03.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.788 PCI: 1:03:03.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.808 PCI: 1:03:03.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.862 PCI: 1:03:03.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.863 PCI: 1:03:03.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.903 PCI: 1:03:03.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:30.903 PCI: 37 device(s)
+22:21:30.977 +ECAMPCIController::InitDriver()
+22:21:30.977 initialize PCI controller from ACPI
+22:21:30.977 PCI: range from ACPI [24(1),2a(1)] with length 7
+22:21:30.977 PCI: range from ACPI [88400000(1),88efffff(1)] with length b00000
+22:21:30.998 PCI: range from ACPI [400022000000(1),400025ffffff(1)] with length 4000000
+22:21:31.050 PCI: ecam region: addr 20000000, segment: 0, buses: 0-0
+22:21:31.051 PCI: ecam region: addr 20000000, segment: 0, buses: 1-23
+22:21:31.107 PCI: ecam region: addr 20000000, segment: 0, buses: 24-2a
+22:21:31.107 PCI: segment 0: IORT present, MSI DeviceIDs come from it
+22:21:31.145 PCI: ECAM at 20000000 (bus 24 base 22400000), segment 0, buses 24-2a from _CRS, 7 decoded, 7 MiB; 0 of 3 MCFG entries are other windows
+22:21:31.199 -ECAMPCIController::InitDriver()
+22:21:31.199 PCI: FixupDevices: checking bus 37 behind 1d0f:0200
+22:21:31.250 PCI: FixupDevices: checking bus 38 behind 1d0f:0200
+22:21:31.250 PCI: FixupDevices: checking bus 39 behind 1d0f:0200
+22:21:31.302 PCI: FixupDevices: checking bus 40 behind 1d0f:0200
+22:21:31.302 PCI: FixupDevices: checking bus 41 behind 1d0f:0200
+22:21:31.302 PCI: FixupDevices: checking bus 42 behind 1d0f:0200
+22:21:31.354 PCI: dom 2, bus 36, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:21:31.396 PCI: dom 2, bus 37, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:21:31.449 PCI: dom 2, bus 38, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:21:31.449 PCI: dom 2, bus 38, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+22:21:31.501 PCI: dom 2, bus 38, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+22:21:31.553 PCI: dom 2, bus 38, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+22:21:31.553 finalize PCI controller from ACPI
+22:21:31.553 IRQ routing table with 2 entries
+22:21:31.605 address 0x1ffff; pin 1; source 0xffff0000dd18a240 0; pci 0:1 pin 2 func mask 1; bios irq: 37; gsi 37; config 0x0a
+22:21:31.648 address 0x4ffff; pin 0; source 0xffff0000dd18a000 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+22:21:31.699 PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+22:21:31.699 PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+22:21:31.751 PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+22:21:31.751 PCI: 1:01:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:31.804 PCI: 1:02:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:31.804 PCI: 1:03:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:31.846 PCI: 1:03:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:31.846 PCI: 1:03:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:31.898 PCI: 1:03:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:31.898 PCI: 1:03:00.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:31.950 PCI: 1:03:00.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:31.950 PCI: 1:03:00.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.002 PCI: 1:03:00.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.002 PCI: 1:03:01.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.054 PCI: 1:03:01.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.054 PCI: 1:03:01.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.096 PCI: 1:03:01.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.147 PCI: 1:03:01.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.147 PCI: 1:03:01.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.196 PCI: 1:03:01.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.196 PCI: 1:03:01.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.248 PCI: 1:03:02.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.248 PCI: 1:03:02.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.300 PCI: 1:03:02.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.300 PCI: 1:03:02.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.352 PCI: 1:03:02.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.352 PCI: 1:03:02.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.405 PCI: 1:03:02.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.405 PCI: 1:03:02.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.447 PCI: 1:03:03.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.448 PCI: 1:03:03.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.515 PCI: 1:03:03.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.515 PCI: 1:03:03.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.553 PCI: 1:03:03.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.553 PCI: 1:03:03.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.596 PCI: 1:03:03.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.596 PCI: 1:03:03.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.648 PCI: 2:24:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.648 PCI: 2:25:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.700 PCI: 2:26:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.700 PCI: 2:27:00.0 vendor 1d0f device ec20 class 02.00.00 rev 00
+22:21:32.752 PCI: 2:26:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.752 PCI: 2:26:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.804 PCI: 2:26:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:21:32.804 PCI: 44 device(s)
+22:21:32.846 driver bus_managers/fdt/root/driver_v1 init failed: No such device
+22:21:32.846 get_boot_partitions(): boot volume message:
+22:21:32.898 KMessage: buffer: 0xffff000002401578 (size/capacity: 360/360), flags: 0xa
+22:21:32.898   field: "partition offset"  (LLNG): 37748736 (0x2400000)
+22:21:32.951   field: "packaged"          (BOOL): true
+22:21:32.951   field: "boot method"       (LONG): 0 (0x0)
+22:21:32.951   field: "disk identifier"   (RAWT): data at 0xffff000002401628, 79 bytes
+22:21:33.003   field: "_boot_efi smbiosv2root" (LLNG): 2079064064 (0x7bec0000)
+22:21:33.056   field: "_boot_efi smbiosv3root" (LLNG): 2078932992 (0x7bea0000)
+22:21:33.056 get_boot_partitions(): boot method type: 0
+22:21:33.097 devfs: scanned "": mode 1 -> 1, latched 1, probe No error, legacy No error
+22:21:33.153 publish device: node 0xffff000000944ba0, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+22:21:33.153 devfs: scanned "disk": mode 1 -> 1, latched 1, probe No error, legacy No error
+22:21:33.205 devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+22:21:33.247 devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+22:21:33.247 nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol0989a9c004bda5986)"
+22:21:33.299 nvme_disk: 	maximum transfer size: 262144
+22:21:33.299 nvme_disk: 	qpair count: 2
+22:21:33.299 nvme_disk: 	io batch size: 8
+22:21:33.299 nvme_disk: namespace 0
+22:21:33.351 nvme_disk: 	block size: 512, stripe size: 0
+22:21:33.351 PCI: IORT: segment 0 rid 0x20 -> ITS DeviceID 0x20 on ITS id 0 (ITS group node 0x2c)
+22:21:33.403 gicv3-its: ITS id 0: mapped DeviceID 0x20, doorbell 0x10090040
+22:21:33.455 gicv3-its: ITS id 0: allocated 1 vector(s) from 1020 for DeviceID 0x20 in 25616 us
+22:21:33.455 msix configured for 1 vectors
+22:21:33.455 msi-x enabled: 0x8002
+22:21:33.455 nvme_disk: using MSI-X
+22:21:33.498 io-interrupt: vector 1020 assigned to CPU 1
+22:21:33.550 DMAResource@0xffff0000008b0328: low/high 0/ffffffffffffffff, max segment count 126, align 4096, boundary 0, max transfer 262144, max segment size 18446744073709551615
+22:21:33.550 intel: Found GPT signature, ignoring.
+22:21:33.602 EFI header: EFI PART
+22:21:33.602 EFI revision: 10000
+22:21:33.602 header size: 92
+22:21:33.602 header CRC: e455d6b9
+22:21:33.602 absolute block: 1
+22:21:33.654 alternate block: 41943039
+22:21:33.654 first usable block: 34
+22:21:33.654 last usable block: 41943006
+22:21:33.654 disk GUID: b613639e-f5fc-4689-ba71-1b42b2ac025c
+22:21:33.696 entries block: 2
+22:21:33.696 entry size:  128
+22:21:33.696 entry count: 128
+22:21:33.696 entries CRC: 72e826aa
+22:21:33.696 EFI header: EFI PART
+22:21:33.696 EFI revision: 10000
+22:21:33.748 header size: 92
+22:21:33.748 header CRC: ad40a37
+22:21:33.748 absolute block: 41943039
+22:21:33.748 alternate block: 1
+22:21:33.748 first usable block: 34
+22:21:33.801 last usable block: 41943006
+22:21:33.801 disk GUID: b613639e-f5fc-4689-ba71-1b42b2ac025c
+22:21:33.801 entries block: 41943007
+22:21:33.801 entry size:  128
+22:21:33.801 entry count: 128
+22:21:33.853 entries CRC: 72e826aa
+22:21:33.853 [  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+22:21:33.905       unique id: f80c73fc-4fa5-4da2-9384-03d3a6413ab0
+22:21:33.905       start block: 8192
+22:21:33.905       end block: 73727
+22:21:33.905       size: 31.999 MB
+22:21:33.905       attributes: 0
+22:21:33.947       name: EFI system partition
+22:21:33.947 [  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+22:21:33.999       unique id: 2891c5eb-4604-4df6-b81c-93f61b7fa06e
+22:21:33.999       start block: 73728
+22:21:33.999       end block: 41943006
+22:21:33.999       size: 20443.983 MB
+22:21:33.999       attributes: 0
+22:21:34.051       name: Haiku BFS
+22:21:34.051 identify(0, 0xffff0000009f2df8)
+22:21:34.051 efi_gpt_scan_partition(cookie = 0xffff0000008a0460)
+22:21:34.105 identify(0, 0xffff0000009f2eb8)
+22:21:34.105 identify(0, 0xffff0000dd1aa030)
+22:21:34.105 device 0: /dev/disk/nvme/0/raw
+22:21:34.105   media status:      No error
+22:21:34.161   device flags:      2
+22:21:34.161   offset:            0
+22:21:34.161   size:              21474836480 (20480 MB)
+22:21:34.161   content size:      21474836480
+22:21:34.202   block size:        512
+22:21:34.202   physical block size: 512
+22:21:34.202   child count:       2
+22:21:34.202   index:             -1
+22:21:34.254   status:            0
+22:21:34.254   flags:             5
+22:21:34.254   volume:            -1
+22:21:34.254   disk system:       partitioning_systems/efi_gpt/v1
+22:21:34.296   name:              <NULL>
+22:21:34.296   content name:      <NULL>
+22:21:34.296   type:              <NULL>
+22:21:34.296   content type:      GUID Partition Map
+22:21:34.348   params:            <NULL>
+22:21:34.349   content params:    <NULL>
+22:21:34.349   partition 1: /dev/disk/nvme/0/0
+22:21:34.401     offset:            4194304
+22:21:34.401     size:              33554432 (32 MB)
+22:21:34.401     content size:      33554432
+22:21:34.401     block size:        512
+22:21:34.453     physical block size: 512
+22:21:34.453     child count:       0
+22:21:34.453     index:             0
+22:21:34.453     status:            0
+22:21:34.453     flags:             2
+22:21:34.505     volume:            -1
+22:21:34.505     disk system:       file_systems/fat/v1
+22:21:34.505     name:              EFI system partition
+22:21:34.547     content name:      haiku boot
+22:21:34.547     type:              EFI system data
+22:21:34.547     content type:      FAT32 File System
+22:21:34.599     params:            <NULL>
+22:21:34.599     content params:    <NULL>
+22:21:34.599   partition 2: /dev/disk/nvme/0/1
+22:21:34.656     offset:            37748736
+22:21:34.656     size:              21437070848 (20443.983 MB)
+22:21:34.656     content size:      21437069312
+22:21:34.656     block size:        2048
+22:21:34.704     physical block size: 512
+22:21:34.704     child count:       0
+22:21:34.704     index:             1
+22:21:34.704     status:            0
+22:21:34.746     flags:             2
+22:21:34.746     volume:            -1
+22:21:34.746     disk system:       file_systems/bfs/v1
+22:21:34.746     name:              Haiku BFS
+22:21:34.798     content name:      Haiku
+22:21:34.798     type:              Be File System
+22:21:34.798     content type:      Be File System
+22:21:34.850     params:            <NULL>
+22:21:34.850     content params:    <NULL>
+22:21:34.850 Identified boot partition by partition offset.
+22:21:34.903 bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+22:21:34.903 Mounted boot partition: /dev/disk/nvme/0/1
+22:21:34.955 unknown: [15611447:    17] Adding packages from "/boot/system/packages"
+22:21:34.996 unknown: [15641126:    17] Failed to open packages activation file: No such file or directory
+22:21:35.049 unknown: [15679209:    17] Loading packages from activation file failed. Loading all packages in packages directory.
+22:21:35.049 slab memory manager: created area 0xffff00001b801000 (298)
+22:21:35.279 unknown: [15991934:    17] StringPool usage:
+22:21:35.347 unknown: [16003201:    17]   total unique strings:        6524,    71837 bytes, overhead: 104384 bytes + 131072 bytes
+22:21:35.400 unknown: [16052565:    17]   total strings with dups:    53830,   661168 bytes
+22:21:35.400 unknown: [16087044:    17]   unshared strings:             850
+22:21:35.451 unknown: [16113849:    17]   bytes saved:               353875
+22:21:35.503 unknown: [16143508:    17] Adding packages from "/boot/home/config/packages"
+22:21:35.503 unknown: [16172845:    17] Failed to open packages activation file: No such file or directory
+22:21:35.545 unknown: [16211279:    17] Loading packages from activation file failed. Loading all packages in packages directory.
+22:21:35.598 unknown: [16262935:    17] StringPool usage:
+22:21:35.650 unknown: [16280020:    17]   total unique strings:        6524,    71837 bytes, overhead: 104384 bytes + 131072 bytes
+22:21:35.650 unknown: [16329381:    17]   total strings with dups:    53841,   661233 bytes
+22:21:35.702 unknown: [16363823:    17]   unshared strings:             844
+22:21:35.702 unknown: [16390620:    17]   bytes saved:               353940
+22:21:35.754 module_init_post_boot_device() failed to normalize path of module image 0xffff00000080fea0, "fat"
+22:21:35.796 module: Search for file_cache/launch_speedup/v1 failed.
+22:21:35.901 publish device: node 0xffff000000947120, path disk/virtual/ram/control, module drivers/disk/virtual/ram_disk/control/device_v1
+22:21:35.901 usb_modeswitch: init_hardware()
+22:21:35.901 usb_modeswitch: init_driver()
+22:21:35.953 usb_modeswitch: trying module bus_managers/usb/v3.1
+22:21:35.953 usb_modeswitch: publish_devices()
+22:21:35.953 usb_modeswitch: uninit_driver()
+22:21:36.007 loaded driver /boot/system/add-ons/kernel/drivers/dev/usb_modeswitch
+22:21:36.047 loaded driver /boot/system/add-ons/kernel/drivers/dev/pty
+22:21:36.048 loaded driver /boot/system/add-ons/kernel/drivers/dev/null
+22:21:36.099 loaded driver /boot/system/add-ons/kernel/drivers/dev/dprintf
+22:21:36.099 con_init: trying module console/frame_buffer/v1
+22:21:36.099 con_init: trying module console/vga_text/v1
+22:21:36.152 module: Search for bus_managers/isa/v1 failed.
+22:21:36.152 text module_init: no isa bus found..
+22:21:36.205 devfs: scanned "": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:36.205 devfs: scanned "disk": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:36.260 devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:36.301 devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:36.356 devfs: scanned "disk/virtual": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:36.356 devfs: scanned "disk/virtual/ram": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:36.404 identify(5, 0xffff0000ddbf2390)
+22:21:36.404 io-interrupt: vector 23 assigned to CPU 0
+22:21:36.456 arm64_pmu: sampling overflow interrupt on INTID 23 (madt gicc performance gsiv), counter [1] cpu-cycles, period 10000000 cycles
+22:21:36.456 no valid cpufreq module found
+22:21:36.498 no valid cpuidle module found
+22:21:36.498 kernel debugger extension "debugger/run_on_exit/v1": loaded
+22:21:36.551 kernel debugger extension "debugger/usb_keyboard/v1": loaded
+22:21:36.551 kernel debugger extension "debugger/invalidate_on_exit/v1": loaded
+22:21:36.606 kernel debugger extension "debugger/hangman/v1": loaded
+22:21:36.648 publish device: node 0xffff00000094d480, path random, module bus_managers/random/device_v1
+22:21:36.648 publish device: node 0xffff00000094d480, path urandom, module bus_managers/random/device_v1
+22:21:36.700 driver bus_managers/fdt/root/driver_v1 init failed: No such device
+22:21:36.847 pl061: pin 3 -> _E03 (edge triggered, active high)
+22:21:36.900 pl061: pin 4 -> _E04 (edge triggered, active high)
+22:21:36.900 io-interrupt: vector 39 assigned to CPU 1
+22:21:36.900 pl061: \_SB_.GPO0: 2 event pin(s) armed on irq 39
+22:21:36.952 publish device: node 0xffff00000094d660, path power/button/power, module drivers/power/acpi_button/device_v1
+22:21:37.004 publish device: node 0xffff00000094d020, path power/button/sleep, module drivers/power/acpi_button/device_v1
+22:21:37.047 slab memory manager: created area 0xffff00001c001000 (4747)
+22:21:37.601 net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+22:21:37.601 network/stack: rxdiag-1 receive drop attribution active
+22:21:37.601 bt: bluetooth_std_ops: Connection Thread error
+22:21:37.653 register_domain(10, bluetooth)
+22:21:37.653 register_domain(9, unix)
+22:21:37.653 register_domain(5, internet6)
+22:21:37.653 register_domain(1, internet)
+22:21:37.705 unregister_domain(0xffff00000092bf80, 10, bluetooth)
+22:21:37.705 unregister_domain(0xffff000000926c00, 9, unix)
+22:21:37.747 unregister_domain(0xffff00000092c100, 1, internet)
+22:21:37.747 unregister_domain(0xffff00000092c400, 5, internet6)
+22:21:37.747 register_domain(5, internet6)
+22:21:37.799 unregister_domain(0xffff00000092c380, 5, internet6)
+22:21:37.799 register_domain(1, internet)
+22:21:37.852 unregister_domain(0xffff00000092c200, 1, internet)
+22:21:37.852 net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+22:21:37.904 network/stack: rxdiag-1 receive drop attribution active
+22:21:37.904 register_domain(10, bluetooth)
+22:21:37.904 register_domain(9, unix)
+22:21:37.946 register_domain(5, internet6)
+22:21:37.946 register_domain(1, internet)
+22:21:37.946 unregister_domain(0xffff00000092d780, 10, bluetooth)
+22:21:37.999 unregister_domain(0xffff00000092d800, 9, unix)
+22:21:37.999 unregister_domain(0xffff00000092d900, 1, internet)
+22:21:38.050 unregister_domain(0xffff00000092d880, 5, internet6)
+22:21:38.050 Launching x-vnd.haiku-remote_broker failed: No such file or directory
+22:21:38.050 register_domain(5, internet6)
+22:21:38.102 unregister_domain(0xffff00000092dd00, 5, internet6)
+22:21:38.102 register_domain(1, internet)
+22:21:38.154 unregister_domain(0xffff00000092dd80, 1, internet)
+22:21:38.154 REG: Failed to open shadow passwd DB file "/etc/shadow": No such file or directory
+22:21:38.198 package_daemon: [18811886:    46] root at "/boot" (device: 3, node: 524288) registered
+22:21:38.250 net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+22:21:38.250 slab memory manager: created area 0xffff00001c801000 (5441)
+22:21:38.302 package_daemon: [18899093:    46] network/stack: rxdiag-1 receive drop attribution active
+22:21:38.356 volume at "/boot/system" registered
+22:21:38.356 register_domain(10, bluetooth)
+22:21:38.356 package_daemon: [19023840:    46] register_domain(9, unix)
+22:21:38.397 volume at "/boot/home/config" registered
+22:21:38.397 register_domain(5, internet6)
+22:21:38.397 register_domain(1, internet)
+22:21:38.449 unregister_domain(0xffff00000092ba00, 10, bluetooth)
+22:21:38.449 unregister_domain(0xffff00000092c100, 9, unix)
+22:21:38.449 unregister_domain(0xffff00000092bf80, 1, internet)
+22:21:38.501 unregister_domain(0xffff000000926c00, 5, internet6)
+22:21:38.501 register_domain(5, internet6)
+22:21:38.553 unregister_domain(0xffff00000092fd00, 5, internet6)
+22:21:38.553 register_domain(1, internet)
+22:21:38.553 devfs: scanned "power": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:38.605 register_domain(4, link)
+22:21:38.605 fat[41]: FAT 1 doesn't match active FAT (0) on /dev/disk/nvme/0/0.
+22:21:38.647 Install dosfstools and use fsck.fat to inspect /dev/disk/nvme/0/0.
+22:21:38.699 devfs: scanned "power/button": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:38.699 unregister_domain(0xffff00001c060000, 4, link)
+22:21:38.699 unregister_domain(0xffff00000092ff00, 1, internet)
+22:21:38.752 net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+22:21:38.804 network/stack: rxdiag-1 receive drop attribution active
+22:21:38.804 register_domain(10, bluetooth)
+22:21:38.804 register_domain(9, unix)
+22:21:38.846 register_domain(5, internet6)
+22:21:38.847 register_domain(1, internet)
+22:21:38.847 unregister_domain(0xffff00000092c100, 10, bluetooth)
+22:21:38.898 unregister_domain(0xffff00000092bf80, 9, unix)
+22:21:38.898 unregister_domain(0xffff00000092fb80, 1, internet)
+22:21:38.950 unregister_domain(0xffff000000926c00, 5, internet6)
+22:21:38.950 register_domain(5, internet6)
+22:21:38.950 unregister_domain(0xffff00000092f100, 5, internet6)
+22:21:38.950 register_domain(1, internet)
+22:21:39.003 register_domain(5, internet6)
+22:21:39.003 unregister_domain(0xffff00001c060080, 1, internet)
+22:21:39.054 unregister_domain(0xffff00001c060100, 5, internet6)
+22:21:39.099 net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+22:21:39.099 network/stack: rxdiag-1 receive drop attribution active
+22:21:39.099 register_domain(10, bluetooth)
+22:21:39.099 register_domain(9, unix)
+22:21:39.150 sync: device 8 couldn't sync: Device/File/Resource busy
+22:21:39.151 register_domain(5, internet6)
+22:21:39.203 package_daemon: [19845099:    64] register_domain(1, internet)
+22:21:39.255 Failed to open packages activation file /boot/system/packages/administrative/activated-packages: No such file or directory
+22:21:39.297 package_daemon: [19935203:    64] unregister_domain(0xffff00001c060200, 10, bluetooth)
+22:21:39.349 Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+22:21:39.349 unregister_domain(0xffff00001c060280, 9, unix)
+22:21:39.401 package_daemon: [20029089:    64] unregister_domain(0xffff00000092dd80, 1, internet)
+22:21:39.401 The latest volume state is also the currently active one
+22:21:39.453 unregister_domain(0xffff00001c060300, 5, internet6)
+22:21:39.506 package_daemon: [20107664:    64] Test: and [file_exists [/system/bin/FirstBootPrompt], or [not [file_exists [/boot/home/config/settings/Locale settings]], readonly ]] -> 1
+22:21:39.506 Volume::InitialVerify((nil), (nil))
+22:21:39.548 register_domain(5, internet6)
+22:21:39.548 unregister_domain(0xffff00001c060c80, 5, internet6)
+22:21:39.548 register_domain(1, internet)
+22:21:39.600 register_domain(5, internet6)
+22:21:39.600 ena: found an ENA device
+22:21:39.652 publish device: node 0xffff00001ba74928, path net/ena/0, module drivers/network/ena/device_v1
+22:21:39.652 loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_rndis
+22:21:39.704 [33musb_davicom:[0m00.20.357:init_driver::ver.0.9.5
+22:21:39.704 loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_davicom
+22:21:39.747 etherpci: init_driver package_daemon: [20411911:    64] init_driver: etherpci not found
+22:21:39.799 Volume::InitialVerify(): volume at "/boot/system" has problems:
+22:21:39.799 package_daemon: [20474233:    64] devfs: scanned "net": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:39.851   1: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zlib-1.3.2-1
+22:21:39.904 devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:39.956 package_daemon: [20551692:    64] ena: driver build rxbuf-1920, compiled Dec 16 2026 22:18:05 (debeos-r70672-gedd7658fd5)
+22:21:39.956     solution 1:
+22:21:39.956 ena: ena_com_validate_version(): ENA device version: 0.10
+22:21:39.998 package_daemon: [20645349:    64] ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+22:21:40.050       - allow deinstallation of zlib-1.3.2-1
+22:21:40.050 ena: device drives 48 physical address bits
+22:21:40.102 package_daemon: [20739923:    64]   2: nothing provides haiku>=r1~beta6_hrev59996-1 needed by jasper-2.0.33-2
+22:21:40.147 ena: queue counts (ext v1): tx_sq 2 tx_cq 2 rx_sq 2 rx_cq 2, per-packet tx 17 rx 12, max_tx_header 96
+22:21:40.200 package_daemon: [20807252:    64] ena: supported_features 0xd4205df6, capabilities 0x1f
+22:21:40.200     solution 1:
+22:21:40.200 ena: device reports AENQ supported_groups 0xff
+22:21:40.252 package_daemon: [20894514:    64] ena: configuring AENQ groups 0x9f
+22:21:40.252       - allow deinstallation of jasper-2.0.33-2
+22:21:40.304 ena: MAC 06:ff:f3:61:fd:2b, device MTU limit 9216
+22:21:40.356 package_daemon: [20963481:    64] ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+22:21:40.356   3: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libjpeg_turbo-3.1.4.1-1
+22:21:40.451 ena: LLQ negotiation: max_llq_num 2, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 1, entry_size_supported 0x5, accel_mode supported 0x3
+22:21:40.503 package_daemon: [21058056:    64] ena: LLQ configured: 128 byte entries, 8 descriptors per entry, max 8 per burst, transmit header limit 96
+22:21:40.503     solution 1:
+22:21:40.557 ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+22:21:40.608 package_daemon: [21190082:    64] ena: transmit checksum offload: advertising 0x1
+22:21:40.608       - allow deinstallation of libjpeg_turbo-3.1.4.1-1
+22:21:40.651 ena: ring sizes: 512 tx, 1024 rx (device limits: 1024 tx, 2048 rx, queue-ext feature yes)
+22:21:40.755 package_daemon: [21308415:    64] ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+22:21:40.755   4: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zstd-1.5.7-1
+22:21:40.796 PCI: IORT: segment 0 rid 0x2700 -> ITS DeviceID 0x2700 on ITS id 0 (ITS group node 0x2c)
+22:21:40.849 package_daemon: [21456961:    64] gicv3-its: ITS id 0: mapped DeviceID 0x2700, doorbell 0x10090040
+22:21:40.849     solution 1:
+22:21:40.901 gicv3-its: ITS id 0: allocated 2 vector(s) from 1021 for DeviceID 0x2700 in 42003 us
+22:21:40.901 package_daemon: [21545974:    64] msix configured for 2 vectors
+22:21:40.953       - allow deinstallation of zstd-1.5.7-1
+22:21:40.953 msi-x enabled: 0x8005
+22:21:40.953 package_daemon: [21625431:    64] ena: using MSI-X, management irq 1021, io irq 1022
+22:21:41.006 io-interrupt: vector 1021 assigned to CPU 0
+22:21:41.048   5: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libpng16-1.6.53-1
+22:21:41.048 io-interrupt: vector 1022 assigned to CPU 1
+22:21:41.101 package_daemon: [21722138:    64] ena: interrupt moderation feature not advertised
+22:21:41.101     solution 1:
+22:21:41.101 ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+22:21:41.152 package_daemon: [21783593:    64] ena: first management interrupt delivered
+22:21:41.152 ena: link is up
+22:21:41.204       - allow deinstallation of libpng16-1.6.53-1
+22:21:41.246 package_daemon: [21871354:    64]   6: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:41.246 interrupts: rebalanced vector 1021 from CPU 0 to CPU 1
+22:21:41.246 package_daemon: [21947108:    64]     solution 1:
+22:21:41.350 package_daemon: [21969899:    64] ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+22:21:41.350       - allow deinstallation of haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:41.404 ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+22:21:41.455 package_daemon: [22062349:    64] ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+22:21:41.455   7: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+22:21:41.497 package_daemon: [22169512:    64] ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+22:21:41.497     solution 1:
+22:21:41.549 ena: attached [build Dec 16 2026 22:18:05]; interrupts so far: 14 management, 0 io
+22:21:41.604 package_daemon: [22220138:    64] /dev/net/ena/0: transmit checksum offload 0x1
+22:21:41.604       - allow deinstallation of ncurses6-6.6-1
+22:21:41.656 package_daemon: [22307818:    64] register_domain(4, link)
+22:21:41.656   8: nothing provides haiku>=r1~beta6_hrev59996-1 needed by openssl3-3.5.9-3
+22:21:41.698 ena: first io interrupt delivered
+22:21:41.698 package_daemon: [22365932:    64]     solution 1:
+22:21:41.750 package_daemon: [22402165:    64]       - allow deinstallation of openssl3-3.5.9-3
+22:21:41.802 package_daemon: [22437055:    64] interrupts: rebalanced vector 1022 from CPU 1 to CPU 0
+22:21:41.802   9: nothing provides haiku>=r1~beta6_hrev59996-1 needed by icu74-74.1-6
+22:21:41.854 package_daemon: [22505201:    64]     solution 1:
+22:21:41.854 package_daemon: [22526898:    64]       - allow deinstallation of icu74-74.1-6
+22:21:41.896 package_daemon: [22559674:    64]   10: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+22:21:41.949 package_daemon: [22604789:    64]     solution 1:
+22:21:41.949 package_daemon: [22626910:    64]       - allow deinstallation of tiff-4.7.0-1
+22:21:42.001 package_daemon: [22659694:    64]   11: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+22:21:42.053 package_daemon: [22704827:    64]     solution 1:
+22:21:42.105 package_daemon: [22726945:    64]       - allow deinstallation of haiku_datatranslators-r1~beta6_hrev59996-1
+22:21:42.105 package_daemon: [22771671:    64] register_domain(9, unix)
+22:21:42.146   12: package openssl3_man-3.5.9-3 requires openssl3==3.5.9, but none of the providers can be installed
+22:21:42.146 package_daemon: [22841619:    64]     solution 1:
+22:21:42.202 package_daemon: [22862800:    64]       - allow deinstallation of openssl3_man-3.5.9-3
+22:21:42.254 package_daemon: [22899026:    64]   13: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+22:21:42.254 package_daemon: [22945836:    64]     solution 1:
+22:21:42.295 package_daemon: [22967118:    64]       - allow deinstallation of less-668_bootstrap-1
+22:21:42.348 package_daemon: [23003290:    64]   14: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+22:21:42.348 package_daemon: [23050076:    64]     solution 1:
+22:21:42.400 package_daemon: [23071331:    64]       - allow deinstallation of bash-5.3_bootstrap-1
+22:21:42.452 package_daemon: [23107525:    64]   15: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:42.504 package_daemon: [23160723:    64]     solution 1:
+22:21:42.504 package_daemon: [23182454:    64]       - allow deinstallation of freetype-2.6.3_bootstrap-1
+22:21:42.598 package_daemon: [23220338:    64]   16: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:42.598 package_daemon: [23274797:    64]     solution 1:
+22:21:42.651 package_daemon: [23296499:    64]       - allow deinstallation of coreutils-9.9_bootstrap-1
+22:21:42.703 package_daemon: [23334422:    64]   17: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:42.703 package_daemon: [23387933:    64]     solution 1:
+22:21:42.755 package_daemon: [23409617:    64]       - allow deinstallation of openssh_debeos-10.4p1-1
+22:21:42.797 package_daemon: [23447486:    64]   18: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:42.797 package_daemon: [23500675:    64]     solution 1:
+22:21:42.849 package_daemon: [23522372:    64]       - allow deinstallation of grep-3.11_bootstrap-1
+22:21:42.902 package_daemon: [23558570:    64]   19: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:42.954 package_daemon: [23612259:    64]     solution 1:
+22:21:42.996 package_daemon: [23633953:    64]       - allow deinstallation of debeos_cloudwatch-0.1.0-2
+22:21:43.048 package_daemon: [23671840:    64]   20: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:43.048 package_daemon: [23725447:    64]     solution 1:
+22:21:43.100 package_daemon: [23747165:    64]       - allow deinstallation of gcc_syslibs-13.3.0_2026_03_29_bootstrap-1
+22:21:43.152 package_daemon: [23791839:    64]   21: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:43.152 package_daemon: [23845884:    64]     solution 1:
+22:21:43.205 package_daemon: [23867161:    64]       - allow deinstallation of gawk-3.1.8_bootstrap-2
+22:21:43.246 package_daemon: [23903786:    64]   22: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:43.298 package_daemon: [23957819:    64]     solution 1:
+22:21:43.298 package_daemon: [23979531:    64]       - allow deinstallation of findutils-4.9.0_bootstrap-1
+22:21:43.405 package_daemon: [24019141:    64]   23: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:21:43.405 package_daemon: [24072080:    64]     solution 1:
+22:21:43.447 package_daemon: [24093656:    64]       - allow deinstallation of amazon_ssm_agent-3.3.3270.0-10
+22:21:43.499 package_daemon: [24133528:    64] Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+22:21:43.552 package_daemon: [24202249:    64] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+22:21:43.603 package_daemon: [24271611:    64] The latest volume state is also the currently active one
+22:21:43.646 package_daemon: [24309494:    64] Volume::InitialVerify(0xb7a1050200, (nil))
+22:21:43.698 package_daemon: [24341722:    64] Volume::InitialVerify(): volume at "/boot/home/config" is consistent
+22:21:43.802 framebuffer: init_hardware()
+22:21:43.802 devfs: scanned "graphics": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:21:43.854 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:21:47.481 Last message repeated 157 times.
+22:21:48.055 Last message repeated 25 times.
+22:21:48.067 pl061: pin 3 signalled; running _E03
+22:21:48.105 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:21:54.344 UEFI firmware (version  built at 09:00:00 on Nov  1 2018)
+22:21:55.004 [2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[0m[35m[40m[2J[01;01H[=3h[2J[01;01H[2J[01;01Hacpi_init: found ACPI RSDP signature at 0x00000000786e0014
+22:21:55.082 acpi: found rsdp at 0x00000000786e0014 oem id: AMAZON, rev 2
+22:21:55.082 acpi: rsdp points to rsdt at 0x786d0074
+22:21:55.082 acpi: found valid XSDT at 0x00000000786d00e8
+22:21:55.133 acpi: searching 9 entries for table 'SPCR'
+22:21:55.133 acpi: Looking for 'SPCR'. Skipping 'FACP'
+22:21:55.133 acpi: Looking for 'SPCR'. Skipping 'APIC'
+22:21:55.185 acpi: Found 'SPCR' @ 0x00000000786d011c
+22:21:55.185 acpi: spcr pci check: revision 2, length 80, pci 1d0f:8250 at 0:00:01.0
+22:21:55.249 acpi: spcr pci check: LocateHandleBuffer(PciRootBridgeIo) status 0x0, 3 handle(s)
+22:21:55.280 acpi: spcr pci check: bridge 0: segment 0, id read ok 0x82501d0f
+22:21:55.280 acpi: spcr pci check: id 0x82501d0f, command 0x12, BAR 0 0x80000000, BAR 1 0x0
+22:21:55.333 acpi: spcr pci check: uart at BAR 0 reads LCR 0x3, LSR 0x0
+22:21:55.333 acpi: spcr console 0x80000000, pci 1d0f:8250 at 0:00:01.0 has BAR 0 0x80000000
+22:21:55.385 discovered uart from acpi: base=80000000, irq=37, clock=0, reg_shift=0
+22:21:55.385 acpi: searching 9 entries for table 'APIC'
+22:21:55.438 acpi: Looking for 'APIC'. Skipping 'FACP'
+22:21:55.438 acpi: Found 'APIC' @ 0x00000000786d0114
+22:21:55.438 discovered gic its from acpi: id 0 at 10080000
+22:21:55.478 discovered gic from acpi: version=3, gicd=10000000, gicr=10200000 (size fdf0000), its=10080000, 2 pes
+22:21:55.531 acpi: pmu overflow gsiv (madt gicc performance interrupt) = 23
+22:21:55.531 acpi: searching 9 entries for table 'GTDT'
+22:21:55.583 acpi: Looking for 'GTDT'. Skipping 'FACP'
+22:21:55.583 acpi: Looking for 'GTDT'. Skipping 'APIC'
+22:21:55.583 acpi: Looking for 'GTDT'. Skipping 'SPCR'
+22:21:55.635 acpi: Found 'GTDT' @ 0x00000000786d0124
+22:21:55.635 generic timer from acpi gtdt (revision 2, 96 bytes):
+22:21:55.689   frequency: not stated by this table; kernel uses CNTFRQ_EL0
+22:21:55.689   counter block: 0xffffffffffffffff (not provided)
+22:21:55.689   sec-phys timer interrupt: 29
+22:21:55.689   phys timer interrupt: 30
+22:21:55.729   virt timer interrupt: 27
+22:21:55.729   hyp-phys timer interrupt: 26
+22:21:55.729 acpi: searching 9 entries for table 'FACP'
+22:21:55.781 acpi: Found 'FACP' @ 0x00000000786d010c
+22:21:55.782 discovered psci from acpi: conduit=hvc
+22:21:55.782 efi/fdt: Probing for device trees from UEFI...
+22:21:55.834 GOP protocol not found
+22:21:55.834 Welcome to the DeBeOS boot loader! (based on Haiku)
+22:21:55.834 Haiku revision: debeos-r70672-gedd7658fd5
+22:21:55.886 efi/network: EFI reports network unavaiable
+22:21:55.886 add_partitions_for(0x0000000078416558, mountFS = no)
+22:21:55.938 add_partitions_for(fd = 0, mountFS = no)
+22:21:55.938 0x00000000784165b0 Partition::Partition
+22:21:55.938 0x00000000784165b0 Partition::Scan()
+22:21:55.980 check for partitioning_system: GUID Partition Map
+22:21:55.980 EFI header: EFI PART
+22:21:55.980 EFI revision: 10000
+22:21:55.980 header size: 92
+22:21:55.980 header CRC: e455d6b9
+22:21:56.032 absolute block: 1
+22:21:56.032 alternate block: 41943039
+22:21:56.032 first usable block: 34
+22:21:56.033 last usable block: 41943006
+22:21:56.084 disk GUID: b613639e-f5fc-4689-ba71-1b42b2ac025c
+22:21:56.084 entries block: 2
+22:21:56.084 entry size:  128
+22:21:56.084 entry count: 128
+22:21:56.084 entries CRC: 72e826aa
+22:21:56.084 EFI header: EFI PART
+22:21:56.137 EFI revision: 10000
+22:21:56.137 header size: 92
+22:21:56.137 header CRC: ad40a37
+22:21:56.137 absolute block: 41943039
+22:21:56.137 alternate block: 1
+22:21:56.179 first usable block: 34
+22:21:56.179 last usable block: 41943006
+22:21:56.179 disk GUID: b613639e-f5fc-4689-ba71-1b42b2ac025c
+22:21:56.179 entries block: 41943007
+22:21:56.231 entry size:  128
+22:21:56.231 entry count: 128
+22:21:56.231 entries CRC: 72e826aa
+22:21:56.231 [  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+22:21:56.283       unique id: f80c73fc-4fa5-4da2-9384-03d3a6413ab0
+22:21:56.283       start block: 8192
+22:21:56.283       end block: 73727
+22:21:56.283       size: 31.999 MB
+22:21:56.335       attributes: 0
+22:21:56.335       name: EFI system partition
+22:21:56.335 [  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+22:21:56.387       unique id: 2891c5eb-4604-4df6-b81c-93f61b7fa06e
+22:21:56.387       start block: 73728
+22:21:56.387       end block: 41943006
+22:21:56.431       size: 20443.983 MB
+22:21:56.431       attributes: 0
+22:21:56.431       name: Haiku BFS
+22:21:56.431   priority: 960
+22:21:56.431 check for partitioning_system: Intel Partition Map
+22:21:56.483 intel: Found GPT signature, ignoring.
+22:21:56.483 check for partitioning_system: Intel Extended Partition
+22:21:56.535 efi_gpt_scan_partition(cookie = 0x00000000784166b8)
+22:21:56.535 0x000000007841a798 Partition::Partition
+22:21:56.535 0x00000000784165b0 Partition::AddChild 0x000000007841a798
+22:21:56.588 0x000000007841a798 Partition::SetParent 0x00000000784165b0
+22:21:56.588 new child partition!
+22:21:56.630 0x000000007841a898 Partition::Partition
+22:21:56.630 0x00000000784165b0 Partition::AddChild 0x000000007841a898
+22:21:56.683 0x000000007841a898 Partition::SetParent 0x00000000784165b0
+22:21:56.683 new child partition!
+22:21:56.734 0x00000000784165b0 Partition::Scan(): scan child 0x000000007841a798 (start = 4194304, size = 33554432, parent = 0x00000000784165b0)!
+22:21:56.734 0x000000007841a798 Partition::Scan()
+22:21:56.786 check for partitioning_system: GUID Partition Map
+22:21:56.786 check for partitioning_system: Intel Partition Map
+22:21:56.786 check for partitioning_system: Intel Extended Partition
+22:21:56.880 0x00000000784165b0 Partition::Scan(): scan child 0x000000007841a898 (start = 37748736, size = 21437070848, parent = 0x00000000784165b0)!
+22:21:56.880 0x000000007841a898 Partition::Scan()
+22:21:56.880 check for partitioning_system: GUID Partition Map
+22:21:56.933 check for partitioning_system: Intel Partition Map
+22:21:56.933 check for partitioning_system: Intel Extended Partition
+22:21:56.985 0x00000000784165b0 Partition::~Partition
+22:21:56.985 0x000000007841a798 Partition::SetParent 0x0000000000000000
+22:21:57.037 0x000000007841a898 Partition::SetParent 0x0000000000000000
+22:21:57.037 0x000000007841a898 Partition::_Mount check for file_system: BFS Filesystem
+22:21:57.037 PackageVolumeInfo::SetTo()
+22:21:57.080 PackageVolumeInfo::_InitState(): failed to parse activated-packages: No such file or directory
+22:21:57.183 load kernel kernel_arm64...
+22:21:58.130 smbios: found v2 at 0x000000007bec0000
+22:21:58.145 smbios: found v3 at 0x000000007bea0000
+22:21:58.152 smp: 2 cpus:
+22:21:58.167   cpu 0: mpidr 0x0, gicc interface 0
+22:21:58.182   cpu 1: mpidr 0x100, gicc interface 1
+22:21:58.237 Chosen UART:
+22:21:58.237   kind: 8250
+22:21:58.237   regs: 0x80000000, 0x1000
+22:21:58.237   irq: 37
+22:21:58.237   clock: 0
+22:21:58.237 Chosen interrupt controller:
+22:21:58.279   kind: gicv3
+22:21:58.279   regs: 0x10000000, 0x10000
+22:21:58.279         0x10200000, 0xfdf0000
+22:21:58.279 Generic timer from fdt:
+22:21:58.332   frequency: 0 Hz (not stated; kernel uses CNTFRQ_EL0)
+22:21:58.332   sec-phys: INTID 29
+22:21:58.332   phys: INTID 30
+22:21:58.332   virt: INTID 27
+22:21:58.332   hyp-phys: INTID 26
+22:21:58.332 kernel:
+22:21:58.384   text: 0xffff000000000000, 0x1d2000
+22:21:58.384   data: 0xffff0000001e2000, 0x167000
+22:21:58.384   entry: 0xffff000000093808
+22:21:58.436 rtc: firmware time is 2026-12-16 22:21:58 (1797459718)
+22:21:58.437 Kernel stack at 0xffff000002685000
+22:21:58.437 System provided memory map:
+22:21:58.481   phys: 0x40000000-0x77a43000, virt: 0x00000000-0x37a43000, size = 0x37a43000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:58.534   phys: 0x77a43000-0x78596000, virt: 0x00000000-0x00b53000, size = 0x00b53000, type: EfiLoaderData (0x2), attr: 0x8
+22:21:58.585   phys: 0x78596000-0x78620000, virt: 0x00000000-0x0008a000, size = 0x0008a000, type: EfiLoaderCode (0x1), attr: 0x8
+22:21:58.637   phys: 0x78620000-0x78630000, virt: 0x00000000-0x00010000, size = 0x00010000, type: EfiACPIMemoryNVS (0xa), attr: 0x8
+22:21:58.679   phys: 0x78630000-0x786f0000, virt: 0x00000000-0x000c0000, size = 0x000c0000, type: EfiACPIReclaimMemory (0x9), attr: 0x8
+22:21:58.784   phys: 0x786f0000-0x78730000, virt: 0x00000000-0x00040000, size = 0x00040000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+22:21:58.836   phys: 0x78730000-0x7a571000, virt: 0x00000000-0x01e41000, size = 0x01e41000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:58.888   phys: 0x7a571000-0x7a573000, virt: 0x00000000-0x00002000, size = 0x00002000, type: EfiBootServicesData (0x4), attr: 0x8
+22:21:58.931   phys: 0x7a573000-0x7a5fe000, virt: 0x00000000-0x0008b000, size = 0x0008b000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:58.982   phys: 0x7a5fe000-0x7b624000, virt: 0x00000000-0x01026000, size = 0x01026000, type: EfiBootServicesData (0x4), attr: 0x8
+22:21:59.036   phys: 0x7b624000-0x7b912000, virt: 0x00000000-0x002ee000, size = 0x002ee000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:59.088   phys: 0x7b912000-0x7bc00000, virt: 0x00000000-0x002ee000, size = 0x002ee000, type: EfiBootServicesCode (0x3), attr: 0x8
+22:21:59.130   phys: 0x7bc00000-0x7bd90000, virt: 0x00000000-0x00190000, size = 0x00190000, type: EfiRuntimeServicesCode (0x5), attr: 0x8000000000000008
+22:21:59.182   phys: 0x7bd90000-0x7bfe0000, virt: 0x00000000-0x00250000, size = 0x00250000, type: EfiRuntimeServicesData (0x6), attr: 0x8000000000000008
+22:21:59.235   phys: 0x7bfe0000-0x7bfff000, virt: 0x00000000-0x0001f000, size = 0x0001f000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:59.287   phys: 0x7bfff000-0x7c000000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiBootServicesData (0x4), attr: 0x8
+22:21:59.329   phys: 0x7c000000-0x7f290000, virt: 0x00000000-0x03290000, size = 0x03290000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:59.381   phys: 0x7f290000-0x7f2c5000, virt: 0x00000000-0x00035000, size = 0x00035000, type: EfiBootServicesCode (0x3), attr: 0x8
+22:21:59.434   phys: 0x7f2c5000-0x80000000, virt: 0x00000000-0x00d3b000, size = 0x00d3b000, type: EfiBootServicesData (0x4), attr: 0x8
+22:21:59.488   phys: 0x400000000-0x4b8000000, virt: 0x00000000-0xb8000000, size = 0xb8000000, type: EfiConventionalMemory (0x7), attr: 0x8
+22:21:59.584   phys: 0x09010000-0x09011000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiMemoryMappedIO (0xb), attr: 0x8000000000000001
+22:21:59.635   phys: 0x09050000-0x09051000, virt: 0x00000000-0x00001000, size = 0x00001000, type: EfiMemoryMappedIO (0xb), attr: 0x8000000000000001
+22:21:59.635 Efi loader symbols offset: 0x78596000:
+22:21:59.635 Current Exception Level EL1
+22:21:59.687 TTBR0: 7fffb000 TTBRx: 1de7ec7edbadc0dc SCTLR: 30c519dd TCR: 580803510
+22:21:59.687 MMU Enabled, Granularity 4KB, bits 48
+22:21:59.687 Kernel entry accessibility W: 0 R: 0
+22:21:59.739 kernel_args: version 1, 7541 bytes
+22:21:59.739 Calling ExitBootServices. So long, EFI!
+22:21:59.739 Welcome to kernel debugger output!
+22:21:59.781 DeBeOS -- ARM-first, descended from Haiku/BeOS
+22:21:59.781 Haiku revision: debeos-r70672-gedd7658fd5, debug level: 2
+22:21:59.834 kernel build roottable-guard-1, compiled Dec 16 2026 18:21:19
+22:21:59.834 PSCI conduit: hvc
+22:21:59.834 arm64: thread pointer in TPIDR_EL1
+22:21:59.885 arm64: erratum 4118414 (CVE-2025-10263) workaround active: repeating broadcast TLBI completion (MIDR 0x410fd841)
+22:21:59.938 arm64_pmu: overflow interrupt gsiv from madt = 23 (architected PPI 7)
+22:21:59.979 arm64_pmu: PMUv3 present (PMUVer 6), 64 bit event counters, enabled by boot setting
+22:21:59.979 arm64: cpu 0 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+22:22:00.032 arm64_pmu: 1 of 2 event counters programmed on all CPUs (1 reserved for sampling)
+22:22:00.032 arm64_pmu:   [0] 0x0008 inst-retired
+22:22:00.084 arm64_pmu:   [1] 0x0011 cpu-cycles -- sampling, period 10000000 cycles
+22:22:00.084 early: pulling page 400002000 (1 so far)
+22:22:00.084 early: pulling page 400203000 (2 so far)
+22:22:00.136 early: pulling page 400404000 (3 so far)
+22:22:00.136 early: pulling page 400605000 (4 so far)
+22:22:00.136 kernel malloc: using slab_heap
+22:22:00.179 early: pulling page 40097b000 (5 so far)
+22:22:00.179 early: pulling page 400b7c000 (6 so far)
+22:22:00.179 early: pulling page 400d7d000 (7 so far)
+22:22:00.231 early: pulling page 400f7e000 (8 so far)
+22:22:00.283 mark_page_range_in_use(0x0, 0x40000): start page is before free list
+22:22:00.429 arm64: cpu 0: empty TTBR0 table 0x400000000 (TTBR0 0x400000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+22:22:00.429 arch_vm_translation_map_init_post_area
+22:22:00.481 uart 8250: tx fifo reported enabled, tx batch 4 bytes per status poll
+22:22:00.481 reserve_io_interrupt_vectors: reserved 1020 vectors starting from 0
+22:22:00.533 gicv3: gicd 0x10000000 (size 0x10000), arch rev 3, typer 0x7a3803, fallback stride 0x20000
+22:22:00.533 gicv3: region 0 spans 2031 strides for 2 pe(s); walking 2
+22:22:00.588 gicv3: redistributor region 0: 0x10200000 size 0xfdf0000, stride 0x20000, 2 PEs, arch rev 3
+22:22:00.588 gicv3: 128 interrupt lines, 0 extended spis, gicd_ctlr 0x52
+22:22:00.630 gicv3: 2 redistributor(s) across 1 region(s) for 2 cpu(s); 0 report vlpis, 1 report last
+22:22:00.682 arm64: cpu 1: empty TTBR0 table 0x400000000 (TTBR0 0x400000000): walks end in a level 0 translation fault, last PAR_EL1 0x809
+22:22:00.734 arm64: cpu 1 SVE enabled, VL 16 bytes (128 bits), CPACR 0x330000
+22:22:00.734 arm64 CPU: MIDR_EL1 0x410fd841 -- ARM Neoverse-V3 r0p1
+22:22:00.787 arm64 CPU: core clock 3296110703 Hz (3296 MHz), measured against the generic timer
+22:22:00.830 arch_timer: generic timer at 1000000000 Hz (CNTFRQ_EL0), max interval 2147483 us, EL1 physical timer on INTID 30 (firmware)
+22:22:00.882 io-interrupt: vector 30 assigned to CPU 0
+22:22:00.882 allocate_commpage_entry(2, 8) -> 0x0000000000000200
+22:22:00.882 arch_rtc_init: firmware time 1797459718 s at 6547039 us uptime
+22:22:00.934 arch_vm_translation_map_init_post_sem
+22:22:00.934 scheduler_init: found 2 logical cpus and 0 cache levels
+22:22:00.986 scheduler switches: single core: false, cpu load tracking: true, core load tracking: true, cpu freq scaling: false
+22:22:01.028 scheduler: switching to low latency mode
+22:22:01.081 gicv3-its: ITS id 0 at 0x10080000: typer 0x1ef71: itt entry size 8, 16 event id bits, 16 device id bits, pta 0, up to 65536 collections
+22:22:01.133 gicv3-its: device table: flat, 524288 bytes, 16 DeviceID bits (ITS has 16), entry 8 bytes, granule 65536
+22:22:01.185 gicv3-its: lpis enabled on 2 redistributor(s), 0 skipped as cpu-less, 14 lpi intid bits, 128 KiB of pending tables, boot redistributor 0x10200000 (processor 0)
+22:22:01.237 allocate_io_interrupt_vectors: allocated 256 vectors starting from 1020
+22:22:01.237 gicv3-its: ready, 256 vectors from 1020, 2 collection(s), translater 0x10090040 (ITS id 0, 1 of 1)
+22:22:01.289 gicv3-its: 1 ITS(es) up in 239787 us
+22:22:01.289 slab memory manager: created area 0xffff0000dd001000 (164)
+22:22:01.332 allocate_commpage_entry(3, 4) -> 0x0000000000000208
+22:22:01.332 allocate_commpage_entry(4, 72) -> 0x0000000000000210
+22:22:01.393 allocate_commpage_entry(5, 16) -> 0x0000000000000258
+22:22:01.393 slab memory manager: created area 0xffff0000dd801000 (165)
+22:22:01.393 PCI: pci_module_init
+22:22:01.432 ACPI: RSDP 0x00000000786E0014 000024 (v02 AMAZON)
+22:22:01.432 ACPI: XSDT 0x00000000786D00E8 00006C (v01 AMAZON AMZNFACP 00000001      01000013)
+22:22:01.484 ACPI: FACP 0x00000000786B0000 000114 (v06 AMAZON AMZNFACP 00000001 AMZN 00000001)
+22:22:01.556 ACPI: DSDT 0x0000000078630000 001765 (v02 AMAZON AMZNDSDT 00000001 AMZN 00000001)
+22:22:01.556 ACPI: FACS 0x0000000078620000 000040
+22:22:01.556 ACPI: APIC 0x00000000786C0000 000108 (v04 AMAZON AMZNAPIC 00000001 AMZN 00000001)
+22:22:01.589 ACPI: SPCR 0x00000000786A0000 000050 (v02 AMAZON AMZNSPCR 00000001 AMZN 00000001)
+22:22:01.631 ACPI: GTDT 0x0000000078690000 000060 (v02 AMAZON AMZNGTDT 00000001 AMZN 00000001)
+22:22:01.683 ACPI: MCFG 0x0000000078680000 00005C (v02 AMAZON AMZNMCFG 00000001 AMZN 00000001)
+22:22:01.735 ACPI: SLIT 0x0000000078670000 00002D (v01 AMAZON AMZNSLIT 00000001 AMZN 00000001)
+22:22:01.735 ACPI: IORT 0x0000000078660000 000078 (v01 AMAZON AMZNIORT 00000001 AMZN 00000001)
+22:22:01.787 ACPI: PPTT 0x0000000078650000 0000D4 (v02 AMAZON AMZNPPTT 00000001 AMZN 00000001)
+22:22:01.830 ACPI: SRAT 0x0000000078640000 0000A4 (v03 AMAZON AMZNSRAT 00000001 AMZN 00000001)
+22:22:01.830 ACPI: Forced DSDT copy: length 0x01765 copied locally, original unmapped
+22:22:01.882 ACPI: 1 ACPI AML tables successfully acquired and loaded
+22:22:01.934 publish device: node 0xffff000000940320, path acpi/namespace, module bus_managers/acpi/namespace/device_v1
+22:22:01.934 publish device: node 0xffff000000940320, path acpi/call, module bus_managers/acpi/call/device_v1
+22:22:01.986 +ECAMPCIController::InitDriver()
+22:22:01.986 initialize PCI controller from ACPI
+22:22:01.986 PCI: range from ACPI [0(1),0(1)] with length 1
+22:22:02.028 PCI: range from ACPI [80000000(1),81ffffff(1)] with length 2000000
+22:22:02.028 PCI: range from ACPI [0(1),ffff(1)] with length 10000
+22:22:02.081 PCI: range from ACPI [400000000000(1),400001ffffff(1)] with length 2000000
+22:22:02.133 PCI: ecam region: addr 20000000, segment: 0, buses: 0-0
+22:22:02.133 PCI: ecam region: addr 20000000, segment: 0, buses: 1-23
+22:22:02.179 PCI: ecam region: addr 20000000, segment: 0, buses: 24-2a
+22:22:02.179 PCI: segment 0: IORT present, MSI DeviceIDs come from it
+22:22:02.231 PCI: ECAM at 20000000 (bus 0 base 20000000), segment 0, buses 0-0 from _CRS, 1 decoded, 1 MiB; 0 of 3 MCFG entries are other windows
+22:22:02.231 -ECAMPCIController::InitDriver()
+22:22:02.279 PCI: find_pci_capability ERROR 0:0:0 capability 0x5 empty list
+22:22:02.331 PCI: find_pci_capability ERROR 0:0:0 capability 0x11 empty list
+22:22:02.332 PCI: find_pci_capability ERROR 0:0:0 capability 0x8 empty list
+22:22:02.384 PCI: find_pci_capability ERROR 0:1:0 capability 0x5 empty list
+22:22:02.384 PCI: find_pci_capability ERROR 0:1:0 capability 0x11 empty list
+22:22:02.436 PCI: find_pci_capability ERROR 0:1:0 capability 0x8 empty list
+22:22:02.436 PCI: find_pci_capability ERROR 0:0:0 capability 0x5 empty list
+22:22:02.488 PCI: find_pci_capability ERROR 0:0:0 capability 0x11 empty list
+22:22:02.488 PCI: find_pci_capability ERROR 0:0:0 capability 0x8 empty list
+22:22:02.530 PCI: find_pci_capability ERROR 0:1:0 capability 0x5 empty list
+22:22:02.530 PCI: find_pci_capability ERROR 0:1:0 capability 0x11 empty list
+22:22:02.583 PCI: find_pci_capability ERROR 0:1:0 capability 0x8 empty list
+22:22:02.583 finalize PCI controller from ACPI
+22:22:02.583 IRQ routing table with 2 entries
+22:22:02.634 address 0x1ffff; pin 1; source 0xffff0000dd18a240 0; pci 0:1 pin 2 func mask 1; bios irq: 255; gsi 37; config 0x0a
+22:22:02.687 address 0x4ffff; pin 0; source 0xffff0000dd18a000 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+22:22:02.729 PCI: find_pci_capability ERROR 0:0:0 capability 0x5 empty list
+22:22:02.729 PCI: find_pci_capability ERROR 0:0:0 capability 0x11 empty list
+22:22:02.781 PCI: find_pci_capability ERROR 0:0:0 capability 0x8 empty list
+22:22:02.833 PCI: find_pci_capability ERROR 0:1:0 capability 0x5 empty list
+22:22:02.833 PCI: find_pci_capability ERROR 0:1:0 capability 0x11 empty list
+22:22:02.885 PCI: find_pci_capability ERROR 0:1:0 capability 0x8 empty list
+22:22:02.885 PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+22:22:02.937 PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+22:22:02.937 PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+22:22:02.937 PCI: 3 device(s)
+22:22:02.981 +ECAMPCIController::InitDriver()
+22:22:02.981 initialize PCI controller from ACPI
+22:22:02.981 PCI: range from ACPI [1(1),23(1)] with length 23
+22:22:03.032 PCI: range from ACPI [84000000(1),882fffff(1)] with length 4300000
+22:22:03.084 PCI: range from ACPI [400002000000(1),400021ffffff(1)] with length 20000000
+22:22:03.084 PCI: ecam region: addr 20000000, segment: 0, buses: 0-0
+22:22:03.084 PCI: ecam region: addr 20000000, segment: 0, buses: 1-23
+22:22:03.136 PCI: ecam region: addr 20000000, segment: 0, buses: 24-2a
+22:22:03.136 PCI: segment 0: IORT present, MSI DeviceIDs come from it
+22:22:03.230 PCI: ECAM at 20000000 (bus 1 base 20100000), segment 0, buses 1-23 from _CRS, 35 decoded, 35 MiB; 0 of 3 MCFG entries are other windows
+22:22:03.230 -ECAMPCIController::InitDriver()
+22:22:03.230 PCI: FixupDevices: checking bus 2 behind 1d0f:0200
+22:22:03.282 PCI: FixupDevices: checking bus 3 behind 1d0f:0200
+22:22:03.283 PCI: FixupDevices: checking bus 4 behind 1d0f:0200
+22:22:03.334 PCI: FixupDevices: checking bus 5 behind 1d0f:0200
+22:22:03.334 PCI: FixupDevices: checking bus 6 behind 1d0f:0200
+22:22:03.334 PCI: FixupDevices: checking bus 7 behind 1d0f:0200
+22:22:03.387 PCI: FixupDevices: checking bus 8 behind 1d0f:0200
+22:22:03.387 PCI: FixupDevices: checking bus 9 behind 1d0f:0200
+22:22:03.431 PCI: FixupDevices: checking bus 10 behind 1d0f:0200
+22:22:03.431 PCI: FixupDevices: checking bus 11 behind 1d0f:0200
+22:22:03.483 PCI: FixupDevices: checking bus 12 behind 1d0f:0200
+22:22:03.483 PCI: FixupDevices: checking bus 13 behind 1d0f:0200
+22:22:03.535 PCI: FixupDevices: checking bus 14 behind 1d0f:0200
+22:22:03.535 PCI: FixupDevices: checking bus 15 behind 1d0f:0200
+22:22:03.535 PCI: FixupDevices: checking bus 16 behind 1d0f:0200
+22:22:03.587 PCI: FixupDevices: checking bus 17 behind 1d0f:0200
+22:22:03.587 PCI: FixupDevices: checking bus 18 behind 1d0f:0200
+22:22:03.630 PCI: FixupDevices: checking bus 19 behind 1d0f:0200
+22:22:03.630 PCI: FixupDevices: checking bus 20 behind 1d0f:0200
+22:22:03.682 PCI: FixupDevices: checking bus 21 behind 1d0f:0200
+22:22:03.682 PCI: FixupDevices: checking bus 22 behind 1d0f:0200
+22:22:03.734 PCI: FixupDevices: checking bus 23 behind 1d0f:0200
+22:22:03.734 PCI: FixupDevices: checking bus 24 behind 1d0f:0200
+22:22:03.734 PCI: FixupDevices: checking bus 25 behind 1d0f:0200
+22:22:03.786 PCI: FixupDevices: checking bus 26 behind 1d0f:0200
+22:22:03.786 PCI: FixupDevices: checking bus 27 behind 1d0f:0200
+22:22:03.838 PCI: FixupDevices: checking bus 28 behind 1d0f:0200
+22:22:03.838 PCI: FixupDevices: checking bus 29 behind 1d0f:0200
+22:22:03.880 PCI: FixupDevices: checking bus 30 behind 1d0f:0200
+22:22:03.880 PCI: FixupDevices: checking bus 31 behind 1d0f:0200
+22:22:03.932 PCI: FixupDevices: checking bus 32 behind 1d0f:0200
+22:22:03.932 PCI: FixupDevices: checking bus 33 behind 1d0f:0200
+22:22:03.932 PCI: FixupDevices: checking bus 34 behind 1d0f:0200
+22:22:03.985 PCI: FixupDevices: checking bus 35 behind 1d0f:0200
+22:22:04.037 PCI: dom 1, bus 1, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.037 PCI: dom 1, bus 2, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.079 PCI: dom 1, bus 3, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.131 PCI: dom 1, bus 3, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.131 PCI: dom 1, bus 3, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.183 PCI: dom 1, bus 3, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.236 PCI: dom 1, bus 3, dev  0, func 4, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.288 PCI: dom 1, bus 3, dev  0, func 5, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.288 PCI: dom 1, bus 3, dev  0, func 6, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.330 PCI: dom 1, bus 3, dev  0, func 7, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.382 PCI: dom 1, bus 3, dev  1, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.382 PCI: dom 1, bus 3, dev  1, func 1, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.434 PCI: dom 1, bus 3, dev  1, func 2, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.486 PCI: dom 1, bus 3, dev  1, func 3, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.486 PCI: dom 1, bus 3, dev  1, func 4, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.528 PCI: dom 1, bus 3, dev  1, func 5, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.584 PCI: dom 1, bus 3, dev  1, func 6, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.633 PCI: dom 1, bus 3, dev  1, func 7, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.633 PCI: dom 1, bus 3, dev  2, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.685 PCI: dom 1, bus 3, dev  2, func 1, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.737 PCI: dom 1, bus 3, dev  2, func 2, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.737 PCI: dom 1, bus 3, dev  2, func 3, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.780 PCI: dom 1, bus 3, dev  2, func 4, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.831 PCI: dom 1, bus 3, dev  2, func 5, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.884 PCI: dom 1, bus 3, dev  2, func 6, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.884 PCI: dom 1, bus 3, dev  2, func 7, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.936 PCI: dom 1, bus 3, dev  3, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.988 PCI: dom 1, bus 3, dev  3, func 1, changed PCI bridge control from 0x0000 to 0x0003
+22:22:04.988 PCI: dom 1, bus 3, dev  3, func 2, changed PCI bridge control from 0x0000 to 0x0003
+22:22:05.030 PCI: dom 1, bus 3, dev  3, func 3, changed PCI bridge control from 0x0000 to 0x0003
+22:22:05.082 PCI: dom 1, bus 3, dev  3, func 4, changed PCI bridge control from 0x0000 to 0x0003
+22:22:05.138 PCI: dom 1, bus 3, dev  3, func 5, changed PCI bridge control from 0x0000 to 0x0003
+22:22:05.138 PCI: dom 1, bus 3, dev  3, func 6, changed PCI bridge control from 0x0000 to 0x0003
+22:22:05.187 PCI: dom 1, bus 3, dev  3, func 7, changed PCI bridge control from 0x0000 to 0x0003
+22:22:05.265 finalize PCI controller from ACPI
+22:22:05.265 IRQ routing table with 2 entries
+22:22:05.282 address 0x1ffff; pin 1; source 0xffff0000dd18a240 0; pci 0:1 pin 2 func mask 1; bios irq: 37; gsi 37; config 0x0a
+22:22:05.333 address 0x4ffff; pin 0; source 0xffff0000dd18a000 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+22:22:05.333 PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+22:22:05.385 PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+22:22:05.386 PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+22:22:05.438 PCI: 1:01:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.490 PCI: 1:02:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.490 PCI: 1:03:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.532 PCI: 1:03:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.532 PCI: 1:03:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.584 PCI: 1:03:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.584 PCI: 1:03:00.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.637 PCI: 1:03:00.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.637 PCI: 1:03:00.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.689 PCI: 1:03:00.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.689 PCI: 1:03:01.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.731 PCI: 1:03:01.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.731 PCI: 1:03:01.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.783 PCI: 1:03:01.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.783 PCI: 1:03:01.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.835 PCI: 1:03:01.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.835 PCI: 1:03:01.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.887 PCI: 1:03:01.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.887 PCI: 1:03:02.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.930 PCI: 1:03:02.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.930 PCI: 1:03:02.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.982 PCI: 1:03:02.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:05.982 PCI: 1:03:02.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.034 PCI: 1:03:02.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.034 PCI: 1:03:02.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.088 PCI: 1:03:02.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.088 PCI: 1:03:03.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.139 PCI: 1:03:03.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.139 PCI: 1:03:03.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.180 PCI: 1:03:03.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.233 PCI: 1:03:03.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.233 PCI: 1:03:03.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.286 PCI: 1:03:03.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.286 PCI: 1:03:03.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:06.286 PCI: 37 device(s)
+22:22:06.337 +ECAMPCIController::InitDriver()
+22:22:06.337 initialize PCI controller from ACPI
+22:22:06.337 PCI: range from ACPI [24(1),2a(1)] with length 7
+22:22:06.379 PCI: range from ACPI [88400000(1),88efffff(1)] with length b00000
+22:22:06.379 PCI: range from ACPI [400022000000(1),400025ffffff(1)] with length 4000000
+22:22:06.435 PCI: ecam region: addr 20000000, segment: 0, buses: 0-0
+22:22:06.435 PCI: ecam region: addr 20000000, segment: 0, buses: 1-23
+22:22:06.484 PCI: ecam region: addr 20000000, segment: 0, buses: 24-2a
+22:22:06.484 PCI: segment 0: IORT present, MSI DeviceIDs come from it
+22:22:06.536 PCI: ECAM at 20000000 (bus 24 base 22400000), segment 0, buses 24-2a from _CRS, 7 decoded, 7 MiB; 0 of 3 MCFG entries are other windows
+22:22:06.588 -ECAMPCIController::InitDriver()
+22:22:06.588 PCI: FixupDevices: checking bus 37 behind 1d0f:0200
+22:22:06.631 PCI: FixupDevices: checking bus 38 behind 1d0f:0200
+22:22:06.631 PCI: FixupDevices: checking bus 39 behind 1d0f:0200
+22:22:06.683 PCI: FixupDevices: checking bus 40 behind 1d0f:0200
+22:22:06.683 PCI: FixupDevices: checking bus 41 behind 1d0f:0200
+22:22:06.683 PCI: FixupDevices: checking bus 42 behind 1d0f:0200
+22:22:06.735 PCI: dom 2, bus 36, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:22:06.787 PCI: dom 2, bus 37, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:22:06.829 PCI: dom 2, bus 38, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+22:22:06.829 PCI: dom 2, bus 38, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+22:22:06.881 PCI: dom 2, bus 38, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+22:22:06.933 PCI: dom 2, bus 38, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+22:22:06.933 finalize PCI controller from ACPI
+22:22:06.933 IRQ routing table with 2 entries
+22:22:06.985 address 0x1ffff; pin 1; source 0xffff0000dd18a240 0; pci 0:1 pin 2 func mask 1; bios irq: 37; gsi 37; config 0x0a
+22:22:07.037 address 0x4ffff; pin 0; source 0xffff0000dd18a000 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+22:22:07.080 PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+22:22:07.080 PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+22:22:07.133 PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+22:22:07.133 PCI: 1:01:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.184 PCI: 1:02:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.184 PCI: 1:03:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.236 PCI: 1:03:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.236 PCI: 1:03:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.290 PCI: 1:03:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.290 PCI: 1:03:00.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.331 PCI: 1:03:00.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.331 PCI: 1:03:00.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.383 PCI: 1:03:00.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.383 PCI: 1:03:01.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.435 PCI: 1:03:01.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.435 PCI: 1:03:01.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.488 PCI: 1:03:01.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.530 PCI: 1:03:01.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.530 PCI: 1:03:01.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.582 PCI: 1:03:01.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.582 PCI: 1:03:01.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.634 PCI: 1:03:02.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.634 PCI: 1:03:02.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.696 PCI: 1:03:02.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.696 PCI: 1:03:02.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.738 PCI: 1:03:02.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.739 PCI: 1:03:02.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.781 PCI: 1:03:02.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.781 PCI: 1:03:02.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.833 PCI: 1:03:03.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.833 PCI: 1:03:03.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.886 PCI: 1:03:03.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.886 PCI: 1:03:03.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.938 PCI: 1:03:03.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.938 PCI: 1:03:03.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.980 PCI: 1:03:03.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:07.980 PCI: 1:03:03.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:08.032 PCI: 2:24:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:08.032 PCI: 2:25:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:08.084 PCI: 2:26:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:08.084 PCI: 2:27:00.0 vendor 1d0f device ec20 class 02.00.00 rev 00
+22:22:08.137 PCI: 2:26:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:08.137 PCI: 2:26:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:08.178 PCI: 2:26:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+22:22:08.178 PCI: 44 device(s)
+22:22:08.231 driver bus_managers/fdt/root/driver_v1 init failed: No such device
+22:22:08.231 get_boot_partitions(): boot volume message:
+22:22:08.283 KMessage: buffer: 0xffff000002401578 (size/capacity: 360/360), flags: 0xa
+22:22:08.283   field: "partition offset"  (LLNG): 37748736 (0x2400000)
+22:22:08.335   field: "packaged"          (BOOL): true
+22:22:08.335   field: "boot method"       (LONG): 0 (0x0)
+22:22:08.387   field: "disk identifier"   (RAWT): data at 0xffff000002401628, 79 bytes
+22:22:08.387   field: "_boot_efi smbiosv2root" (LLNG): 2079064064 (0x7bec0000)
+22:22:08.439   field: "_boot_efi smbiosv3root" (LLNG): 2078932992 (0x7bea0000)
+22:22:08.440 get_boot_partitions(): boot method type: 0
+22:22:08.482 devfs: scanned "": mode 1 -> 1, latched 1, probe No error, legacy No error
+22:22:08.535 publish device: node 0xffff000000944ba0, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+22:22:08.535 devfs: scanned "disk": mode 1 -> 1, latched 1, probe No error, legacy No error
+22:22:08.586 devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+22:22:08.639 devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+22:22:08.639 nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol0989a9c004bda5986)"
+22:22:08.680 nvme_disk: 	maximum transfer size: 262144
+22:22:08.680 nvme_disk: 	qpair count: 2
+22:22:08.680 nvme_disk: 	io batch size: 8
+22:22:08.680 nvme_disk: namespace 0
+22:22:08.732 nvme_disk: 	block size: 512, stripe size: 0
+22:22:08.784 PCI: IORT: segment 0 rid 0x20 -> ITS DeviceID 0x20 on ITS id 0 (ITS group node 0x2c)
+22:22:08.784 gicv3-its: ITS id 0: mapped DeviceID 0x20, doorbell 0x10090040
+22:22:08.836 gicv3-its: ITS id 0: allocated 1 vector(s) from 1020 for DeviceID 0x20 in 25568 us
+22:22:08.836 msix configured for 1 vectors
+22:22:08.836 msi-x enabled: 0x8002
+22:22:08.836 nvme_disk: using MSI-X
+22:22:08.879 io-interrupt: vector 1020 assigned to CPU 1
+22:22:08.931 DMAResource@0xffff0000008b0328: low/high 0/ffffffffffffffff, max segment count 126, align 4096, boundary 0, max transfer 262144, max segment size 18446744073709551615
+22:22:08.931 intel: Found GPT signature, ignoring.
+22:22:08.983 EFI header: EFI PART
+22:22:08.983 EFI revision: 10000
+22:22:08.983 header size: 92
+22:22:08.983 header CRC: e455d6b9
+22:22:08.983 absolute block: 1
+22:22:09.036 alternate block: 41943039
+22:22:09.036 first usable block: 34
+22:22:09.036 last usable block: 41943006
+22:22:09.036 disk GUID: b613639e-f5fc-4689-ba71-1b42b2ac025c
+22:22:09.087 entries block: 2
+22:22:09.087 entry size:  128
+22:22:09.087 entry count: 128
+22:22:09.087 entries CRC: 72e826aa
+22:22:09.087 EFI header: EFI PART
+22:22:09.087 EFI revision: 10000
+22:22:09.130 header size: 92
+22:22:09.130 header CRC: ad40a37
+22:22:09.130 absolute block: 41943039
+22:22:09.130 alternate block: 1
+22:22:09.130 first usable block: 34
+22:22:09.183 last usable block: 41943006
+22:22:09.183 disk GUID: b613639e-f5fc-4689-ba71-1b42b2ac025c
+22:22:09.183 entries block: 41943007
+22:22:09.183 entry size:  128
+22:22:09.183 entry count: 128
+22:22:09.234 entries CRC: 72e826aa
+22:22:09.234 [  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+22:22:09.286       unique id: f80c73fc-4fa5-4da2-9384-03d3a6413ab0
+22:22:09.286       start block: 8192
+22:22:09.286       end block: 73727
+22:22:09.286       size: 31.999 MB
+22:22:09.286       attributes: 0
+22:22:09.338       name: EFI system partition
+22:22:09.338 [  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+22:22:09.380       unique id: 2891c5eb-4604-4df6-b81c-93f61b7fa06e
+22:22:09.380       start block: 73728
+22:22:09.380       end block: 41943006
+22:22:09.380       size: 20443.983 MB
+22:22:09.380       attributes: 0
+22:22:09.433       name: Haiku BFS
+22:22:09.433 identify(0, 0xffff0000009f2df8)
+22:22:09.433 efi_gpt_scan_partition(cookie = 0xffff0000008a0460)
+22:22:09.485 identify(0, 0xffff0000009f2eb8)
+22:22:09.485 identify(0, 0xffff0000dd1ab030)
+22:22:09.485 device 0: /dev/disk/nvme/0/raw
+22:22:09.537   media status:      No error
+22:22:09.537   device flags:      2
+22:22:09.537   offset:            0
+22:22:09.537   size:              21474836480 (20480 MB)
+22:22:09.579   content size:      21474836480
+22:22:09.579   block size:        512
+22:22:09.579   physical block size: 512
+22:22:09.579   child count:       2
+22:22:09.579   index:             -1
+22:22:09.632   status:            0
+22:22:09.632   flags:             5
+22:22:09.632   volume:            -1
+22:22:09.632   disk system:       partitioning_systems/efi_gpt/v1
+22:22:09.694   name:              <NULL>
+22:22:09.694   content name:      <NULL>
+22:22:09.695   type:              <NULL>
+22:22:09.695   content type:      GUID Partition Map
+22:22:09.741   params:            <NULL>
+22:22:09.741   content params:    <NULL>
+22:22:09.741   partition 1: /dev/disk/nvme/0/0
+22:22:09.793     offset:            4194304
+22:22:09.793     size:              33554432 (32 MB)
+22:22:09.793     content size:      33554432
+22:22:09.793     block size:        512
+22:22:09.830     physical block size: 512
+22:22:09.830     child count:       0
+22:22:09.830     index:             0
+22:22:09.830     status:            0
+22:22:09.883     flags:             2
+22:22:09.883     volume:            -1
+22:22:09.883     disk system:       file_systems/fat/v1
+22:22:09.935     name:              EFI system partition
+22:22:09.935     content name:      haiku boot
+22:22:09.935     type:              EFI system data
+22:22:09.935     content type:      FAT32 File System
+22:22:09.987     params:            <NULL>
+22:22:09.987     content params:    <NULL>
+22:22:09.987   partition 2: /dev/disk/nvme/0/1
+22:22:10.029     offset:            37748736
+22:22:10.029     size:              21437070848 (20443.983 MB)
+22:22:10.029     content size:      21437069312
+22:22:10.082     block size:        2048
+22:22:10.082     physical block size: 512
+22:22:10.082     child count:       0
+22:22:10.082     index:             1
+22:22:10.082     status:            0
+22:22:10.134     flags:             2
+22:22:10.134     volume:            -1
+22:22:10.134     disk system:       file_systems/bfs/v1
+22:22:10.186     name:              Haiku BFS
+22:22:10.186     content name:      Haiku
+22:22:10.186     type:              Be File System
+22:22:10.186     content type:      Be File System
+22:22:10.229     params:            <NULL>
+22:22:10.229     content params:    <NULL>
+22:22:10.229 Identified boot partition by partition offset.
+22:22:10.280 bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+22:22:10.280 Mounted boot partition: /dev/disk/nvme/0/1
+22:22:10.333 unknown: [15966930:    17] Adding packages from "/boot/system/packages"
+22:22:10.385 unknown: [15994937:    17] Failed to open packages activation file: No such file or directory
+22:22:10.438 unknown: [16032843:    17] Loading packages from activation file failed. Loading all packages in packages directory.
+22:22:10.438 slab memory manager: created area 0xffff00001b801000 (298)
+22:22:10.729 unknown: [16405661:    17] StringPool usage:
+22:22:10.814 unknown: [16416948:    17]   total unique strings:        6524,    71837 bytes, overhead: 104384 bytes + 131072 bytes
+22:22:10.831 unknown: [16465919:    17]   total strings with dups:    53830,   661168 bytes
+22:22:10.884 unknown: [16500789:    17]   unshared strings:             850
+22:22:10.884 unknown: [16527184:    17]   bytes saved:               353875
+22:22:10.935 unknown: [16559465:    17] Adding packages from "/boot/home/config/packages"
+22:22:10.987 unknown: [16586702:    17] Failed to open packages activation file: No such file or directory
+22:22:11.030 unknown: [16624707:    17] Loading packages from activation file failed. Loading all packages in packages directory.
+22:22:11.030 unknown: [16677837:    17] StringPool usage:
+22:22:11.082 unknown: [16693657:    17]   total unique strings:        6524,    71837 bytes, overhead: 104384 bytes + 131072 bytes
+22:22:11.135 unknown: [16743021:    17]   total strings with dups:    53841,   661233 bytes
+22:22:11.135 unknown: [16777481:    17]   unshared strings:             844
+22:22:11.186 unknown: [16803872:    17]   bytes saved:               353940
+22:22:11.228 module_init_post_boot_device() failed to normalize path of module image 0xffff00000080fea0, "fat"
+22:22:11.228 module: Search for file_cache/launch_speedup/v1 failed.
+22:22:11.332 publish device: node 0xffff0000009471c0, path disk/virtual/ram/control, module drivers/disk/virtual/ram_disk/control/device_v1
+22:22:11.385 usb_modeswitch: init_hardware()
+22:22:11.385 usb_modeswitch: init_driver()
+22:22:11.437 usb_modeswitch: trying module bus_managers/usb/v3.1
+22:22:11.437 usb_modeswitch: publish_devices()
+22:22:11.437 usb_modeswitch: uninit_driver()
+22:22:11.489 loaded driver /boot/system/add-ons/kernel/drivers/dev/usb_modeswitch
+22:22:11.489 loaded driver /boot/system/add-ons/kernel/drivers/dev/pty
+22:22:11.531 loaded driver /boot/system/add-ons/kernel/drivers/dev/null
+22:22:11.531 loaded driver /boot/system/add-ons/kernel/drivers/dev/dprintf
+22:22:11.584 con_init: trying module console/frame_buffer/v1
+22:22:11.584 con_init: trying module console/vga_text/v1
+22:22:11.636 module: Search for bus_managers/isa/v1 failed.
+22:22:11.636 text module_init: no isa bus found..
+22:22:11.690 devfs: scanned "": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:11.690 devfs: scanned "disk": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:11.736 devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:11.784 devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:11.784 devfs: scanned "disk/virtual": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:11.836 devfs: scanned "disk/virtual/ram": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:11.878 identify(5, 0xffff0000ddbf2390)
+22:22:11.878 io-interrupt: vector 23 assigned to CPU 0
+22:22:11.931 arm64_pmu: sampling overflow interrupt on INTID 23 (madt gicc performance gsiv), counter [1] cpu-cycles, period 10000000 cycles
+22:22:11.931 no valid cpufreq module found
+22:22:11.984 no valid cpuidle module found
+22:22:11.984 kernel debugger extension "debugger/run_on_exit/v1": loaded
+22:22:12.036 kernel debugger extension "debugger/usb_keyboard/v1": loaded
+22:22:12.036 kernel debugger extension "debugger/invalidate_on_exit/v1": loaded
+22:22:12.087 kernel debugger extension "debugger/hangman/v1": loaded
+22:22:12.087 publish device: node 0xffff00000094d520, path random, module bus_managers/random/device_v1
+22:22:12.130 publish device: node 0xffff00000094d520, path urandom, module bus_managers/random/device_v1
+22:22:12.181 driver bus_managers/fdt/root/driver_v1 init failed: No such device
+22:22:12.336 pl061: pin 3 -> _E03 (edge triggered, active high)
+22:22:12.336 pl061: pin 4 -> _E04 (edge triggered, active high)
+22:22:12.388 io-interrupt: vector 39 assigned to CPU 1
+22:22:12.388 pl061: \_SB_.GPO0: 2 event pin(s) armed on irq 39
+22:22:12.440 publish device: node 0xffff00000094d0c0, path power/button/power, module drivers/power/acpi_button/device_v1
+22:22:12.482 publish device: node 0xffff000000947440, path power/button/sleep, module drivers/power/acpi_button/device_v1
+22:22:12.534 slab memory manager: created area 0xffff00001c001000 (4747)
+22:22:13.143 net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+22:22:13.178 network/stack: rxdiag-1 receive drop attribution active
+22:22:13.241 bt: bluetooth_std_ops: Connection Thread error
+22:22:13.241 register_domain(10, bluetooth)
+22:22:13.241 register_domain(9, unix)
+22:22:13.241 register_domain(5, internet6)
+22:22:13.323 register_domain(1, internet)
+22:22:13.323 unregister_domain(0xffff00000092be80, 10, bluetooth)
+22:22:13.323 unregister_domain(0xffff00000092c600, 9, unix)
+22:22:13.323 unregister_domain(0xffff00000092ce80, 1, internet)
+22:22:13.328 unregister_domain(0xffff00000092b800, 5, internet6)
+22:22:13.380 register_domain(5, internet6)
+22:22:13.380 unregister_domain(0xffff00000092d480, 5, internet6)
+22:22:13.432 Launching x-vnd.haiku-remote_broker failed: No such file or directory
+22:22:13.432 register_domain(1, internet)
+22:22:13.432 unregister_domain(0xffff00000092d700, 1, internet)
+22:22:13.484 net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+22:22:13.536 REG: Failed to open shadow passwd DB file "/etc/shadow": No such file or directory
+22:22:13.536 network/stack: rxdiag-1 receive drop attribution active
+22:22:13.589 register_domain(10, bluetooth)
+22:22:13.589 register_domain(9, unix)
+22:22:13.589 register_domain(5, internet6)
+22:22:13.589 register_domain(1, internet)
+22:22:13.631 unregister_domain(0xffff00000092eb00, 10, bluetooth)
+22:22:13.631 unregister_domain(0xffff00000092f000, 9, unix)
+22:22:13.684 unregister_domain(0xffff00000092f200, 1, internet)
+22:22:13.684 unregister_domain(0xffff00000092f180, 5, internet6)
+22:22:13.684 register_domain(5, internet6)
+22:22:13.735 package_daemon: [19361494:    46] unregister_domain(0xffff00000092f500, 5, internet6)
+22:22:13.787 root at "/boot" (device: 3, node: 524288) registered
+22:22:13.787 package_daemon: [19426384:    46] volume at "/boot/system" registered
+22:22:13.787 register_domain(1, internet)
+22:22:13.829 package_daemon: [19456517:    46] devfs: scanned "power": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:13.882 register_domain(4, link)
+22:22:13.882 volume at "/boot/home/config" registered
+22:22:13.882 unregister_domain(0xffff00000092fb80, 4, link)
+22:22:13.945 Test: and [file_exists [/system/bin/FirstBootPrompt], or [not [file_exists [/boot/home/config/settings/Locale settings]], readonly ]] -> 1
+22:22:13.989 slab memory manager: created area 0xffff00001c801000 (5683)
+22:22:13.989 unregister_domain(0xffff00000092f580, 1, internet)
+22:22:14.039 net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+22:22:14.080 network/stack: rxdiag-1 receive drop attribution active
+22:22:14.080 register_domain(10, bluetooth)
+22:22:14.134 package_daemon: [19749212:    72] register_domain(9, unix)
+22:22:14.134 register_domain(5, internet6)
+22:22:14.134 register_domain(1, internet)
+22:22:14.196 Failed to open packages activation file /boot/system/packages/administrative/activated-packages: No such file or directory
+22:22:14.196 unregister_domain(0xffff00000092e780, 10, bluetooth)
+22:22:14.237 package_daemon: [19854109:    72] unregister_domain(0xffff00000092e100, 9, unix)
+22:22:14.290 Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+22:22:14.342 unregister_domain(0xffff00000092de00, 1, internet)
+22:22:14.342 package_daemon: [19969146:    72] unregister_domain(0xffff00000092df80, 5, internet6)
+22:22:14.385 The latest volume state is also the currently active one
+22:22:14.385 register_domain(5, internet6)
+22:22:14.436 package_daemon: [20049410:    72] unregister_domain(0xffff00000092e980, 5, internet6)
+22:22:14.436 Volume::InitialVerify((nil), (nil))
+22:22:14.530 register_domain(1, internet)
+22:22:14.530 register_domain(5, internet6)
+22:22:14.564 devfs: scanned "power/button": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:14.564 unregister_domain(0xffff00000092e900, 1, internet)
+22:22:14.564 fat[42]: unregister_domain(0xffff00000092fd80, 5, internet6)
+22:22:14.583 FAT 1 doesn't match active FAT (0) on /dev/disk/nvme/0/0.
+22:22:14.641 Install dosfstools and use fsck.fat to inspect /dev/disk/nvme/0/0.
+22:22:14.689 net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+22:22:14.689 network/stack: rxdiag-1 receive drop attribution active
+22:22:14.689 register_domain(10, bluetooth)
+22:22:14.689 register_domain(9, unix)
+22:22:14.731 register_domain(5, internet6)
+22:22:14.731 register_domain(1, internet)
+22:22:14.731 unregister_domain(0xffff00000092ec00, 10, bluetooth)
+22:22:14.783 unregister_domain(0xffff00000092eb80, 9, unix)
+22:22:14.783 unregister_domain(0xffff00000092f980, 1, internet)
+22:22:14.835 package_daemon: [20438025:    72] unregister_domain(0xffff00001c010200, 5, internet6)
+22:22:14.835 Volume::InitialVerify(): volume at "/boot/system" has problems:
+22:22:14.887 register_domain(5, internet6)
+22:22:14.887 package_daemon: [20525233:    72] unregister_domain(0xffff00000092f900, 5, internet6)
+22:22:14.930   1: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zlib-1.3.2-1
+22:22:14.981 package_daemon: [20603330:    72]     solution 1:
+22:22:14.982 package_daemon: [20623836:    72] register_domain(1, internet)
+22:22:14.982       - allow deinstallation of zlib-1.3.2-1
+22:22:15.034 unregister_domain(0xffff00000092f000, 1, internet)
+22:22:15.086 package_daemon: [20669270:    72]   2: nothing provides haiku>=r1~beta6_hrev59996-1 needed by jasper-2.0.33-2
+22:22:15.129 net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+22:22:15.129 package_daemon: [20737461:    72] network/stack: rxdiag-1 receive drop attribution active
+22:22:15.182     solution 1:
+22:22:15.182 register_domain(10, bluetooth)
+22:22:15.182 package_daemon: [20828132:    72] register_domain(9, unix)
+22:22:15.249       - allow deinstallation of jasper-2.0.33-2
+22:22:15.249 register_domain(5, internet6)
+22:22:15.279 package_daemon: [20886906:    72] sync: device 8 couldn't sync: Device/File/Resource busy
+22:22:15.279 register_domain(1, internet)
+22:22:15.331   3: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libjpeg_turbo-3.1.4.1-1
+22:22:15.331 unregister_domain(0xffff00000092be80, 10, bluetooth)
+22:22:15.383 package_daemon: [20985654:    72] unregister_domain(0xffff00001c010400, 9, unix)
+22:22:15.383     solution 1:
+22:22:15.383 unregister_domain(0xffff00000092f900, 1, internet)
+22:22:15.435 package_daemon: [21049559:    72] unregister_domain(0xffff00000092f880, 5, internet6)
+22:22:15.487       - allow deinstallation of libjpeg_turbo-3.1.4.1-1
+22:22:15.487 register_domain(5, internet6)
+22:22:15.529 package_daemon: [21131266:    72] unregister_domain(0xffff00001c010c00, 5, internet6)
+22:22:15.529   4: nothing provides haiku>=r1~beta6_hrev59996-1 needed by zstd-1.5.7-1
+22:22:15.581 register_domain(1, internet)
+22:22:15.581 package_daemon: [21210544:    72]     solution 1:
+22:22:15.581 register_domain(5, internet6)
+22:22:15.633 package_daemon: [21244970:    72] ena: found an ENA device
+22:22:15.633       - allow deinstallation of zstd-1.5.7-1
+22:22:15.686 publish device: node 0xffff00001b9f3c08, path net/ena/0, module drivers/network/ena/device_v1
+22:22:15.738 package_daemon: [21301641:    72]   5: nothing provides haiku>=r1~beta6_hrev59996-1 needed by libpng16-1.6.53-1
+22:22:15.738 package_daemon: [21387670:    72]     solution 1:
+22:22:15.780 package_daemon: [21409797:    72] loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_rndis
+22:22:15.834       - allow deinstallation of libpng16-1.6.53-1
+22:22:15.834 [33musb_davicom:[0m00.21.452:init_driver::ver.0.9.5
+22:22:15.886 package_daemon: [21473226:    72] loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_davicom
+22:22:15.938   6: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:15.938 package_daemon: [21579765:    72]     solution 1:
+22:22:15.990 etherpci: init_driver package_daemon: [21600597:    72] init_driver: etherpci not found
+22:22:15.990       - allow deinstallation of haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:16.035 devfs: scanned "net": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:16.087 package_daemon: [21668307:    72] devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:16.129   7: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+22:22:16.129 ena: driver build rxbuf-1920, compiled Dec 16 2026 22:18:05 (debeos-r70672-gedd7658fd5)
+22:22:16.181 package_daemon: [21781852:    72] ena: ena_com_validate_version(): ENA device version: 0.10
+22:22:16.181     solution 1:
+22:22:16.233 ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+22:22:16.286 package_daemon: [21866220:    72] ena: device drives 48 physical address bits
+22:22:16.286       - allow deinstallation of ncurses6-6.6-1
+22:22:16.339 ena: queue counts (ext v1): tx_sq 2 tx_cq 2 rx_sq 2 rx_cq 2, per-packet tx 17 rx 12, max_tx_header 96
+22:22:16.380 package_daemon: [21954740:    72] ena: supported_features 0xd4205df6, capabilities 0x1f
+22:22:16.380   8: nothing provides haiku>=r1~beta6_hrev59996-1 needed by openssl3-3.5.9-3
+22:22:16.433 ena: device reports AENQ supported_groups 0xff
+22:22:16.433 package_daemon: [22068124:    72] ena: configuring AENQ groups 0x9f
+22:22:16.485     solution 1:
+22:22:16.485 ena: MAC 06:ff:f3:61:fd:2b, device MTU limit 9216
+22:22:16.537 package_daemon: [22124267:    72] ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+22:22:16.537       - allow deinstallation of openssl3-3.5.9-3
+22:22:16.579 ena: LLQ negotiation: max_llq_num 2, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 1, entry_size_supported 0x5, accel_mode supported 0x3
+22:22:16.683 package_daemon: [22203852:    72] ena: LLQ configured: 128 byte entries, 8 descriptors per entry, max 8 per burst, transmit header limit 96
+22:22:16.683   9: nothing provides haiku>=r1~beta6_hrev59996-1 needed by icu74-74.1-6
+22:22:16.735 ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+22:22:16.788 package_daemon: [22359716:    72] ena: transmit checksum offload: advertising 0x1
+22:22:16.788     solution 1:
+22:22:16.830 ena: ring sizes: 512 tx, 1024 rx (device limits: 1024 tx, 2048 rx, queue-ext feature yes)
+22:22:16.937 package_daemon: [22462097:    72] ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+22:22:16.937       - allow deinstallation of icu74-74.1-6
+22:22:16.979 PCI: IORT: segment 0 rid 0x2700 -> ITS DeviceID 0x2700 on ITS id 0 (ITS group node 0x2c)
+22:22:17.031 package_daemon: [22598598:    72] gicv3-its: ITS id 0: mapped DeviceID 0x2700, doorbell 0x10090040
+22:22:17.031   10: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+22:22:17.083 gicv3-its: ITS id 0: allocated 2 vector(s) from 1021 for DeviceID 0x2700 in 41807 us
+22:22:17.135 package_daemon: [22708567:    72] msix configured for 2 vectors
+22:22:17.135     solution 1:
+22:22:17.135 msi-x enabled: 0x8005
+22:22:17.187 package_daemon: [22780089:    72] ena: using MSI-X, management irq 1021, io irq 1022
+22:22:17.187 io-interrupt: vector 1021 assigned to CPU 0
+22:22:17.187 io-interrupt: vector 1022 assigned to CPU 1
+22:22:17.230       - allow deinstallation of tiff-4.7.0-1
+22:22:17.230 ena: interrupt moderation feature not advertised
+22:22:17.282 package_daemon: [22881116:    72] ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+22:22:17.334   11: nothing provides haiku>=r1~beta6_hrev59996-1 needed by tiff-4.7.0-1
+22:22:17.334 ena: first management interrupt delivered
+22:22:17.334 ena: link is up
+22:22:17.334 package_daemon: [22975150:    72]     solution 1:
+22:22:17.389 package_daemon: [23022230:    72]       - allow deinstallation of haiku_datatranslators-r1~beta6_hrev59996-1
+22:22:17.436 ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+22:22:17.488 package_daemon: [23066613:    72] ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+22:22:17.530   12: package openssl3_man-3.5.9-3 requires openssl3==3.5.9, but none of the providers can be installed
+22:22:17.530 package_daemon: [23197422:    72]     solution 1:
+22:22:17.583 package_daemon: [23218809:    72] ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+22:22:17.635       - allow deinstallation of openssl3_man-3.5.9-3
+22:22:17.635 ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+22:22:17.687 package_daemon: [23292804:    72] ena: attached [build Dec 16 2026 22:18:05]; interrupts so far: 13 management, 0 io
+22:22:17.729   13: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+22:22:17.781 /dev/net/ena/0: transmit checksum offload 0x1
+22:22:17.781 package_daemon: [23402753:    72] register_domain(4, link)
+22:22:17.781     solution 1:
+22:22:17.781 ena: first io interrupt delivered
+22:22:17.833 package_daemon: [23454176:    72]       - allow deinstallation of less-668_bootstrap-1
+22:22:17.886 package_daemon: [23505309:    72]   14: nothing provides haiku>=r1~beta6_hrev59996-1 needed by ncurses6-6.6-1
+22:22:17.938 package_daemon: [23552164:    72]     solution 1:
+22:22:17.938 register_domain(9, unix)
+22:22:17.938 package_daemon: [23573182:    72]       - allow deinstallation of bash-5.3_bootstrap-1
+22:22:18.032 package_daemon: [23620012:    72]   15: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:18.032 package_daemon: [23673879:    72]     solution 1:
+22:22:18.085 package_daemon: [23695410:    72]       - allow deinstallation of freetype-2.6.3_bootstrap-1
+22:22:18.085 framebuffer: init_hardware()
+22:22:18.136 package_daemon: [23733300:    72] devfs: scanned "graphics": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:18.179   16: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:18.231 RemoteHWInterface: session cookie for port 10900 published in /boot/system/settings/remote_desktop/session_cookie.10900
+22:22:18.231 package_daemon: [23834666:    72]     solution 1:
+22:22:18.284 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:18.336 package_daemon: [23907005:    72]       - allow deinstallation of coreutils-9.9_bootstrap-1
+22:22:18.336 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:18.429 package_daemon: [23982403:    72] app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:18.429   17: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:18.482 package_daemon: [24111106:    72]     solution 1:
+22:22:18.482 package_daemon: [24132797:    72]       - allow deinstallation of openssh_debeos-10.4p1-1
+22:22:18.534 loaded driver /boot/system/add-ons/kernel/drivers/dev/input/wacom
+22:22:18.586 package_daemon: [24170725:    72]   18: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:18.631 package_daemon: [24251794:    72]     solution 1:
+22:22:18.631 loaded driver /boot/system/add-ons/kernel/drivers/dev/input/usb_hid
+22:22:18.683 package_daemon: [24273516:    72] ps2_hid: init_hardware
+22:22:18.683 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:18.735       - allow deinstallation of grep-3.11_bootstrap-1
+22:22:18.736 ps2_hid: init_driver
+22:22:18.788 package_daemon: [24386168:    72] module: Search for bus_managers/ps2/v1 failed.
+22:22:18.788   19: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:18.829 devfs: scanned "input": mode 2 -> 2, latched 2, probe No error, legacy No error
+22:22:18.882 package_daemon: [24469010:    72]     solution 1:
+22:22:18.882 package_daemon: [24524364:    72]       - allow deinstallation of debeos_cloudwatch-0.1.0-2
+22:22:18.934 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:18.986 package_daemon: [24562312:    72]   20: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:19.044 package_daemon: [24653571:    72]     solution 1:
+22:22:19.084 package_daemon: [24675524:    72] AddOnManager::_RegisterAddOn(): InitCheck() in "/boot/system/add-ons/input_server/devices/virtio" returned No such file or directory
+22:22:19.137       - allow deinstallation of gcc_syslibs-13.3.0_2026_03_29_bootstrap-1
+22:22:19.188 package_daemon: [24777941:    72]   21: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:19.188 package_daemon: [24829175:    72]     solution 1:
+22:22:19.230 package_daemon: [24850867:    72] app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:19.282       - allow deinstallation of gawk-3.1.8_bootstrap-2
+22:22:19.334 package_daemon: [24929397:    72]   22: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:19.386 package_daemon: [24983668:    72] app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:19.386     solution 1:
+22:22:19.428 package_daemon: [25042965:    72]       - allow deinstallation of findutils-4.9.0_bootstrap-1
+22:22:19.480 package_daemon: [25082271:    72]   23: nothing provides noto_sans_cjk_jp needed by haiku-r1~beta6_debeos_r70672_gedd7658fd5-1
+22:22:19.533 package_daemon: [25135279:    72] app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:19.533     solution 1:
+22:22:19.585 package_daemon: [25194419:    72]       - allow deinstallation of amazon_ssm_agent-3.3.3270.0-10
+22:22:19.586 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:19.679 package_daemon: [25234290:    72] Failed to open packages activation file /boot/home/config/packages/administrative/activated-packages: No such file or directory
+22:22:19.731 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:19.783 package_daemon: [25340527:    72] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+22:22:19.836 package_daemon: [25447422:    72] The latest volume state is also the currently active one
+22:22:19.836 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:19.888 package_daemon: [25485518:    72] Volume::InitialVerify(0x6ef1a23200, (nil))
+22:22:19.930 package_daemon: [25554797:    72] Volume::InitialVerify(): volume at "/boot/home/config" is consistent
+22:22:19.982 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:22:23.970 Last message repeated 172 times.
+22:22:27.968 Last message repeated 174 times.
+22:22:31.970 Last message repeated 172 times.
+22:22:35.968 Last message repeated 173 times.
+22:22:39.969 Last message repeated 172 times.
+22:22:43.970 Last message repeated 172 times.
+22:22:47.971 Last message repeated 172 times.
+22:22:51.973 Last message repeated 172 times.
+22:22:55.971 Last message repeated 174 times.
+22:22:59.976 Last message repeated 173 times.
+22:23:03.976 Last message repeated 174 times.
+22:23:07.971 Last message repeated 172 times.
+22:23:11.974 Last message repeated 173 times.
+22:23:15.975 Last message repeated 173 times.
+22:23:19.975 Last message repeated 173 times.
+22:23:23.976 Last message repeated 172 times.
+22:23:27.974 Last message repeated 173 times.
+22:23:31.973 Last message repeated 172 times.
+22:23:35.974 Last message repeated 172 times.
+22:23:39.973 Last message repeated 174 times.
+22:23:43.985 Last message repeated 174 times.
+22:23:47.976 Last message repeated 174 times.
+22:23:51.978 Last message repeated 174 times.
+22:23:55.976 Last message repeated 173 times.
+22:23:59.975 Last message repeated 174 times.
+22:24:03.975 Last message repeated 173 times.
+22:24:07.977 Last message repeated 173 times.
+22:24:11.981 Last message repeated 173 times.
+22:24:15.979 Last message repeated 173 times.
+22:24:19.997 Last message repeated 172 times.
+22:24:23.975 Last message repeated 172 times.
+22:24:27.980 Last message repeated 171 times.
+22:24:31.985 Last message repeated 171 times.
+22:24:35.982 Last message repeated 170 times.
+22:24:39.979 Last message repeated 171 times.
+22:24:43.977 Last message repeated 170 times.
+22:24:47.977 Last message repeated 168 times.
+22:24:51.977 Last message repeated 163 times.
+22:24:55.980 Last message repeated 168 times.
+22:24:59.976 Last message repeated 172 times.
+22:25:03.979 Last message repeated 166 times.
+22:25:07.980 Last message repeated 167 times.
+22:25:11.990 Last message repeated 171 times.
+22:25:15.991 Last message repeated 170 times.
+22:25:19.992 Last message repeated 171 times.
+22:25:23.992 Last message repeated 170 times.
+22:25:27.990 Last message repeated 171 times.
+22:25:31.992 Last message repeated 170 times.
+22:25:35.991 Last message repeated 171 times.
+22:25:39.991 Last message repeated 171 times.
+22:25:43.995 Last message repeated 171 times.
+22:25:47.997 Last message repeated 170 times.
+22:25:51.993 Last message repeated 170 times.
+22:25:55.993 Last message repeated 171 times.
+22:25:59.995 Last message repeated 171 times.
+22:26:03.996 Last message repeated 170 times.
+22:26:07.994 Last message repeated 171 times.
+22:26:11.995 Last message repeated 171 times.
+22:26:15.993 Last message repeated 170 times.
+22:26:19.996 Last message repeated 171 times.
+22:26:24.002 Last message repeated 172 times.
+22:26:27.996 Last message repeated 171 times.
+22:26:32.000 Last message repeated 171 times.
+22:26:35.995 Last message repeated 171 times.
+22:26:39.997 Last message repeated 171 times.
+22:26:43.999 Last message repeated 170 times.
+22:26:48.004 Last message repeated 170 times.
+22:26:51.997 Last message repeated 170 times.
+22:26:55.999 Last message repeated 170 times.
+22:26:59.999 Last message repeated 170 times.
+22:27:03.996 Last message repeated 168 times.
+22:27:07.997 Last message repeated 168 times.
+22:27:11.997 Last message repeated 169 times.
+22:27:16.002 Last message repeated 168 times.
+22:27:19.998 Last message repeated 169 times.
+22:27:23.997 Last message repeated 168 times.
+22:27:27.997 Last message repeated 168 times.
+22:27:32.000 Last message repeated 167 times.
+22:27:36.001 Last message repeated 167 times.
+22:27:40.001 Last message repeated 168 times.
+22:27:44.005 Last message repeated 167 times.
+22:27:48.001 Last message repeated 168 times.
+22:27:52.002 Last message repeated 168 times.
+22:27:56.000 Last message repeated 169 times.
+22:28:00.001 Last message repeated 169 times.
+22:28:04.004 Last message repeated 168 times.
+22:28:08.004 Last message repeated 169 times.
+22:28:12.004 Last message repeated 167 times.
+22:28:16.009 Last message repeated 168 times.
+22:28:20.004 Last message repeated 168 times.
+22:28:24.005 Last message repeated 168 times.
+22:28:28.006 Last message repeated 168 times.
+22:28:32.005 Last message repeated 168 times.
+22:28:36.006 Last message repeated 167 times.
+22:28:40.009 Last message repeated 169 times.
+22:28:44.014 Last message repeated 168 times.
+22:28:47.021 Last message repeated 126 times.
+22:28:51.028 Last message repeated 168 times.
+22:28:55.027 Last message repeated 168 times.
+22:28:59.032 Last message repeated 168 times.
+22:29:03.040 Last message repeated 167 times.
+22:29:06.047 Last message repeated 127 times.
+22:29:10.048 Last message repeated 169 times.
+22:29:14.054 Last message repeated 168 times.
+22:29:18.062 Last message repeated 169 times.
+22:29:22.068 Last message repeated 168 times.
+22:29:25.078 Last message repeated 127 times.
+22:29:29.086 Last message repeated 168 times.
+22:29:32.092 Last message repeated 127 times.
+22:29:35.099 Last message repeated 127 times.
+22:29:39.106 Last message repeated 169 times.
+22:29:43.117 Last message repeated 168 times.
+22:29:46.125 Last message repeated 127 times.
+22:29:50.120 Last message repeated 168 times.
+22:29:53.129 Last message repeated 126 times.
+22:29:57.135 Last message repeated 168 times.
+22:30:00.141 Last message repeated 128 times.
+22:30:04.146 Last message repeated 168 times.
+22:30:08.155 Last message repeated 168 times.
+22:30:11.163 Last message repeated 127 times.
+22:30:15.163 Last message repeated 167 times.
+22:30:19.169 Last message repeated 168 times.
+22:30:23.176 Last message repeated 169 times.
+22:30:27.183 Last message repeated 168 times.
+22:30:31.192 Last message repeated 169 times.
+22:30:35.194 Last message repeated 168 times.
+22:30:39.201 Last message repeated 168 times.
+22:30:43.206 Last message repeated 169 times.
+22:30:47.223 Last message repeated 169 times.
+22:30:51.231 Last message repeated 168 times.
+22:30:55.232 Last message repeated 168 times.
+22:30:59.237 Last message repeated 168 times.
+22:31:03.243 Last message repeated 168 times.
+22:31:07.251 Last message repeated 168 times.
+22:31:10.257 Last message repeated 126 times.
+22:31:13.264 Last message repeated 127 times.
+22:31:17.275 Last message repeated 168 times.
+22:31:20.286 Last message repeated 127 times.
+22:31:24.291 Last message repeated 168 times.
+22:31:28.293 Last message repeated 169 times.
+22:31:31.301 Last message repeated 127 times.
+22:31:35.300 Last message repeated 168 times.
+22:31:39.307 Last message repeated 168 times.
+22:31:43.315 Last message repeated 168 times.
+22:31:47.322 Last message repeated 168 times.
+22:31:51.340 Last message repeated 170 times.
+22:31:55.329 Last message repeated 171 times.
+22:31:59.342 Last message repeated 171 times.
+22:32:03.356 Last message repeated 170 times.
+22:32:06.354 Last message repeated 128 times.
+22:32:10.351 Last message repeated 171 times.
+22:32:14.360 Last message repeated 170 times.
+22:32:18.366 Last message repeated 170 times.
+22:32:22.374 Last message repeated 171 times.
+22:32:26.381 Last message repeated 170 times.
+22:32:30.382 Last message repeated 170 times.
+22:32:33.388 Last message repeated 129 times.
+22:32:37.398 Last message repeated 171 times.
+22:32:41.407 Last message repeated 170 times.
+22:32:45.408 Last message repeated 170 times.
+22:32:48.417 Last message repeated 128 times.
+22:32:51.419 Last message repeated 128 times.
+22:32:55.421 Last message repeated 170 times.
+22:32:58.426 Last message repeated 128 times.
+22:33:02.433 Last message repeated 171 times.
+22:33:06.439 Last message repeated 170 times.
+22:33:10.447 Last message repeated 170 times.
+22:33:13.448 Last message repeated 128 times.
+22:33:13.637 Last message repeated 8 times.
+22:33:13.665 slab memory manager: created area 0xffff00001e001000 (1317772)
+22:33:13.741 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:33:17.458 Last message repeated 158 times.
+22:33:21.461 Last message repeated 170 times.
+22:33:25.463 Last message repeated 168 times.
+22:33:29.472 Last message repeated 170 times.
+22:33:33.477 Last message repeated 169 times.
+22:33:37.485 Last message repeated 170 times.
+22:33:41.495 Last message repeated 170 times.
+22:33:45.495 Last message repeated 169 times.
+22:33:48.500 Last message repeated 127 times.
+22:33:51.513 Last message repeated 128 times.
+22:33:55.510 Last message repeated 169 times.
+22:33:59.515 Last message repeated 169 times.
+22:34:03.526 Last message repeated 170 times.
+22:34:06.531 Last message repeated 127 times.
+22:34:10.530 Last message repeated 170 times.
+22:34:14.553 Last message repeated 169 times.
+22:34:18.548 Last message repeated 169 times.
+22:34:22.552 Last message repeated 170 times.
+22:34:26.560 Last message repeated 170 times.
+22:34:30.558 Last message repeated 169 times.
+22:34:34.565 Last message repeated 169 times.
+22:34:37.574 Last message repeated 127 times.
+22:34:41.581 Last message repeated 170 times.
+22:34:45.585 Last message repeated 169 times.
+22:34:49.591 Last message repeated 169 times.
+22:34:53.595 Last message repeated 169 times.
+22:34:56.603 Last message repeated 127 times.
+22:35:00.604 Last message repeated 169 times.
+22:35:04.610 Last message repeated 168 times.
+22:35:07.618 Last message repeated 127 times.
+22:35:11.627 Last message repeated 169 times.
+22:35:15.626 Last message repeated 168 times.
+22:35:19.631 Last message repeated 169 times.
+22:35:23.641 Last message repeated 164 times.
+22:35:27.649 Last message repeated 163 times.
+22:35:31.658 Last message repeated 167 times.
+22:35:35.656 Last message repeated 169 times.
+22:35:39.662 Last message repeated 168 times.
+22:35:42.668 Last message repeated 127 times.
+22:35:45.673 Last message repeated 127 times.
+22:35:49.681 Last message repeated 169 times.
+22:35:52.686 Last message repeated 127 times.
+22:35:56.696 Last message repeated 170 times.
+22:36:00.738 Last message repeated 169 times.
+22:36:04.702 Last message repeated 168 times.
+22:36:08.707 Last message repeated 169 times.
+22:36:12.718 Last message repeated 169 times.
+22:36:16.765 Last message repeated 169 times.
+22:36:20.747 Last message repeated 169 times.
+22:36:24.737 Last message repeated 169 times.
+22:36:28.742 Last message repeated 169 times.
+22:36:32.749 Last message repeated 169 times.
+22:36:36.757 Last message repeated 169 times.
+22:36:40.768 Last message repeated 169 times.
+22:36:44.766 Last message repeated 170 times.
+22:36:48.770 Last message repeated 169 times.
+22:36:51.778 Last message repeated 128 times.
+22:36:55.787 Last message repeated 170 times.
+22:36:59.785 Last message repeated 169 times.
+22:37:03.795 Last message repeated 169 times.
+22:37:06.801 Last message repeated 128 times.
+22:37:10.816 Last message repeated 169 times.
+22:37:14.809 Last message repeated 169 times.
+22:37:17.817 Last message repeated 127 times.
+22:37:20.826 Last message repeated 127 times.
+22:37:24.828 Last message repeated 169 times.
+22:37:28.835 Last message repeated 169 times.
+22:37:32.839 Last message repeated 170 times.
+22:37:36.845 Last message repeated 169 times.
+22:37:40.854 Last message repeated 168 times.
+22:37:44.855 Last message repeated 169 times.
+22:37:47.861 Last message repeated 127 times.
+22:37:51.870 Last message repeated 170 times.
+22:37:55.878 Last message repeated 168 times.
+22:37:59.876 Last message repeated 169 times.
+22:38:02.883 Last message repeated 127 times.
+22:38:06.893 Last message repeated 169 times.
+22:38:10.900 Last message repeated 168 times.
+22:38:14.902 Last message repeated 168 times.
+22:38:17.908 Last message repeated 127 times.
+22:38:20.367 Last message repeated 104 times.
+22:38:20.429 ena: rx offload observed after 1000 frames: l4_csum_checked 734, l4_csum_err 0, l3_proto==ipv4 983, l3_csum_err 0 (rx_supported 0x7, rx_enabled 0x0)
+22:38:20.524 app_server: Failed to initialize virtual screen configuration: No such file or directory
+22:38:23.914 Last message repeated 144 times.
+22:38:27.923 Last message repeated 169 times.
+22:38:31.933 Last message repeated 168 times.
+22:38:34.938 Last message repeated 127 times.
+22:38:38.950 Last message repeated 168 times.
+22:38:42.956 Last message repeated 169 times.
+22:38:46.961 Last message repeated 169 times.
+22:38:50.966 Last message repeated 168 times.
+22:38:54.966 Last message repeated 169 times.
+22:38:58.974 Last message repeated 168 times.
+22:39:02.982 Last message repeated 168 times.
+22:39:06.988 Last message repeated 168 times.
+22:39:10.996 Last message repeated 168 times.
+22:39:14.994 Last message repeated 168 times.
+22:39:19.003 Last message repeated 168 times.
+22:39:22.010 Last message repeated 127 times.
+22:39:26.017 Last message repeated 168 times.
+22:39:30.017 Last message repeated 167 times.
+22:39:33.026 Last message repeated 125 times.
+22:39:36.032 Last message repeated 126 times.
+22:39:40.032 Last message repeated 164 times.
+22:39:43.042 Last message repeated 125 times.
+22:39:46.049 Last message repeated 124 times.
+22:39:50.046 Last message repeated 168 times.
+22:39:54.056 Last message repeated 166 times.
+22:39:57.061 Last message repeated 126 times.
+22:40:01.069 Last message repeated 168 times.
+22:40:05.068 Last message repeated 165 times.
+22:40:08.076 Last message repeated 125 times.
+22:40:12.083 Last message repeated 166 times.
+22:40:16.093 Last message repeated 167 times.
+22:40:20.092 Last message repeated 166 times.
+# serial session ended 2026-12-16T22:40:22+00:00
