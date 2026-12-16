@@ -1,0 +1,66 @@
+### 3e Chronicle document sent directly to this box (agent -11) 2026-12-16T15:58:35Z document=EpoxyChronicleInstallationDocument command=062c2bf7-a4bd-4043-a9b3-177869e7925d params={}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "InstallChronicleOnLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Linux]'. Step name: InstallChronicleOnLinux"
+        },
+        {
+            "Name": "InstallChronicleOnWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: InstallChronicleOnWindows"
+        }
+    ]
+}
+### 3e NetworkFlowMonitor ManageAgent (default Action=Activate) 2026-12-16T15:58:37Z document=AmazonCloudWatch-NetworkFlowMonitorManageAgent command=439aa084-abd9-4235-9919-7f76faf465d8 params={}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ExecuteAction",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Linux]'. Step name: ExecuteAction"
+        }
+    ]
+}
+### 3e AWS-RunPatchBaseline Operation=Scan 2026-12-16T15:58:38Z document=AWS-RunPatchBaseline command=13d8f054-b5cc-4389-928d-a96d900785de params={"Operation":["Scan"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "PatchLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Linux]'. Step name: PatchLinux"
+        },
+        {
+            "Name": "PatchMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: PatchMacOS"
+        },
+        {
+            "Name": "PatchWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: PatchWindows"
+        }
+    ]
+}
+### 3e AWS-RunShellScript 2026-12-16T15:58:40Z document=AWS-RunShellScript command=c673292c-d8c8-4241-901e-6886a0c7f79a params={"commands":["uname -a; id -un; echo ok-1260-runshell"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "aws:runShellScript",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Haiku ip-10-129-14-141.us-east-2.comp R1~beta6+development hrev59996 Dec 16 2026 00:21:34 arm64 other Haiku\nbaron\nok-1260-runshell\n"
+        }
+    ]
+}

@@ -1,0 +1,80 @@
+### log lines appended (AWS-RunShellScript via ssm-run)
+ssm-run: command 95ce2df2-8f8b-4916-a8fc-c7e5b9495d8a on i-04e16cc7c8df81191 (s3://haiku-graviton-668984504585-us-east-2/ssm-out/run-1005532-43f39e)
+ssm-run: output from the agent copy
+2026-12-16T15:45:49Z
+2026-12-16T15:45:49Z line 1 cw1205-1797435947
+2026-12-16T15:45:49Z line 2 cw1205-1797435947
+2026-12-16T15:45:49Z line 3 cw1205-1797435947
+2026-12-16T15:45:49Z line 4 cw1205-1797435947
+2026-12-16T15:45:49Z line 5 cw1205-1797435947
+2026-12-16T15:45:49Z line 6 cw1205-1797435947
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+udp send failed
+sent 20 statsd counter increments
+2026-12-16T15:45:49Z
+ssm-run: Success
+
+### StatsD: bash /dev/udp and gawk /inet/udp are not built with networking on DeBeOS
+ssm-run: command 3a6b0e37-d84f-4451-9027-a179d373a078 on i-04e16cc7c8df81191 (s3://haiku-graviton-668984504585-us-east-2/ssm-out/run-1006538-fcac55)
+ssm-run: output from the agent copy
+2026-12-16T15:46:23Z
+sent 20 statsd counter increments with gawk /inet/udp
+
+### StatsD via udpsend (udpsend.c in this directory, built with gcc on builder i-07078a9b07f976921, sha256 d48cd6e7483e9911c74564ac2657a5c205844b114364c0ecbdb2c362d8b7af58)
+ssm-run: command 0dfe952b-be54-452c-92ec-f42269b36d42 on i-04e16cc7c8df81191 (s3://haiku-graviton-668984504585-us-east-2/ssm-out/run-1010497-ea8d21)
+ssm-run: output from the agent copy
+2026-12-16T15:48:20Z
+udpsend: sent 20/20 datagrams of 24 bytes to 127.0.0.1:8125
+2026-12-16T15:48:21Z
+ssm-run: Success
+
+### aws logs filter-log-events --log-group-name DeBeOS/cwagent-1205-accept (all events; stream, ingestionTime ms, message)
+i-04e16cc7c8df81191	1797435954872	2026-12-16T15:45:49Z line 1 cw1205-1797435947
+i-04e16cc7c8df81191	1797435954872	2026-12-16T15:45:49Z line 2 cw1205-1797435947
+i-04e16cc7c8df81191	1797435954872	2026-12-16T15:45:49Z line 3 cw1205-1797435947
+i-04e16cc7c8df81191	1797435954872	2026-12-16T15:45:49Z line 4 cw1205-1797435947
+i-04e16cc7c8df81191	1797435954872	2026-12-16T15:45:49Z line 5 cw1205-1797435947
+i-04e16cc7c8df81191	1797435959950	2026-12-16T15:45:49Z line 6 cw1205-1797435947
+i-04e16cc7c8df81191	1797436464731	2026-12-16T15:54:13Z post-reboot-1 cw1205-1797435947
+
+### aws cloudwatch list-metrics --namespace CWAgent
+{
+    "Metrics": []
+}
+(empty: the dotted name is published with underscores)
+### aws cloudwatch get-metric-statistics CWAgent debeos_cw1205_accept InstanceId=i-04e16cc7c8df81191 metric_type=counter, 60 s Sum
+{
+    "Label": "debeos_cw1205_accept",
+    "Datapoints": [
+        {
+            "Timestamp": "2026-12-16T15:54:00+00:00",
+            "SampleCount": 1.0,
+            "Sum": 7.0,
+            "Unit": "None"
+        },
+        {
+            "Timestamp": "2026-12-16T15:48:00+00:00",
+            "SampleCount": 1.0,
+            "Sum": 20.0,
+            "Unit": "None"
+        }
+    ]
+}

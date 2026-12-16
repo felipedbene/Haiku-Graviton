@@ -33,3 +33,36 @@ terminated after the run. The fork is at
 | `20261216T0349Z_…_round2-empty-config-and-ctl.log` | the hpkg ships `data/licenses/{MIT,Amazon Software License}` and declares both. The packaged `config-translator` on upstream's `-c default` config (mem and disk) exits 1 with `haiku: nothing is left to run` and writes no TOML. The empty config the old drop produced (same as an agent-only JSON: an empty `[agent]` TOML and no YAML) makes the real agent exit rc 1 within 1 s: `E! Error running agent: cannot resolve the configuration: … amazon-cloudwatch-agent.yaml: no such file or directory`. That is the crash loop the review predicted. The branch's ctl with the packaged binaries: `-a start` unconfigured refuses (rc 1, no `etc/enabled`, no `launch_roster` call); `-a fetch-config -c default -s` fails with the translator's lines and `Configuration validation first phase failed` (rc 1, no TOML, no `etc/enabled`); `-a stop` with nothing running still calls `launch_roster stop` |
 
 This hpkg is not staged anywhere either.
+
+## Live acceptance on a canonical box (after #1259 and #1261 merged)
+
+us-east-2, 2026-12-16. Both boxes were terminated afterwards. Nothing was published to green and no bake pool was touched.
+
+**Build.** Builder `i-0d3a7a6a936bd190e`: builder AMI from `/haiku-graviton/builder-ami-id`, `pkgman install golang`, trunk `36f82702a7` cloned fresh, empty module cache.
+- `build-hpkg.sh` cloned the fork at `v1.300075.0-haiku.2` = `393b212ef9`.
+- The first run stopped: `module … has no directory (run go mod download)`. That is the recipe defect fixed in PR #1263; for this build, `go mod download` was run by hand first.
+- The unmodified trunk recipe then built `amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg`, sha256 `e58e4536068f7e1563088f70a292d0f881caccaf69be1200c6dfba205566d828`. The agent reports `CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64)`.
+- `check-pool` printed `ok … built from this tree's source (sha256:5cb67cc3…)` on the builder and again on the staged copy.
+- Staged under `s3://haiku-graviton-668984504585-us-east-2/staging/amazon-cloudwatch-agent/`, with its `SOURCE-MANIFEST`.
+
+**Box.** `i-04e16cc7c8df81191`, canonical `ami-02db26ca181636cd2`, `haiku-launch` (Patch Group tag).
+- The SSM agent was upgraded `-10` -> `-11` by hand (`../1260/`).
+- The cwagent hpkg was installed with `pkgman install` (`…install-cwagent.log`).
+- Driven through `AmazonCloudWatch-ManageAgent` (`../1260/…manageagent-runs-agent-11.log`).
+- SSM parameter `AmazonCloudWatch-cw1205-accept`: `statsd` on `127.0.0.1:8125` and a `files` input tailing `/boot/home/cw1205/accept.log` into log group `DeBeOS/cwagent-1205-accept` (retention 1 day).
+- The parameter and the log group were deleted afterwards.
+
+Files are prefixed `20261216T1505Z_i-04e16cc7c8df81191_` unless named otherwise.
+
+| check | result | evidence |
+|---|---|---|
+| fresh build from trunk + check-pool + stage | pass (with the hand `go mod download`, see above) | `20261216T1531Z_i-0d3a7a6a936bd190e_fresh-build-trunk-checkpool-stage.log` |
+| ManageAgent configure / start / status / stop | pass, the ctl really runs (on `-10` the step was skipped) | `../1260/README.md` |
+| StatsD counter | 20 increments sent to `127.0.0.1:8125` at 15:48:20Z with `udpsend` (`udpsend.c` here; the image has no nc or python3, and its bash and gawk have no networking). `CWAgent` `debeos_cw1205_accept` (`InstanceId`, `metric_type=counter`; StatsD turns the dots into underscores): **Sum 20** at 15:48. After reboot 1, 7 more: **Sum 7** at 15:54 | `statsd-and-logfile-in-cloudwatch.log`, `reboot-opt-in.log` |
+| tailed log file | 6 lines appended at 15:45:49Z, all 6 in `DeBeOS/cwagent-1205-accept`, stream `i-04e16cc7c8df81191`, ingested 15:45:54-59Z. Retention 1 set by the agent (`with retention 1`). A line written after reboot 1 arrived too | same |
+| reboot, started | agent started, then reboot at 15:52:24Z: `/opt -> /boot/system/non-packaged/opt` recreated at boot, `etc/enabled` kept, service running, agent restarted 15:52:33Z, `status` running | `reboot-opt-in.log` |
+| reboot, stopped | `ManageAgent stop`, then reboot at 15:56:21Z: `/opt` recreated, no `etc/enabled`, service **stopped**, `status` stopped / configured, no new `Starting AmazonCloudWatchAgent` line | same |
+| `DeBeOS/Host` alongside | `debeos-cloudwatch` CPUUtilization for the box has one datapoint a minute 15:30-15:57Z while the agent ran, with gaps only at the two reboots (15:52, 15:56). All 9 `DeBeOS/Host` metrics are listed for the box | `debeos-host-alongside.log` |
+| start with no config | ManageAgent `start` `9e7feb21-…` **Failed** rc 1: `amazon-cloudwatch-agent is not configured; it stays stopped…`. About 50 s later: no `etc/enabled`, no TOML, service `stopped`, `launched = false`, no agent process, no agent log. It does not crash-loop | `start-without-config.log` |
+| right after `pkgman install` | **defect**: no `/opt` until a reboot (the setup job runs only at boot), so ManageAgent failed `CloudWatch Agent not installed` (`082ef84d-…`). Fixed in PR #1264 (`post-install-scripts`). The same box with a repack of this hpkg plus that entry had `/opt` and a working ManageAgent `status` right after `pkgman install` | `post-install-script-repack.log` |
+| packages | before vs after on the box: `amazon_ssm_agent` `-10` -> `-11`, plus `amazon_cloudwatch_agent` (the repack `-2` at the end) | `pkg-diff.txt` |

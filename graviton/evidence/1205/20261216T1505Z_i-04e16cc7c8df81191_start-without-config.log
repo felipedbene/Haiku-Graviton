@@ -1,0 +1,56 @@
+### 3f: start with no configuration  2026-12-16T15:43:47Z  command=9e7feb21-5be3-4305-8255-850358cd3a00  params={"action":["start"]}
+{
+    "Status": "Failed",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Failed",
+            "RC": 1,
+            "Output": "\n----------ERROR-------\namazon-cloudwatch-agent is not configured; it stays stopped. Configure it first, for example:\n    amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c ssm:<parameter-name> -s\nOn DeBeOS upstream's default configuration (mem and disk) has nothing to run: host metric inputs are not supported yet (Haiku-Graviton #1205).\nfailed to run commands: exit status 1"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+
+### box state ~50 s after the refused start
+Wed Dec 16 15:44:40 GMT 2026
+l--------- 1 baron root 29 Dec 16 15:42 /opt -> /boot/system/non-packaged/opt
+/boot/system/non-packaged/amazon-cloudwatch-agent/etc/:
+total 22
+drwxr-xr-x 1 baron root 2048 Dec 16 15:42 .
+drwxr-xr-x 1 baron root 2048 Dec 16 15:42 ..
+drwxr-xr-x 1 baron root 2048 Dec 16 15:42 amazon-cloudwatch-agent.d
+-rw-r--r-- 1 baron root  959 Dec 16 15:42 common-config.toml
+
+/boot/system/non-packaged/amazon-cloudwatch-agent/logs/:
+total 12
+drwxr-xr-x 1 baron root 2048 Dec 16 15:42 .
+drwxr-xr-x 1 baron root 2048 Dec 16 15:42 ..
+                                Name  Type     State    Enabled
+---------------------------------------------------------------
+[;1mx-vnd.debeos-amazon-cloudwatch-agent[0m  service  [31;1mstopped[0m  yes    
+
+Details: BMessage(0x0) {
+        name = string("x-vnd.debeos-amazon-cloudwatch-agent", 37 bytes)
+        condition = string("and [file_exists [/boot/system/non-packaged/amazon-cloudwatch-agent/etc/enabled], file_exists [/boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.toml]]", 180 bytes)
+        team = int32(0xffffffff or 4294967295)
+        enabled = bool(true)
+        running = bool(false)
+        launched = bool(false)
+        service = bool(true)
+        launch[0] = string("/bin/sh", 8 bytes)
+        launch[1] = string("/boot/system/data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent-run", 74 bytes)
+        requires = string("init", 5 bytes)
+}
+tail: cannot open '/boot/system/non-packaged/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log' for reading: No such file or directory

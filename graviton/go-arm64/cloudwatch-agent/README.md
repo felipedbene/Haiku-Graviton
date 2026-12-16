@@ -122,14 +122,17 @@ The document's Linux step only needs the ctl at the `/opt` path above;
 the ctl for configure (one and several parameters), start, stop, status and
 status-with-workloads.
 
-**But since `amazon_ssm_agent-3.3.3270.0-8` (#1170) the SSM agent skips every
-step whose precondition is `platformType` `Linux` on Haiku, and the document
-reports Success with nothing run** (`../ssm-agent/README.md`, "Step
-preconditions"; `graviton/ops/SOPs.md` 13.11). `ControlCloudWatchAgentLinux`
-carries that precondition, so on an image with that agent the document does
-nothing. Until that is resolved (tracked on #1205), run the same commands with
-`AWS-RunShellScript`, e.g.
+`ControlCloudWatchAgentLinux` carries the precondition `platformType` `Linux`,
+and the SSM agent skips such steps on Haiku (#1170). For this one document it
+does not (#1260): from `amazon_ssm_agent-3.3.3270.0-11` the agent checks
+`AmazonCloudWatch-ManageAgent`'s preconditions as `linux`, so the step runs the
+ctl and the Windows and MacOS steps stay skipped (`../ssm-agent/README.md`,
+"Step preconditions"; `graviton/ops/SOPs.md` 13.11). With an older SSM agent
+the document reports Success with nothing run; use `AWS-RunShellScript` with
+the same ctl commands there, e.g.
 `/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c ssm:<parameter> -s`.
+Live runs of configure, status, stop and start through the document:
+`graviton/evidence/1260/`.
 
 ## IAM
 

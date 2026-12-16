@@ -1,0 +1,38 @@
+### 3e Session Manager AWS-StartNonInteractiveCommand 2026-12-16T15:58:51Z
+
+Starting session with SessionId: benfelip-Isengard-k635luo2fyzy7kbjjff4azzvyu
+Cannot perform start session: EOF
+rc=0
+### describe-sessions
+### association status per instance 2026-12-16T15:58:53Z
+AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE	Success	2026-12-16T15:07:56.493000+00:00	None
+EpoxyChronicleInstallationDocument	Success	2026-12-16T15:07:37.890000+00:00	Success
+### compliance items
+Association		COMPLIANT	2026-12-16T15:10:37+00:00
+Association		COMPLIANT	2026-12-16T15:10:37+00:00
+### instance info
+Online	3.3.3270.0	Haiku	Linux
+### 3e Session Manager AWS-StartNonInteractiveCommand (with a pty) 2026-12-16T15:59:05Z
+
+Starting session with SessionId: benfelip-Isengard-jkjnfbsza7h5434g3plrpfiyjy
+uname: invalid option -- ';'
+Try 'uname --help' for more information.
+
+
+Exiting session with sessionId: benfelip-Isengard-jkjnfbsza7h5434g3plrpfiyjy.
+
+### 3e Session Manager default shell 2026-12-16T15:59:07Z
+Starting session with SessionId: benfelip-Isengard-pcoog23nk9o5xq8quxb9pb49x8
+[?2004hsh-5.3# echo sm-1260-shell-ok $(id -un)
+[?2004lsm-1260-shell-ok baron
+[?2004hsh-5.3# exit
+[?2004lexit
+Exiting session with sessionId: benfelip-Isengard-pcoog23nk9o5xq8quxb9pb49x8.
+### describe-sessions
+benfelip-Isengard-pcoog23nk9o5xq8quxb9pb49x8	Terminated	2026-12-16T15:59:08.088000+00:00	2026-12-16T15:59:19.505000+00:00
+benfelip-Isengard-jkjnfbsza7h5434g3plrpfiyjy	Terminated	2026-12-16T15:59:06.529000+00:00	2026-12-16T15:59:07.353000+00:00
+benfelip-Isengard-k635luo2fyzy7kbjjff4azzvyu	Terminated	2026-12-16T15:58:51.731000+00:00	2026-12-16T15:58:56.952000+00:00
+### 3e Session Manager AWS-StartNonInteractiveCommand command='uname -a' 2026-12-16T15:59:34Z
+Starting session with SessionId: benfelip-Isengard-hizlzi884ttd6a9dj883u3s4ze
+Haiku ip-10-129-14-141.us-east-2.comp R1~beta6+development hrev59996 Dec 16 2026 00:21:34 arm64 other Haiku
+Exiting session with sessionId: benfelip-Isengard-hizlzi884ttd6a9dj883u3s4ze.
