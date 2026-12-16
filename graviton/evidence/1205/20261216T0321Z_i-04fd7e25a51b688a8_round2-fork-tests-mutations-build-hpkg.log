@@ -1,0 +1,120 @@
+Wed Dec 16 03:21:01 GMT 2026
+== pkgman install golang ==
+[system] Cleaning up ...
+[system] Done.
+go version go1.26.1 haiku/arm64
+Haiku ip-10-129-9-97.us-east-2.comput R1~beta6+development hrev59996 Dec 15 2026 14:46:16 arm64 arm64 Haiku
+393b212e haiku: refuse a config the host-metrics drop leaves empty (Haiku-Graviton#1205)
+53cfda74 haiku: build config-downloader too (Haiku-Graviton#1205)
+84a313fc haiku: drop host metric inputs on haiku, with a log line (Haiku-Graviton#1205)
+15c583c7 haiku: HAIKU.md: net.Interfaces is empty on haiku (Haiku-Graviton#1205)
+== go mod download ==
+== build (haiku/build.sh) ==
+patched github.com/mattn/go-isatty@v0.0.20
+patched github.com/prometheus/prometheus@v0.311.2-0.20260409145810-72293ff1d2e0
+patched golang.org/x/sys@v0.49.0
+patched gopkg.in/fsnotify.v1@v1.4.7
+== amazon-cloudwatch-agent ==
+github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension/internal/metadata: /boot/system/develop/lib/go/pkg/tool/haiku_arm64/compile: exit status 255
+total 330
+drwxr-xr-x 1 baron root   2048 Dec 16 03:29 .
+drwxr-xr-x 1 baron root   2048 Dec 16 03:29 ..
+-rw-r--r-- 1 baron root  49656 Dec 16 03:29 go.haiku.mod
+-rw-r--r-- 1 baron root 263223 Dec 16 03:29 go.haiku.sum
+drwxr-xr-x 1 baron root   2048 Dec 16 03:29 mods
+-rw-r--r-- 1 baron root    762 Dec 16 03:29 overlay.list
+== go test (haiku native, overlay modfile) ==
+--- PASS: TestDropUnsupportedHostMetricsHaikuKeepsStatsd (0.00s)
+--- PASS: TestDropUnsupportedHostMetricsHaikuRemovesEmptyMetrics (0.00s)
+--- PASS: TestDropUnsupportedHostMetricsOtherOSUnchanged (0.00s)
+--- PASS: TestDropUnsupportedHostMetricsNoMetricsSection (0.00s)
+--- PASS: TestHaikuDroppedSummary (0.00s)
+--- PASS: TestHaikuCheckSomethingToRunDefaultConfigIsRefused (0.00s)
+--- PASS: TestHaikuCheckSomethingToRunKeepsRunnableConfigs (0.00s)
+--- PASS: TestHaikuTarget (0.00s)
+--- SKIP: TestGenerateMergedJsonConfigMapHaiku (0.02s)
+PASS
+ok  	github.com/aws/amazon-cloudwatch-agent/translator/cmdutil	0.098s
+ok  	github.com/aws/amazon-cloudwatch-agent/translator/cmdutil	0.648s
+ok  	github.com/aws/amazon-cloudwatch-agent/translator/config	0.048s
+ok  	github.com/aws/amazon-cloudwatch-agent/translator/context	0.032s
+ok  	github.com/aws/amazon-cloudwatch-agent/tool/translator	0.098s
+== mutation: translator does not call the check ==
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+--- FAIL: TestGenerateMergedJsonConfigMapHaiku (0.02s)
+FAIL
+FAIL	github.com/aws/amazon-cloudwatch-agent/translator/cmdutil	0.101s
+FAIL
+== mutation: the check never refuses ==
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+--- FAIL: TestHaikuCheckSomethingToRunDefaultConfigIsRefused (0.00s)
+--- FAIL: TestHaikuCheckSomethingToRunKeepsRunnableConfigs (0.00s)
+--- FAIL: TestGenerateMergedJsonConfigMapHaiku (0.01s)
+FAIL
+FAIL	github.com/aws/amazon-cloudwatch-agent/translator/cmdutil	0.095s
+FAIL
+== mutation: haikuTarget ignores -os ==
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+--- FAIL: TestHaikuTarget (0.00s)
+FAIL
+FAIL	github.com/aws/amazon-cloudwatch-agent/translator/cmdutil	0.090s
+FAIL
+== new translator on upstream's -c default config ==
+/boot/home/r2job.sh: line 32: /boot/home/cw-out/config-downloader: No such file or directory
+cat: '/boot/home/cw-smoke/dl/*.tmp': No such file or directory
+
+translator rc=127
+/boot/home/r2job.sh: line 34: /boot/home/cw-out/config-translator: No such file or directory
+== the empty config the old drop produced: the real agent on it ==
+/boot/home/r2job.sh: line 37: /boot/home/cw-out/config-translator: No such file or directory
+-- TOML:
+cat: /boot/home/cw-smoke/in/out.toml: No such file or directory
+-- YAML present?
+agent-only.json.tmp
+agent exited rc=127 after 1s
+/boot/home/r2job.sh: line 39: /boot/home/cw-out/amazon-cloudwatch-agent: No such file or directory
+== Haiku-Graviton branch: ctl with the real binaries (scratch dirs, no launch_daemon) ==
+7dd9a5c cloudwatch-agent: selftest cases and mutations for the review fixes (#1259)
+cp: cannot stat '/boot/home/cw-out/amazon-cloudwatch-agent': No such file or directory
+cp: cannot stat '/boot/home/cw-out/config-translator': No such file or directory
+cp: cannot stat '/boot/home/cw-out/config-downloader': No such file or directory
+cp: cannot stat '/boot/home/cw-out/CWAGENT_VERSION': No such file or directory
+-- ctl -a start, unconfigured:
+amazon-cloudwatch-agent is not configured; it stays stopped. Configure it first, for example:
+    amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c ssm:<parameter-name> -s
+On DeBeOS upstream's default configuration (mem and disk) has nothing to run: host metric inputs are not supported yet (Haiku-Graviton #1205).
+rc=1
+amazon-cloudwatch-agent.d
+common-config.toml
+-- ctl -a fetch-config -c default -s:
+rc=1
+/boot/home/ctl-test/bin/amazon-cloudwatch-agent-ctl: line 306: /boot/home/ctl-test/bin/config-downloader: No such file or directory
+
+Fail to fetch the config!
+amazon-cloudwatch-agent.d
+common-config.toml
+-- ctl -a stop, nothing running:
+rc=0
+launch_roster stop x-vnd.debeos-amazon-cloudwatch-agent
+== build-hpkg.sh with a LOCAL haiku.2 tag (builder only, not pushed) ==
+total size:                54974681
+-----------------------------------
+-rw-r--r-- 1 baron root 54974681 Dec 16 03:47 /boot/home/amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+66e78f683194a50aaa045a0b69a722ba30e71b2ee9bbe427227e0c2e1f051ca1  /boot/home/amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+go version go1.26.1 haiku/arm64
+amazon-cloudwatch-agent sha256 edcc83aa16826e070880548c0dc354ecdaa5af9fc0cebd428dc1051fcfc4c742
+config-translator sha256 e1031c9885f62fe7b174cad31a7b7aa0ffc83c0f7b3cf642531761dfdb71e7c8
+config-downloader sha256 315bf8c5481c4dccff85db1c38f4984733d79bbc079b9e23f206cee4da335cb5
+-rw-r--r-- 1 baron root 54974681 Dec 16 03:47 /boot/home/amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+66e78f683194a50aaa045a0b69a722ba30e71b2ee9bbe427227e0c2e1f051ca1  /boot/home/amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+-- licenses in the hpkg:
+  licenses                               0  2026-12-16 03:47:34  drwxr-xr-x
+	description: The real upstream Amazon CloudWatch agent (github.com/aws/amazon-cloudwatch-agent, tag v1.300075.0, MIT; the Haiku amazon-cloudwatch-agent-ctl, derived from upstream's macOS ctl, is under the Amazon Software License), built for DeBeOS (Haiku) arm64 from the felipedbene/amazon-cloudwatch-agent fork with the DeBeOS haiku/arm64 Go toolchain. Ships CloudWatch Logs (file tailing), StatsD and collectd listeners and EMF, configured with amazon-cloudwatch-agent-ctl or the AmazonCloudWatch-ManageAgent SSM document (fetch-config from SSM Parameter Store, start, stop, status). OPT-IN: the agent does not run until it is configured and started; ctl start keeps it on across reboots, ctl stop turns it off. Host metric inputs (cpu, mem, disk, net, swap, processes, ...) are dropped on Haiku with a log line until gopsutil has a Haiku backend; host metrics come from debeos_cloudwatch (DeBeOS/Host), which this package does not replace. DeBeOS-Source-Digest: sha256:12b44f7806e7d12c42352413dd5c35eca46187600e662154de03283be1331a9a
+	vendor: DeBeOS
+	packager: DeBeOS <debeos@debene.dev>
+	architecture: arm64
+== check-pool ==
+ok: amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg was built from this tree's source (sha256:12b44f7806e7d12c42352413dd5c35eca46187600e662154de03283be1331a9a)
+rc=0
+Wed Dec 16 03:47:57 GMT 2026
+R2-DONE

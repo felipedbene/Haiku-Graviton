@@ -141,7 +141,8 @@ def make_tree(work):
     go = os.path.join(top, "graviton", "go-arm64")
     for rel in ("golang-1.26.1.recipe", "patches", "ssm-agent/SOURCE",
                 "ssm-agent/cross-build.sh", "ssm-agent/package", "package",
-                "debeos-cloudwatch/SOURCE", "debeos-cloudwatch/package"):
+                "debeos-cloudwatch/SOURCE", "debeos-cloudwatch/package",
+                "cloudwatch-agent/SOURCE", "cloudwatch-agent/package"):
         src = os.path.join(GO, rel)
         dst = os.path.join(go, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -485,6 +486,87 @@ def arm_main(work):
     check(not ok and "does not" in text and "debeos-cloudwatch/package/build-hpkg.sh" in text,
           "cloudwatch: a moved pin makes the pooled hpkg stale -> FAIL with the rebuild steps")
 
+    print("== amazon_cloudwatch_agent (#1205)")
+    os.makedirs(os.path.join(work, "cwa"))
+    cwa_top = make_tree(os.path.join(work, "cwa"))
+    cwa_pkg = os.path.join(cwa_top, "graviton/go-arm64/cloudwatch-agent/package")
+    cwa_src = os.path.join(cwa_top, "graviton/go-arm64/cloudwatch-agent/SOURCE")
+    rc, ma = run(["sh", GEN, "--top", cwa_top, "amazon_cloudwatch_agent"])
+    rc2, ma2 = run(["sh", GEN, "--top", cwa_top, "amazon_cloudwatch_agent"])
+    rc3, da = run(["sh", GEN, "--top", cwa_top, "--digest", "amazon_cloudwatch_agent"])
+    check(rc == 0 and rc3 == 0 and ma == ma2
+          and "\nupstream github.com/aws/amazon-cloudwatch-agent v" in ma
+          and "\nfork https://github.com/felipedbene/amazon-cloudwatch-agent v" in ma
+          and "\ntoolchain github.com/korli/go " in ma
+          and "file cloudwatch-agent/SOURCE " in ma,
+          "cwagent manifest is deterministic and names upstream, fork pin and toolchain")
+    for f in ("launch-amazon_cloudwatch_agent", "amazon-cloudwatch-agent-ctl",
+              "amazon-cloudwatch-agent-run", "amazon-cloudwatch-agent-setup",
+              "amazon-software-license.txt"):
+        check("file cloudwatch-agent/package/%s " % f in ma,
+              "cwagent manifest names the packaged %s" % f)
+    # The ctl is under the Amazon Software License (its header): the package
+    # declares it next to MIT and ships its text under that name.
+    pi = open(os.path.join(cwa_pkg, "amazon_cloudwatch_agent.PackageInfo")).read()
+    lic = re.search(r"licenses \{(.*?)\}", pi, re.S)
+    lic_names = re.findall(r'"([^"]+)"', lic.group(1)) if lic else []
+    ctl_head = open(os.path.join(cwa_pkg, "amazon-cloudwatch-agent-ctl")).read()[:1200]
+    build = open(os.path.join(cwa_pkg, "build-hpkg.sh")).read()
+    check("Licensed under the Amazon Software License" in ctl_head
+          and sorted(lic_names) == ["Amazon Software License", "MIT"]
+          and 'cp "$PKGDIR/amazon-software-license.txt" "$STAGING/data/licenses/Amazon Software License"' in build
+          and 'cp "$SRC/LICENSE" "$STAGING/data/licenses/MIT"' in build
+          and open(os.path.join(cwa_pkg, "amazon-software-license.txt")).read().startswith("Amazon Software License\n"),
+          "cwagent: PackageInfo declares MIT and the ASL, and build-hpkg.sh ships both texts")
+    check("build-hpkg.sh" not in ma and "PackageInfo" not in ma,
+          "cwagent manifest has no build script and no PackageInfo (a revision bump is a repackage)")
+    cwa_hpkg = os.path.join(work, "amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg")
+    with open(cwa_hpkg, "wb") as f:
+        f.write(build_hpkg("amazon_cloudwatch_agent", "1.300075.0", 1,
+                           "stub DeBeOS-Source-Digest: " + da.strip()))
+    ok, text = outcome(mod.check_pool, pool_with(work, "cwa-good", cwa_hpkg),
+                       "amazon_cloudwatch_agent", cwa_top)
+    check(ok and "built from this tree's source" in text, "cwagent: stamped + matching -> pass")
+    ctl = os.path.join(cwa_pkg, "amazon-cloudwatch-agent-ctl")
+    saved_ctl = open(ctl).read()
+    append(ctl, "# drift\n")
+    ok, text = outcome(mod.check_pool, pool_with(work, "cwa-drift", cwa_hpkg),
+                       "amazon_cloudwatch_agent", cwa_top)
+    check(not ok and "cloudwatch-agent/package/build-hpkg.sh" in text
+          and "amazon-cloudwatch-agent-ctl" in text,
+          "cwagent: a ctl edit after the build makes the hpkg stale -> FAIL with the rebuild steps")
+    with open(ctl, "w") as f:
+        f.write(saved_ctl)
+    saved_src = open(cwa_src).read()
+    with open(cwa_src, "w") as f:
+        f.write(re.sub(r"(?m)^tag v[0-9.]+-", "tag v9.9.9-", saved_src))
+    rc4, out4 = run(["sh", GEN, "--top", cwa_top, "amazon_cloudwatch_agent"])
+    check(rc4 != 0 and "pins fork tag" in out4,
+          "cwagent: a fork tag for another upstream than the PackageInfo -> manifest refuses")
+    with open(cwa_src, "w") as f:
+        f.write(saved_src)
+    # build-hpkg.sh's pin checks run before it needs any Haiku tool.
+    bh = os.path.join(cwa_pkg, "build-hpkg.sh")
+    env = dict(os.environ, CWA_CHECK_PIN_ONLY="1", TOP=cwa_top)
+    rc5, out5 = run(["sh", bh], env=env)
+    check(rc5 == 0 and "pin ok" in out5, "cwagent build-hpkg.sh accepts the shipped pin")
+    with open(cwa_src, "w") as f:
+        f.write(saved_src.replace("repo https://github.com/felipedbene/", "repo https://github.com/someone/"))
+    rc6, out6 = run(["sh", bh], env=env)
+    check(rc6 != 0 and "only https://github.com/felipedbene/amazon-cloudwatch-agent is allowed" in out6,
+          "cwagent build-hpkg.sh refuses a repo other than the fork")
+    with open(cwa_src, "w") as f:
+        f.write(re.sub(r"(?m)^commit .*$", "commit main", saved_src))
+    rc7, out7 = run(["sh", bh], env=env)
+    check(rc7 != 0 and "not a full sha" in out7, "cwagent build-hpkg.sh refuses a commit that is not a sha")
+    with open(cwa_src, "w") as f:
+        f.write(saved_src)
+    # Opt-in (#1205): nothing bakes it.
+    for rel in ("graviton/pipeline/buildspecs/cross-build.yml", "graviton/ssh/UserBuildConfig"):
+        body = open(os.path.join(ROOT, rel)).read()
+        check("amazon_cloudwatch_agent" not in body and "amazon-cloudwatch-agent" not in body,
+              "%s does not bake amazon_cloudwatch_agent (opt-in)" % rel)
+
     print("== wiring")
     spec = open(os.path.join(ROOT, "graviton/pipeline/buildspecs/cross-build.yml")).read()
     i_sync = spec.find('aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/"')
@@ -503,6 +585,10 @@ def arm_main(work):
         s = open(os.path.join(ROOT, rel)).read()
         check("hpkg-source-manifest" in s and "DeBeOS-Source-Digest: sha256:" in s,
               "%s stamps the source digest" % rel)
+    s = open(os.path.join(ROOT, "graviton/go-arm64/cloudwatch-agent/package/build-hpkg.sh")).read()
+    check("hpkg-source-manifest" in s and "DeBeOS-Source-Digest: $DIGEST" in s
+          and "--digest amazon_cloudwatch_agent" in s,
+          "cloudwatch-agent/package/build-hpkg.sh stamps the source digest")
 
     print("== live: this checkout against its merge-base with origin/graviton")
     mb = run(["git", "-C", ROOT, "merge-base", "origin/graviton", "HEAD"])

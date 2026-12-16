@@ -1,0 +1,15 @@
+# Source of the amazon_cloudwatch_agent binaries (#1205). The haiku/arm64 port
+# lives in its own repo, a fork of aws/amazon-cloudwatch-agent, on branch
+# haiku/<upstream tag>. package/build-hpkg.sh clones `repo` at `tag` and refuses
+# to build unless the tag is `commit`. To ship a port change: PR against the fork
+# branch, merge, tag <upstream tag>-haiku.<N+1> on the tip, update tag + commit
+# here, bump the revision in package/amazon_cloudwatch_agent.PackageInfo. See
+# README.md and graviton/ops/SOPs.md 13.14.
+#
+# haiku.2 = haiku.1 plus three commits: the translator drops host metric inputs
+# on haiku with a log line; haiku/build.sh also builds config-downloader (the
+# ctl's fetch-config needs it); and the translator refuses a config the drop
+# leaves with nothing to run (upstream's -c default is one).
+repo https://github.com/felipedbene/amazon-cloudwatch-agent
+tag v1.300075.0-haiku.2
+commit 393b212ef9ab7c76acb0b41c9d6699a568c624ff
