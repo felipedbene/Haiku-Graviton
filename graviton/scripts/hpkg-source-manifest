@@ -1,10 +1,9 @@
 #!/bin/sh
 # hpkg-source-manifest -- print the source manifest of an in-tree hpkg
-# (amazon_ssm_agent, golang, debeos_cloudwatch or aws_cli), or the
-# digest of that
-# manifest. Issue #846.
+# (amazon_ssm_agent, golang, debeos_cloudwatch, aws_cli or
+# amazon_cloudwatch_agent), or the digest of that manifest. Issue #846.
 #
-#   hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_cloudwatch|aws_cli
+#   hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_cloudwatch|aws_cli|amazon_cloudwatch_agent
 #
 # WHY. These two hpkgs are built by hand, outside any pipeline, and the bakes
 # consume whatever prebuilt file sits in a pool. Nothing tied the file to the
@@ -31,6 +30,10 @@
 #     toolchain: aws_cli runs on the system python3.14 interpreter, it is not a
 #     static Go binary. The pinned commits fix every source the install tree is
 #     built from (#1190).
+#   amazon_cloudwatch_agent: the upstream tag, the fork pin (cloudwatch-agent/
+#     SOURCE), the four files packaged verbatim (the launch file and the ctl,
+#     run and setup scripts), and the Go toolchain, for the same reason as the
+#     SSM agent: it is a static Go binary (#1205).
 # Build scripts are deliberately NOT inputs: editing build-hpkg.sh does not
 # change what is in the package, and must not demand a rebuild.
 #
@@ -51,7 +54,7 @@ while [ $# -gt 0 ]; do
 	*) break ;;
 	esac
 done
-[ $# -eq 1 ] || { echo "usage: hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_cloudwatch|aws_cli" >&2; exit 2; }
+[ $# -eq 1 ] || { echo "usage: hpkg-source-manifest [--top DIR] [--digest] amazon_ssm_agent|golang|debeos_cloudwatch|aws_cli|amazon_cloudwatch_agent" >&2; exit 2; }
 PKG="$1"
 [ -n "$TOP" ] || TOP="$(cd "$(dirname "$0")/../.." && pwd)"
 GO="$TOP/graviton/go-arm64"
@@ -153,6 +156,34 @@ manifest() {
 		file_line aws-cli/package/launch-aws
 		file_line aws-cli/package/aws-config
 		;;
+	amazon_cloudwatch_agent)
+		info="cloudwatch-agent/package/amazon_cloudwatch_agent.PackageInfo"
+		need "$info"
+		need cloudwatch-agent/SOURCE
+		# The upstream tag is the version without its -revision: a revision
+		# bump is a repackage, not a source change.
+		ver="$(sed -n 's/^version[[:space:]]*//p' "$GO/$info" | head -1)"
+		tag="${ver%-*}"
+		[ -n "$tag" ] || { echo "hpkg-source-manifest: no version in $info" >&2; exit 1; }
+		src="$GO/cloudwatch-agent/SOURCE"
+		src_repo="$(sed -n 's/^repo[[:space:]]\{1,\}//p' "$src" | head -1)"
+		src_tag="$(sed -n 's/^tag[[:space:]]\{1,\}//p' "$src" | head -1)"
+		src_commit="$(sed -n 's/^commit[[:space:]]\{1,\}//p' "$src" | head -1)"
+		[ -n "$src_repo" ] && [ -n "$src_tag" ] && [ -n "$src_commit" ] || {
+			echo "hpkg-source-manifest: cloudwatch-agent/SOURCE needs repo, tag and commit lines" >&2; exit 1; }
+		case "$src_tag" in
+		v"$tag"-haiku.*) ;;
+		*) echo "hpkg-source-manifest: $info says $ver but SOURCE pins fork tag $src_tag" >&2; exit 1 ;;
+		esac
+		echo "upstream github.com/aws/amazon-cloudwatch-agent v$tag"
+		toolchain_lines
+		echo "fork $src_repo $src_tag $src_commit"
+		file_line cloudwatch-agent/SOURCE
+		file_line cloudwatch-agent/package/launch-amazon_cloudwatch_agent
+		file_line cloudwatch-agent/package/amazon-cloudwatch-agent-ctl
+		file_line cloudwatch-agent/package/amazon-cloudwatch-agent-run
+		file_line cloudwatch-agent/package/amazon-cloudwatch-agent-setup
+		;;
 	debeos_cloudwatch)
 		info="debeos-cloudwatch/package/debeos_cloudwatch.PackageInfo"
 		need "$info"
@@ -172,7 +203,7 @@ manifest() {
 		file_line debeos-cloudwatch/package/launch-debeos_cloudwatch
 		;;
 	*)
-		echo "hpkg-source-manifest: unknown package '$PKG' (amazon_ssm_agent|golang|debeos_cloudwatch|aws_cli)" >&2
+		echo "hpkg-source-manifest: unknown package '$PKG' (amazon_ssm_agent|golang|debeos_cloudwatch|aws_cli|amazon_cloudwatch_agent)" >&2
 		exit 2
 		;;
 	esac

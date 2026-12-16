@@ -1,0 +1,63 @@
+#!/bin/sh
+# amazon-cloudwatch-agent-run -- what the launch_daemon service
+# x-vnd.debeos-amazon-cloudwatch-agent runs (Haiku-Graviton #1205).
+#
+# Upstream starts the agent with start-amazon-cloudwatch-agent, which is
+# linux/darwin-only. This does the same thing for Haiku: exec the agent on the
+# translated TOML, the env config and every OTel YAML, with a pid file, exactly
+# as cmd/start-amazon-cloudwatch-agent/path.go startAgent() does. run_as_user
+# is not applied: DeBeOS runs everything as uid 0.
+#
+# The service only runs this when amazon-cloudwatch-agent-ctl has turned the
+# agent on (etc/enabled) and a configuration exists (the TOML); see the launch
+# file. launch_daemon restarts a dead service at once, with no throttle
+# (src/servers/launch/LaunchDaemon.cpp: "TODO: take restart throttle into
+# account"). If the agent died within MIN_UP seconds of its last start, this
+# waits BACKOFF seconds first, so a bad config cannot spin the CPU. The ctl
+# removes var/last-start on a clean stop, so `-a stop` + `-a start` is not
+# delayed.
+#
+# The CWA_* overrides exist for haiku-cwagent-ctl-selftest only.
+set -u
+
+AGENTDIR="${CWA_AGENTDIR:-/boot/system/non-packaged/amazon-cloudwatch-agent}"
+CMDDIR="${CWA_CMDDIR:-/boot/system/data/amazon_cloudwatch_agent/bin}"
+SETUP="${CWA_SETUP:-$CMDDIR/amazon-cloudwatch-agent-setup}"
+MIN_UP="${CWA_MIN_UP:-30}"
+BACKOFF="${CWA_BACKOFF:-30}"
+CONFDIR="$AGENTDIR/etc"
+TOML="$CONFDIR/amazon-cloudwatch-agent.toml"
+PID_FILE="$AGENTDIR/var/amazon-cloudwatch-agent.pid"
+LAST="$AGENTDIR/var/last-start"
+LOG="$AGENTDIR/logs/launch.log"
+
+"$SETUP" >/dev/null 2>&1 || true
+mkdir -p "$AGENTDIR/logs" "$AGENTDIR/var"
+exec >>"$LOG" 2>&1
+
+now="$(date +%s)"
+echo "$(date -u +%FT%TZ) amazon-cloudwatch-agent-run: starting"
+if [ ! -f "$TOML" ]; then
+	echo "amazon-cloudwatch-agent-run: not configured ($TOML missing); run amazon-cloudwatch-agent-ctl -a fetch-config"
+	exit 1
+fi
+if [ -f "$LAST" ]; then
+	last="$(tr -cd 0-9 < "$LAST")"
+	if [ -n "$last" ] && [ $((now - last)) -lt "$MIN_UP" ]; then
+		echo "amazon-cloudwatch-agent-run: the agent last started $((now - last))s ago and died; waiting ${BACKOFF}s"
+		sleep "$BACKOFF"
+		now="$(date +%s)"
+	fi
+fi
+echo "$now" > "$LAST"
+
+# The agent opens its pid file without O_TRUNC, so a shorter pid over a stale
+# one would leave digits behind.
+rm -f "$PID_FILE"
+
+set -- -config "$TOML" -envconfig "$CONFDIR/env-config.json"
+for y in "$CONFDIR"/amazon-cloudwatch-agent.d/*.yaml; do
+	[ -f "$y" ] && set -- "$@" -otelconfig "$y"
+done
+set -- "$@" -otelconfig "$CONFDIR/amazon-cloudwatch-agent.yaml" -pidfile "$PID_FILE"
+exec "$CMDDIR/amazon-cloudwatch-agent" "$@"

@@ -1,0 +1,72 @@
+#!/bin/sh
+# amazon-cloudwatch-agent-setup -- make the agent's directories and the /opt
+# path that AmazonCloudWatch-ManageAgent calls (Haiku-Graviton #1205).
+#
+# Run at every boot by the job x-vnd.debeos-amazon-cloudwatch-agent-setup
+# (data/launch/amazon_cloudwatch_agent), and again by amazon-cloudwatch-agent-ctl
+# and amazon-cloudwatch-agent-run, so it must be idempotent. It never starts
+# the agent.
+#
+# Why. The agent keeps its writable files under the fork's agent directory,
+# /boot/system/non-packaged/amazon-cloudwatch-agent (internal/agentdir: /boot/system
+# is a read-only package filesystem outside non-packaged/ and settings/). The
+# binaries come from the package, read-only, under
+# /boot/system/data/amazon_cloudwatch_agent/bin. AmazonCloudWatch-ManageAgent's
+# Linux step runs a fixed path,
+# /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl. DeBeOS has no
+# /opt; the root file system is volatile, and a file written under a plain
+# `mkdir /opt` fails with "Invalid Argument" (#1205 spike), so /opt has to be a
+# symlink into the boot volume and has to be made again at every boot:
+#
+#   /opt                                    -> /boot/system/non-packaged/opt  (made each boot)
+#   non-packaged/opt/aws/amazon-cloudwatch-agent -> non-packaged/amazon-cloudwatch-agent
+#   non-packaged/amazon-cloudwatch-agent/bin     -> /boot/system/data/amazon_cloudwatch_agent/bin
+#
+# It replaces only what it made: a missing path, a symlink to the wrong place,
+# or an empty /opt directory. Anything else (a real /opt with files in it, a real
+# bin/ directory from a manual install) is left alone and reported on stderr,
+# and the script exits 1 so the caller sees it.
+#
+# The CWA_* overrides exist for haiku-cwagent-setup-selftest only.
+set -u
+
+OPT="${CWA_OPT:-/opt}"
+NONPKG="${CWA_NONPKG:-/boot/system/non-packaged}"
+PKGBIN="${CWA_PKGBIN:-/boot/system/data/amazon_cloudwatch_agent/bin}"
+AGENTDIR="$NONPKG/amazon-cloudwatch-agent"
+NONPKG_OPT="$NONPKG/opt"
+
+rc=0
+say() { echo "amazon-cloudwatch-agent-setup: $*"; }
+warn() { echo "amazon-cloudwatch-agent-setup: $*" >&2; rc=1; }
+
+# link TARGET PATH: make PATH a symlink to TARGET unless something we did not
+# make is in the way.
+link() {
+	target="$1"; path="$2"
+	if [ -L "$path" ]; then
+		[ "$(readlink "$path")" = "$target" ] && return 0
+		rm -f "$path" || { warn "cannot replace symlink $path"; return; }
+		say "$path pointed elsewhere; now -> $target"
+	elif [ -d "$path" ]; then
+		if [ -z "$(ls -A "$path" 2>/dev/null)" ] && rmdir "$path" 2>/dev/null; then
+			say "replaced empty directory $path"
+		else
+			warn "$path is a directory with files in it, not a symlink to $target; left alone"
+			return
+		fi
+	elif [ -e "$path" ]; then
+		warn "$path exists and is not a symlink to $target; left alone"
+		return
+	fi
+	ln -s "$target" "$path" || { warn "cannot make $path -> $target"; return; }
+}
+
+for d in "$AGENTDIR" "$AGENTDIR/etc" "$AGENTDIR/etc/amazon-cloudwatch-agent.d" \
+		"$AGENTDIR/logs" "$AGENTDIR/var" "$NONPKG_OPT/aws"; do
+	mkdir -p "$d" || warn "cannot create $d"
+done
+link "$PKGBIN" "$AGENTDIR/bin"
+link "$AGENTDIR" "$NONPKG_OPT/aws/amazon-cloudwatch-agent"
+link "$NONPKG_OPT" "$OPT"
+exit $rc
