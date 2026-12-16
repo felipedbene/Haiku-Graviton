@@ -1,0 +1,23 @@
+# diskimage1141.sh selftest on the 2026-09 builder kernel (box C, c9g.4xlarge,
+# ami-04f851071708c0c9f, hrev59996 Sep 18 2026). The write phase hits the same
+# path: page write-back to the diskimage volume fails (#1027) and the unmount
+# KDLs (#1026). Serial console excerpt (aws ec2 get-console-output):
+PageWriteWrapper: Failed to write page 0xffff00002f058dd0: Bad address
+PageWriteWrapper: Failed to write page 0xffff00002f058d80: Bad address
+PageWriteWrapper: Failed to write page 0xffff00002f058d30: Bad address
+PageWriteWrapper: Failed to write page 0xffff00002f058ce0: Bad address
+PageWriteWrapper: Failed to write page 0xffff00002f058c90: Bad address
+PANIC: acquire_vnode(0xffff00004d5e1e80, 2192): node wasn't used!
+Welcome to Kernel Debugging Land...
+revision: hrev59996
+Thread 1297 "unmount" running on CPU 11
+ 4 ffff0000024fc4b0 (+ 288) ffff000000136cc0   <kernel_arm64> acquire_vnode + 0xc0
+ 5 ffff0000024fc4f0 (+  64) ffff00000218850c   <bfs> bfs_io(...)
+ 6 ffff0000024fc520 (+  48) ffff00000013ec20   <kernel_arm64> vfs_vnode_io.localalias + 0x40
+ 7 ffff0000024fc580 (+  96) ffff00000013f5d4   <kernel_arm64> vfs_write_pages + 0xac
+ 8 ffff0000024fc6f0 (+ 368) ffff00000016dcbc   <kernel_arm64> PageWriteTransfer<...>::Schedule + 0x6c
+ 9 ffff0000024fc720 (+  48) ffff00000016e720   <kernel_arm64> vm_page_write_modified_page_range.localalias + 0x47c
+10 ffff0000024fca30 (+ 784) ffff000000178768   <kernel_arm64> VMCache<...>::WriteModified() + 0x3c
+11 ffff0000024fca50 (+  32) ffff00000012d584   <kernel_arm64> free_vnode(vnode*, true) + 0x7c
+12 ffff0000024fca90 (+  64) ffff00000013530c   <kernel_arm64> fs_unmount(...) + 0x44c
+13 ffff0000024fcb20 (+ 144) ffff00000013b9c0   <kernel_arm64> _user_unmount + 0xa0

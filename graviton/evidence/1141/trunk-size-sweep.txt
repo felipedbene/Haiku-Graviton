@@ -1,0 +1,28 @@
+# size-sweep.sh run against bad.raw (raw 1797367132: the 1797363963 package set plus
+# the aws_cli closure, hence 40 hpkgs) on box A: c9g.2xlarge, canonical ami-02db26ca181636cd2,
+# kernel hrev59996 built Dec 16 2026 (contains 74408357d8), stock BFS.
+-rw-r--r-- 1 baron root 120495 Dec 15 20:50 /tmp/m1141/system/packages/zlib-1.3.2-1-arm64.hpkg
+--- first pass, fresh mount
+dd bs=512      120495 bytes (120 kB, 118 KiB) copied, 0.017664 s, 6.8 MB/s
+dd bs=1024     120495 bytes (120 kB, 118 KiB) copied, 9e-05 s, 1.3 GB/s
+dd bs=2048     120495 bytes (120 kB, 118 KiB) copied, 5.7e-05 s, 2.1 GB/s
+dd bs=4096     120495 bytes (120 kB, 118 KiB) copied, 3.4e-05 s, 3.5 GB/s
+dd bs=8192     120495 bytes (120 kB, 118 KiB) copied, 2.6e-05 s, 4.6 GB/s
+dd bs=16384    120495 bytes (120 kB, 118 KiB) copied, 2.6e-05 s, 4.6 GB/s
+dd bs=32768    120495 bytes (120 kB, 118 KiB) copied, 3e-05 s, 4.0 GB/s
+dd bs=65536    120495 bytes (120 kB, 118 KiB) copied, 3.3e-05 s, 3.7 GB/s
+dd bs=131072   120495 bytes (120 kB, 118 KiB) copied, 4.4e-05 s, 2.7 GB/s
+dd bs=1048576  120495 bytes (120 kB, 118 KiB) copied, 5.4e-05 s, 2.2 GB/s
+--- raw device reads
+dd raw bs=512      32768 bytes (33 kB, 32 KiB) copied, 0.037723 s, 869 kB/s
+dd raw bs=4096     262144 bytes (262 kB, 256 KiB) copied, 0.037272 s, 7.0 MB/s
+dd raw bs=8192     524288 bytes (524 kB, 512 KiB) copied, 0.038905 s, 13.5 MB/s
+dd raw bs=65536    4194304 bytes (4.2 MB, 4.0 MiB) copied, 0.049535 s, 84.7 MB/s
+dd raw bs=1048576  67108864 bytes (67 MB, 64 MiB) copied, 0.102536 s, 654 MB/s
+dd part1 bs=512      32768 bytes (33 kB, 32 KiB) copied, 0.039709 s, 825 kB/s
+dd part1 bs=4096     262144 bytes (262 kB, 256 KiB) copied, 0.03662 s, 7.2 MB/s
+dd part1 bs=8192     524288 bytes (524 kB, 512 KiB) copied, 0.037717 s, 13.9 MB/s
+dd part1 bs=65536    4194304 bytes (4.2 MB, 4.0 MiB) copied, 0.050232 s, 83.5 MB/s
+dd part1 bs=1048576  67108864 bytes (67 MB, 64 MiB) copied, 0.102381 s, 655 MB/s
+--- second pass on all
+cp: 0 of 40 failed
