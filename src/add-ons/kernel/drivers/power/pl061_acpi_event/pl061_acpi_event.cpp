@@ -700,8 +700,8 @@ pl061_uninit_driver(void* cookie)
 	// hook is running any more, and with the gate closed and nothing in
 	// flight nothing can add the timer again; so the second call either
 	// unlinks the re-added timer or waits for a hook that does nothing.
-	// The return value is not used: neither call's says whether the timer
-	// can still fire.
+	// The return values are not used: neither call's return value says
+	// whether the timer can still fire.
 	cancel_timer(&bus->rearmTimer);
 	cancel_timer(&bus->rearmTimer);
 
