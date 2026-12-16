@@ -182,6 +182,15 @@ static void machine(const char* name, const range* r, uint32_t n,
 		"%llu pages)", name, (unsigned long long)total,
 		(unsigned long long)ram, (unsigned long long)holes);
 	check(total == ram + holes, what);
+	uint64_t segmentHoles = 0, segmentEntries = 0;
+	for (uint32_t i = 0; i < count; i++) {
+		segmentHoles += segs[i].holes;
+		segmentEntries += segs[i].count;
+	}
+	snprintf(what, sizeof(what), "%s: per-segment holes and counts add up "
+		"(%llu holes, %llu entries)", name, (unsigned long long)segmentHoles,
+		(unsigned long long)segmentEntries);
+	check(segmentHoles == holes && segmentEntries == total, what);
 
 	bool covered = true, exact = true, contiguous = true;
 	for (uint32_t i = 0; i < n && covered; i++) {
@@ -273,6 +282,16 @@ int main()
 			{ 1ull << 40, 8ull << 30 } };
 		machine("1 GiB low + 8 GiB at 1 TiB", r, 2, 2, 9ull * (1 << 30) / 48);
 	}
+	// x86_64 PC, 16 GiB: low memory below 640 KiB, RAM to 0xbfe0_0000, then
+	// the PCI hole up to 4 GiB and the rest above it. The 97-page ISA hole
+	// stays inside the first segment; the ~1 GiB PCI hole is cut.
+	{
+		const range r[] = { { 0x1000ull, 0x9e000ull },
+			{ 0x100000ull, 0xbfd00000ull },
+			{ 0x100000000ull, 0x340000000ull } };
+		machine("x86_64 16 GiB with the PCI hole", r, 3, 2,
+			16ull * (1 << 30) / 48);
+	}
 	// A hole one page short of the threshold stays inside the segment; one of
 	// exactly the threshold is cut.
 	{
@@ -343,7 +362,7 @@ static uint32_t trunk_build_segments(const range* r, uint32_t n, uint64_t page,
 			gap += s - end;
 		end = s + r[i].size / page;
 	}
-	segs[0] = vm_page_segment{ start, end - start, 0 };
+	segs[0] = vm_page_segment{ start, end - start, 0, gap };
 	*total = end - start;
 	*holes = gap;
 	return 1;

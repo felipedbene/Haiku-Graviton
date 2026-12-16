@@ -34,6 +34,7 @@ struct vm_page_segment {
 	uint64_t	physicalStart;	// physical page number of the first entry
 	uint64_t	count;			// entries, kept holes included
 	uint64_t	index;			// index of the first entry in the array
+	uint64_t	holes;			// entries for kept (small) holes
 };
 
 
@@ -68,12 +69,13 @@ vm_page_build_segments(const Range* ranges, uint32_t rangeCount,
 
 		if (count == 0 || (start > end && start - end >= minSparseHolePages
 				&& count < maxSegments)) {
-			if (count == maxSegments)
+			if (maxSegments == 0)
 				break;
 			vm_page_segment& segment = segments[count++];
 			segment.physicalStart = start;
 			segment.count = pages;
 			segment.index = total;
+			segment.holes = 0;
 			total += pages;
 			end = start + pages;
 			continue;
@@ -86,8 +88,10 @@ vm_page_build_segments(const Range* ranges, uint32_t rangeCount,
 		if (start + pages <= end)
 			continue;
 		uint64_t added = start + pages - end;
-		if (start > end)
+		if (start > end) {
 			holes += start - end;
+			segment.holes += start - end;
+		}
 		segment.count += added;
 		total += added;
 		end = start + pages;

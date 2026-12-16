@@ -1704,6 +1704,7 @@ mark_page_range_in_use(page_num_t startPage, page_num_t length, bool wired)
 
 	WriteLocker locker(sFreePageQueuesLock);
 
+	bool marked = false;
 	for (uint32 s = 0; s < sPageSegmentCount; s++) {
 		const vm_page_segment& segment = sPageSegments[s];
 		const page_num_t from = std::max(startPage,
@@ -1714,6 +1715,18 @@ mark_page_range_in_use(page_num_t startPage, page_num_t length, bool wired)
 			continue;
 		mark_page_index_range_in_use(segment.index
 			+ (from - segment.physicalStart), to - from, wired);
+		marked = true;
+	}
+
+	// A wired (allocated) range wholly inside a hole between segments has no
+	// entries to mark. The loader should never report one; say so if it does.
+	// (Unused ranges are the gaps between RAM ranges, which may well lie in
+	// such a hole.)
+	if (!marked && wired && startPage >= first.physicalStart
+		&& startPage + length <= last.physicalStart + last.count) {
+		dprintf("mark_page_range_in_use(%#" B_PRIxPHYSADDR ", %#" B_PRIxPHYSADDR
+			"): range lies in a hole between vm_page segments\n", startPage,
+			length);
 	}
 
 	return B_OK;
@@ -2478,19 +2491,25 @@ vm_page_init_num_pages(kernel_args *args)
 	sIgnoredPages = args->ignored_physical_memory / B_PAGE_SIZE;
 
 #ifdef LIMIT_AVAILABLE_MEMORY
-	// Cut the array off once it covers the limit. A debugging aid, so it is
-	// approximate: the holes kept inside a segment count as memory here.
-	const page_num_t limit = LIMIT_AVAILABLE_MEMORY * (1024 * 1024 / B_PAGE_SIZE);
+	// Cut the array off once it covers the limit, and recount the kept holes
+	// of what is left. The last segment is cut by entries, so if it keeps
+	// holes the result is slightly under the limit; a debugging aid.
+	const page_num_t limit
+		= LIMIT_AVAILABLE_MEMORY * (1024 * 1024 / B_PAGE_SIZE);
 	if (sNumPages - sNonExistingPages > limit) {
 		page_num_t available = 0;
+		sNonExistingPages = 0;
 		for (uint32 i = 0; i < sPageSegmentCount; i++) {
 			vm_page_segment& segment = sPageSegments[i];
-			if (available + segment.count >= limit) {
-				segment.count = limit - available;
+			const page_num_t memory = segment.count - segment.holes;
+			if (available + memory >= limit) {
+				segment.count = limit - available + segment.holes;
+				sNonExistingPages += segment.holes;
 				sPageSegmentCount = i + 1;
 				break;
 			}
-			available += segment.count;
+			available += memory;
+			sNonExistingPages += segment.holes;
 		}
 		sNumPages = sPageSegments[sPageSegmentCount - 1].index
 			+ sPageSegments[sPageSegmentCount - 1].count;
@@ -3203,15 +3222,19 @@ vm_page_at_index(int32 index)
 vm_page *
 vm_lookup_page(page_num_t pageNumber)
 {
-	// One segment needs no search.
-	if (sPageSegmentCount == 1) {
-		const vm_page_segment& segment = sPageSegments[0];
-		if (pageNumber < segment.physicalStart
-			|| pageNumber - segment.physicalStart >= segment.count) {
+	// The last segment holds most of the RAM on every Graviton box (all but
+	// the low 2 GiB on c8g/c9g.large), so try it first; with one segment
+	// that is the whole lookup.
+	if (sPageSegmentCount == 0)
+		return NULL;
+	const vm_page_segment& last = sPageSegments[sPageSegmentCount - 1];
+	if (pageNumber >= last.physicalStart) {
+		if (pageNumber - last.physicalStart >= last.count)
 			return NULL;
-		}
-		return &sPages[pageNumber - segment.physicalStart];
+		return &sPages[last.index + (pageNumber - last.physicalStart)];
 	}
+	if (sPageSegmentCount == 1)
+		return NULL;
 
 	const int32 s = vm_page_find_segment(sPageSegments, sPageSegmentCount,
 		pageNumber);
