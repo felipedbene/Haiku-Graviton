@@ -808,7 +808,7 @@ do_parity() {
 	result_put PARITY_SECS "$((SECONDS - t0))"
 	case "$marker" in
 		0) [ "$rc" = 0 ] || die "parity printed PASS but ssm-run returned $rc"
-		   say "PARITY PASS: native and CodeBuild images have the same file list, package set and hpkg entry names, and every pool package on both is byte-identical to the pool"
+		   say "PARITY PASS: native and CodeBuild images have the same file list, package set and hpkg entry names, and no pool package differs from the pool on one image only"
 		   result_put PARITY "pass"; return 0 ;;
 		1) result_put PARITY "fail"; die "PARITY FAIL: the native image differs from the CodeBuild image, or a package on an image differs from the pool (report above)" ;;
 		"") result_put PARITY "error"; die "parity did not run to a verdict (ssm-run rc $rc); this fails closed" ;;

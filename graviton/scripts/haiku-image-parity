@@ -23,15 +23,23 @@ INFORMATION and never fails the gate.
 Package content (issue 1254)
 ----------------------------
 1-3 never read a package's bytes, so an image whose amazon_ssm_agent carried an
-8 MiB hole of zeros passed this gate and reached a registered AMI (#1254). The
-packages that come from the hpkg pool are copied onto the image verbatim, so
-for those a byte comparison is exact: with `--pool-sha256 FILE` (sha256sum
-format, `<hex>  <file name>`, one line per pool hpkg) every package in
-system/packages of EACH image whose file name is in FILE must have that sha256,
-or the gate FAILS (exit 1). A FILE that names no package on an image is an
-input error (exit 2): a name mismatch must not read as "nothing to check".
-Packages the bake builds itself (haiku, haiku_devel, ...) are not in the pool;
-they are counted as unchecked in the report.
+8 MiB hole of zeros passed this gate and reached a registered AMI (#1254).
+Most packages that come from the hpkg pool are copied onto the image verbatim,
+so for those a byte comparison is exact. `--pool-sha256 FILE` takes a sha256sum
+format list (`<hex>  <file name>`, one line per pool hpkg). For every package
+of system/packages that FILE names:
+  * it matches the pool on both images: checked, clean;
+  * it differs from the pool on exactly ONE image: that copy is damaged, and the
+    gate FAILS (exit 1). This is #1254's case, where the native image was holed
+    and the CodeBuild one was not;
+  * it differs on BOTH images: the bake rewrote it on purpose. The revendor
+    step re-stamps the bootstrap packages in download/, gcc_syslibs for one
+    (haiku-bake-host-tools revendor). That is reported, not failed, the same
+    way size drift is.
+A FILE that matches no package on an image is an input error (exit 2), so a
+name mismatch cannot read as "nothing to check". Packages the bake builds
+itself (haiku, haiku_loader, ...) are not in the pool; they are counted as
+not in the pool.
 
 Sources
 -------
@@ -380,29 +388,58 @@ def load_pool_digests(path):
     return pool
 
 
-def check_pool(man, pool, label):
-    """Compare every package of one manifest whose file name the pool lists
-    with the pool digest. Returns (failures, checked, unchecked file names)."""
-    failures, checked, unchecked = [], 0, []
+def pool_digests_of(man, pool, label):
+    """{file name: sha256 on this image} for every package the pool names, and
+    the sorted names of the packages it does not."""
+    seen, other = {}, []
     for n in sorted(man["packages"]):
         p = man["packages"][n]
         f = p.get("file") or "%s-%s.hpkg" % (n, p["version"])
         if f not in pool:
-            unchecked.append(f)
+            other.append(f)
             continue
         if not _is_sha256(p.get("sha256")):
             raise ParityError("%s: no sha256 for %s (a manifest written before "
                               "--pool-sha256 existed?)" % (label, f))
-        checked += 1
-        if p["sha256"] != pool[f]:
-            failures.append("package content differs from the pool: %s: %s/%s "
-                            "(image %s, pool %s)" % (label, PACKAGES_DIR, f,
-                                                     p["sha256"], pool[f]))
-    if not checked:
-        raise ParityError("%s: --pool-sha256 names none of its %d packages; "
-                          "refusing to report an unchecked image as clean"
-                          % (label, len(man["packages"])))
-    return failures, checked, unchecked
+        seen[f] = p["sha256"]
+    return seen, other
+
+
+def check_pool(a, b, pool):
+    """Returns (failures, report); see "Package content" in the module doc."""
+    sides = {}
+    for side, man in (("A", a), ("B", b)):
+        seen, other = pool_digests_of(man, pool, side)
+        if not seen:
+            raise ParityError(
+                "%s: --pool-sha256 names none of its %d packages; refusing "
+                "to report an unchecked image as clean"
+                % (side, len(man["packages"])))
+        sides[side] = (seen, other)
+    failures, rewritten = [], []
+    report = {s: {"checked": 0, "mismatched": 0, "unchecked": sides[s][1]}
+              for s in sides}
+    sa, sb = sides["A"][0], sides["B"][0]
+    for f in sorted(set(sa) | set(sb)):
+        bad = [s for s, d in (("A", sa.get(f)), ("B", sb.get(f)))
+               if d is not None and d != pool[f]]
+        if f in sa and f in sb and len(bad) == 2:
+            rewritten.append(f)
+            continue
+        for s, d in (("A", sa.get(f)), ("B", sb.get(f))):
+            if d is None:
+                continue
+            report[s]["checked"] += 1
+            if s in bad:
+                report[s]["mismatched"] += 1
+                failures.append(
+                    "package content differs from the pool: %s: %s/%s (image "
+                    "%s, pool %s)" % (s, PACKAGES_DIR, f, d, pool[f]))
+    if not report["A"]["checked"] or not report["B"]["checked"]:
+        raise ParityError("every package --pool-sha256 names differs from the "
+                          "pool on both images; nothing was checked")
+    report["rewritten"] = rewritten
+    return failures, report
 
 
 def load_source(src):
@@ -433,12 +470,8 @@ def compare(a, b, pool=None):
     failures = []
     pool_report = None
     if pool is not None:
-        pool_report = {}
-        for side, man in (("A", a), ("B", b)):
-            f, checked, unchecked = check_pool(man, pool, side)
-            failures.extend(f)
-            pool_report[side] = {"checked": checked, "mismatched": len(f),
-                                 "unchecked": unchecked}
+        f, pool_report = check_pool(a, b, pool)
+        failures.extend(f)
 
     fa, fb = a["files"], b["files"]
     for p in sorted(set(fa) - set(fb)):
@@ -516,9 +549,11 @@ def print_report(r, out=sys.stdout):
         w("\npool content (sha256 against --pool-sha256):\n")
         for side in ("A", "B"):
             p = r["pool"][side]
-            w("  %s: %d package(s) checked, %d differ; not in the pool "
-              "(unchecked): %s\n" % (side, p["checked"], p["mismatched"],
-                                      ", ".join(p["unchecked"]) or "none"))
+            w("  %s: %d package(s) checked, %d differ; %d not in the pool\n"
+              % (side, p["checked"], p["mismatched"], len(p["unchecked"])))
+        w("  rewritten by the bake (differ from the pool on BOTH images, "
+          "information only): %s\n" % (", ".join(r["pool"]["rewritten"])
+                                        or "none"))
     if r["failures"]:
         w("\nFAIL: %d difference(s)\n" % len(r["failures"]))
         for f in r["failures"]:
@@ -526,7 +561,7 @@ def print_report(r, out=sys.stdout):
     else:
         w("\nPASS: same file list, same package set and versions, same entry "
           "names in every hpkg%s\n" % (
-              ", every pool package byte-identical to the pool"
+              ", and no pool package differs from the pool on one image only"
               if r.get("pool") else ""))
 
 

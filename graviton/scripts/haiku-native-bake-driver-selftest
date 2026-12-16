@@ -786,6 +786,21 @@ def case_image_bake_lists():
     nb_must = m2.group(1).split() if m2 else []
     check(cb_must and cb_must == nb_must,
           "must-have list matches cross-build.yml exactly (%d vs %d)" % (len(cb_must), len(nb_must)))
+    # #1254: the on-box pool download must not use CRT's parallel part writes.
+    m3 = re.search(r'\n(POOL_AWS_CONFIG=.*?\n.*?\n)(AWS_CONFIG_FILE="\$POOL_AWS_CONFIG" aws s3 sync "s3://\$WORK_BUCKET/hpkg-pool/")', src)
+    cfg = ""
+    if m3:
+        body = m3.group(1).replace('"$WORK', '"$T')
+        tmpd = tempfile.mkdtemp()
+        subprocess.run(["bash", "-c", "T=%s; %s" % (tmpd, body)], check=False)
+        try:
+            cfg = open(os.path.join(tmpd, "aws-config.pool-sync")).read()
+        except OSError:
+            pass
+        shutil.rmtree(tmpd, ignore_errors=True)
+    check(bool(m3) and re.search(r"^\[default\]\ns3 =\n +preferred_transfer_client = classic$", cfg, re.M) is not None
+          and src.count('aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/"') == 1,
+          "image bake syncs the pool with aws-cli's classic client (one writer thread, #1254) (%r)" % cfg)
     for v in ("ncursesFileName", "icuFileName"):
         check(("local %s = " % v) in cb and v in src, "force-add pin %s is guarded in both" % v)
     for tool in ("haiku-hpkg-provenance\" check-pool", "haiku-stage-local-packages",

@@ -33,6 +33,11 @@ every case below except the baseline is a mutation that must go red:
   pool-match      --pool-sha256 with bash's digest, B a copy of A     -> 0
   pool-content    B's bash has other bytes (same entries) than the
                   pool digest says -- the #1254 hole, which 1-3 pass  -> 1
+  pool-content-a  the same with A's copy the damaged one              -> 1
+  pool-rewritten  a pool package differs from the pool on BOTH images
+                  (the bake re-stamped it, as revendor does)          -> 0
+  pool-all-rewritten  every listed package differs on both images:
+                  nothing was actually checked                        -> 2
   pool-no-match   the pool list names no package of the images        -> 2
   pool-bad-list   a line of the pool list is not `<sha256>  <name>`   -> 2
 
@@ -392,7 +397,7 @@ def main():
         shutil.copytree(a, same, symlinks=True)
         case("pool-match", same, 0,
              ["A: 1 package(s) checked, 0 differ", "B: 1 package(s) checked, "
-              "0 differ", "byte-identical to the pool"], extra=pool)
+              "0 differ", "no pool package differs from the pool on one image only"], extra=pool)
 
         def bash_bytes(p):
             readme = p["bash"][1]["data"]["children"]["doc"]["children"]
@@ -401,6 +406,20 @@ def main():
              ["package content differs from the pool: B: "
               "system/packages/" + bash_file, "B: 1 package(s) checked, 1 differ"],
              extra=pool)
+        case("pool-content-a", a, 1,
+             ["package content differs from the pool: A: "
+              "system/packages/" + bash_file, "A: 1 package(s) checked, 1 differ",
+              "B: 1 package(s) checked, 0 differ"],
+             src_a=image_b("pool-a", mutated(bash_bytes)), extra=pool)
+        haiku_file = "haiku-r1~beta5_hrev59996-1-any.hpkg"
+        rewritten = pool_list("pool-rewritten.sha256", [
+            "%s  %s" % (bash_sha, bash_file), "%s  %s" % ("0" * 64, haiku_file)])
+        case("pool-rewritten", same, 0,
+             ["rewritten by the bake (differ from the pool on BOTH images, "
+              "information only): " + haiku_file, "A: 1 package(s) checked, 0 differ"],
+             extra=rewritten)
+        case("pool-all-rewritten", same, 2, ["nothing was checked"],
+             extra=pool_list("pool-allrw.sha256", ["%s  %s" % ("0" * 64, bash_file)]))
         case("pool-no-match", same, 2, ["names none of its"],
              extra=pool_list("pool-other.sha256",
                              ["%s  which-2.21-1-any.hpkg" % bash_sha]))
