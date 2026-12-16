@@ -968,6 +968,12 @@ named per entry.
   it is patched. Until a Haiku patch path exists, check what is installed with
   `pkgman` and the `AWS:Application` inventory (`../go-arm64/ssm-agent/README.md`,
   "Step preconditions").
+- **Exception since #1260: `AmazonCloudWatch-ManageAgent` runs its Linux step.** For that
+  one document (exact name) the agent checks preconditions as `linux`, so its
+  `ControlCloudWatchAgentLinux` step really runs `amazon-cloudwatch-agent-ctl` (Windows and
+  MacOS steps stay skipped). Every other document, including the other
+  `AmazonCloudWatch-*` ones such as `AmazonCloudWatch-NetworkFlowMonitorManageAgent`, is as
+  above: gated steps skipped (`../go-arm64/ssm-agent/README.md`, "Step preconditions").
 - **Check.** Before blaming SSM for a wave that will not start, run these read-only
   checks in this order; all are `describe`/`list` and safe:
 
@@ -1023,8 +1029,10 @@ named per entry.
   (c) and (d) belong to the PR author, once the orchestrator says the merge happened. A
   `check-pool` FATAL about the agent digest after a merge means (c) was skipped.
 - **Rebase onto a new upstream release** (#1178): new fork branch off the upstream tag,
-  cherry-pick the port commits only (`<old tag>..<version commit>^`, not the version or
-  `HAIKU.md` commits), regenerate the version commit, bring `HAIKU.md` over, tag
+  cherry-pick the port commits only (`<old tag>..<version commit>^`, then the port fixes
+  made after the version commit, such as the #1260 pair `9848dcf` then `3785350`
+  (the second narrows the first, so never pick `9848dcf` alone); not the version or `HAIKU.md`
+  commits), regenerate the version commit, bring `HAIKU.md` over, tag
   `<new>-haiku.1`, then step (3) with PackageInfo `<new>-1`. Commands: `HAIKU.md` in the fork,
   `graviton/go-arm64/ssm-agent/README.md` "Where the port lives".
 

@@ -10,8 +10,7 @@ issue/PR:
 |---|---|
 | Fork | <https://github.com/felipedbene/amazon-ssm-agent> |
 | Branch | [`haiku/3.3.3270.0`](https://github.com/felipedbene/amazon-ssm-agent/tree/haiku/3.3.3270.0) (off upstream tag `3.3.3270.0`) |
-| Tag | [`3.3.3270.0-haiku.1`](https://github.com/felipedbene/amazon-ssm-agent/releases/tag/3.3.3270.0-haiku.1) |
-| Commit | `3cd613708a5f05b43c6894b0d71edfcd18f4e171` |
+| Tag, commit | [`SOURCE`](SOURCE) (the tags are listed at <https://github.com/felipedbene/amazon-ssm-agent/tags>) |
 | Branch docs | [`HAIKU.md`](https://github.com/felipedbene/amazon-ssm-agent/blob/haiku/3.3.3270.0/HAIKU.md) (commit list, build, tests, rebase) |
 
 [`SOURCE`](SOURCE) pins the repo, tag and commit. [`cross-build.sh`](cross-build.sh)
@@ -51,8 +50,11 @@ Offline test: `graviton/scripts/haiku-ssm-agent-version-selftest` (and
 same recipe is in the fork's `HAIKU.md`, "Moving to a new upstream tag":
 1. `git checkout -b haiku/<new> <new>` (upstream tag).
 2. Cherry-pick the port commits only: `git cherry-pick <old>..<version commit>^`
-   (for 3.3.3270.0: `3.3.3270.0..11c7fe3^`). Leave out the old version commit
-   and the `HAIKU.md` commit.
+   (for 3.3.3270.0: `3.3.3270.0..11c7fe3^`), then the port fixes made after the
+   version commit, in order (for 3.3.3270.0: `9848dcf` then `3785350`, #1260; `3785350`
+   narrows `9848dcf` to `AmazonCloudWatch-ManageAgent`, so pick both, never
+   `9848dcf` alone). Leave out the
+   old version commit and the `HAIKU.md` commits.
 3. Write `<new>` into `VERSION`, run
    `go run agent/version/versiongenerator/version-gen.go`, keep only `VERSION`
    and `agent/version/version.go` (revert `RELEASENOTES.md`), commit as the
@@ -88,10 +90,40 @@ same recipe is in the fork's `HAIKU.md`, "Moving to a new upstream tag":
 >   `PatchMacOS`, each `platformType`-gated) shows Success with every step
 >   skipped on Haiku instead of failing. That is green with no patching done.
 >   A future Haiku patch path has to replace this, not rely on it.
+> - **Exception, `AmazonCloudWatch-ManageAgent` only (issue #1260, from
+>   `amazon_ssm_agent-3.3.3270.0-11`).** For the document named exactly
+>   `AmazonCloudWatch-ManageAgent` (bare, as an ARN, or with a `:<version>`
+>   suffix; case-sensitive) `preconditionPlatformType` returns `linux`, so its
+>   `ControlCloudWatchAgentLinux` step runs against the DeBeOS
+>   `amazon-cloudwatch-agent-ctl` (#1205) and its Windows and MacOS steps are
+>   still skipped. The list is `linuxPreconditionDocuments` in
+>   `precondition_platform.go`. SSM reserves the `Amazon` name prefix
+>   (CreateDocument refuses it), so only the Amazon-owned document matches.
+>   The executers pass `DocumentInformation.DocumentName` through
+>   `RunPluginsForDocument` (`basicexecuter.go`, the document worker's
+>   `main.go`); `RunPlugins` keeps its signature and passes no name.
+>   Sub-documents run by `aws:runDocument` have no name, so their gated steps
+>   are still skipped. Every other document behaves as above, so
+>   `AWS-RunPatchBaseline` and `EpoxyChronicleInstallationDocument` are
+>   unchanged.
+> - **Why only that name:** the other Amazon `AmazonCloudWatch-*` documents
+>   (`aws ssm list-documents --filters Key=Owner,Values=Amazon
+>   Key=Name,Values=AmazonCloudWatch-`) stay skipped.
+>   `AmazonCloudWatch-NetworkFlowMonitorManageAgent`'s only step is
+>   Linux-gated and runs `systemctl`, which DeBeOS does not have, and
+>   `AmazonCloudWatch-MigrateCloudWatchAgent` gates every step on Windows. A
+>   new Linux-gated step added to `AmazonCloudWatch-ManageAgent` itself would
+>   run on Haiku without a change here.
 > - **Tests** (`precondition_platform_test.go`,
->   `controlchannel_platformtype_test.go`): `Linux`/`Windows`/`MacOS`-gated
+>   `controlchannel_platformtype_test.go`, and since #1260 the two
+>   `documentname_test.go`): `Linux`/`Windows`/`MacOS`-gated
 >   steps skip on Haiku, in either argument order; an ungated step runs;
->   Linux behaviour is unchanged; `OpenControlChannel` sends `linux`. They run
+>   Linux behaviour is unchanged; `OpenControlChannel` sends `linux`. For
+>   `AmazonCloudWatch-ManageAgent` only the Linux step runs; the other
+>   `AmazonCloudWatch-*` documents stay skipped; the name parser is
+>   table-tested (ARN, version suffix, case, near-miss names); and on Haiku the
+>   basicexecuter and document-worker runners are checked to pass the
+>   document name. They run
 >   on the Linux cross-host and, as test binaries, on a DeBeOS box, where they
 >   also check that the real `preconditionPlatformType` is `haiku` while
 >   `platform.PlatformType` is `linux`.
@@ -332,7 +364,7 @@ GOOS=haiku GOARCH=arm64 CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=vendor \
     go build ./...
 ```
 
-Verified (#1177): `cross-build.sh` from tag `3.3.3270.0-haiku.1` builds all 8
+Verified (#1177): `cross-build.sh` from the pinned tag builds all 8
 binaries. Before #1177 the recipe was a pristine `v3.3.3270.0` clone + `git
 apply` of the patch; the fork's `ff3e556` is that tree, byte for byte.
 

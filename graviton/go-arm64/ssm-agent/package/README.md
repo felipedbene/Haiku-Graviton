@@ -43,8 +43,18 @@ Run Command work** with the real agent on DeBeOS/arm64.
 
 ## The package
 
-Current: `amazon_ssm_agent-3.3.3270.0-9-arm64.hpkg`, **zlib-compressed**
-(36,861,884 bytes; `package create -z zlib`, sha256
+Current: `amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg`, **zlib-compressed**
+(36,908,694 bytes; `package create -z zlib`, sha256
+`425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b`, stamped
+`DeBeOS-Source-Digest: sha256:065d4a6ee8263f0a6229e39adaf6f876e164acba65fb48c02b3a9385c53b8491`),
+built from fork tag `3.3.3270.0-haiku.2` and staged at
+`s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/` with its
+`SOURCE-MANIFEST`. On Haiku it runs the Linux-gated step of
+`AmazonCloudWatch-ManageAgent` and still skips every other document's
+`platformType`-gated steps (#1260; see "Step preconditions" in `../README.md`).
+`-10` rebuilt the agent with toolchain patch `0006` (#1211).
+
+`-9` (36,861,884 bytes; sha256
 `39060002169a38b7a4f5f6dc199821bfd8393972a2067428642a2e66ea2f8888`, stamped
 `DeBeOS-Source-Digest: sha256:632817262b4f8d3912c3dbb757d517f7a49374c540c053c0ee690340fe23eec8`).
 Staged at `s3://haiku-graviton-668984504585-us-east-2/staging/ssm-agent/`,
