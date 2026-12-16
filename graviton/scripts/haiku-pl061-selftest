@@ -25,8 +25,17 @@ for 22 s (graviton/evidence/1209/). Other scenarios: one press (Nitro and
 c7g/c8g metal), a second press after the hold-off, an edge while the method
 runs, an edge during the hold-off, a second pin during the first one's
 hold-off (Nitro's _AEI lists pins 3 and 4), two pins sharing one dispatch,
-a failed queue_dpc() that must recover, arming under the lock, and uninit
-with a dispatch queued but not started.
+a failed queue_dpc() that must recover, arming under the lock, uninit
+with a dispatch queued but not started, and (#1221) uninit on another CPU
+while the re-arm hook is inside its queue_dpc() or its add_timer(): uninit
+must wait for it, so nothing reaches a deleted DPC queue and no timer is
+left set on a freed controller. The harness is single-threaded, so "another
+CPU" is uninit run from inside that call; if uninit waits (spin()), the
+harness unwinds it, lets the hook finish, and runs uninit again. One more
+runs uninit after the hook re-added its timer and dropped its count but
+before timer_interrupt() is done with it: the cancel_timer() shim follows
+timer.cpp and does not unlink the timer of a hook it sees running, so uninit
+has to cancel twice.
 
   --mutate   run each mutation below and check that it is noticed:
              legacy        the driver as it was before #1209 (bf97d20ca6)
@@ -37,6 +46,8 @@ with a dispatch queued but not started.
              no-retry      driver: a failed queue_dpc() is not retried
              take-closing  gate: a dispatch run by uninit evaluates AML
              arm-unlocked  driver: pl061_arm() writes GPIOIE without the lock
+             no-wait       driver: uninit does not wait for calls in flight
+             one-cancel    driver: uninit calls cancel_timer() only once
              drop-latched  register model: re-enabling a pin drops its latch
                            (checks the scenarios, not the driver)
 
@@ -153,6 +164,20 @@ static void release_spinlock(spinlock* l) {
 	l->held = 0; sLocksHeld--;
 }
 static int32 atomic_or(int32* v, int32 x) { int32 o = *v; *v |= x; return o; }
+static int32 atomic_add(int32* v, int32 x) { int32 o = *v; *v += x; return o; }
+static int32 atomic_get(int32* v) { return *v; }
+
+// #1221: uninit run "on another CPU" from inside a call the hook makes. When
+// it has to wait for that call (spin()), there is no other CPU to finish it,
+// so the wait unwinds uninit and the test runs it again afterwards.
+struct UninitWaits {};
+static bool sUninitNested = false;
+static long sUninitWaited = 0;
+static void spin(int64) {
+	if (sUninitNested) { sUninitWaited++; throw UninitWaits(); }
+	SHIM_FAIL("uninit waits for a call in flight that nothing will finish");
+	throw UninitWaits();
+}
 static int32 atomic_and(int32* v, int32 x) { int32 o = *v; *v &= x; return o; }
 
 static int64 sNow = 0;
@@ -164,11 +189,24 @@ struct timer { timer* next; int64 schedule_time; void* user_data; uint16 flags;
 	uint16 cpu; timer_hook hook; bigtime_t period; };
 static timer* sTimer = NULL;
 static int64 sTimerAt = 0;
+static void (*sOnAddTimer)() = NULL;	// runs once, inside the next add_timer()
+static void (*sOnHookReturn)() = NULL;	// runs once, as the next hook returns
 static status_t add_timer(timer* t, timer_hook hook, bigtime_t period, int32) {
+	if (sOnAddTimer != NULL) { void (*f)() = sOnAddTimer; sOnAddTimer = NULL; f(); }
 	if (sTimer != NULL) SHIM_FAIL("add_timer on a timer that is set");
 	t->hook = hook; sTimer = t; sTimerAt = sNow + period; return B_OK;
 }
+// timer_interrupt()'s cpuData.current_event: set from before the hook is
+// called until after it returns (timer.cpp:265-292), so also in the window
+// after the hook's last statement.
+static timer* sTimerRunning = NULL;
 static bool cancel_timer(timer* t) {
+	// timer.cpp:415-428: for the event whose hook is running, cancel_timer()
+	// clears current_event, waits for the hook to return and returns -- it
+	// does not unlink the timer, even if the hook re-added it. The harness is
+	// single-threaded: a cancel from "another CPU" happens only from a hook
+	// that has already returned (sOnHookReturn), so the wait is over at once.
+	if (t == sTimerRunning) { sTimerRunning = NULL; return true; }
 	if (sTimer == t) { sTimer = NULL; return false; }
 	return true;
 }
@@ -211,8 +249,15 @@ struct dpc_module_info {
 	status_t (*queue_dpc)(void*, void (*)(void*), void*);
 	status_t (*delete_dpc_queue)(void*);
 };
+static void (*sOnQueueDpc)() = NULL;	// runs once, inside the next queue_dpc()
 static status_t shim_queue_dpc(void*, void (*function)(void*), void* arg) {
-	if (sQueueDeleted) return B_CANCELED;
+	if (sOnQueueDpc != NULL) { void (*f)() = sOnQueueDpc; sOnQueueDpc = NULL; f(); }
+	// dpc.c frees the queue when delete_dpc_queue() returns: a later call
+	// reads freed memory (it only returns B_CANCELED while the delete runs).
+	if (sQueueDeleted) {
+		SHIM_FAIL("queue_dpc() on a DPC queue that delete_dpc_queue() freed");
+		return B_CANCELED;
+	}
 	if (sFailQueues > 0) { sFailQueues--; return B_NO_MEMORY; }
 	if ((int)sQueue.size() >= kQueueSize) return B_NO_MEMORY;
 	sQueue.push_back({function, arg, sNow});
@@ -232,6 +277,18 @@ static dpc_module_info sDPCShim = { shim_queue_dpc, shim_delete_dpc_queue };
 static dpc_module_info* sDPC = &sDPCShim;
 
 static void delete_area(area_id) {}
+
+// The controller is never really freed, so a use after uninit is reported,
+// not a crash. Only a delete of the controller setup() made counts: the
+// harness's own containers allocate and free too.
+static bool sBusFreed = false;
+static void* sWatchedBus = NULL;
+static void watched_delete(void* p) {
+	if (p != NULL && p == sWatchedBus) { sBusFreed = true; return; }
+	free(p);
+}
+void operator delete(void* p) noexcept { watched_delete(p); }
+void operator delete(void* p, size_t) noexcept { watched_delete(p); }
 static void remove_io_interrupt_handler(int32, int32 (*)(void*), void*) {}
 
 // PL061 register model
@@ -307,8 +364,15 @@ static void advance(pl061_info* bus, int64 t) {
 			sDpcFree = sNow;
 		} else {
 			timer* tm = sTimer; sTimer = NULL;
+			sTimerRunning = tm;
 			sIntsDisabled = true;
 			tm->hook(tm);
+			// The hook has returned, timer_interrupt() has not yet cleared
+			// current_event.
+			if (sOnHookReturn != NULL) {
+				void (*f)() = sOnHookReturn; sOnHookReturn = NULL; f();
+			}
+			sTimerRunning = NULL;
 			sIntsDisabled = false;
 			if ((sRIS & sIE) != 0) interrupt(bus);
 		}
@@ -322,8 +386,12 @@ static pl061_info* setup(uint8 pins) {
 	sDpcFree = 0; sCouldNotQueue = 0; sSignalled = 0;
 	sEvaluationsInUninit = 0; sInUninit = false; sRuns.clear(); sInterrupts = 0;
 	sLivelock = false; sIntsDisabled = false; sLocksHeld = 0;
+	sOnAddTimer = NULL; sOnQueueDpc = NULL; sUninitNested = false;
+	sUninitWaited = 0; sBusFreed = false; sOnHookReturn = NULL;
+	sTimerRunning = NULL;
 
 	pl061_info* bus = new pl061_info;
+	sWatchedBus = bus;
 #ifdef HAVE_PL061_INIT_STATE
 	pl061_init_state(bus);
 #else
@@ -351,8 +419,32 @@ static pl061_info* setup(uint8 pins) {
 
 static void finish(pl061_info* bus) {
 	sInUninit = true;
-	pl061_uninit_driver(bus);
+	try {
+		pl061_uninit_driver(bus);
+	} catch (UninitWaits&) {
+	}
 	sInUninit = false;
+}
+
+// #1221: uninit on another CPU, entered from inside the hook's call. The
+// state it leaves when it had to wait is undone by the wait itself, except
+// for the closed gate and masked pins, which are exactly what uninit does
+// first and does again when it is run once more.
+static pl061_info* sNestedBus;
+static bool sNestedDone = false;
+static void nested_uninit() {
+	bool was = sIntsDisabled;
+	sIntsDisabled = false;	// uninit runs in a thread, interrupts enabled
+	sUninitNested = true;
+	sInUninit = true;
+	try {
+		pl061_uninit_driver(sNestedBus);
+		sNestedDone = true;
+	} catch (UninitWaits&) {
+	}
+	sInUninit = false;
+	sUninitNested = false;
+	sIntsDisabled = was;
 }
 
 static int failures = 0;
@@ -496,6 +588,60 @@ main()
 		common("uninit hold-off");
 	}
 
+	{
+		printf("  uninit while the re-arm hook is inside queue_dpc() (#1221)\n");
+		pl061_info* b = setup(1);
+		sFailQueues = 1;
+		press(b, 1000, 1);			// queue_dpc() fails: the timer is set
+		sNestedBus = b; sNestedDone = false;
+		sOnQueueDpc = nested_uninit;	// the hook re-queues; uninit runs now
+		advance(b, 1000 + 2 * kDelay);
+		if (!sNestedDone)
+			finish(b);
+		CHECK(sBusFreed, "controller never freed");
+		CHECK(sTimer == NULL, "re-arm timer left set on a freed controller");
+		CHECK(sEvaluationsInUninit == 0, "%ld method run(s) during uninit",
+			sEvaluationsInUninit);
+		CHECK(sUninitWaited > 0, "uninit did not wait for the hook's queue_dpc()");
+		common("uninit vs hook queue_dpc");
+	}
+	{
+		printf("  uninit while the re-arm hook is inside add_timer() (#1221)\n");
+		pl061_info* b = setup(1);
+		sFailQueues = 2;			// the interrupt's and the hook's both fail
+		press(b, 1000, 1);
+		sNestedBus = b; sNestedDone = false;
+		sOnAddTimer = nested_uninit;	// the hook re-adds its timer; uninit now
+		advance(b, 1000 + kDelay + 10);
+		if (!sNestedDone)
+			finish(b);
+		CHECK(sBusFreed, "controller never freed");
+		CHECK(sTimer == NULL, "the hook re-added its timer behind "
+			"cancel_timer(): it fires on a freed controller");
+		CHECK(sUninitWaited > 0, "uninit did not wait for the hook's add_timer()");
+		common("uninit vs hook add_timer");
+	}
+	{
+		printf("  uninit after the hook re-added its timer, before the hook "
+			"returned (#1221)\n");
+		pl061_info* b = setup(1);
+		sFailQueues = 2;			// the interrupt's and the hook's both fail
+		press(b, 1000, 1);
+		sNestedBus = b; sNestedDone = false;
+		// The hook re-adds its timer and drops its count; uninit runs before
+		// timer_interrupt() is done with it, so cancel_timer() sees the hook
+		// as running.
+		sOnHookReturn = nested_uninit;
+		advance(b, 1000 + kDelay + 10);
+		CHECK(sNestedDone, "uninit waited with nothing in flight");
+		if (!sNestedDone)
+			finish(b);
+		CHECK(sBusFreed, "controller never freed");
+		CHECK(sTimer == NULL, "cancel_timer() met the returning hook and left "
+			"the timer it re-added set: it fires on a freed controller");
+		common("uninit vs returning hook");
+	}
+
 	printf(failures ? "  => %d failure(s)\n" : "  => all passed\n", failures);
 	return failures ? 1 : 0;
 }
@@ -537,6 +683,12 @@ def mutations(driver, gate):
 			"\trelease_spinlock(&bus->lock);\n",
 			"\tpl061_set_bit(bus, PL061_GPIOIE, eventMask, true);\n",
 			"arm-unlocked"), gate, False),
+		"no-wait": (replace_once(driver,
+			"\twhile (atomic_get(&bus->inFlight) != 0)\n\t\tspin(1);\n", "",
+			"no-wait"), gate, False),
+		"one-cancel": (replace_once(driver,
+			"\tcancel_timer(&bus->rearmTimer);\n\tcancel_timer(&bus->rearmTimer);\n",
+			"\tcancel_timer(&bus->rearmTimer);\n", "one-cancel"), gate, False),
 		"drop-latched": (driver, gate, True),
 	}
 
