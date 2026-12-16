@@ -103,6 +103,14 @@ DIRTY="$(dirty)"
 [ -f "$SRC/haiku/build.sh" ] || die "$FORK_TAG has no haiku/build.sh"
 echo "== amazon-cloudwatch-agent $UPSTREAM from $FORK_TAG ($COMMIT) =="
 
+# haiku/build.sh copies the modules it overlays out of the module cache, so they
+# have to be there already: on a fresh builder (empty GOPATH) it stops with
+# "module ... has no directory (run go mod download)" (#1205). go mod download
+# fills the cache under GOPATH, every module checked against go.sum, and writes
+# nothing in SRC (the dirty check after the build would catch it if it did).
+echo "== go mod download =="
+(cd "$SRC" && GOTOOLCHAIN=local go mod download) || die "go mod download failed in $SRC"
+
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/amazon-cloudwatch-agent-build.XXXXXX")"
 OUT="$WORK/out"
 VERSION="$FORK_TAG" sh "$SRC/haiku/build.sh" "$OUT"
