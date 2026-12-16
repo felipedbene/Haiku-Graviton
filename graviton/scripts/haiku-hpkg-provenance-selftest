@@ -501,9 +501,23 @@ def arm_main(work):
           and "file cloudwatch-agent/SOURCE " in ma,
           "cwagent manifest is deterministic and names upstream, fork pin and toolchain")
     for f in ("launch-amazon_cloudwatch_agent", "amazon-cloudwatch-agent-ctl",
-              "amazon-cloudwatch-agent-run", "amazon-cloudwatch-agent-setup"):
+              "amazon-cloudwatch-agent-run", "amazon-cloudwatch-agent-setup",
+              "amazon-software-license.txt"):
         check("file cloudwatch-agent/package/%s " % f in ma,
               "cwagent manifest names the packaged %s" % f)
+    # The ctl is under the Amazon Software License (its header): the package
+    # declares it next to MIT and ships its text under that name.
+    pi = open(os.path.join(cwa_pkg, "amazon_cloudwatch_agent.PackageInfo")).read()
+    lic = re.search(r"licenses \{(.*?)\}", pi, re.S)
+    lic_names = re.findall(r'"([^"]+)"', lic.group(1)) if lic else []
+    ctl_head = open(os.path.join(cwa_pkg, "amazon-cloudwatch-agent-ctl")).read()[:1200]
+    build = open(os.path.join(cwa_pkg, "build-hpkg.sh")).read()
+    check("Licensed under the Amazon Software License" in ctl_head
+          and sorted(lic_names) == ["Amazon Software License", "MIT"]
+          and 'cp "$PKGDIR/amazon-software-license.txt" "$STAGING/data/licenses/Amazon Software License"' in build
+          and 'cp "$SRC/LICENSE" "$STAGING/data/licenses/MIT"' in build
+          and open(os.path.join(cwa_pkg, "amazon-software-license.txt")).read().startswith("Amazon Software License\n"),
+          "cwagent: PackageInfo declares MIT and the ASL, and build-hpkg.sh ships both texts")
     check("build-hpkg.sh" not in ma and "PackageInfo" not in ma,
           "cwagent manifest has no build script and no PackageInfo (a revision bump is a repackage)")
     cwa_hpkg = os.path.join(work, "amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg")

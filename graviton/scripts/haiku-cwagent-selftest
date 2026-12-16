@@ -11,19 +11,30 @@ through the scripts' CWA_* overrides, against stubs:
   * config-downloader / config-translator / amazon-cloudwatch-agent: record
     their arguments; the agent stub writes its -pidfile and sleeps, like the
     real agent (cmd/amazon-cloudwatch-agent: pid file at start, removed at exit);
+  * config-downloader writes upstream's `-c default` config (mem and disk only)
+    for `default`, and config-translator fails on it the way the fork's does on
+    haiku ("nothing is left to run");
   * launch_roster: `start JOB` tests the service's `if` conditions read from the
     REAL launch file (LaunchDaemon::_LaunchJob -> Job::CheckCondition) and runs
-    the service's real launch line; `stop JOB` sends SIGTERM to the service team,
-    as LaunchDaemon::_StopJob does for a legacy job.
+    the service's real launch line, then, like launch_daemon, launches it again
+    at once whenever its team dies, while the job is enabled and its conditions
+    hold (no throttle); `stop JOB` disables the job and sends SIGTERM to the
+    team, as LaunchDaemon::_StopJob does for a legacy job.
 The AmazonCloudWatch-ManageAgent Linux step (document v18, verbatim in
 cloudwatch-agent/tests/) is run against the ctl for configure, status, stop and
 start, the way SSM runs it.
 
-  --mutate  put back the two upstream behaviours the Haiku variant changes on
-            purpose and assert that the test catches each: the root check by
-            NAME (`id -u -n` is `baron`, not `root`, on DeBeOS, uid 0) and a
-            pid file that is not removed before the agent rewrites it (the agent
-            opens it without O_TRUNC). Exit 0 when both are caught.
+  --mutate  apply each mutation in MUTATIONS on its own, to a copy of the
+            scripts, and assert that the test catches it: upstream behaviours
+            the Haiku variant changes on purpose (the root check by NAME, since
+            uid 0 is `baron` on DeBeOS; a pid file not removed before the agent
+            rewrites it without O_TRUNC; `start` applying `-c default`, which
+            has nothing to run on Haiku; a top-level-only YAML glob) and the
+            fixes for a lost stop and a crash loop (a failed start that leaves
+            etc/enabled; `stop` skipping `launch_roster stop` with no live pid;
+            the run script not checking etc/enabled again after its backoff;
+            setup repointing an /opt symlink that is not its own). Exit 0 when
+            every mutation is caught.
 
 Exit status: 0 pass; 1 an assertion failed.
 """
@@ -75,9 +86,14 @@ done
 # Like tool/downloader: no common config, no download.
 [ -f "$common" ] || { echo "E! failed to open Common Config: open $common: no such file or directory"; exit 1; }
 name="$(printf '%s' "$src" | tr ':/' '__')"
-# Like tool/downloader: "default" and remove clean up, others write <name>.tmp.
+# Like tool/downloader: remove deletes <name>, the others write <name>.tmp.
 if [ "$multi" = remove ]; then rm -f "$out/$name"; exit 0; fi
-echo '{"logs": {}}' > "$out/$name.tmp"
+if [ "$src" = default ]; then
+	# translator/config defaultConfig.go: mem and disk only.
+	echo '{"metrics": {"metrics_collected": {"mem": {}, "disk": {}}}}' > "$out/$name.tmp"
+else
+	echo '{"logs": {"logs_collected": {"files": {}}}}' > "$out/$name.tmp"
+fi
 echo "Successfully fetched the config and saved in $out/$name.tmp"
 """
 
@@ -87,9 +103,19 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 	--output) out="$2"; shift 2 ;;
 	--input-dir) dir="$2"; shift 2 ;;
+	--multi-config) multi="$2"; shift 2 ;;
 	*) shift ;;
 	esac
 done
+# The configs it reads: multi-config default reads only the new .tmp files.
+if [ "$multi" = default ]; then inputs="$dir/*.tmp"; else inputs="$dir/*"; fi
+# The fork on haiku: mem and disk are dropped; with no logs either, there is
+# nothing to run and config-translator exits 1 before writing anything.
+if ! cat $inputs 2>/dev/null | grep -q '"logs"'; then
+	echo "Starting config-translator, this will map back to a call to amazon-cloudwatch-agent"
+	echo "failed to generate merged json config: haiku: nothing is left to run: the configuration's only metrics inputs [disk mem] are not supported on haiku yet"
+	exit 1
+fi
 echo "[agent]" > "$out"
 echo "# from $(ls "$dir" | tr '\n' ' ')" >> "$out"
 echo "connectors: {}" > "$(dirname "$out")/amazon-cloudwatch-agent.yaml"
@@ -102,6 +128,8 @@ case "$1" in
 -schematest) exit 0 ;;
 -setenv) echo "set $2 in $4"; exit 0 ;;
 esac
+# A config the agent dies on: exit at once, before the pid file.
+[ -f "$CWA_TEST_STATE/crash" ] && { echo "agent: crashing (test)" >&2; exit 1; }
 pidfile=""
 while [ $# -gt 0 ]; do
 	case "$1" in
@@ -116,22 +144,40 @@ while :; do sleep 1; done
 """
 
 STUB_ROSTER = r"""#!/bin/sh
-# Stub launch_roster for one service, from the real launch file.
-echo "launch_roster $*" >> "$CWA_TEST_CALLS"
+# Stub launch_roster (and launch_daemon) for one service, from the real launch
+# file.
 state="$CWA_TEST_STATE"
+conditions_hold() {
+	for c in $CWA_TEST_CONDITIONS; do
+		[ -e "$c" ] || { echo "condition $c not met; skipped" >> "$CWA_TEST_CALLS"; return 1; }
+	done
+}
 case "$1" in
 start)
+	echo "launch_roster $*" >> "$CWA_TEST_CALLS"
 	[ "$2" = "$CWA_TEST_JOB" ] || { echo "no job $2" >&2; exit 1; }
-	for c in $CWA_TEST_CONDITIONS; do
-		[ -e "$c" ] || { echo "condition $c not met; skipped" >> "$CWA_TEST_CALLS"; exit 0; }
+	rm -f "$state/disabled"
+	conditions_hold || exit 0
+	if [ -f "$state/super" ] && kill -0 "$(cat "$state/super")" 2>/dev/null; then exit 0; fi
+	sh "$0" supervise </dev/null >/dev/null 2>&1 &
+	echo $! > "$state/super"
+	;;
+supervise)
+	# launch_daemon: when the team quits, launch the job again at once (no
+	# restart throttle) while it is enabled and its conditions hold.
+	while [ ! -f "$state/disabled" ] && conditions_hold; do
+		$CWA_TEST_LAUNCH </dev/null >/dev/null 2>&1 &
+		echo $! > "$state/team"
+		echo "launch_daemon: launched $!" >> "$CWA_TEST_CALLS"
+		wait $!
 	done
-	if [ -f "$state/team" ] && kill -0 "$(cat "$state/team")" 2>/dev/null; then exit 0; fi
-	$CWA_TEST_LAUNCH </dev/null >/dev/null 2>&1 &
-	echo $! > "$state/team"
+	rm -f "$state/super" "$state/team"
 	;;
 stop)
+	echo "launch_roster $*" >> "$CWA_TEST_CALLS"
+	touch "$state/disabled"
 	[ -f "$state/team" ] && kill -TERM "$(cat "$state/team")" 2>/dev/null
-	rm -f "$state/team"
+	exit 0
 	;;
 *) echo "stub launch_roster: $1 unsupported" >&2; exit 1 ;;
 esac
@@ -211,12 +257,44 @@ class Box:
         return (m.group(1) if m else None), (c.group(1) if c else None), out
 
     def kill_all(self):
-        team = os.path.join(self.state, "team")
-        if os.path.exists(team):
-            try:
-                os.kill(int(open(team).read()), signal.SIGKILL)
-            except (OSError, ValueError):
-                pass
+        """Power off: the supervisor (launch_daemon) first, then the team."""
+        for name in ("super", "team"):
+            f = os.path.join(self.state, name)
+            if os.path.exists(f):
+                try:
+                    os.kill(int(open(f).read()), signal.SIGKILL)
+                except (OSError, ValueError):
+                    pass
+        time.sleep(0.3)
+
+    def boot(self):
+        """Power off, then boot: launch_daemon forgets the job state, the boot
+        job runs setup (the rootfs, so /opt, is new), the service is tried."""
+        self.kill_all()
+        for name in ("super", "team", "disabled"):
+            f = os.path.join(self.state, name)
+            if os.path.exists(f):
+                os.remove(f)
+        if os.path.lexists(self.opt):
+            os.remove(self.opt)
+        self.run(script=os.path.join(self.pkgbin, "amazon-cloudwatch-agent-setup"))
+        subprocess.run(["sh", self.env["CWA_LAUNCH_ROSTER"], "start", JOB], env=self.env, timeout=30)
+
+    def path(self, rel):
+        return os.path.join(self.agentdir, rel)
+
+    def agent_runs(self):
+        """How many times the agent binary was exec'd to run (not -schematest)."""
+        return sum(1 for l in self.calls_text().splitlines()
+                   if l.startswith("amazon-cloudwatch-agent -config"))
+
+    def wait_for(self, pred, timeout):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if pred():
+                return True
+            time.sleep(0.1)
+        return pred()
 
 
 def manage_agent(box, action, source="ssm", location="", restart="yes"):
@@ -287,10 +365,24 @@ def test_setup(work):
     check(rc == 0 and os.path.islink(box.opt) and "replaced empty directory" in out,
           "an empty /opt directory is replaced by the symlink")
     os.remove(box.opt)
-    os.symlink("/nowhere", box.opt)
+    os.symlink(os.path.join(box.nonpkg, "opt") + "/", box.opt)
     rc, out = box.run(script=setup)
-    check(rc == 0 and os.readlink(box.opt) == os.path.join(box.nonpkg, "opt"),
-          "a /opt symlink to the wrong place is fixed")
+    check(rc == 0 and out.strip() == "" and os.readlink(box.opt) == os.path.join(box.nonpkg, "opt") + "/",
+          "a /opt symlink to the same directory, spelled differently, is accepted as is")
+    os.remove(box.opt)
+    elsewhere = os.path.join(work, "someone-elses-opt")
+    os.mkdir(elsewhere)
+    os.symlink(elsewhere, box.opt)
+    rc, out = box.run(script=setup)
+    check(rc == 1 and os.readlink(box.opt) == elsewhere and "left alone" in out,
+          "a /opt symlink to somewhere else is left alone, reported, exit 1")
+    os.remove(box.opt)
+    bin_link = os.path.join(box.agentdir, "bin")
+    os.remove(bin_link)
+    os.symlink("/nowhere", bin_link)
+    rc, out = box.run(script=setup)
+    check(rc == 0 and os.readlink(bin_link) == box.pkgbin and os.readlink(box.opt) == os.path.join(box.nonpkg, "opt"),
+          "a wrong symlink inside the package's own directories is repointed")
     os.remove(box.opt)
     os.mkdir(box.opt)
     write(os.path.join(box.opt, "someone-else"), "x", 0o644)
@@ -300,7 +392,7 @@ def test_setup(work):
           "a /opt with files in it is left alone, reported, exit 1")
 
 
-def test_ctl(work, mutated):
+def test_ctl(work):
     print("== ctl: start, stop, status, configure")
     box = Box(work, PKG)
     try:
@@ -311,6 +403,22 @@ def test_ctl(work, mutated):
         check(rc == 1 and "uid 0" in out, "non-root start is refused")
         rc, out = box.run("-a", "status", env={"CWA_UID": "1000"})
         check(rc == 0, "non-root status is allowed")
+
+        # Upstream's `start` applies `-c default` when there is no config. On
+        # Haiku that config has nothing to run: the agent would die and be
+        # restarted for ever, at every boot (etc/enabled).
+        box.reset_calls()
+        rc, out = box.run("-a", "start")
+        check(rc == 1 and "fetch-config" in out and "not configured" in out
+              and "--download-source default" not in box.calls_text()
+              and not os.path.exists(box.path("etc/enabled"))
+              and "launch_roster start" not in box.calls_text(),
+              "start with no config is refused: no -c default, no etc/enabled, nothing launched")
+        rc, out = box.run("-a", "fetch-config", "-m", "ec2", "-c", "default", "-s")
+        check(rc == 1 and "nothing is left to run" in out
+              and not os.path.exists(box.path("etc/amazon-cloudwatch-agent.toml"))
+              and not os.path.exists(box.path("etc/enabled")),
+              "fetch-config -c default fails with the translator's message: no TOML, no etc/enabled")
 
         # Haiku's uid 0 is not named root (baron on DeBeOS): the ctl must test
         # the uid, not the name. Run with the real id(1) reporting uid 0 / baron.
@@ -365,17 +473,13 @@ def test_ctl(work, mutated):
 
         # A boot: the launch conditions decide. Kill the agent (power off), then
         # "boot": launch_daemon tries the job, setup recreates /opt.
-        box.kill_all()
-        time.sleep(0.5)
-        os.remove(box.opt)
-        rc, _ = box.run(script=os.path.join(box.pkgbin, "amazon-cloudwatch-agent-setup"))
-        subprocess.run(["sh", box.env["CWA_LAUNCH_ROSTER"], "start", JOB], env=box.env, timeout=30)
-        time.sleep(1.5)
+        box.boot()
+        box.wait_for(lambda: box.status()[0] == "running", 5)
         st, _, _ = box.status()
         check(st == "running" and os.path.islink(box.opt), "reboot while started: agent back, /opt back")
         box.run("-a", "stop")
         box.reset_calls()
-        subprocess.run(["sh", box.env["CWA_LAUNCH_ROSTER"], "start", JOB], env=box.env, timeout=30)
+        box.boot()
         time.sleep(1)
         st, _, _ = box.status()
         check(st == "stopped" and "not met; skipped" in box.calls_text(),
@@ -396,9 +500,32 @@ def test_ctl(work, mutated):
         box.reset_calls()
         rc, out = box.run("-a", "start")
         st, cfg, _ = box.status()
-        check(rc == 0 and st == "running" and "--download-source default" in box.calls_text(),
-              "start with no config applies the default config first (upstream behaviour)")
+        check(rc == 1 and st == "stopped" and "--download-source default" not in box.calls_text()
+              and not os.path.exists(box.path("etc/enabled")),
+              "start with no config left is refused too, and the agent stays off")
+
+        # A refused config leaves a running agent and its config alone.
+        box.run("-a", "fetch-config", "-c", "ssm:AmazonCloudWatch-good", "-s")
+        toml = open(box.path("etc/amazon-cloudwatch-agent.toml")).read()
+        rc, out = box.run("-a", "fetch-config", "-c", "default", "-s")
+        st, _, _ = box.status()
+        check(rc == 1 and st == "running" and open(box.path("etc/amazon-cloudwatch-agent.toml")).read() == toml
+              and os.path.exists(box.path("etc/enabled")),
+              "a refused fetch-config -s keeps the running agent and its TOML")
         box.run("-a", "stop")
+
+        # A start that does not come up turns the agent off again.
+        write(os.path.join(box.state, "crash"), "", 0o644)
+        box.reset_calls()
+        rc, out = box.run("-a", "start", env={"CWA_START_WAIT": "3"})
+        os.remove(os.path.join(box.state, "crash"))
+        time.sleep(1.5)
+        n = box.agent_runs()
+        time.sleep(1.5)
+        st, _, _ = box.status()
+        check(rc == 1 and "turning it off" in out and not os.path.exists(box.path("etc/enabled"))
+              and st == "stopped" and box.agent_runs() == n,
+              "a start that does not come up turns the agent off (no etc/enabled left, no restarts)")
     finally:
         box.kill_all()
 
@@ -412,6 +539,7 @@ def test_run_wrapper(work):
         log = open(os.path.join(box.agentdir, "logs/launch.log")).read()
         check(rc == 1 and "not configured" in log, "no TOML: the wrapper exits 1 and says why")
         box.run("-a", "fetch-config", "-c", "file:/x.json")
+        write(box.path("etc/enabled"), "", 0o644)  # as after ctl -a start
         pid_file = os.path.join(box.agentdir, "var/amazon-cloudwatch-agent.pid")
         write(pid_file, "123456789\n", 0o644)
         p = subprocess.Popen(["sh", run], env=box.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -426,6 +554,27 @@ def test_run_wrapper(work):
               "a stale, longer pid file is replaced, not overwritten in place (%r)" % got.strip())
         p.terminate()
         p.wait(10)
+        # The OTel YAMLs: every *.yaml under the .d directory, in
+        # filepath.WalkDir order, then the translated YAML last.
+        jd = box.path("etc/amazon-cloudwatch-agent.d")
+        for rel in ("z.yaml", "a.yaml", "a.json", "m.yaml", "m/x.yaml", "sub/deeper/c.yaml",
+                    "sub/b.yaml", "sub/notes.txt"):
+            write(os.path.join(jd, rel), "receivers: {}\n", 0o644)
+        os.symlink(os.path.join(jd, "sub"), os.path.join(jd, "link"))
+        box.reset_calls()
+        p = subprocess.Popen(["sh", run], env=box.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        box.wait_for(lambda: box.agent_runs() > 0, 10)
+        p.terminate()
+        p.wait(10)
+        call = [l for l in box.calls_text().splitlines() if l.startswith("amazon-cloudwatch-agent -config")]
+        got = re.findall(r"-otelconfig (\S+)", call[-1]) if call else []
+        want = [os.path.join(jd, r) for r in ("a.yaml", "m/x.yaml", "m.yaml", "sub/b.yaml",
+                                               "sub/deeper/c.yaml", "z.yaml")]
+        want.append(box.path("etc/amazon-cloudwatch-agent.yaml"))
+        check(got == want, "nested YAMLs are passed recursively, in WalkDir order, translated YAML last (%r)"
+              % [g.replace(jd + "/", "") for g in got])
+        shutil.rmtree(jd)
+        os.mkdir(jd)
         # A crash right after a start is throttled.
         t0 = time.time()
         p = subprocess.Popen(["sh", run], env=box.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -434,6 +583,65 @@ def test_run_wrapper(work):
         p.wait(10)
         log = open(os.path.join(box.agentdir, "logs/launch.log")).read()
         check("died; waiting 1s" in log, "a restart within MIN_UP of the last start waits BACKOFF first")
+    finally:
+        box.kill_all()
+
+
+def test_backoff_stop(work):
+    print("== stop during the crash backoff")
+    box = Box(work, PKG)
+    crash = os.path.join(box.state, "crash")
+    run = os.path.join(box.pkgbin, "amazon-cloudwatch-agent-run")
+    launch_log = box.path("logs/launch.log")
+    waits = lambda: open(launch_log).read().count("died; waiting") if os.path.exists(launch_log) else 0
+    try:
+        rc, _ = box.run("-a", "fetch-config", "-c", "ssm:AmazonCloudWatch-x")
+        # The ctl's side: stop must reach launch_daemon with no live agent pid.
+        box.reset_calls()
+        rc, out = box.run("-a", "stop")
+        check(rc == 0 and "launch_roster stop %s" % JOB in box.calls_text(),
+              "stop calls launch_roster stop even when no agent pid is live")
+
+        # The run script's side: turned off while it waits, it must not start.
+        write(box.path("etc/enabled"), "", 0o644)
+        write(box.path("var/last-start"), "%d\n" % int(time.time()), 0o644)
+        box.reset_calls()
+        p = subprocess.Popen(["sh", run], env=dict(box.env, CWA_BACKOFF="2"),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        box.wait_for(lambda: waits() > 0, 5)
+        os.remove(box.path("etc/enabled"))
+        try:
+            rc = p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()  # it exec'd the agent
+            p.wait(10)  # no zombie: kill -0 would call it running
+            rc = None
+        check(rc == 0 and box.agent_runs() == 0 and "not starting the agent" in open(launch_log).read(),
+              "the run wrapper re-checks etc/enabled after the backoff and does not start the agent")
+
+        # Both together, through launch_daemon: the agent crashes and is
+        # relaunched; `stop` lands while the run script waits out its backoff.
+        env = {"CWA_BACKOFF": "3"}
+        box.env.update(env)
+        rc, out = box.run("-a", "start")
+        check(rc == 0 and box.status()[0] == "running", "configured agent started")
+        write(crash, "", 0o644)
+        before = waits()
+        team_file = os.path.join(box.state, "team")
+        if box.wait_for(lambda: os.path.exists(team_file), 5):
+            os.kill(int(open(team_file).read()), signal.SIGKILL)  # the agent dies; launch_daemon relaunches it
+        in_backoff = box.wait_for(lambda: waits() > before, 5)
+        os.remove(crash)  # from here on the agent would stay up if it were started
+        runs = box.agent_runs()
+        rc, out = box.run("-a", "stop")
+        time.sleep(3 + 2)
+        st, _, _ = box.status()
+        check(in_backoff and rc == 0 and st == "stopped" and box.agent_runs() == runs
+              and not os.path.exists(os.path.join(box.state, "super")),
+              "crash, then stop during the backoff: nothing runs after BACKOFF "
+              "(backoff seen %s, stop rc %s, status %s, %s runs after stop, launch_daemon %s)"
+              % (in_backoff, rc, st, box.agent_runs() - runs,
+                 "still running" if os.path.exists(os.path.join(box.state, "super")) else "idle"))
     finally:
         box.kill_all()
 
@@ -473,44 +681,120 @@ def test_manage_agent(work):
         box.kill_all()
 
 
-def mutate(src_dir, dst_dir):
-    shutil.copytree(src_dir, dst_dir)
-    ctl = os.path.join(dst_dir, "amazon-cloudwatch-agent-ctl")
-    s = open(ctl).read()
+def sub_once(path, old, new, regex=False):
+    s = open(path).read()
+    s2 = re.sub(old, new, s, count=1, flags=re.S) if regex else s.replace(old, new, 1)
+    assert s2 != s, "mutation did not apply to %s: %r" % (os.path.basename(path), old[:60])
+    open(path, "w").write(s2)
+
+
+CTL = "amazon-cloudwatch-agent-ctl"
+RUN = "amazon-cloudwatch-agent-run"
+SETUP = "amazon-cloudwatch-agent-setup"
+
+
+def m_root_by_name(d):
     # Upstream's check by name; the CWA_UID override is kept so the other cases
     # still run as uid 0 and only the "baron" case sees the name.
-    s2 = s.replace('[ "${CWA_UID:-$(id -u)}" != \'0\' ]',
-                   '[ "${CWA_UID:-$(id -u -n)}" != \'0\' ] && [ "${CWA_UID:-$(id -u -n)}" != \'root\' ]')
-    assert s2 != s
-    open(ctl, "w").write(s2)
-    run = os.path.join(dst_dir, "amazon-cloudwatch-agent-run")
-    r = open(run).read()
-    r2 = r.replace('rm -f "$PID_FILE"\n', "\n")
-    assert r2 != r
-    open(run, "w").write(r2)
+    sub_once(os.path.join(d, CTL), '[ "${CWA_UID:-$(id -u)}" != \'0\' ]',
+             '[ "${CWA_UID:-$(id -u -n)}" != \'0\' ] && [ "${CWA_UID:-$(id -u -n)}" != \'root\' ]')
+
+
+def m_stale_pid(d):
+    sub_once(os.path.join(d, RUN), 'rm -f "$PID_FILE"\n', "\n")
+
+
+def m_start_applies_default(d):
+    sub_once(os.path.join(d, CTL),
+             r'     # Upstream applies `-c default` here\..*?\n          exit 1\n     fi\n',
+             '     if [ ! -f "${TOML}" ]; then\n'
+             '          echo "amazon-cloudwatch-agent is not configured. Applying default configuration before starting it."\n'
+             "          cwa_config 'default' 'false' \"${mode}\" 'default' 'false'\n"
+             '     fi\n', regex=True)
+
+
+def m_failed_start_keeps_enabled(d):
+    sub_once(os.path.join(d, CTL), '          cwa_stop\n          exit 1\n', '          exit 1\n')
+
+
+def m_stop_early_return(d):
+    sub_once(os.path.join(d, CTL), '     "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" >/dev/null 2>&1 || true\n',
+             "     if [ \"$(cwa_runstatus)\" = 'stopped' ]; then\n          return 0\n     fi\n\n"
+             '     "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" >/dev/null 2>&1 || true\n')
+
+
+def m_run_no_recheck(d):
+    sub_once(os.path.join(d, RUN), r'\t\tif \[ ! -f "\$ENABLED" \].*?\n\t\tfi\n', '', regex=True)
+
+
+def m_lost_stop(d):
+    m_stop_early_return(d)
+    m_run_no_recheck(d)
+
+
+def m_setup_takes_opt(d):
+    sub_once(os.path.join(d, SETUP), 'link "$NONPKG_OPT" "$OPT"\n', 'link "$NONPKG_OPT" "$OPT" ours\n')
+
+
+def m_yaml_top_level(d):
+    sub_once(os.path.join(d, RUN), r'list="\$\(yamls [^\n]*\n',
+             'list="$(ls "$CONFDIR"/amazon-cloudwatch-agent.d/*.yaml 2>/dev/null)"\n', regex=True)
+
+
+# name, mutation, the failing check it must cause (a substring), test groups
+MUTATIONS = [
+    ("root check by name", m_root_by_name, "baron", ("ctl",)),
+    ("pid file not removed", m_stale_pid, "stale", ("run",)),
+    ("start applies -c default", m_start_applies_default, "start with no config is refused", ("ctl",)),
+    ("failed start keeps etc/enabled", m_failed_start_keeps_enabled, "does not come up turns the agent off", ("ctl",)),
+    ("stop returns early with no pid", m_stop_early_return, "even when no agent pid is live", ("backoff",)),
+    ("run does not re-check after backoff", m_run_no_recheck, "re-checks etc/enabled after the backoff", ("backoff",)),
+    ("both: the stop is lost", m_lost_stop, "nothing runs after BACKOFF", ("backoff",)),
+    ("setup repoints a foreign /opt", m_setup_takes_opt, "/opt symlink to somewhere else is left alone", ("setup",)),
+    ("YAML glob top level only", m_yaml_top_level, "nested YAMLs", ("run",)),
+]
+
+GROUPS = (("setup", test_setup), ("ctl", test_ctl), ("run", test_run_wrapper),
+          ("backoff", test_backoff_stop), ("ssm", test_manage_agent))
+
+
+def run_groups(work, groups=None):
+    for name, fn in GROUPS:
+        if groups is None or name in groups:
+            d = os.path.join(work, name)
+            os.makedirs(d)
+            fn(d)
 
 
 def main():
     global PKG
-    mutating = "--mutate" in sys.argv[1:]
+    real_pkg = PKG
+    if "--mutate" in sys.argv[1:]:
+        missed = []
+        for name, fn, expect, groups in MUTATIONS:
+            print("\n#### mutation: %s" % name)
+            with tempfile.TemporaryDirectory(prefix="cwagent-selftest.") as work:
+                PKG = os.path.join(work, "pkg")
+                shutil.copytree(real_pkg, PKG)
+                fn(PKG)
+                del FAILURES[:]
+                run_groups(work, groups)
+                caught = [f for f in FAILURES if expect in f]
+                print("#### %s: %s" % (name, "caught (%d failing checks)" % len(FAILURES) if caught
+                                       else "NOT CAUGHT (expected a failing check with %r)" % expect))
+                if not caught:
+                    missed.append(name)
+        PKG = real_pkg
+        print()
+        if missed:
+            print("FAILED (mutate): undetected: %s" % ", ".join(missed))
+            return 1
+        print("PASS (mutate): all %d mutations are caught" % len(MUTATIONS))
+        return 0
     with tempfile.TemporaryDirectory(prefix="cwagent-selftest.") as work:
-        if mutating:
-            mutate(PKG, os.path.join(work, "pkg"))
-            PKG = os.path.join(work, "pkg")
         test_launch_file()
-        for name, fn in (("setup", test_setup), ("ctl", lambda w: test_ctl(w, mutating)),
-                         ("run", test_run_wrapper), ("ssm", test_manage_agent)):
-            d = os.path.join(work, name)
-            os.makedirs(d)
-            fn(d)
+        run_groups(work)
     print()
-    if mutating:
-        caught = [f for f in FAILURES if "baron" in f] and [f for f in FAILURES if "stale" in f]
-        if caught:
-            print("PASS (mutate): both upstream behaviours are caught (%d failing checks)" % len(FAILURES))
-            return 0
-        print("FAILED (mutate): a mutation went undetected")
-        return 1
     if FAILURES:
         print("FAILED: %d assertion(s)" % len(FAILURES))
         return 1
