@@ -4426,7 +4426,11 @@ test('#1134: BuilderRole can write the bake bucket import/ prefix, and only that
 // red on any edit that touches the trunk template, including this one if it had.
 // Regenerate it ONLY for an intended trunk change, and say so in the PR.
 import { goldenConfig } from './golden-config';
-import { nativeBakeFor } from '../lib/config';
+import {
+  nativeBakeFor,
+  NATIVE_BUILDER_TYPES, NATIVE_BUILDER_DISK_GIB,
+  NATIVE_BUILDER_DISK_IOPS, NATIVE_BUILDER_DISK_MBPS,
+} from '../lib/config';
 
 function synthTrunkLikeBin(nativeBake?: boolean): any {
   const app = new cdk.App();
@@ -4563,6 +4567,70 @@ function nativeStatements(t: Template, sidPrefix: string): any[] {
   return policyDocuments(t).flatMap(({ statements }) => statements)
     .filter((s: any) => typeof s.Sid === 'string' && s.Sid.startsWith(sidPrefix));
 }
+
+// #1249: the native bake's instance types and volume provisioning reach the
+// driver ONLY through these env vars. The stack always sets them, so the
+// driver's own defaults are dead in the pipeline -- which is how the first
+// version of that PR changed the driver and nothing moved. Assert the
+// SYNTHESIZED values against the single source in config.ts, so a change there
+// cannot be silently dropped on the way out, and a literal cannot creep back
+// into the stack.
+test('#1249: the native bake project is synthesized with the config.ts builder defaults', () => {
+  const t = synthNativeOven();
+  const projects = t.findResources('AWS::CodeBuild::Project');
+  const bake = Object.values(projects).find(
+    (p: any) => p.Properties.Name === 'haiku-oven-native-bake') as any;
+  expect(bake).toBeDefined();
+  const env = Object.fromEntries(
+    bake.Properties.Environment.EnvironmentVariables.map((v: any) => [v.Name, v.Value]));
+
+  expect(env.HG_NATIVE_TYPES).toBe(NATIVE_BUILDER_TYPES);
+  expect(env.HG_NATIVE_DISK_GIB).toBe(NATIVE_BUILDER_DISK_GIB);
+  expect(env.HG_NATIVE_DISK_IOPS).toBe(NATIVE_BUILDER_DISK_IOPS);
+  expect(env.HG_NATIVE_DISK_MBPS).toBe(NATIVE_BUILDER_DISK_MBPS);
+
+  // Guard the guard: a constant that silently became empty would make every
+  // assertion above vacuous, and the first entry is the one the change is for.
+  expect(NATIVE_BUILDER_TYPES.split(',')[0]).toBe('c9g.8xlarge');
+  expect(Number(NATIVE_BUILDER_DISK_IOPS)).toBeGreaterThan(0);
+
+  // And the stack must not reintroduce a literal fallback that can drift.
+  const stackSrc = fs.readFileSync(
+    path.join(__dirname, '..', 'lib', 'haiku-graviton-pipeline-stack.ts'), 'utf8');
+  expect(stackSrc).not.toMatch(/HG_NATIVE_TYPES:\s*\{\s*value:[^}]*['"]c8g\.4xlarge/);
+});
+
+// #1249: gp3 allows at most 500 IOPS per GiB and run-instances REJECTS a
+// mapping that asks for more, which fails the launch outright. The bake root is
+// 150 GiB so the shipped 16000 fits, but the size is overridable; the driver
+// clamps rather than trusting the knob. The parity volumes are sized from the
+// raw (~21 GiB), where 16000 would be invalid, so they stay at the gp3 default.
+test('#1249: the driver clamps gp3 IOPS to 500/GiB and leaves the parity volumes default', () => {
+  const drv = fs.readFileSync(path.join(GRAVITON_SCRIPTS, 'haiku-native-bake-driver'), 'utf8');
+
+  // The clamp exists and is applied to the bake root's mapping.
+  expect(drv).toMatch(/gp3_iops\(\)\s*\{/);
+  expect(drv).toMatch(/bake_iops="\$\(gp3_iops "\$DISK_IOPS" "\$DISK_GIB"\)"/);
+  expect(drv).toMatch(/\\"Iops\\":\$bake_iops/);
+
+  // The parity mapping carries neither Iops nor Throughput.
+  const parity = drv.slice(drv.indexOf('haiku-native-parity "$PARITY_TYPES"'));
+  const mapping = parity.slice(0, parity.indexOf('user_data'));
+  expect(mapping).toContain('/dev/sdf');
+  expect(mapping).not.toContain('Iops');
+  expect(mapping).not.toContain('Throughput');
+
+  // Execute the clamp itself rather than trusting the text.
+  const probe = [
+    'set -e',
+    drv.slice(drv.indexOf('gp3_iops() {'), drv.indexOf('}', drv.indexOf('gp3_mbps() {')) + 1),
+    'echo "$(gp3_iops 16000 150) $(gp3_iops 16000 21) $(gp3_iops 3000 150) $(gp3_mbps 1000 10500)"',
+  ].join('\n');
+  const out = child_process.execFileSync('bash', ['-c', probe], { encoding: 'utf8' }).trim();
+  // 150 GiB allows 75000 so 16000 passes; 21 GiB allows 10500 so it clamps;
+  // a request under the cap is untouched; throughput clamps to IOPS/4.
+  expect(out).toBe('16000 10500 3000 1000');
+});
 
 test('#1133: the native drivers may launch, drive and terminate only their own tagged box', () => {
   const t = synthNativeOven();

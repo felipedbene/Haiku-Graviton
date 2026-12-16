@@ -193,14 +193,38 @@ export interface HaikuPipelineConfig {
   readonly minTransmitMbps: string;
 
   /**
-   * Native bake (issue 1133): builder instance types to try in order, and its
-   * root volume in GiB. Optional; the stack defaults to the spike's
-   * c8g.4xlarge (with c7g/m8g fallbacks) and 150 GiB. Used only by a stack
-   * built with nativeBake.
+   * Native bake (issue 1133): builder instance types to try in order, its root
+   * volume in GiB, and that volume's gp3 provisioning. Optional; the defaults
+   * are the NATIVE_BUILDER_* constants below. Used only by a stack built with
+   * nativeBake.
    */
   readonly nativeBuilderTypes?: string;
   readonly nativeBuilderDiskGib?: string;
+  readonly nativeBuilderDiskIops?: string;
+  readonly nativeBuilderDiskMbps?: string;
 }
+
+/**
+ * Native-bake builder defaults, exported so the stack's env wiring and this
+ * file cannot drift. The stack used to repeat the type list in a `??` fallback,
+ * which made a change here invisible: the stack always sets HG_NATIVE_TYPES, so
+ * the driver's own default never applies and only the stack's copy was ever
+ * read.
+ *
+ * c9g (Graviton5) leads the list because the native bake is the pipeline's
+ * critical path. DeBeOS is verified on c9g.large and c9g.metal-48xl
+ * (graviton/docs/hardware-support.md); the 8xlarge size is proven by the boot
+ * recorded in that same file. Why this stage is worth tuning at all: issue #1258. The list is an InsufficientInstanceCapacity walk,
+ * not a boot-failure fallback, so the proven c8g sizes sit behind it.
+ *
+ * The volume defaults are gp3's ceiling. A gp3 volume also caps IOPS at 500 per
+ * GiB, so the driver clamps these against the volume size rather than trusting
+ * them; see gp3_iops there.
+ */
+export const NATIVE_BUILDER_TYPES = 'c9g.8xlarge,c8g.8xlarge,c8g.4xlarge,c7g.4xlarge,m8g.4xlarge';
+export const NATIVE_BUILDER_DISK_GIB = '150';
+export const NATIVE_BUILDER_DISK_IOPS = '16000';
+export const NATIVE_BUILDER_DISK_MBPS = '1000';
 
 /**
  * The region DeBeOS first ran in. It is the region whose resource names are left
@@ -406,8 +430,13 @@ export function loadConfig(scope: Construct): HaikuPipelineConfig {
     minReceiveMbps: ctx(scope, 'haiku:minReceiveMbps', 'HAIKU_MIN_RX_MBPS', '3000'),
     minTransmitMbps: ctx(scope, 'haiku:minTransmitMbps', 'HAIKU_MIN_TX_MBPS', '2000'),
     nativeBuilderTypes: ctx(scope, 'haiku:nativeBuilderTypes', 'HAIKU_NATIVE_BUILDER_TYPES',
-      'c8g.4xlarge,c7g.4xlarge,m8g.4xlarge'),
-    nativeBuilderDiskGib: ctx(scope, 'haiku:nativeBuilderDiskGib', 'HAIKU_NATIVE_BUILDER_DISK_GIB', '150'),
+      NATIVE_BUILDER_TYPES),
+    nativeBuilderDiskGib: ctx(scope, 'haiku:nativeBuilderDiskGib', 'HAIKU_NATIVE_BUILDER_DISK_GIB',
+      NATIVE_BUILDER_DISK_GIB),
+    nativeBuilderDiskIops: ctx(scope, 'haiku:nativeBuilderDiskIops', 'HAIKU_NATIVE_BUILDER_DISK_IOPS',
+      NATIVE_BUILDER_DISK_IOPS),
+    nativeBuilderDiskMbps: ctx(scope, 'haiku:nativeBuilderDiskMbps', 'HAIKU_NATIVE_BUILDER_DISK_MBPS',
+      NATIVE_BUILDER_DISK_MBPS),
   };
 }
 
