@@ -1030,7 +1030,8 @@ named per entry.
   `check-pool` FATAL about the agent digest after a merge means (c) was skipped.
 - **Rebase onto a new upstream release** (#1178): new fork branch off the upstream tag,
   cherry-pick the port commits only (`<old tag>..<version commit>^`, then the port fixes
-  made after the version commit, such as the #1260 one; not the version or `HAIKU.md`
+  made after the version commit, such as the #1260 pair `9848dcf` then `3785350`
+  (the second narrows the first, so never pick `9848dcf` alone); not the version or `HAIKU.md`
   commits), regenerate the version commit, bring `HAIKU.md` over, tag
   `<new>-haiku.1`, then step (3) with PackageInfo `<new>-1`. Commands: `HAIKU.md` in the fork,
   `graviton/go-arm64/ssm-agent/README.md` "Where the port lives".

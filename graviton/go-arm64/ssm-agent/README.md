@@ -51,7 +51,9 @@ same recipe is in the fork's `HAIKU.md`, "Moving to a new upstream tag":
 1. `git checkout -b haiku/<new> <new>` (upstream tag).
 2. Cherry-pick the port commits only: `git cherry-pick <old>..<version commit>^`
    (for 3.3.3270.0: `3.3.3270.0..11c7fe3^`), then the port fixes made after the
-   version commit, in order (for 3.3.3270.0: `9848dcf` and `3785350`, #1260). Leave out the
+   version commit, in order (for 3.3.3270.0: `9848dcf` then `3785350`, #1260; `3785350`
+   narrows `9848dcf` to `AmazonCloudWatch-ManageAgent`, so pick both, never
+   `9848dcf` alone). Leave out the
    old version commit and the `HAIKU.md` commits.
 3. Write `<new>` into `VERSION`, run
    `go run agent/version/versiongenerator/version-gen.go`, keep only `VERSION`
