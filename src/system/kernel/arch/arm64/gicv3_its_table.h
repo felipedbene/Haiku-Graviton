@@ -25,10 +25,13 @@
 // are wider and do NOT keep the old table: c7g.metal has Devbits 18 (2 MiB
 // flat), c8g.metal-24xl has Devbits 20 (8 MiB flat).
 //
-// The granule is whatever the ITS accepts in GITS_BASER, not a fixed 64K. Both
-// metals accepted the 4K granule they advertise (graviton/evidence/1172,
-// "device table: two-level, ... granule 4096"), so c7g.metal gets one 4 KiB
-// level-1 page and c8g.metal-24xl a 16 KiB level-1 array. Each level-2 page
+// The granule is whatever the ITS accepts in GITS_BASER, not a fixed 64K.
+// Every metal booted so far accepted the 4K granule it advertises
+// ("device table: two-level, ... granule 4096"): c7g.metal and c8g.metal-24xl
+// in graviton/evidence/1172, and all six ITSes of c9g.metal-48xl (Devbits 20,
+// like c8g.metal-24xl) in graviton/evidence/1180. So c7g.metal gets one 4 KiB
+// level-1 page, and c8g.metal-24xl and each c9g.metal-48xl ITS a 16 KiB
+// level-1 array. Each level-2 page
 // is then 4 KiB, 512 DeviceIDs, and costs 8 KiB of contiguous memory
 // (allocate_its_table() over-allocates by the alignment); c8g.metal-24xl's
 // DeviceIDs 0x30000-0x3ffff need at most 128 of them, 1 MiB. Linux uses 64K
