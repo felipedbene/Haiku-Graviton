@@ -214,7 +214,7 @@ export interface HaikuPipelineConfig {
  * c9g (Graviton5) leads the list because the native bake is the pipeline's
  * critical path. DeBeOS is verified on c9g.large and c9g.metal-48xl
  * (graviton/docs/hardware-support.md); the 8xlarge size is proven by the boot
- * recorded in that same file. The list is an InsufficientInstanceCapacity walk,
+ * recorded in that same file. Why this stage is worth tuning at all: issue #1258. The list is an InsufficientInstanceCapacity walk,
  * not a boot-failure fallback, so the proven c8g sizes sit behind it.
  *
  * The volume defaults are gp3's ceiling. A gp3 volume also caps IOPS at 500 per
