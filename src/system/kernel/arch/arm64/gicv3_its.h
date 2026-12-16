@@ -237,6 +237,8 @@ private:
 									uint32 gicrRegionCount,
 									size_t gicrStride);
 
+			void				_DropUnits();
+
 			int32				_UnitFor(uint32 controllerID,
 									uint32 requesterID);
 

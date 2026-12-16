@@ -348,8 +348,10 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 		return status;
 
 	status = _InitLpis(gicdRegs, gicrRegions, gicrRegionCount, gicrStride);
-	if (status != B_OK)
+	if (status != B_OK) {
+		_DropUnits();
 		return status;
+	}
 
 	// Independent per-vector assignment records: each LPI travels through its
 	// own ITS collection, so its target CPU is tracked and steered per vector.
@@ -360,6 +362,7 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 		INTERRUPT_TYPE_IRQ, true);
 	if (status != B_OK) {
 		ERROR("unable to allocate interrupt vectors for MSIs\n");
+		_DropUnits();
 		return status;
 	}
 
@@ -410,6 +413,28 @@ GICv3ITS::Init(const gic_its_info* its, uint32 itsCount, addr_t gicdRegs,
 
 	msi_set_interface(static_cast<MSIInterface*>(this));
 	return B_OK;
+}
+
+
+// Gives up on every ITS that came up, for an Init() that fails after they did
+// (#1215). The caller deletes the controller on failure and ~GICv3ITS() does
+// not touch the units, so without this every ITS stayed enabled, with valid
+// tables and a command queue, and its GICv3ITSUnit leaked. Nothing has been
+// routed through any of them yet (msi_set_interface() has not run), so each is
+// torn down exactly as a MapCollections() failure drops one.
+//
+// The LPI configuration and pending tables _InitLpis() may have handed to
+// redistributors are deliberately not freed: GICR_CTLR.EnableLPIs is a one-way
+// latch, so a redistributor that has it set can keep reading them.
+void
+GICv3ITS::_DropUnits()
+{
+	for (uint32 i = 0; i < fUnitCount; i++) {
+		fUnits[i]->Teardown();
+		delete fUnits[i];
+		fUnits[i] = NULL;
+	}
+	fUnitCount = 0;
 }
 
 

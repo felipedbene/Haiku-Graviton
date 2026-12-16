@@ -119,6 +119,10 @@ static bool sVerbose;
 static bigtime_t sTime;
 static int32 sCpuCount;
 static MSIInterface* sInterface;
+// What MPIDR_EL1 reads on the boot CPU; normally CPU 0's, but a test can make
+// it name no redistributor at all (#1215).
+static uint64 sBootMpidr;
+static bool sFailVectorAllocation;
 
 cpu_ent gCPU[SMP_MAX_CPUS];
 
@@ -137,6 +141,7 @@ reset_world(int32 cpus)
 	sTime = 1000000;
 	sCpuCount = cpus;
 	sInterface = NULL;
+	sFailVectorAllocation = false;
 
 	memset(gCPU, 0, sizeof(gCPU));
 	sRds.resize(cpus);
@@ -146,6 +151,7 @@ reset_world(int32 cpus)
 		gCPU[i].arch.mpidr = (uint64)(i % 16) | ((uint64)(i / 16) << 8);
 		sRds[i].mpidr = gCPU[i].arch.mpidr;
 	}
+	sBootMpidr = gCPU[0].arch.mpidr;
 }
 
 
@@ -559,7 +565,7 @@ gic_write32(addr_t address, uint32 value)
 int32 smp_get_num_cpus() { return sCpuCount; }
 void arch_cpu_pause() { sTime += 1000; }
 bigtime_t system_time() { return sTime += 10; }
-uint64 model_read_mpidr() { return gCPU[0].arch.mpidr; }
+uint64 model_read_mpidr() { return sBootMpidr; }
 
 
 extern "C" void
@@ -602,8 +608,10 @@ delete_area(area_id id)
 	ModelArea& area = found->second;
 	if (area.freed)
 		violation("area deleted twice: " + area.name);
-	if (area.memory == NULL)
-		return B_OK;		// a register mapping
+	if (area.memory == NULL) {
+		area.freed = true;	// a register mapping: nothing to check
+		return B_OK;
+	}
 
 	for (const ModelIts& its : sIts) {
 		for (int i = 0; i < GITS_BASER_COUNT; i++) {
@@ -656,6 +664,8 @@ status_t
 allocate_io_interrupt_vectors(int32 count, int32* startVector, interrupt_type,
 	bool)
 {
+	if (sFailVectorAllocation)
+		return B_NO_MEMORY;
 	*startVector = 100;
 	return B_OK;
 }
@@ -1257,6 +1267,70 @@ test_single_its_mismatched_id()
 }
 
 
+// #1215: what an Init() that fails after the ITSes came up must leave behind:
+// every ITS disabled, no valid GITS_BASER or CBASER, and its tables and command
+// queue handed back (Teardown() frees them only once the ITS is quiet and its
+// registers are invalidated, which check_no_violations() also asserts).
+static void
+check_every_its_torn_down(const char* what)
+{
+	check(sInterface == NULL, std::string(what) + ": MSI interface published");
+	for (const ModelIts& model : sIts) {
+		const std::string id = "ITS id " + std::to_string(model.id);
+		check((model.ctlr & GITS_CTLR_ENABLED) == 0, id + " left enabled");
+		for (int i = 0; i < GITS_BASER_COUNT; i++) {
+			check((model.baser[i] & GITS_BASER_VALID) == 0, id
+				+ ": GITS_BASER" + std::to_string(i) + " left valid");
+		}
+		check((model.cbaser & GITS_CBASER_VALID) == 0,
+			id + ": GITS_CBASER left valid");
+	}
+	int leaked = 0;
+	for (const auto& entry : sAreas) {
+		const ModelArea& area = entry.second;
+		if ((area.name == "gicv3-its-table" || area.name == "gicv3-its-cmdq"
+				|| area.name == "intc-gicv3-its") && !area.freed) {
+			leaked++;
+		}
+	}
+	check(leaked == 0, std::string(what) + ": " + std::to_string(leaked)
+		+ " ITS area(s) leaked");
+	check_no_violations();
+}
+
+
+// #1215: _InitLpis() fails because no redistributor matches the boot CPU.
+static void
+test_initlpis_failure_tears_down_its()
+{
+	reset_world(4);
+	add_its(2);
+	add_its(3);
+	sBootMpidr = 0xff00ff;		// an affinity no redistributor reports
+	GICv3ITS* its = boot();
+	check(its == NULL, "Init succeeded with no redistributor for the boot CPU");
+	check(logged("no redistributor for the boot cpu"), "failure not reported");
+	check_every_its_torn_down("after _InitLpis() failed");
+	delete its;
+}
+
+
+// #1215: the same once LPIs are up, when the kernel has no vectors to give.
+static void
+test_vector_failure_tears_down_its()
+{
+	reset_world(4);
+	add_its(2);
+	add_its(3);
+	sFailVectorAllocation = true;
+	GICv3ITS* its = boot();
+	check(its == NULL, "Init succeeded with no interrupt vectors");
+	check(logged("unable to allocate interrupt vectors"), "failure not reported");
+	check_every_its_torn_down("after allocate_io_interrupt_vectors() failed");
+	delete its;
+}
+
+
 struct Test {
 	const char*	name;
 	void		(*run)();
@@ -1279,6 +1353,9 @@ static const Test kTests[] = {
 	{ "1210-mapc-failure-drops-one-its", test_mapc_failure_drops_one_its },
 	{ "1210-mapc-failure-its-stays-busy", test_mapc_failure_its_stays_busy },
 	{ "single-its-mismatched-id", test_single_its_mismatched_id },
+	{ "1215-initlpis-failure-tears-down-its",
+		test_initlpis_failure_tears_down_its },
+	{ "1215-vector-failure-tears-down-its", test_vector_failure_tears_down_its },
 };
 
 
