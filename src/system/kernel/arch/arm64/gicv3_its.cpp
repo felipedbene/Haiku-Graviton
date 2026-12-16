@@ -97,7 +97,10 @@ cpu_for_affinity(uint32 affinity)
 // Whether a GICR_PROPBASER/PENDBASER readback says the redistributor may
 // access the table around the CPU caches: Device or Normal Non-cacheable, or
 // any shareability other than the Inner Shareable we asked for (Non-shareable
-// or Outer Shareable: outside the domain our stores are coherent in). Linux
+// or Outer Shareable). A different shareability means the GIC's accesses and
+// the CPU's Inner Shareable mapping of the table use mismatched attributes,
+// and the Arm ARM (DDI 0487, "Mismatched memory attributes") gives no
+// coherency between them without cache maintenance. Linux
 // cleans to PoC on any shareability change (its_cpu_init_lpis() sets
 // RDIST_FLAGS_PROPBASE_NEEDS_FLUSHING when (tmp ^ val) has shareability bits
 // set) but not on a cacheability-only downgrade; this also cleans for Device

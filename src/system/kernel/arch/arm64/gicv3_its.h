@@ -267,10 +267,10 @@ private:
 			phys_addr_t			fPropertyTablePhysical;
 			// Set once any redistributor downgraded GICR_PROPBASER to
 			// non-cacheable, or to a shareability other than Inner
-			// Shareable (#1216): it then reads the
-			// property table around our caches, so every byte written to it
-			// is cleaned to the point of coherency before the INVALL that
-			// makes the redistributor read it.
+			// Shareable (#1216): it then reads the property table around
+			// our caches, so every byte written to it is cleaned to the
+			// point of coherency before the INVALL that makes the
+			// redistributor read it.
 			bool				fPropertyTableNeedsClean;
 			uint32				fLpiIDBits;
 
