@@ -66,3 +66,26 @@ Files are prefixed `20261216T1505Z_i-04e16cc7c8df81191_` unless named otherwise.
 | start with no config | ManageAgent `start` `9e7feb21-…` **Failed** rc 1: `amazon-cloudwatch-agent is not configured; it stays stopped…`. About 50 s later: no `etc/enabled`, no TOML, service `stopped`, `launched = false`, no agent process, no agent log. It does not crash-loop | `start-without-config.log` |
 | right after `pkgman install` | **defect**: no `/opt` until a reboot (the setup job runs only at boot), so ManageAgent failed `CloudWatch Agent not installed` (`082ef84d-…`). Fixed in PR #1264 (`post-install-scripts`). The same box with a repack of this hpkg plus that entry had `/opt` and a working ManageAgent `status` right after `pkgman install` | `post-install-script-repack.log` |
 | packages | before vs after on the box: `amazon_ssm_agent` `-10` -> `-11`, plus `amazon_cloudwatch_agent` (the repack `-2` at the end) | `pkg-diff.txt` |
+
+## Final check on trunk (after #1263 and #1264 merged)
+
+us-east-2, 2026-12-16. Every box was terminated afterwards, and the SSM parameter `AmazonCloudWatch-cw1205-final` and log group `DeBeOS/cwagent-1205-final` were deleted. Nothing was published to green and no bake pool was touched.
+
+**Build (#1263 works).** Fresh builder `i-0a4e9d72090dea529`: builder AMI, `pkgman install golang`, trunk `83774d46a0` cloned fresh. The module cache did not exist and nothing was run by hand.
+- The recipe ran its own `== go mod download ==` and built `amazon_cloudwatch_agent-1.300075.0-2-arm64.hpkg`, sha256 `a8d2448ef2e30924b03c08d4a0b5497001dec5b91fea996c8a3b55e50eca768a`.
+- The agent reports `CWAgent/1.300075.0-haiku.2`. `package list` shows the `post-install script`.
+- `check-pool` ok (`sha256:5cb67cc3…`) on the builder and locally against trunk.
+- Staged under `s3://haiku-graviton-668984504585-us-east-2/staging/amazon-cloudwatch-agent/` with its `SOURCE-MANIFEST`. The old `-1` hpkg and `-1` `SOURCE-MANIFEST` were deleted from that prefix, so only `-2` is staged.
+
+**Box.** Fresh canonical `i-04c32bcbc95e5b525` (c9g.large, `ami-02db26ca181636cd2`, `haiku-launch`, Patch Group tag). SSM agent `-10` -> `-11` by hand, then `pkgman install` of the real `-2`. It was **never rebooted**: system_time grew from 1089 s at the `-2` install to 4288 s at the end. SSM parameter `AmazonCloudWatch-cw1205-final`: `statsd` on `127.0.0.1:8125`, plus `/boot/home/cw1205/final.log` into `DeBeOS/cwagent-1205-final` (retention 1).
+
+| check | result | evidence |
+|---|---|---|
+| fresh build from trunk, no hand `go mod download` (#1263) | **pass** | `20261216T1626Z_i-0a4e9d72090dea529_fresh-build-trunk-2-checkpool-stage.log` |
+| `/opt` and the ctl right after `pkgman install`, no reboot (#1264) | **pass**. `/opt -> /boot/system/non-packaged/opt` right after the install. ManageAgent `status` `f8fca012-…` Success, `stopped` / `not configured` (not `CloudWatch Agent not installed`). `configure` `ce5f56c6-…` Success, validation succeeded | `20261216T1626Z_i-04c32bcbc95e5b525_install-2-manageagent-no-reboot.log` |
+| ManageAgent `start` on `-2`, no reboot | **defect**. `bbfdbc9f-87a9-4a04-b83b-29db4cc3e360` Failed rc 1: `launch_roster: Starting job "x-vnd.debeos-amazon-cloudwatch-agent" failed: Name not found`. launch_daemon reads launch files only in `LaunchDaemon::ReadyToRun()` (`src/servers/launch/LaunchDaemon.cpp:494-543`, at boot), so a package installed after boot has no job until the next boot. `launch_roster info` of it prints `Name not found` but returns rc 0, and `stop` returns rc 1. Fixed in **PR #1266** (ctl runs the service command itself while there is no job, and `stop` sends SIGTERM), version `1.300075.0-3` | same |
+| `-3` from PR #1266 | built by its recipe on fresh builder `i-0bd880f68e49015d2` from branch head `43457973e0`, sha256 `af5905fc08143593ed2a7e97e060bee9038a2ec2ff72f6a91dcfaa2e5c5b7996`, `check-pool` ok (`sha256:19c5b533…`). Not staged. The first `go build` hit `runtime_loader: …/compile: Could not map image: Out of memory` twice (32 GB free) and exited 255. That is the same one-off `compile: exit status 255` as in round 2; an unchanged retry built cleanly | `20261216T1709Z_i-0bd880f68e49015d2_build-3-fix-branch-1266.log` |
+| ManageAgent on `-3`, no reboot | **pass**. `pkgman` upgraded `-2` -> `-3` in place, and launch_daemon still has no job. `status` `e5c664cb-…` stopped / configured. `configure` `3bc3b5f6-…` Success. `start` `cd40a830-5b6a-4cfa-9a29-bce951849f67` **Success** rc 0, with the ctl's note `launch_daemon has no … until the next boot …; starting the agent directly` (stderr, which SSM labels `ERROR`). `status` `74c67381-…` **running** | `20261216T1626Z_i-04c32bcbc95e5b525_upgrade-3-manageagent-statsd-log-no-reboot.log` |
+| StatsD counter | 20 increments sent at 17:35:47Z with `udpsend` (`udpsend.c`). `CWAgent` `debeos_cw1205_accept` (`InstanceId=i-04c32bcbc95e5b525`, `metric_type=counter`): **Sum 20**, SampleCount 1, at 17:35 | same |
+| tailed log file | 5 lines appended 17:35:47-51Z, all 5 in `DeBeOS/cwagent-1205-final`, stream `i-04c32bcbc95e5b525`, ingested within 7 s. Retention 1 | same |
+| ManageAgent `stop` with no job | **pass**. `2136e499-…` Success. The agent log shows `Received signal from OS … termination requested`, then `Shutdown complete.` (SIGTERM, not the SIGKILL fallback). No `etc/enabled`. `status` `db46baf5-…` stopped | same |

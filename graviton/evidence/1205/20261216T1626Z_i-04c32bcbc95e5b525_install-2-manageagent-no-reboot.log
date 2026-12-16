@@ -1,0 +1,175 @@
+##### SSM agent -10 -> -11
+== 2026-12-16T16:28:12Z before
+<system>    amazon_ssm_agent       3.3.3270.0-10                  arm64
+<system>    debeos_cloudwatch      0.1.0-2                        arm64
+ls: cannot access '/opt': No such file or directory
+425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b  /boot/home/acc/amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+d48cd6e7483e9911c74564ac2657a5c205844b114364c0ecbdb2c362d8b7af58  /boot/home/acc/udpsend
+    upgrade package amazon_ssm_agent-3.3.3270.0-10 to 3.3.3270.0-11 from local file
+[system] Done.
+== 2026-12-16T16:28:21Z after
+<system>    amazon_ssm_agent       3.3.3270.0-11                  arm64
+<system>    debeos_cloudwatch      0.1.0-2                        arm64
+
+##### pkgman install of the trunk -2 (no reboot)
+== 2026-12-16T16:44:49Z system_time(us since boot)=1089015730 ; /opt before:
+ls: cannot access '/opt': No such file or directory
+The following changes will be made:
+  in system:
+    install package amazon_cloudwatch_agent-1.300075.0-2 from local file
+Continue? [yes/no] (yes) : yes
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-16_16:28:13-1"
+[system] Cleaning up ...
+[system] Done.
+== 2026-12-16T16:44:49Z right after install, system_time=1089604712
+<system>    amazon_cloudwatch_agent  1.300075.0-2                   arm64
+<system>    amazon_ssm_agent         3.3.3270.0-11                  arm64
+<system>    debeos_cloudwatch        0.1.0-2                        arm64
+l--------- 1 baron root    29 Dec 16 16:44 /opt -> /boot/system/non-packaged/opt
+-r-xr-xr-x 1 baron root 20608 Dec 16 16:42 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl
+amazon-cloudwatch-agent.d
+common-config.toml
+
+##### AmazonCloudWatch-ManageAgent on -2, no reboot
+### status right after pkgman install of -2, no reboot  2026-12-16T16:44:58Z  command=f8fca012-c4ef-43f4-8eba-1a329a0b1078  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"stopped\",\n  \"starttime\": \"\",\n  \"configstatus\": \"not configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### configure ssm:AmazonCloudWatch-cw1205-final, restart=no  2026-12-16T16:45:05Z  command=ce5f56c6-a592-4aa9-98ba-66620242c478  params={"action":["configure"],"mode":["ec2"],"optionalConfigurationSource":["ssm"],"optionalConfigurationLocation":["AmazonCloudWatch-cw1205-final"],"optionalRestart":["no"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Starting config-downloader, this will map back to a call to amazon-cloudwatch-agent\nExecuting /boot/system/non-packaged/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent with arguments: [config-downloader -multi-config default -mode ec2 -download-source ssm:AmazonCloudWatch-cw1205-final -output-dir /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.d -config /boot/system/non-packaged/amazon-cloudwatch-agent/etc/common-config.toml]I! Trying to detect region from ec2\nD! [EC2] Found active network interface\n2026/12/16 16:45:03 D! Fallback shared credentials file(s): [.aws/credentials], shared config file(s): []\n2026/12/16 16:45:03 D! Successfully created credential sessions\n2026/12/16 16:45:03 D! Using credential ASIA…REDACTED from EC2RoleProvider\nStarting config-translator, this will map back to a call to amazon-cloudwatch-agent\nExecuting /boot/system/non-packaged/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent with arguments: [config-translator -output /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.toml -mode ec2 -config /boot/system/non-packaged/amazon-cloudwatch-agent/etc/common-config.toml -multi-config default -input /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -input-dir /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.d]2026/12/16 16:45:03 Reading json config file path: /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.d/ssm_AmazonCloudWatch-cw1205-final.tmp ...\n2026/12/16 16:45:03 I! Valid Json input schema.\nI! Trying to detect region from ec2\nD! [EC2] Found active network interface\n2026/12/16 16:45:03 D! ec2tagger processor required because append_dimensions is set\n2026/12/16 16:45:03 Configuration validation first phase succeeded\n/boot/system/data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent -schematest -config /boot/system/non-packaged/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.toml\nConfiguration validation second phase succeeded\nConfiguration validation succeeded\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### status after configure  2026-12-16T16:45:07Z  command=448d42e5-8efc-46ce-9e6a-cb589d4a368f  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"stopped\",\n  \"starttime\": \"\",\n  \"configstatus\": \"configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### start  2026-12-16T16:45:09Z  command=bbfdbc9f-87a9-4a04-b83b-29db4cc3e360  params={"action":["start"]}
+{
+    "Status": "Failed",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Failed",
+            "RC": 1,
+            "Output": "\n----------ERROR-------\nlaunch_roster: Starting job \"x-vnd.debeos-amazon-cloudwatch-agent\" failed: Name not found\nfailed to run commands: exit status 1"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+### status after start  2026-12-16T16:45:21Z  command=672df589-d343-4d55-834f-84757cc528b4  params={"action":["status"]}
+{
+    "Status": "Success",
+    "Plugins": [
+        {
+            "Name": "ControlCloudWatchAgentLinux",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "{\n  \"status\": \"stopped\",\n  \"starttime\": \"\",\n  \"configstatus\": \"configured\",\n  \"version\": \"1.300075.0-haiku.2\"\n}\n"
+        },
+        {
+            "Name": "ControlCloudWatchAgentWindows",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows"
+        },
+        {
+            "Name": "ControlCloudWatchAgentMacOS",
+            "Status": "Success",
+            "RC": 0,
+            "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS"
+        }
+    ]
+}
+
+##### probe at 17:10Z: launch_roster has no job (info rc 0 with an error, stop rc 1)
+system_time_s=0
+1
+list-grep-done
+info rc=0
+stop rc=1
+total 30
+drwxr-xr-x 1 baron root 2048 Dec 16 16:45 amazon-cloudwatch-agent.d
+-rw-rw-r-- 1 baron root 1277 Dec 16 16:45 amazon-cloudwatch-agent.toml
+-rw-rw-r-- 1 baron root 2246 Dec 16 16:45 amazon-cloudwatch-agent.yaml
+-rw-r--r-- 1 baron root  959 Dec 16 16:44 common-config.toml
+-rw-r--r-- 1 baron root    0 Dec 16 16:45 enabled
+-rw-r--r-- 1 baron root    2 Dec 16 16:45 env-config.json
+-rw-r--r-- 1 baron root   99 Dec 16 16:45 log-config.json
+	version: 1.300075.0-2
+amazon_cloudwatch_agent-1.300075.0-2-arm64.hpkg
+debeos_cloudwatch-0.1.0-2-arm64.hpkg
+/tmp/run-1208606-603f61.sh: line 2: uptime: command not found
+launch_roster: Could not get target or job info for "x-vnd.debeos-amazon-cloudwatch-agent": Name not found
+launch_roster: Stopping job "x-vnd.debeos-amazon-cloudwatch-agent" failed: Name not found

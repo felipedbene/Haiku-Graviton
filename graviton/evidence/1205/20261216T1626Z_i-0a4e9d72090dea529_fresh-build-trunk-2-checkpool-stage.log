@@ -1,0 +1,54 @@
+Wed Dec 16 16:26:59 GMT 2026
+Haiku ip-10-129-6-144.us-east-2.compu R1~beta6+development hrev59996 Dec 15 2026 14:46:16 arm64 arm64 Haiku
+GOPATH before: ls: cannot access '/boot/home/go': No such file or directory
+pkgman install golang rc=0
+go version go1.26.1 haiku/arm64
+trunk: 83774d46 cloudwatch-agent: run the setup script at install time (Refs #1205) (#1264)
+108:# "module ... has no directory (run go mod download)" (#1205). go mod download
+111:echo "== go mod download =="
+2:version			1.300075.0-2
+27:# boot: package_daemon runs post-install scripts at once on a live install
+34:post-install-scripts {
+== cloning https://github.com/felipedbene/amazon-cloudwatch-agent at v1.300075.0-haiku.2 into /tmp/amazon-cloudwatch-agent-src.XAocfs ==
+warning: refs/tags/v1.300075.0-haiku.2 6abc6dfcc9df7779da2346147ff521eb9bd84b87 is not a commit!
+== amazon-cloudwatch-agent 1.300075.0 from v1.300075.0-haiku.2 (393b212ef9ab7c76acb0b41c9d6699a568c624ff) ==
+== go mod download ==
+patched github.com/edsrzf/mmap-go@v1.2.1-0.20241212181136-fad1cd13edbd
+patched github.com/mattn/go-isatty@v0.0.20
+patched github.com/prometheus/prometheus@v0.311.2-0.20260409145810-72293ff1d2e0
+patched golang.org/x/sys@v0.49.0
+patched gopkg.in/fsnotify.v1@v1.4.7
+== amazon-cloudwatch-agent ==
+== config-translator ==
+== config-downloader ==
+== built v1.300075.0-haiku.2 for haiku/arm64 in /tmp/amazon-cloudwatch-agent-build.qUUijw/out ==
+agent version: CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64)
+source digest: sha256:5cb67cc3384b5d235636a0707c9f0868b290f626ede1f0366a3ccc2a6d5baa83
+== package create (-z zlib) ==
+----- Package Info ----------------
+header size:                     80
+heap size:                 54974382
+TOC size:                      1044
+package attributes size:       1543
+total size:                54974462
+-----------------------------------
+-rw-r--r-- 1 baron root 54974462 Dec 16 16:42 /boot/home/amazon_cloudwatch_agent-1.300075.0-2-arm64.hpkg
+a8d2448ef2e30924b03c08d4a0b5497001dec5b91fea996c8a3b55e50eca768a  /boot/home/amazon_cloudwatch_agent-1.300075.0-2-arm64.hpkg
+go version go1.26.1 haiku/arm64
+amazon-cloudwatch-agent sha256 1d2a230eece56961022b66f727ad643fdffb8001f061841cda2980a5346e5921
+config-translator sha256 e1031c9885f62fe7b174cad31a7b7aa0ffc83c0f7b3cf642531761dfdb71e7c8
+config-downloader sha256 315bf8c5481c4dccff85db1c38f4984733d79bbc079b9e23f206cee4da335cb5
+build rc=0
+-rw-r--r-- 1 baron root 54974462 Dec 16 16:42 /boot/home/amazon_cloudwatch_agent-1.300075.0-2-arm64.hpkg
+a8d2448ef2e30924b03c08d4a0b5497001dec5b91fea996c8a3b55e50eca768a  /boot/home/amazon_cloudwatch_agent-1.300075.0-2-arm64.hpkg
+ok: amazon_cloudwatch_agent-1.300075.0-2-arm64.hpkg was built from this tree's source (sha256:5cb67cc3384b5d235636a0707c9f0868b290f626ede1f0366a3ccc2a6d5baa83)
+check-pool rc=0
+	version: 1.300075.0-2
+	post-install script: data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent-setup
+Wed Dec 16 16:42:35 GMT 2026
+BUILD-DONE
+s3 cp hpkg rc=0
+s3 cp manifest rc=0
+ok: amazon_cloudwatch_agent-1.300075.0-2-arm64.hpkg was built from this tree's source (sha256:5cb67cc3384b5d235636a0707c9f0868b290f626ede1f0366a3ccc2a6d5baa83)
+2026-12-16 16:42:59   54974462 amazon_cloudwatch_agent-1.300075.0-2-arm64.hpkg
+2026-12-16 16:43:01       1712 amazon_cloudwatch_agent-1.300075.0-2.SOURCE-MANIFEST
