@@ -1,0 +1,14 @@
+  checkfs[boot]: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed 
+pwrite1146: 0 of 200 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 0)
+  checkfs[1]: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed 
+pwrite1146: 0 of 100 rounds lost data (threads 16, parts 256, chunk 4096, prealloc 0)
+  checkfs[2]: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed 
+pwrite1146: 0 of 100 rounds lost data (threads 16, parts 128, chunk 65536, prealloc 0)
+  checkfs[3]: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed 
+pwrite1146: 0 of 20 rounds lost data (threads 10, parts 32, chunk 8388608, prealloc 0)
+  checkfs[4]: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed 
+pwrite1146: 0 of 50 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 0)
+  checkfs[5]: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed 
+  checkfs[6]: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed 
+  checkfs[7]: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed 
+  checkfs[8]: 0 blocks not allocated, 0 blocks already set, 1 blocks could be freed 

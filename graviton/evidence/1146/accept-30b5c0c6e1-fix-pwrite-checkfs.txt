@@ -1,0 +1,35 @@
+# PR #1271 head 30b5c0c6e1, c9g.8xlarge i-0853f108fb67fe93a (canonical ami-02db26ca181636cd2),
+# bfs from this head preloaded from non-packaged (sha256 ad4b0872...). Script: accept-run.sh
+== box
+hrev59996 Dec 16 2026 00:21:34
+   16 0xffff000002360000 0xffff000002393000     0          0 bfs
+ad4b0872ec55eadf365f632a2fe756a076f91dd0c01137c868a2b0c401e15982  /boot/home/config/non-packaged/add-ons/kernel/boot/bfs
+== checkfs before
+	attr. dirs	39
+	indices		46
+
+	direct block runs		557 (1.67 GiB)
+	indirect block runs		108 (in 1 array blocks, 13.43 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+== pwrite1146 300 rounds, 8 threads x 64 parts x 256 KiB
+pwrite1146: 0 of 300 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 0)
+== pwrite1146 50 rounds, 10 threads x 5 parts x 8 MiB (aws-cli part shape)
+pwrite1146: 0 of 50 rounds lost data (threads 10, parts 5, chunk 8388608, prealloc 0)
+== pwrite1146 prealloc control, 20 rounds
+pwrite1146: 0 of 20 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 1)
+== #1254 A/B: aws s3 cp (CRT) x 100 under dirty-page pressure
+# INVALID: the canonical AMI has no aws-cli, so every `aws s3 cp` failed
+# (`aws: command not found`) and each missing copy counted as damaged. Rerun
+# with aws_cli installed: accept-30b5c0c6e1-fix-awscli.txt.
+loop 1 (amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg): 25 of 25 copies damaged
+loop 2 (amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg): 25 of 25 copies damaged
+loop 3 (aws_cli-2.44.0-3-arm64.hpkg): 25 of 25 copies damaged
+loop 4 (aws_cli-2.44.0-3-arm64.hpkg): 25 of 25 copies damaged
+== checkfs after
+	attr. dirs	39
+	indices		46
+
+	direct block runs		562 (1.67 GiB)
+	indirect block runs		108 (in 1 array blocks, 13.43 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+ACC-DONE

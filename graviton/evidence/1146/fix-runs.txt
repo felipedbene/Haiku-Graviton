@@ -1,0 +1,13 @@
+# pwrite1146 with the fixed bfs preloaded from /boot/home/config/non-packaged/add-ons/kernel/boot/bfs
+# (sha256 2bebbc33894e58adb0922430b49715862f6feb7fa13f440ab089222f5f8813ee), same box, same binary.
+
+pwrite1146: 0 of 30 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 0)
+pwrite1146: 0 of 10 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 1)
+pwrite1146: 0 of 5 rounds lost data (threads 10, parts 8, chunk 8388608, prealloc 0)
+pwrite1146: 0 of 200 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 0)
+pwrite1146: 0 of 100 rounds lost data (threads 16, parts 256, chunk 4096, prealloc 0)
+pwrite1146: 0 of 100 rounds lost data (threads 16, parts 128, chunk 65536, prealloc 0)
+pwrite1146: 0 of 20 rounds lost data (threads 10, parts 32, chunk 8388608, prealloc 0)
+pwrite1146: 0 of 50 rounds lost data (threads 8, parts 64, chunk 262144, prealloc 0)   (/tmp)
+cp -R /boot/system/lib: digests match (64 files)
+ftruncate-grown 100 MiB file reads back as zeros

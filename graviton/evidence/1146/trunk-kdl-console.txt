@@ -1,0 +1,49 @@
+vnode 3:1601825 is busy!
+Last message repeated 3839 times.
+vnode 3:1601826 is busy!
+vnode 3:1601825 is busy!
+Last message repeated 3839 times.
+Last message repeated 2337 times.
+vnode 3:1601826 is busy!
+Last message repeated 383 times.
+vnode 3:1601825 is busy!
+Last message repeated 2560 times.
+vnode 3:1601826 is busy!
+Last message repeated 2048 times.
+vnode 3:1601825 is busy!
+Last message repeated 2368 times.
+vnode 3:1601826 is busy!
+Last message repeated 1152 times.
+PANIC: VMCache::InsertPage(): there's already page 0xffff000002e8c190 with cache offset 120 in cache 0xffff00002c3f1eb0; inserting page 0xffff000002f98ed0
+Welcome to Kernel Debugging Land...
+revision: hrev59996
+Thread 2671 "pwrite1146 pthread" running on CPU 6
+iframe 0xffff0000dcceacc7 (end = 0xffff0000dcceafff)
+stack trace for thread 0xa6f "pwrite1146 pthread"
+    kernel stack: 0xffff0000dcce6000 to 0xffff0000dcceb000
+      user stack: 0x0000015610716000 to 0x0000015610756000
+frame            caller     <image>:function + offset
+ 0 ffff0000dccea1f0 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff0000dccea240 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: [34m0xffff0000dccea2b0[0m [36m"����"[0m, char const*: [34m0xffff0000000e059c[0m [36m"�@�"[0m, std::__va_list: [34m0x324adc[0m, int32: [34m-65536[0m) + 0x150
+ 2 ffff0000dccea2b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: [34m0xffff0000dccea390[0m [36m"����"[0m, char const*: [34m0xffff0000000e0a74[0m [36m"4B��SA��{Ҩ�_��{���"[0m, std::__va_list: [34m0x1c5da8[0m, int32: [34m-65536[0m) + 0x9c
+ 3 ffff0000dccea390 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff0000dccea4b0 (+ 288) ffff000000179fb4   <kernel_arm64> VMCache<[32m0xdccea4f0[0m>::InsertPage(vm_page*: [34m0x826a4ffff0000[0m, int64: [34m562954248323072[0m) + 0x2b0
+ 5 ffff0000dccea4f0 (+  64) ffff0000000826a4   <kernel_arm64> write_to_cache(file_cache_ref*: [34m0xffff0000dccea8c0[0m, void*: [34m0xffff00000008344c[0m, int64: [34m241664[0m, int32: [34m598016[0m, uint64: [34m0x2c3f1eb000000000[0m, uint64: [34m0x92000ffff0000[0m, [34mfalse[0m, vm_page_reservation*: [34m0x11[0m, uint64: [34m0x11[0m ([34m17[0m)) + 0x124
+ 6 ffff0000dccea8c0 (+ 976) ffff00000008344c   <kernel_arm64> do_cache_io(void*: [34m0xffff0000dccea9b0[0m, void*: [34m0xffff000000083acc[0m, int64: [34m-281471272179112[0m, uint64: [34m0x0[0m ([34m0[0m), unsigned long*: [34m0x0[0m, [34mtrue[0m) + 0x368
+ 7 ffff0000dccea9b0 (+ 240) ffff000000083acc   <kernel_arm64> cache_io(void*: [34m0xffff0000dcceaa10[0m, void*: [34m0xffff0000021422d0[0m, int64: [34m0[0m, uint64: [34m0xcd000[0m ([34m839680[0m), unsigned long*: [34m0xffff0000ddd7c1f0[0m, [34mtrue[0m) + 0x4c
+ 8 ffff0000dcceaa10 (+  96) ffff0000021422d0   <bfs> Inode<[32m0xdcceaa60[0m>::FillGapWithZeros[clone .localalias] (int64: [34m149808171521605632[0m, int64: [34m-2461285430503473152[0m) + 0x70
+ 9 ffff0000dcceaa60 (+  80) ffff0000021439bc   <bfs> Inode<[32m0xdcceaad0[0m>::WriteAt[clone .localalias] (Transaction&: [34m0x215201cffff0000[0m, int64: [34m-2461490008385716224[0m, unsigned char const*: [34m0x2c376540ffff0000[0m, unsigned long*: [34m0xdcceab20ffff0000[0m, [34mfalse[0m) + 0x22c
+10 ffff0000dcceaad0 (+ 112) ffff00000215201c   <bfs> bfs_write(fs_volume*: [34m0xffff0000dcceab40[0m, fs_vnode*: [34m0xffff00000011fd44[0m, void*: [34m0xffff0000ddd707e0[0m, int64: [34m0[0m, void const*: [34m0x0[0m, unsigned long*: [34m0xcd000[0m) + 0xb0
+11 ffff0000dcceab40 (+ 112) ffff00000011fd44   <kernel_arm64> common_user_io(int32: [34m-590435424[0m, int64: [34m2945630305452032[0m, void*: [34m0xdcceac20ffff0000[0m, uint64: [34m0x97ffff0000[0m, [34mfalse[0m) + 0xd8
+12 ffff0000dcceaba0 (+  96) ffff0000000a7708   <kernel_arm64> syscall_dispatcher + 0xe38
+13 ffff0000dcceabd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+14 ffff0000dcceacc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000dcceacc7
+ELR=000000e70dde8678 SPSR=0000000060000000
+LR =000000e70de697c8 SP  =0000015610755f80 FP =0000015610755f80
+ESR=0000000056000097 FAR =000000a7d3886000
+15 0000015610755f80 (+   0) 000000e70dde8678   </boot/system/lib/libroot.so> _kern_write (nearest) + 0x04
+16 0000015610755fa0 (+  32) 0000005bf450e984   </boot/home/t/pwrite1146> _start (nearest) + 0x144
+17 0000015610755fe0 (+  64) 000000e70ddf71ac   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x40
+18 0000000000000000 (+   0) 00000703c52df208   <commpage> commpage_thread_exit + 0x00
+	2026-12-16T19:02:35+00:00
