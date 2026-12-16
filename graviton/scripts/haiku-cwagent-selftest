@@ -154,6 +154,15 @@ conditions_hold() {
 		[ -e "$c" ] || { echo "condition $c not met; skipped" >> "$CWA_TEST_CALLS"; return 1; }
 	done
 }
+# $state/nojob: the package was installed after boot, so launch_daemon has not
+# read its launch file (LaunchDaemon::ReadyToRun only): start and stop fail as
+# the real launch_roster does (src/bin/launch_roster.cpp).
+if [ -f "$state/nojob" ] && { [ "$1" = start ] || [ "$1" = stop ]; }; then
+	echo "launch_roster $* (no job)" >> "$CWA_TEST_CALLS"
+	[ "$1" = start ] && w=Starting || w=Stopping
+	echo "launch_roster: $w job \"$2\" failed: Name not found" >&2
+	exit 1
+fi
 case "$1" in
 start)
 	echo "launch_roster $*" >> "$CWA_TEST_CALLS"
@@ -551,6 +560,44 @@ def test_ctl(work):
         box.kill_all()
 
 
+def test_no_job_before_boot(work):
+    print("== ctl: installed after boot, launch_daemon has no job yet")
+    box = Box(work, PKG)
+    try:
+        open(os.path.join(box.state, "nojob"), "w").close()
+        rc, out = box.run("-a", "fetch-config", "-m", "ec2", "-c", "ssm:AmazonCloudWatch-test", "-s")
+        st, cfg, _ = box.status()
+        check(rc == 0 and st == "running" and cfg == "configured"
+              and "until the next boot" in out and os.path.exists(box.path("etc/enabled")),
+              "with no launch_daemon job, fetch-config -s starts the agent directly (no reboot needed)")
+        pf = box.path("var/amazon-cloudwatch-agent.pid")
+        pid = open(pf).read().strip() if os.path.exists(pf) else ""
+        rc, out = box.run("-a", "stop")
+        st, _, _ = box.status()
+        gone = bool(pid) and box.wait_for(
+            lambda: subprocess.run(["kill", "-0", pid], capture_output=True).returncode != 0, 5)
+        check(rc == 0 and st == "stopped" and gone and "SIGKILL" not in out
+              and not os.path.exists(box.path("etc/enabled")),
+              "with no launch_daemon job, stop ends the directly started agent (SIGTERM)")
+        rc, out = box.run("-a", "start")
+        st, _, _ = box.status()
+        check(rc == 0 and st == "running", "with no launch_daemon job, start after stop runs it again")
+        box.run("-a", "stop")
+        # The next boot: launch_daemon reads the launch file and owns the job.
+        os.remove(os.path.join(box.state, "nojob"))
+        box.run("-a", "start")
+        box.boot()
+        check(box.wait_for(lambda: box.status()[0] == "running", 10),
+              "after the next boot launch_daemon starts it from etc/enabled as usual")
+    finally:
+        for f in ("var/amazon-cloudwatch-agent.pid",):
+            try:
+                os.kill(int(open(box.path(f)).read().strip()), signal.SIGKILL)
+            except (OSError, ValueError):
+                pass
+        box.kill_all()
+
+
 def test_run_wrapper(work):
     print("== run wrapper")
     box = Box(work, PKG)
@@ -758,9 +805,9 @@ def m_failed_start_keeps_enabled(d):
 
 
 def m_stop_early_return(d):
-    sub_once(os.path.join(d, CTL), '     "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" >/dev/null 2>&1 || true\n',
+    sub_once(os.path.join(d, CTL), '     if ! "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" >/dev/null 2>&1; then\n',
              "     if [ \"$(cwa_runstatus)\" = 'stopped' ]; then\n          return 0\n     fi\n\n"
-             '     "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" >/dev/null 2>&1 || true\n')
+             '     if ! "${LAUNCH_ROSTER}" stop "${AGENT_JOB}" >/dev/null 2>&1; then\n')
 
 
 def m_run_no_recheck(d):
@@ -795,6 +842,14 @@ def m_yaml_top_level(d):
              'list="$(ls "$CONFDIR"/amazon-cloudwatch-agent.d/*.yaml 2>/dev/null)"\n', regex=True)
 
 
+def m_no_direct_start(d):
+    sub_once(os.path.join(d, CTL), "          nohup /bin/sh \"${RUN}\" </dev/null >/dev/null 2>&1 &\n", "          :\n")
+
+
+def m_no_direct_stop(d):
+    sub_once(os.path.join(d, CTL), '          [ -z "${pid}" ] || kill -TERM "${pid}" 2>/dev/null || true\n', '          :\n')
+
+
 # name, mutation, the failing check it must cause (a substring), test groups
 MUTATIONS = [
     ("root check by name", m_root_by_name, "baron", ("ctl",)),
@@ -809,10 +864,13 @@ MUTATIONS = [
     ("both: the stop is lost", m_lost_stop, "nothing runs after BACKOFF", ("backoff",)),
     ("setup repoints a foreign /opt", m_setup_takes_opt, "/opt symlink to somewhere else is left alone", ("setup",)),
     ("YAML glob top level only", m_yaml_top_level, "nested YAMLs", ("run",)),
+    ("no direct start before the first boot", m_no_direct_start, "starts the agent directly", ("nojob",)),
+    ("no SIGTERM to a directly started agent", m_no_direct_stop, "stop ends the directly started agent", ("nojob",)),
 ]
 
 GROUPS = (("setup", test_setup), ("ctl", test_ctl), ("run", test_run_wrapper),
-          ("backoff", test_backoff_stop), ("ssm", test_manage_agent))
+          ("backoff", test_backoff_stop), ("ssm", test_manage_agent),
+          ("nojob", test_no_job_before_boot))
 
 
 def run_groups(work, groups=None):
