@@ -1618,8 +1618,13 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
 	locker.Unlock();
 
 	// the transaction doesn't have to be started already
-	if (changeSize && !transaction.IsStarted())
-		transaction.Start(fVolume, BlockNumber());
+	if (changeSize && !transaction.IsStarted()) {
+		status_t status = transaction.Start(fVolume, BlockNumber());
+		if (status != B_OK) {
+			*_length = 0;
+			return status;
+		}
+	}
 
 	WriteLocker writeLocker(fLock);
 
@@ -1637,7 +1642,13 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
 		if (!transaction.IsStarted()
 			&& (uint64)pos + (uint64)length > (uint64)Size()) {
 			writeLocker.Unlock();
-			transaction.Start(fVolume, BlockNumber());
+			// A failed start (cache_start_transaction() can return
+			// B_NO_MEMORY) must not loop back here forever.
+			status_t status = transaction.Start(fVolume, BlockNumber());
+			if (status != B_OK) {
+				*_length = 0;
+				return status;
+			}
 			writeLocker.Lock();
 			continue;
 		}
@@ -1743,6 +1754,17 @@ Inode::WaitForGapFill()
 	write locked, and with no other fill running. Only threads that saw a fill
 	running wait on fGapFillLock, and they do not hold any other lock of this
 	inode while doing so, so acquiring it here cannot deadlock.
+
+	Fills are serialized by the journal, not by this lock: every caller
+	(WriteAt() for an extending write, bfs_write_stat() for a size increase)
+	has started a transaction first, and only one thread can own the volume's
+	journal lock (a recursive_lock, Journal::Lock()) until that transaction is
+	done, which is after the fill has ended. That is what makes it safe to take
+	fLock in EndGapFill() while holding fGapFillLock, the opposite of the order
+	used here: two fills can never run at once, so the inversion cannot form a
+	cycle. The ASSERT(!GapFillRunning()) below is load bearing; a fill path
+	that does not hold a started transaction would break both it and the lock
+	order, and must not be added.
 */
 void
 Inode::BeginGapFill(off_t start, off_t end)
