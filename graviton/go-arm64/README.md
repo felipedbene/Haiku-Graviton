@@ -167,7 +167,7 @@ agent's own vendored modules — no proxy, no cgo bridge.
 The reproduce recipe and a full ledger of every change are in
 [`ssm-agent/`](ssm-agent/) (`README.md`). Since #1177 the port itself lives in
 the fork <https://github.com/felipedbene/amazon-ssm-agent> (branch
-`haiku/3.3.3270.0`, tag `3.3.3270.0-haiku.1`, pinned in `ssm-agent/SOURCE`);
+`haiku/3.3.3270.0`, tag pinned in `ssm-agent/SOURCE`);
 until then it was `ssm-agent/amazon-ssm-agent-haiku-arm64.patch`; proof in [`logs/M3-proof.txt`](logs/M3-proof.txt). 94 files: 87
 are pure build-tag reuse of the existing unix path (Haiku is in Go's `unix`
 tag set), 5 are new/adapted Haiku arms where a libroot syscall is genuinely

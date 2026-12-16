@@ -57,7 +57,11 @@ struct ModelIts {
 	int			hangMaptiAt;		// the queue stops at the Nth MAPTI, no
 									// Stalled bit, and never moves again
 	int			hangDiscardAt;		// the same at the Nth DISCARD
+	int			hangSyncAt;			// ... at the Nth SYNC
+	int			hangInvallAt;		// ... at the Nth INVALL
 	int			discardCount;
+	int			syncCount;
+	int			invallCount;
 	bool		hung;
 	int			submissionsWhileHung;	// CWRITER writes once hung: each
 									// one is a submission that times out
@@ -128,6 +132,10 @@ static bool sVerbose;
 static bigtime_t sTime;
 static int32 sCpuCount;
 static MSIInterface* sInterface;
+// What MPIDR_EL1 reads on the boot CPU; normally CPU 0's, but a test can make
+// it name no redistributor at all (#1215).
+static uint64 sBootMpidr;
+static bool sFailVectorAllocation;
 
 // What a redistributor that bypasses the caches sees of the LPI property
 // table: the bytes as of the last clean to PoC of each, starting as the area's
@@ -156,6 +164,7 @@ reset_world(int32 cpus)
 	sInterface = NULL;
 	sPropertyAtPoc.clear();
 	sCleans.clear();
+	sFailVectorAllocation = false;
 
 	memset(gCPU, 0, sizeof(gCPU));
 	sRds.resize(cpus);
@@ -166,6 +175,7 @@ reset_world(int32 cpus)
 		sRds[i].mpidr = gCPU[i].arch.mpidr;
 		sRds[i].bypassAttrs = GICR_BASER_CACHE_NC;
 	}
+	sBootMpidr = gCPU[0].arch.mpidr;
 }
 
 
@@ -401,6 +411,14 @@ process_queue(ModelIts& its)
 			return;
 		}
 		if (type == GITS_CMD_DISCARD && ++its.discardCount == its.hangDiscardAt) {
+			its.hung = true;
+			return;
+		}
+		if (type == GITS_CMD_SYNC && ++its.syncCount == its.hangSyncAt) {
+			its.hung = true;
+			return;
+		}
+		if (type == GITS_CMD_INVALL && ++its.invallCount == its.hangInvallAt) {
 			its.hung = true;
 			return;
 		}
@@ -671,7 +689,7 @@ gic_clean_dcache_poc(const void* address, size_t size)
 int32 smp_get_num_cpus() { return sCpuCount; }
 void arch_cpu_pause() { sTime += 1000; }
 bigtime_t system_time() { return sTime += 10; }
-uint64 model_read_mpidr() { return gCPU[0].arch.mpidr; }
+uint64 model_read_mpidr() { return sBootMpidr; }
 
 
 extern "C" void
@@ -714,8 +732,10 @@ delete_area(area_id id)
 	ModelArea& area = found->second;
 	if (area.freed)
 		violation("area deleted twice: " + area.name);
-	if (area.memory == NULL)
-		return B_OK;		// a register mapping
+	if (area.memory == NULL) {
+		area.freed = true;	// a register mapping: nothing to check
+		return B_OK;
+	}
 
 	for (const ModelIts& its : sIts) {
 		for (int i = 0; i < GITS_BASER_COUNT; i++) {
@@ -768,6 +788,8 @@ status_t
 allocate_io_interrupt_vectors(int32 count, int32* startVector, interrupt_type,
 	bool)
 {
+	if (sFailVectorAllocation)
+		return B_NO_MEMORY;
 	*startVector = 100;
 	return B_OK;
 }
@@ -1538,6 +1560,153 @@ test_no_downgrade_no_clean()
 }
 
 
+// #1220: the INVALLs that end AllocateVectors() never complete. The LPIs were
+// enabled in the table, but no redistributor was told to re-read it, so the
+// allocation has to fail, not report vectors that may never interrupt.
+static void
+test_final_invall_hang_fails_allocation()
+{
+	reset_world(8);
+	ModelIts& model = add_its(2);
+	add_its(3);
+	GICv3ITS* its = boot();
+	if (its == NULL) {
+		check(false, "Init failed");
+		return;
+	}
+
+	model.hangInvallAt = model.invallCount + 1;
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x10, 2, start, address, data) != B_OK,
+		"AllocateVectors succeeded although its INVALL never completed");
+	check(its_by_id(2)->hung, "the INVALL was never reached");
+	for (uint32 i = 0; i < 2; i++) {
+		check((property_byte(GIC_LPI_BASE + i) & GIC_LPI_CONFIG_ENABLE) == 0,
+			"LPI " + std::to_string(GIC_LPI_BASE + i) + " left enabled");
+	}
+	check(logged("invalidating the LPI configuration for DeviceID 0x10 "
+		"failed"), "failure not reported");
+
+	// Both events are still mapped in the dead ITS's ITT (no DISCARD could
+	// reach it), so their vectors must not be handed to another device.
+	uint32 other;
+	check(its->AllocateVectors(3, 0x20, 1, other, address, data) == B_OK
+		&& address == doorbell(3), "AllocateVectors on the healthy ITS");
+	check(other - start >= 2, "a vector still mapped on the dead ITS was "
+		"handed to another device");
+	check(timed_out_submissions(*its_by_id(2)) == 1, std::to_string(
+		timed_out_submissions(*its_by_id(2))) + " timed-out submissions, want 1");
+	check_no_violations();
+	delete its;
+}
+
+
+// #1215: what an Init() that fails after the ITSes came up must leave behind:
+// every ITS disabled, no valid GITS_BASER or CBASER, and its tables and command
+// queue handed back (Teardown() frees them only once the ITS is quiet and its
+// registers are invalidated, which check_no_violations() also asserts).
+static void
+check_every_its_torn_down(const char* what)
+{
+	check(sInterface == NULL, std::string(what) + ": MSI interface published");
+	for (const ModelIts& model : sIts) {
+		const std::string id = "ITS id " + std::to_string(model.id);
+		check((model.ctlr & GITS_CTLR_ENABLED) == 0, id + " left enabled");
+		for (int i = 0; i < GITS_BASER_COUNT; i++) {
+			check((model.baser[i] & GITS_BASER_VALID) == 0, id
+				+ ": GITS_BASER" + std::to_string(i) + " left valid");
+		}
+		check((model.cbaser & GITS_CBASER_VALID) == 0,
+			id + ": GITS_CBASER left valid");
+	}
+	int leaked = 0;
+	for (const auto& entry : sAreas) {
+		const ModelArea& area = entry.second;
+		if ((area.name == "gicv3-its-table" || area.name == "gicv3-its-cmdq"
+				|| area.name == "intc-gicv3-its") && !area.freed) {
+			leaked++;
+		}
+	}
+	check(leaked == 0, std::string(what) + ": " + std::to_string(leaked)
+		+ " ITS area(s) leaked");
+	check_no_violations();
+}
+
+
+// #1215: _InitLpis() fails because no redistributor matches the boot CPU.
+static void
+test_initlpis_failure_tears_down_its()
+{
+	reset_world(4);
+	add_its(2);
+	add_its(3);
+	sBootMpidr = 0xff00ff;		// an affinity no redistributor reports
+	GICv3ITS* its = boot();
+	check(its == NULL, "Init succeeded with no redistributor for the boot CPU");
+	check(logged("no redistributor for the boot cpu"), "failure not reported");
+	check_every_its_torn_down("after _InitLpis() failed");
+	delete its;
+}
+
+
+// #1220: the SYNC after the last MAPTI never completes. The MAPTI itself was
+// consumed, so the event is mapped: the allocation fails and that vector is
+// treated like the earlier ones (LPI disabled, kept, since DISCARD cannot run).
+static void
+test_last_sync_hang_fails_allocation()
+{
+	reset_world(8);
+	ModelIts& model = add_its(2);
+	add_its(3);
+	GICv3ITS* its = boot();
+	if (its == NULL) {
+		check(false, "Init failed");
+		return;
+	}
+
+	// Each MAPTI is followed by its SYNC: the third SYNC is the last MAPTI's.
+	model.hangSyncAt = model.syncCount + 3;
+	uint32 start, data;
+	uint64 address;
+	check(its->AllocateVectors(2, 0x10, 3, start, address, data) != B_OK,
+		"AllocateVectors succeeded although its last SYNC never completed");
+	check(its_by_id(2)->hung, "the SYNC was never reached");
+	check(its_by_id(2)->itt.size() == 3, "expected all three events mapped, "
+		"found " + std::to_string(its_by_id(2)->itt.size()));
+	for (uint32 i = 0; i < 3; i++) {
+		check((property_byte(GIC_LPI_BASE + i) & GIC_LPI_CONFIG_ENABLE) == 0,
+			"LPI " + std::to_string(GIC_LPI_BASE + i) + " left enabled");
+	}
+
+	uint32 other;
+	check(its->AllocateVectors(3, 0x20, 1, other, address, data) == B_OK,
+		"AllocateVectors on the healthy ITS");
+	check(other - start >= 3, "a vector still mapped on the dead ITS (index "
+		+ std::to_string(other - 100) + ") was handed to another device");
+	check(timed_out_submissions(*its_by_id(2)) == 1, std::to_string(
+		timed_out_submissions(*its_by_id(2))) + " timed-out submissions, want 1");
+	check_no_violations();
+	delete its;
+}
+
+
+// #1215: the same once LPIs are up, when the kernel has no vectors to give.
+static void
+test_vector_failure_tears_down_its()
+{
+	reset_world(4);
+	add_its(2);
+	add_its(3);
+	sFailVectorAllocation = true;
+	GICv3ITS* its = boot();
+	check(its == NULL, "Init succeeded with no interrupt vectors");
+	check(logged("unable to allocate interrupt vectors"), "failure not reported");
+	check_every_its_torn_down("after allocate_io_interrupt_vectors() failed");
+	delete its;
+}
+
+
 struct Test {
 	const char*	name;
 	void		(*run)();
@@ -1566,6 +1735,13 @@ static const Test kTests[] = {
 	{ "1216-downgraded-share-only", test_downgraded_share_only },
 	{ "1216-downgraded-outer-shareable", test_downgraded_outer_shareable },
 	{ "1216-downgraded-pendbaser-only", test_downgraded_pendbaser_only },
+	{ "1220-final-invall-hang-fails-allocation",
+		test_final_invall_hang_fails_allocation },
+	{ "1220-last-sync-hang-fails-allocation",
+		test_last_sync_hang_fails_allocation },
+	{ "1215-initlpis-failure-tears-down-its",
+		test_initlpis_failure_tears_down_its },
+	{ "1215-vector-failure-tears-down-its", test_vector_failure_tears_down_its },
 };
 
 

@@ -1,0 +1,104 @@
+927d6eb cloudwatch-agent: ship common-config.toml; config-downloader needs it (Refs #1205)
+== local tag on the fork checkout (builder only, not pushed) ==
+== negative: SRC with a stray file ==
+build-hpkg.sh: /boot/home/cw-src has modified, untracked or ignored files: ?? stray
+rc=1
+== build-hpkg.sh ==
+patched github.com/edsrzf/mmap-go@v1.2.1-0.20241212181136-fad1cd13edbd
+patched github.com/mattn/go-isatty@v0.0.20
+patched github.com/prometheus/prometheus@v0.311.2-0.20260409145810-72293ff1d2e0
+patched golang.org/x/sys@v0.49.0
+patched gopkg.in/fsnotify.v1@v1.4.7
+== amazon-cloudwatch-agent ==
+== config-translator ==
+== config-downloader ==
+== built v1.300075.0-haiku.2 for haiku/arm64 in /tmp/amazon-cloudwatch-agent-build.wbEvV8/out ==
+agent version: CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64)
+source digest: sha256:d85e9494228fe13d0eed6d681ebbbe3e808308ac0249aeed0c069c7e0b8bee0c
+== package create (-z zlib) ==
+----- Package Info ----------------
+header size:                     80
+heap size:                 54967932
+TOC size:                       991
+package attributes size:       1273
+total size:                54968012
+-----------------------------------
+-rw-r--r-- 1 baron root 54968012 Dec 16 02:46 /boot/home/amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+57bfae4b7c99eaa19fc93972c5464822825e79bb6da097d90bee18b566083a66  /boot/home/amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg
+go version go1.26.1 haiku/arm64
+amazon-cloudwatch-agent sha256 c5ac52d702844e03494ba1cadee25ccd0beb8ae61724d70593569049f7c9c394
+config-translator sha256 1e4c6ba281baf8850d81c7bdd3e36de82a4e47fa55c3d0b9d2f8a0d67e56039a
+config-downloader sha256 91367fa2ce13bb42218713ad3d402717092a950ff5fab95017f0fd71a72a54c9
+
+real	0m58.192s
+user	0m31.131s
+sys	0m19.568s
+== package list ==
+package-attributes:
+	name: amazon_cloudwatch_agent
+	summary: Amazon CloudWatch agent (amazon-cloudwatch-agent) for DeBeOS on Graviton
+	description: The real upstream Amazon CloudWatch agent (github.com/aws/amazon-cloudwatch-agent, tag v1.300075.0, MIT), built for DeBeOS (Haiku) arm64 from the felipedbene/amazon-cloudwatch-agent fork with the DeBeOS haiku/arm64 Go toolchain. Ships CloudWatch Logs (file tailing), StatsD and collectd listeners and EMF, configured with amazon-cloudwatch-agent-ctl or the AmazonCloudWatch-ManageAgent SSM document (fetch-config from SSM Parameter Store, start, stop, status). OPT-IN: the agent does not run until it is configured and started; ctl start keeps it on across reboots, ctl stop turns it off. Host metric inputs (cpu, mem, disk, net, swap, processes, ...) are dropped on Haiku with a log line until gopsutil has a Haiku backend; host metrics come from debeos_cloudwatch (DeBeOS/Host), which this package does not replace. DeBeOS-Source-Digest: sha256:d85e9494228fe13d0eed6d681ebbbe3e808308ac0249aeed0c069c7e0b8bee0c
+	vendor: DeBeOS
+	packager: DeBeOS <debeos@debene.dev>
+	architecture: arm64
+	version: 1.300075.0-1
+	copyright: Amazon.com, Inc. or its affiliates
+	copyright: 2015-2019 InfluxData Inc.
+	license: MIT
+	URL: https://github.com/aws/amazon-cloudwatch-agent
+	provides: amazon_cloudwatch_agent = 1.300075.0
+	provides: cmd:amazon_cloudwatch_agent_ctl = 1.300075.0
+	requires: haiku
+bin                                      0  2026-12-16 02:46:09  drwxr-xr-x
+  amazon-cloudwatch-agent-ctl            0  2026-12-16 02:46:09  lrwxrwxrwx  -> ../data/amazon_cloudwatch_agent/bin/amazon-cloudwatch-agent-ctl
+data                                     0  2026-12-16 02:46:06  drwxr-xr-x
+  amazon_cloudwatch_agent                0  2026-12-16 02:46:09  drwxr-xr-x
+    NOTICE                              96  2026-12-16 02:46:09  -rw-r--r--
+    THIRD-PARTY                     170731  2026-12-16 02:46:09  -rw-r--r--
+    bin                                  0  2026-12-16 02:46:09  drwxr-xr-x
+      CWAGENT_VERSION                   19  2026-12-16 02:46:09  -rw-r--r--
+      amazon-cloudwatch-agent     212402444  2026-12-16 02:46:09  -r-xr-xr-x
+      amazon-cloudwatch-agent-ctl     18240  2026-12-16 02:46:09  -r-xr-xr-x
+      amazon-cloudwatch-agent-run      2631  2026-12-16 02:46:09  -r-xr-xr-x
+      amazon-cloudwatch-agent-setup      3861  2026-12-16 02:46:09  -r-xr-xr-x
+      config-downloader            2359564  2026-12-16 02:46:09  -r-xr-xr-x
+      config-translator            2359564  2026-12-16 02:46:09  -r-xr-xr-x
+    common-config.toml                 959  2026-12-16 02:46:09  -rw-r--r--
+    source-manifest                   1589  2026-12-16 02:46:09  -rw-r--r--
+    toolchain                          308  2026-12-16 02:46:10  -rw-r--r--
+  launch                                 0  2026-12-16 02:46:09  drwxr-xr-x
+    amazon_cloudwatch_agent           2428  2026-12-16 02:46:09  -rw-r--r--
+  licenses                               0  2026-12-16 02:46:09  drwxr-xr-x
+    MIT                               1148  2026-12-16 02:46:09  -rw-r--r--
+.PackageInfo                          1421  2026-12-16 02:46:10  -rw-r--r--
+	description: The real upstream Amazon CloudWatch agent (github.com/aws/amazon-cloudwatch-agent, tag v1.300075.0, MIT), built for DeBeOS (Haiku) arm64 from the felipedbene/amazon-cloudwatch-agent fork with the DeBeOS haiku/arm64 Go toolchain. Ships CloudWatch Logs (file tailing), StatsD and collectd listeners and EMF, configured with amazon-cloudwatch-agent-ctl or the AmazonCloudWatch-ManageAgent SSM document (fetch-config from SSM Parameter Store, start, stop, status). OPT-IN: the agent does not run until it is configured and started; ctl start keeps it on across reboots, ctl stop turns it off. Host metric inputs (cpu, mem, disk, net, swap, processes, ...) are dropped on Haiku with a log line until gopsutil has a Haiku backend; host metrics come from debeos_cloudwatch (DeBeOS/Host), which this package does not replace. DeBeOS-Source-Digest: sha256:d85e9494228fe13d0eed6d681ebbbe3e808308ac0249aeed0c069c7e0b8bee0c
+	version: 1.300075.0-1
+	provides: amazon_cloudwatch_agent = 1.300075.0
+	provides: cmd:amazon_cloudwatch_agent_ctl = 1.300075.0
+	requires: haiku
+== check-pool ==
+ok: amazon_cloudwatch_agent-1.300075.0-1-arm64.hpkg was built from this tree's source (sha256:d85e9494228fe13d0eed6d681ebbbe3e808308ac0249aeed0c069c7e0b8bee0c)
+rc=0
+== translator smoke with .tmp (mixed) ==
+2026/12/16 02:46:33 I! metrics_collected.cpu is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:46:33 I! metrics_collected.mem is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:46:33 I! metrics_collected.processes is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+haiku: host metric inputs not supported yet, dropped: [cpu mem processes] (Haiku-Graviton#1205)
+2026/12/16 02:46:33 Configuration validation first phase succeeded
+-- toml inputs:
+19:  [[inputs.logfile]]
+23:    [[inputs.logfile.file_config]]
+33:  [[inputs.statsd]]
+amazon-cloudwatch-agent.yaml
+common.toml
+env-config.json
+in
+log-config.json
+out.toml
+CWAgent/1.300075.0-haiku.2 (go1.26.1; haiku; arm64)
+The given config: /boot/home/cw-smoke/out.toml is valid
+-- config-downloader default:
+Executing /boot/system/non-packaged/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent with arguments: [config-downloader -download-source default -output-dir /boot/home/cw-smoke/dl -config /boot/home/cw-smoke/common.toml -multi-config default -mode ec2]I! Trying to detect region from ec2
+D! [EC2] Found active network interface
+default.tmp
+JOB3-DONE

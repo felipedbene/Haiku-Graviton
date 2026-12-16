@@ -1,0 +1,53 @@
+== go test (haiku native, overlay modfile) ==
+=== RUN   TestDropUnsupportedHostMetricsHaikuKeepsStatsd
+2026/12/16 02:40:28 I! metrics_collected.cpu is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:40:28 I! metrics_collected.disk is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:40:28 I! metrics_collected.mem is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:40:28 I! metrics_collected.processes is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+--- PASS: TestDropUnsupportedHostMetricsHaikuKeepsStatsd (0.00s)
+=== RUN   TestDropUnsupportedHostMetricsHaikuRemovesEmptyMetrics
+2026/12/16 02:40:28 I! metrics_collected.cpu is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:40:28 I! metrics_collected.netstat is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:40:28 I! metrics_collected.swap is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:40:28 I! no supported metrics input is left on haiku; the agent runs without a metrics pipeline (logs, if configured, are unaffected).
+--- PASS: TestDropUnsupportedHostMetricsHaikuRemovesEmptyMetrics (0.00s)
+=== RUN   TestDropUnsupportedHostMetricsOtherOSUnchanged
+--- PASS: TestDropUnsupportedHostMetricsOtherOSUnchanged (0.00s)
+=== RUN   TestDropUnsupportedHostMetricsNoMetricsSection
+--- PASS: TestDropUnsupportedHostMetricsNoMetricsSection (0.00s)
+=== RUN   TestHaikuDroppedSummary
+--- PASS: TestHaikuDroppedSummary (0.00s)
+PASS
+ok  	github.com/aws/amazon-cloudwatch-agent/translator/cmdutil	0.085s
+ok  	github.com/aws/amazon-cloudwatch-agent/translator/cmdutil	0.895s
+ok  	github.com/aws/amazon-cloudwatch-agent/translator/config	0.027s
+== mutation: dropUnsupportedHostMetrics returns early ==
+42:	if true || goos != "haiku" || jsonConfig == nil {
+--- FAIL: TestDropUnsupportedHostMetricsHaikuKeepsStatsd (0.00s)
+--- FAIL: TestDropUnsupportedHostMetricsHaikuRemovesEmptyMetrics (0.00s)
+FAIL
+FAIL	github.com/aws/amazon-cloudwatch-agent/translator/cmdutil	0.082s
+FAIL
+== translator smoke (native binary, mixed config) ==
+Starting config-translator, this will map back to a call to amazon-cloudwatch-agent
+Executing /boot/system/non-packaged/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent with arguments: [config-translator -multi-config default -input-dir /boot/home/cw-smoke/in -output /boot/home/cw-smoke/out.toml -mode ec2]2026/12/16 02:42:13 No json config files found, use the default one
+2026/12/16 02:42:13 I! metrics_collected.disk is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:42:13 I! metrics_collected.mem is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:42:13 I! no supported metrics input is left on haiku; the agent runs without a metrics pipeline (logs, if configured, are unaffected).
+haiku: host metric inputs not supported yet, dropped: [disk mem] (Haiku-Graviton#1205)
+2026/12/16 02:42:13 I! Valid Json input schema.
+I! Trying to detect region from ec2
+D! [EC2] Found active network interface
+2026/12/16 02:42:13 Configuration validation first phase succeeded
+-- toml inputs:
+0
+-- all-host-metrics config:
+2026/12/16 02:42:13 I! metrics_collected.disk is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:42:13 I! metrics_collected.mem is not supported on haiku yet (no gopsutil backend, Haiku-Graviton#1205); dropped from the config. DeBeOS host metrics come from debeos-cloudwatch (namespace DeBeOS/Host).
+2026/12/16 02:42:13 I! no supported metrics input is left on haiku; the agent runs without a metrics pipeline (logs, if configured, are unaffected).
+haiku: host metric inputs not supported yet, dropped: [disk mem] (Haiku-Graviton#1205)
+-- config-downloader default:
+Starting config-downloader, this will map back to a call to amazon-cloudwatch-agent
+Executing /boot/system/non-packaged/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent with arguments: [config-downloader -multi-config default -mode ec2 -download-source default -output-dir /boot/home/cw-smoke/dl -config /boot/home/cw-smoke/common.toml]2026/12/16 02:42:13 E! failed to open Common Config: open /boot/home/cw-smoke/common.toml: no such file or directory
+E! config-downloader process exited with non-zero status: 1
+JOB2-DONE

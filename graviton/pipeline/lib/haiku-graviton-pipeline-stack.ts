@@ -8,7 +8,11 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import { HaikuPipelineConfig, regionalName } from './config';
+import {
+  HaikuPipelineConfig, regionalName,
+  NATIVE_BUILDER_TYPES, NATIVE_BUILDER_DISK_GIB,
+  NATIVE_BUILDER_DISK_IOPS, NATIVE_BUILDER_DISK_MBPS,
+} from './config';
 
 /** The tag key that marks a snapshot as the native parity gate's own (issue 1133). */
 export const PARITY_MARKER_KEY = 'parity-reference';
@@ -1106,8 +1110,14 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
       HG_PARITY_PROFILE: { value: parityProfileName },
       HG_NATIVE_SG: { value: sg.securityGroupId },
       HG_NATIVE_VPC_NAME: { value: cfg.testVpcName },
-      HG_NATIVE_TYPES: { value: cfg.nativeBuilderTypes ?? 'c8g.4xlarge,c7g.4xlarge,m8g.4xlarge' },
-      HG_NATIVE_DISK_GIB: { value: cfg.nativeBuilderDiskGib ?? '150' },
+      // The fallbacks name the SAME constants loadConfig defaults from, so this
+      // file cannot drift from config.ts. They used to be literals here, which
+      // meant the driver's own default was dead -- this env var is always set,
+      // so changing the driver alone changed nothing (PR #1249 review).
+      HG_NATIVE_TYPES: { value: cfg.nativeBuilderTypes ?? NATIVE_BUILDER_TYPES },
+      HG_NATIVE_DISK_GIB: { value: cfg.nativeBuilderDiskGib ?? NATIVE_BUILDER_DISK_GIB },
+      HG_NATIVE_DISK_IOPS: { value: cfg.nativeBuilderDiskIops ?? NATIVE_BUILDER_DISK_IOPS },
+      HG_NATIVE_DISK_MBPS: { value: cfg.nativeBuilderDiskMbps ?? NATIVE_BUILDER_DISK_MBPS },
       HG_SOURCE_REPO: { value: `https://github.com/${cfg.repoOwner}/${cfg.repoName}.git` },
       HAIKU_GRAVITON_BUCKET: { value: cfg.ssmOutBucketName },
     };
