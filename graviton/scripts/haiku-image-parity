@@ -20,6 +20,19 @@ Any difference in 1-3 is a FAILURE (exit 1). Size drift -- container size,
 payload size, entries whose size differs -- is reported per package as
 INFORMATION and never fails the gate.
 
+Package content (issue 1254)
+----------------------------
+1-3 never read a package's bytes, so an image whose amazon_ssm_agent carried an
+8 MiB hole of zeros passed this gate and reached a registered AMI (#1254). The
+packages that come from the hpkg pool are copied onto the image verbatim, so
+for those a byte comparison is exact: with `--pool-sha256 FILE` (sha256sum
+format, `<hex>  <file name>`, one line per pool hpkg) every package in
+system/packages of EACH image whose file name is in FILE must have that sha256,
+or the gate FAILS (exit 1). A FILE that names no package on an image is an
+input error (exit 2): a name mismatch must not read as "nothing to check".
+Packages the bake builds itself (haiku, haiku_devel, ...) are not in the pool;
+they are counted as unchecked in the report.
+
 Sources
 -------
 Each of <A> and <B> is one of:
@@ -61,11 +74,15 @@ Usage
   haiku-image-parity <A> <B>                  compare; exit 0 parity, 1 differ
   haiku-image-parity --manifest <A> -o a.json write A's manifest and exit
   haiku-image-parity --json <A> <B>           machine-readable report on stdout
-Exit codes: 0 parity, 1 list/set difference, 2 usage, tool or input error
-(including an unreadable directory, an unparsable listing and a bad manifest).
+  haiku-image-parity --pool-sha256 pool.sha256 <A> <B>
+                                              also check pool packages' bytes
+Exit codes: 0 parity, 1 list/set or pool content difference, 2 usage, tool or
+input error (including an unreadable directory, an unparsable listing, a bad
+manifest and a pool list that names no package of an image).
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -200,7 +217,16 @@ def read_hpkg(tool, path):
     rows, name, version = parse_package_list(_package_list(tool, [], path))
     entries = merge_listings(paths, rows, path)
     return {"file": os.path.basename(path), "name": name, "version": version,
-            "container_size": os.path.getsize(path), "entries": entries}
+            "container_size": os.path.getsize(path), "entries": entries,
+            "sha256": file_sha256(path)}
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 def walk_tree(root):
@@ -314,10 +340,69 @@ def validate_manifest(man, src):
                 bad("package %r: %s missing or wrong type" % (n, k))
         if not p["entries"]:
             bad("package %r has no entries" % n)
+        if "sha256" in p and not _is_sha256(p["sha256"]):
+            bad("package %r: sha256 is not 64 hex digits" % n)
         for e, v in p["entries"].items():
             if not isinstance(v, dict) or not isinstance(v.get("size"), int) \
                     or v.get("type") not in ("-", "d", "l", "?"):
                 bad("package %r entry %r malformed" % (n, e))
+
+
+def _is_sha256(v):
+    return isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) is not None
+
+
+def load_pool_digests(path):
+    """Read a sha256sum-format list: {file name: sha256}. Any line that is not
+    `<64 hex>  <name>` (an optional `*` before the name, as sha256sum -b
+    writes it) is an input error, and so is an empty list or a name listed
+    twice with different digests."""
+    pool = {}
+    try:
+        with open(path) as f:
+            lines = f.read().splitlines()
+    except OSError as e:
+        raise ParityError("--pool-sha256 %s: %s" % (path, e.strerror))
+    for i, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        m = re.fullmatch(r"([0-9a-fA-F]{64}) [ *](.+)", line)
+        if not m:
+            raise ParityError("--pool-sha256 %s:%d: not `<sha256>  <name>`: %r"
+                              % (path, i, line))
+        digest, name = m.group(1).lower(), os.path.basename(m.group(2))
+        if pool.get(name, digest) != digest:
+            raise ParityError("--pool-sha256 %s: %s listed with two digests"
+                              % (path, name))
+        pool[name] = digest
+    if not pool:
+        raise ParityError("--pool-sha256 %s: no digests" % path)
+    return pool
+
+
+def check_pool(man, pool, label):
+    """Compare every package of one manifest whose file name the pool lists
+    with the pool digest. Returns (failures, checked, unchecked file names)."""
+    failures, checked, unchecked = [], 0, []
+    for n in sorted(man["packages"]):
+        p = man["packages"][n]
+        f = p.get("file") or "%s-%s.hpkg" % (n, p["version"])
+        if f not in pool:
+            unchecked.append(f)
+            continue
+        if not _is_sha256(p.get("sha256")):
+            raise ParityError("%s: no sha256 for %s (a manifest written before "
+                              "--pool-sha256 existed?)" % (label, f))
+        checked += 1
+        if p["sha256"] != pool[f]:
+            failures.append("package content differs from the pool: %s: %s/%s "
+                            "(image %s, pool %s)" % (label, PACKAGES_DIR, f,
+                                                     p["sha256"], pool[f]))
+    if not checked:
+        raise ParityError("%s: --pool-sha256 names none of its %d packages; "
+                          "refusing to report an unchecked image as clean"
+                          % (label, len(man["packages"])))
+    return failures, checked, unchecked
 
 
 def load_source(src):
@@ -341,10 +426,19 @@ def load_source(src):
 # --------------------------------------------------------------------------
 # comparing two manifests
 
-def compare(a, b):
+def compare(a, b, pool=None):
     """Return the report dict. report["failures"] is the list of list/set
-    differences; empty means parity. report["drift"] is information only."""
+    differences, and with a pool of digest mismatches; empty means parity.
+    report["drift"] is information only."""
     failures = []
+    pool_report = None
+    if pool is not None:
+        pool_report = {}
+        for side, man in (("A", a), ("B", b)):
+            f, checked, unchecked = check_pool(man, pool, side)
+            failures.extend(f)
+            pool_report[side] = {"checked": checked, "mismatched": len(f),
+                                 "unchecked": unchecked}
 
     fa, fb = a["files"], b["files"]
     for p in sorted(set(fa) - set(fb)):
@@ -393,7 +487,7 @@ def compare(a, b):
     return {"a": a.get("source"), "b": b.get("source"),
             "files_a": len(fa), "files_b": len(fb),
             "packages_a": len(pa), "packages_b": len(pb),
-            "failures": failures, "drift": drift}
+            "failures": failures, "drift": drift, "pool": pool_report}
 
 
 def _pct(x, y):
@@ -418,13 +512,22 @@ def print_report(r, out=sys.stdout):
                 d["package"], d["same_size"], d["entries"], d["payload_a"],
                 d["payload_b"], _pct(d["payload_a"], d["payload_b"]),
                 _pct(d["container_a"], d["container_b"])))
+    if r.get("pool"):
+        w("\npool content (sha256 against --pool-sha256):\n")
+        for side in ("A", "B"):
+            p = r["pool"][side]
+            w("  %s: %d package(s) checked, %d differ; not in the pool "
+              "(unchecked): %s\n" % (side, p["checked"], p["mismatched"],
+                                      ", ".join(p["unchecked"]) or "none"))
     if r["failures"]:
-        w("\nFAIL: %d list/set difference(s)\n" % len(r["failures"]))
+        w("\nFAIL: %d difference(s)\n" % len(r["failures"]))
         for f in r["failures"]:
             w("  %s\n" % f)
     else:
         w("\nPASS: same file list, same package set and versions, same entry "
-          "names in every hpkg\n")
+          "names in every hpkg%s\n" % (
+              ", every pool package byte-identical to the pool"
+              if r.get("pool") else ""))
 
 
 def main(argv=None):
@@ -438,6 +541,9 @@ def main(argv=None):
     ap.add_argument("-o", "--output", help="manifest output file")
     ap.add_argument("--json", action="store_true",
                     help="print the comparison report as JSON")
+    ap.add_argument("--pool-sha256", metavar="FILE",
+                    help="sha256sum list of the hpkg pool: every package of "
+                         "either image that it names must match it")
     args = ap.parse_args(argv)
     try:
         if args.manifest:
@@ -453,13 +559,14 @@ def main(argv=None):
             return 0
         if len(args.sources) != 2:
             ap.error("need exactly two SRCs to compare")
+        pool = load_pool_digests(args.pool_sha256) if args.pool_sha256 else None
         a = load_source(args.sources[0])
         b = load_source(args.sources[1])
+        r = compare(a, b, pool)
     except (ParityError, OSError) as e:
         # never let a tool/input problem read as a parity verdict (exit 1)
         sys.stderr.write("haiku-image-parity: %s\n" % e)
         return 2
-    r = compare(a, b)
     if args.json:
         print(json.dumps(r, indent=1, sort_keys=True))
     else:

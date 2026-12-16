@@ -22,6 +22,10 @@ What it pins, because each one is a way to leak an instance or pass a bad image:
   * parity passes only on the checker's `PARITY-RC 0`, fails on 1, fails CLOSED
     on anything else, writes both raws with haiku-raw-to-snapshot under ONE
     deadline, and always deletes both snapshots -- also one whose upload failed;
+  * parity digests every pool hpkg on the CodeBuild host (one sequential
+    stream each, never on a DeBeOS box: #1146) and hands exactly that sha256
+    list to the checker's --pool-sha256 (#1254); an unlistable, empty or
+    unreadable pool fails closed before any snapshot or host exists;
   * the stale sweep reaps only this pipeline's instances of the same mode older
     than the cutoff;
   * the builder AMI must carry builder-canonical=true;
@@ -37,6 +41,8 @@ What it pins, because each one is a way to leak an instance or pass a bad image:
 Exit status: 0 pass; 1 an assertion failed.
 """
 import argparse
+import base64
+import hashlib
 import json
 import os
 import re
@@ -170,6 +176,13 @@ sys.exit(ans.get("rc", 0))
 '''
 
 
+POOL_LS = ("2026-12-16 18:29:50   36908694 amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg\n"
+           "2026-12-15 18:39:13   34623915 aws_cli-2.44.0-3-arm64.hpkg\n"
+           "2026-12-15 18:39:13        120 README.txt\n")
+POOL_SHA256 = ("%s  amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg\n%s  aws_cli-2.44.0-3-arm64.hpkg\n"
+               % (hashlib.sha256(b"ssm-agent-bytes").hexdigest(), hashlib.sha256(b"aws-cli-bytes").hexdigest()))
+
+
 def base_scenario():
     return {
         "ssm get-parameter": "ami-0builder000000000",
@@ -186,6 +199,10 @@ def base_scenario():
         "ssm:poll": [{"out": "running 123 1\n=== t pass1\n"}, {"out": "done 0 2\n=== t finished\n"}],
         "ssm:tail": {"out": "--- timings (s)\npass1 184\n", "rc": 0},
         "s3api head-object": str(ROOT_BYTES),
+        # The pool the parity gate digests (#1254): two hpkgs and a non-hpkg.
+        "s3 ls": {"out": POOL_LS},
+        "s3 cp#hpkg-pool/amazon_ssm_agent-": {"out": "ssm-agent-bytes"},
+        "s3 cp#hpkg-pool/aws_cli-": {"out": "aws-cli-bytes"},
     }
 
 
@@ -576,7 +593,9 @@ def parity_common(calls, label):
     dels = " ".join(" ".join(a) for a in aws_calls(calls, "ec2 delete-snapshot"))
     check("snap-0000000000native" in dels and "snap-000000000000ref" in dels,
           "%s: both parity snapshots are deleted" % label)
-    check(not aws_calls(calls, "ec2 import-snapshot") and not aws_calls(calls, "s3 cp")
+    uploads = [a for a in aws_calls(calls, "s3 cp")
+               if not (len(a) >= 4 and a[2].startswith("s3://work-bucket/hpkg-pool/") and a[3] == "-")]
+    check(not aws_calls(calls, "ec2 import-snapshot") and not uploads
           and not aws_calls(calls, "s3 rm"), "%s: no VM Import, no reference upload" % label)
 
 
@@ -642,6 +661,41 @@ def case_parity_pass(driver):
     else:
         check(False, "parity host: the disk lookup is by GPT GUID (no NVME= block in the script)")
     parity_common(calls, "parity pass")
+
+
+def case_parity_pool(driver):
+    """#1254: the pool's digests are taken on THIS host and travel to the box."""
+    p, calls, res = run_driver("parity", parity_scenario("PASS\nPARITY-RC 0\n", 0), driver,
+                               {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    reads = [a[2] for a in aws_calls(calls, "s3 cp")]
+    check(reads == ["s3://work-bucket/hpkg-pool/amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg",
+                    "s3://work-bucket/hpkg-pool/aws_cli-2.44.0-3-arm64.hpkg"],
+          "parity pool: every hpkg of the pool (and nothing else) is read on the CodeBuild host (%s)" % reads)
+    par = [c for c in calls if c.get("kind") == "parity"]
+    script = par[0]["script"] if par else ""
+    m = re.search(r"printf '%s' '([A-Za-z0-9+/=]+)' \| base64 -d \| python3 -c '([^']*)' > \"\$W/pool.sha256\"", script)
+    got = None
+    if m:
+        # Run the box's own unpack line on the payload, as the box would.
+        u = subprocess.run(["python3", "-c", m.group(2)], input=base64.b64decode(m.group(1)),
+                           capture_output=True)
+        got = u.stdout.decode() if u.returncode == 0 else None
+    check(got == POOL_SHA256, "parity pool: the box unpacks exactly the pool's sha256 list (%r)" % got)
+    check('--pool-sha256 "$W/pool.sha256" /native-image /codebuild-image' in script,
+          "parity pool: the checker runs with --pool-sha256")
+    check(p.returncode == 0 and len(script) < 60000,
+          "parity pool: the request stays under ssm-run's 64 KiB inline limit, with room (%d)" % len(script))
+
+    for label, change, needle in (
+            ("unlistable", {"s3 ls": {"out": "", "err": "AccessDenied", "rc": 1}}, "cannot list s3://work-bucket/hpkg-pool/"),
+            ("empty", {"s3 ls": {"out": "2026-12-15 18:39:13        120 README.txt\n"}}, "no hpkg under"),
+            ("unreadable", {"s3 cp#hpkg-pool/aws_cli-": {"out": "", "err": "NoSuchKey", "rc": 1}},
+             "cannot read s3://work-bucket/hpkg-pool/aws_cli-2.44.0-3-arm64.hpkg")):
+        sc = parity_scenario("PARITY-RC 0\n", 0)
+        sc.update(change)
+        p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+        check(p.returncode == 1 and needle in p.stderr and parity_nothing_created(calls),
+              "parity pool: an %s pool fails closed before any snapshot or host (%s)" % (label, p.stderr.strip()[-160:]))
 
 
 def case_parity_fail(driver):
@@ -900,6 +954,7 @@ def main():
     print("== driver: parity")
     case_parity_pass(DRIVER)
     case_parity_fail(DRIVER)
+    case_parity_pool(DRIVER)
     case_parity_no_verdict(DRIVER)
     case_parity_bad_key(DRIVER)
     case_parity_upload_failed(DRIVER)
