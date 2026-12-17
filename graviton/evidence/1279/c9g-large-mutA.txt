@@ -1,0 +1,305 @@
+== arm mutA, hrev59996 Dec 17 2026 16:11:31
+bcb996bbaae43facbf9124bafc56519c552981947b1de676f699015ca1e6967d  /boot/system/kernel_arm64
+cpu: 2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+== [1] ./cacherace1279 self /boot/home/t1281 512
+cacherace1279 self: PASS, 512 MiB, 0 failed and 0 short writes, 0 bad words
+   rc=0
+== [2] ./cacherace1279 shortcount /boot/home/t1281
+  cached range: pwrite(8 pages, last 4 unmapped) = 16384 (ok), want 16384, the rest of the file unchanged: ok
+  new range: pwrite(8 pages, last 4 unmapped) = 16384 (ok), want 16384 or EFAULT: ok
+cacherace1279 shortcount: PASS
+   rc=0
+== [3] ./cacherace1279 unmapped /boot/home/t1281 256
+  pwrite(unmapped, 262144, 0) = -1 (Bad address); file size 0; 0 RAM-poison words, 0 other non-zero words
+  pwrite(unmapped, 262144, 100) = -1 (Bad address); file size 0; 0 RAM-poison words, 0 other non-zero words
+cacherace1279 unmapped: PASS, 256 KiB, 0 writes reported full success, 0 RAM-poison words, 0 other non-zero words
+   rc=0
+== [4] ./cacherace1279 truncate /boot/home/t1281 30 16
+cacherace1279 truncate: PASS, 30 s, 16 readers (13230 reads), 4 shrink/grow cycles, 0 bad words in the lower half, 10251711 other non-zero words in the upper half
+   rc=0
+== [5] ./pwrite1146 /boot/home/t1281 30 16 64 256
+round 0: chunk 6 (offset 1572864): 32768 zero words, 0 wrong words, first bad byte at +0
+round 0: chunk 11 (offset 2883584): 32768 zero words, 0 wrong words, first bad byte at +0
+round 2: chunk 57 (offset 14942208): 32768 zero words, 0 wrong words, first bad byte at +0
+round 3: chunk 50 (offset 13107200): 32768 zero words, 0 wrong words, first bad byte at +0
+round 3: chunk 51 (offset 13369344): 32768 zero words, 0 wrong words, first bad byte at +0
+round 3: chunk 52 (offset 13631488): 32768 zero words, 0 wrong words, first bad byte at +0
+round 3: chunk 53 (offset 13893632): 32768 zero words, 0 wrong words, first bad byte at +0
+round 3: chunk 54 (offset 14155776): 32768 zero words, 0 wrong words, first bad byte at +0
+round 3: chunk 55 (offset 14417920): 32768 zero words, 0 wrong words, first bad byte at +0
+round 3: chunk 56 (offset 14680064): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 3 (offset 786432): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 7 (offset 1835008): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 9 (offset 2359296): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 11 (offset 2883584): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 14 (offset 3670016): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 16 (offset 4194304): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 17 (offset 4456448): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 18 (offset 4718592): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 20 (offset 5242880): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 21 (offset 5505024): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 24 (offset 6291456): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 25 (offset 6553600): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 27 (offset 7077888): 32768 zero words, 0 wrong words, first bad byte at +0
+round 4: chunk 47 (offset 12320768): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 31 (offset 8126464): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 32 (offset 8388608): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 34 (offset 8912896): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 35 (offset 9175040): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 36 (offset 9437184): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 37 (offset 9699328): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 38 (offset 9961472): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 39 (offset 10223616): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 40 (offset 10485760): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 41 (offset 10747904): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 42 (offset 11010048): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 43 (offset 11272192): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 44 (offset 11534336): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 45 (offset 11796480): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 46 (offset 12058624): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 47 (offset 12320768): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 48 (offset 12582912): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 49 (offset 12845056): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 50 (offset 13107200): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 51 (offset 13369344): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 52 (offset 13631488): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 53 (offset 13893632): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 54 (offset 14155776): 32768 zero words, 0 wrong words, first bad byte at +0
+round 5: chunk 55 (offset 14417920): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 13 (offset 3407872): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 14 (offset 3670016): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 15 (offset 3932160): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 16 (offset 4194304): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 17 (offset 4456448): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 18 (offset 4718592): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 19 (offset 4980736): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 20 (offset 5242880): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 21 (offset 5505024): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 22 (offset 5767168): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 23 (offset 6029312): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 24 (offset 6291456): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 25 (offset 6553600): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 26 (offset 6815744): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 27 (offset 7077888): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 28 (offset 7340032): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 29 (offset 7602176): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 30 (offset 7864320): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 31 (offset 8126464): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 32 (offset 8388608): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 33 (offset 8650752): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 34 (offset 8912896): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 35 (offset 9175040): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 36 (offset 9437184): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 37 (offset 9699328): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 38 (offset 9961472): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 39 (offset 10223616): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 40 (offset 10485760): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 41 (offset 10747904): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 42 (offset 11010048): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 43 (offset 11272192): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 44 (offset 11534336): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 45 (offset 11796480): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 46 (offset 12058624): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 47 (offset 12320768): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 48 (offset 12582912): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 49 (offset 12845056): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 50 (offset 13107200): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 51 (offset 13369344): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 52 (offset 13631488): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 53 (offset 13893632): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 54 (offset 14155776): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 55 (offset 14417920): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 56 (offset 14680064): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 57 (offset 14942208): 32768 zero words, 0 wrong words, first bad byte at +0
+round 6: chunk 58 (offset 15204352): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 7 (offset 1835008): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 9 (offset 2359296): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 10 (offset 2621440): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 12 (offset 3145728): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 14 (offset 3670016): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 15 (offset 3932160): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 16 (offset 4194304): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 17 (offset 4456448): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 18 (offset 4718592): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 21 (offset 5505024): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 22 (offset 5767168): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 24 (offset 6291456): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 26 (offset 6815744): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 27 (offset 7077888): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 28 (offset 7340032): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 29 (offset 7602176): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 31 (offset 8126464): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 32 (offset 8388608): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 33 (offset 8650752): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 35 (offset 9175040): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 36 (offset 9437184): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 37 (offset 9699328): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 38 (offset 9961472): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 39 (offset 10223616): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 40 (offset 10485760): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 41 (offset 10747904): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 42 (offset 11010048): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 43 (offset 11272192): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 44 (offset 11534336): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 45 (offset 11796480): 32768 zero words, 0 wrong words, first bad byte at +0
+round 7: chunk 46 (offset 12058624): 32768 zero words, 0 wrong words, first bad byte at +0
+round 8: chunk 57 (offset 14942208): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 10 (offset 2621440): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 11 (offset 2883584): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 12 (offset 3145728): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 13 (offset 3407872): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 14 (offset 3670016): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 15 (offset 3932160): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 16 (offset 4194304): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 17 (offset 4456448): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 21 (offset 5505024): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 24 (offset 6291456): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 25 (offset 6553600): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 27 (offset 7077888): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 28 (offset 7340032): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 29 (offset 7602176): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 30 (offset 7864320): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 32 (offset 8388608): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 34 (offset 8912896): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 35 (offset 9175040): 32768 zero words, 0 wrong words, first bad byte at +0
+round 9: chunk 39 (offset 10223616): 32768 zero words, 0 wrong words, first bad byte at +0
+round 12: chunk 50 (offset 13107200): 32768 zero words, 0 wrong words, first bad byte at +0
+round 12: chunk 53 (offset 13893632): 32768 zero words, 0 wrong words, first bad byte at +0
+round 12: chunk 54 (offset 14155776): 32768 zero words, 0 wrong words, first bad byte at +0
+round 12: chunk 55 (offset 14417920): 32768 zero words, 0 wrong words, first bad byte at +0
+round 12: chunk 56 (offset 14680064): 32768 zero words, 0 wrong words, first bad byte at +0
+round 12: chunk 57 (offset 14942208): 32768 zero words, 0 wrong words, first bad byte at +0
+round 12: chunk 58 (offset 15204352): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 1 (offset 262144): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 2 (offset 524288): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 3 (offset 786432): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 4 (offset 1048576): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 5 (offset 1310720): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 6 (offset 1572864): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 7 (offset 1835008): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 8 (offset 2097152): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 9 (offset 2359296): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 10 (offset 2621440): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 11 (offset 2883584): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 12 (offset 3145728): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 13 (offset 3407872): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 14 (offset 3670016): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 15 (offset 3932160): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 16 (offset 4194304): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 17 (offset 4456448): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 18 (offset 4718592): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 19 (offset 4980736): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 20 (offset 5242880): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 21 (offset 5505024): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 22 (offset 5767168): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 23 (offset 6029312): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 24 (offset 6291456): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 25 (offset 6553600): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 26 (offset 6815744): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 27 (offset 7077888): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 28 (offset 7340032): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 29 (offset 7602176): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 30 (offset 7864320): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 31 (offset 8126464): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 32 (offset 8388608): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 33 (offset 8650752): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 34 (offset 8912896): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 35 (offset 9175040): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 36 (offset 9437184): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 37 (offset 9699328): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 38 (offset 9961472): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 39 (offset 10223616): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 40 (offset 10485760): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 41 (offset 10747904): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 42 (offset 11010048): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 43 (offset 11272192): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 44 (offset 11534336): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 45 (offset 11796480): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 46 (offset 12058624): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 47 (offset 12320768): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 48 (offset 12582912): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 49 (offset 12845056): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 50 (offset 13107200): 32768 zero words, 0 wrong words, first bad byte at +0
+round 14: chunk 51 (offset 13369344): 32768 zero words, 0 wrong words, first bad byte at +0
+round 17: chunk 42 (offset 11010048): 32768 zero words, 0 wrong words, first bad byte at +0
+round 17: chunk 43 (offset 11272192): 32768 zero words, 0 wrong words, first bad byte at +0
+round 17: chunk 44 (offset 11534336): 32768 zero words, 0 wrong words, first bad byte at +0
+round 17: chunk 45 (offset 11796480): 32768 zero words, 0 wrong words, first bad byte at +0
+round 17: chunk 46 (offset 12058624): 32768 zero words, 0 wrong words, first bad byte at +0
+round 20: chunk 47 (offset 12320768): 32768 zero words, 0 wrong words, first bad byte at +0
+round 20: chunk 48 (offset 12582912): 32768 zero words, 0 wrong words, first bad byte at +0
+round 20: chunk 49 (offset 12845056): 32768 zero words, 0 wrong words, first bad byte at +0
+round 20: chunk 50 (offset 13107200): 32768 zero words, 0 wrong words, first bad byte at +0
+round 20: chunk 51 (offset 13369344): 32768 zero words, 0 wrong words, first bad byte at +0
+round 20: chunk 52 (offset 13631488): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 43 (offset 11272192): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 45 (offset 11796480): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 46 (offset 12058624): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 47 (offset 12320768): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 48 (offset 12582912): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 49 (offset 12845056): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 50 (offset 13107200): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 51 (offset 13369344): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 52 (offset 13631488): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 53 (offset 13893632): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 54 (offset 14155776): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 55 (offset 14417920): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 56 (offset 14680064): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 57 (offset 14942208): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 58 (offset 15204352): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 59 (offset 15466496): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 60 (offset 15728640): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 61 (offset 15990784): 32768 zero words, 0 wrong words, first bad byte at +0
+round 21: chunk 62 (offset 16252928): 32768 zero words, 0 wrong words, first bad byte at +0
+round 22: chunk 44 (offset 11534336): 32768 zero words, 0 wrong words, first bad byte at +0
+round 22: chunk 46 (offset 12058624): 32768 zero words, 0 wrong words, first bad byte at +0
+round 22: chunk 48 (offset 12582912): 32768 zero words, 0 wrong words, first bad byte at +0
+round 23: chunk 52 (offset 13631488): 32768 zero words, 0 wrong words, first bad byte at +0
+round 23: chunk 55 (offset 14417920): 32768 zero words, 0 wrong words, first bad byte at +0
+round 23: chunk 56 (offset 14680064): 32768 zero words, 0 wrong words, first bad byte at +0
+round 23: chunk 57 (offset 14942208): 32768 zero words, 0 wrong words, first bad byte at +0
+round 24: chunk 39 (offset 10223616): 32768 zero words, 0 wrong words, first bad byte at +0
+round 24: chunk 41 (offset 10747904): 32768 zero words, 0 wrong words, first bad byte at +0
+round 24: chunk 42 (offset 11010048): 32768 zero words, 0 wrong words, first bad byte at +0
+round 24: chunk 43 (offset 11272192): 32768 zero words, 0 wrong words, first bad byte at +0
+round 24: chunk 44 (offset 11534336): 32768 zero words, 0 wrong words, first bad byte at +0
+round 24: chunk 45 (offset 11796480): 32768 zero words, 0 wrong words, first bad byte at +0
+round 25: chunk 38 (offset 9961472): 32768 zero words, 0 wrong words, first bad byte at +0
+round 25: chunk 40 (offset 10485760): 32768 zero words, 0 wrong words, first bad byte at +0
+round 25: chunk 41 (offset 10747904): 32768 zero words, 0 wrong words, first bad byte at +0
+round 25: chunk 42 (offset 11010048): 32768 zero words, 0 wrong words, first bad byte at +0
+round 25: chunk 43 (offset 11272192): 32768 zero words, 0 wrong words, first bad byte at +0
+round 25: chunk 44 (offset 11534336): 32768 zero words, 0 wrong words, first bad byte at +0
+round 25: chunk 45 (offset 11796480): 32768 zero words, 0 wrong words, first bad byte at +0
+round 25: chunk 46 (offset 12058624): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 8 (offset 2097152): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 12 (offset 3145728): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 14 (offset 3670016): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 20 (offset 5242880): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 21 (offset 5505024): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 22 (offset 5767168): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 23 (offset 6029312): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 24 (offset 6291456): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 25 (offset 6553600): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 26 (offset 6815744): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 27 (offset 7077888): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 28 (offset 7340032): 32768 zero words, 0 wrong words, first bad byte at +0
+round 26: chunk 36 (offset 9437184): 32768 zero words, 0 wrong words, first bad byte at +0
+round 28: chunk 61 (offset 15990784): 32768 zero words, 0 wrong words, first bad byte at +0
+round 28: chunk 62 (offset 16252928): 32768 zero words, 0 wrong words, first bad byte at +0
+pwrite1146: 20 of 30 rounds lost data (threads 16, parts 64, chunk 262144, prealloc 0)
+   rc=1
+== [6] ./pwrite1146 /boot/home/t1281 5 10 8 8192
+pwrite1146: 0 of 5 rounds lost data (threads 10, parts 8, chunk 8388608, prealloc 0)
+   rc=0
+== [7] ./cacherace1279 writers /boot/home/t1281 30 8 4
+   PANIC (console-mutA-172220.txt)
+== [8] ./cacherace1279 racedet /boot/home/t1281 16
+cacherace1279 racedet: PASS, 1024 regions of 128 pages, 16 readers, 0 bad words
+   rc=0
+== [9] sh -c ./readgap1275 /boot/home/t1281 5 512 2 2 2>/dev/null | tail -n 3
+round 3: clean (0 reads)
+round 4: clean (0 reads)
+readgap1275: 0 of 5 rounds leaked stale data (mode 2, size 512 MiB, readers 2, poison 512 MiB; 0 words leaked, 0 poison, 0 reads)
+   rc=0
+ALL-DONE
