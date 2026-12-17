@@ -1111,33 +1111,39 @@ cache_io(void* ref, void* cookie, off_t offset, addr_t buffer,
 		// could be one of our own busy pages, so waiting there could
 		// deadlock. do_cache_io() has stopped at the failing part and holds
 		// no busy pages now, so fault the rest of the buffer in by locking
-		// it, and retry once. Locking neither reads nor changes the buffer's
+		// it, and retry. Locking neither reads nor changes the buffer's
 		// contents: the old user_memset() here zeroed the source of a write,
 		// and, through a mapping of the same file, the file itself.
-		const size_t done = *_size;
-		off_t retryOffset = offset + done;
-		addr_t retryBuffer = buffer + done;
-		size_t retrySize = originalSize - done;
-
+		// The rest is retried one chunk at a time, so a large transfer does
+		// not wire all of its buffer at once; each chunk gets one retry.
+		const size_t kRetryChunkSize = MAX_IO_VECS * B_PAGE_SIZE;
 		const uint32 lockFlags = doWrite ? 0 : B_READ_DEVICE;
-		status = lock_memory((void*)retryBuffer, retrySize, lockFlags);
-		if (status == B_PERMISSION_DENIED)
-			status = B_BAD_ADDRESS;
+		size_t done = *_size;
+		status = B_OK;
+		while (done < originalSize) {
+			const size_t lockSize = min_c(originalSize - done, kRetryChunkSize);
+			addr_t retryBuffer = buffer + done;
+			status = lock_memory((void*)retryBuffer, lockSize, lockFlags);
+			if (status == B_PERMISSION_DENIED)
+				status = B_BAD_ADDRESS;
+			if (status != B_OK)
+				break;
 
-		if (status == B_OK) {
-			const size_t lockSize = retrySize;
+			size_t retrySize = lockSize;
 			thread_get_current_thread()->page_fault_waits_allowed--;
-			status = do_cache_io(ref, cookie, retryOffset, retryBuffer,
+			status = do_cache_io(ref, cookie, offset + done, retryBuffer,
 				&retrySize, doWrite);
 			thread_get_current_thread()->page_fault_waits_allowed++;
 			unlock_memory((void*)retryBuffer, lockSize, lockFlags);
 
-			*_size = done + retrySize;
-		} else
-			*_size = done;
+			done += retrySize;
+			if (status != B_OK || retrySize != lockSize)
+				break;
+		}
+		*_size = done;
 
 		// What was done before a second failure is a partial transfer.
-		if (status != B_OK && *_size != 0)
+		if (status != B_OK && done != 0)
 			status = B_OK;
 	}
 
