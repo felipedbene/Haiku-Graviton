@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""fs-regression-tests-selftest -- keep the on-box file system regression
+tests from rotting (#1274 item 3).
+
+The reproducers in this directory run on a DeBeOS box against a kernel under
+test, so nothing exercised them between investigations: a header change or a
+new warning could break the build and nobody would notice until the next
+time somebody needed the test. This selftest runs on the host (Linux or
+Haiku; on macOS, which has no pthread barriers, the C tests SKIP) and checks:
+
+  * pwrite1146.c, readgap1275.c, cacherace1279.c build with -Wall -Wextra
+    -Werror (the documented build is "cc -O2 -Wall ... -lpthread");
+  * each one runs briefly on a host temp directory and reports clean. That
+    says nothing about BFS -- the host file system is not the one under test
+    -- but it proves the checker itself still works: a pwrite1146 built from
+    a copy that writes zeros for one part must report lost data (--mutate);
+  * setsize1278.cpp needs the Haiku API (libbe): it is built only on Haiku
+    and SKIPped with the reason elsewhere;
+  * fatmkdir1283.sh and diskimage1141.sh parse under sh -n;
+  * diskimage1141-selftest passes.
+
+Where it runs: jest (graviton/pipeline, `npx jest`) runs it, and jest runs in
+the review loop and by hand; there is no CI workflow and the pipeline stack
+does not run jest. So "cannot rot" holds as long as reviews run jest.
+setsize1278.cpp is only built on Haiku, so off Haiku it can still rot until
+the next run on a box builds it.
+
+Usage: fs-regression-tests-selftest [--mutate] [--keep]
+Exit:  0 iff every check passed (SKIPs do not fail).
+"""
+
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CC = os.environ.get("CC", "cc")
+CXX = os.environ.get("CXX", "g++")
+CFLAGS = ["-O2", "-Wall", "-Wextra", "-Werror"]
+
+# name -> list of (label, argv after the binary, with {dir} for the temp dir).
+# Sizes are kept small so the whole selftest stays within a few seconds.
+C_TESTS = {
+    "pwrite1146": [
+        ("3 rounds, 8 threads, 64 parts", ["{dir}", "3", "8", "64", "64", "0"]),
+        ("ftruncate control", ["{dir}", "1", "4", "16", "64", "1"]),
+    ],
+    "readgap1275": [
+        ("mode %d" % m, ["{dir}", "2", "8", "2", str(m), "8"]) for m in range(4)
+    ],
+    "cacherace1279": [
+        # one directory for all three: writers and self use what prep wrote
+        ("prep", ["prep", "{dir}", "8"]),
+        ("writers", ["writers", "{dir}", "2", "4", "2"]),
+        ("self", ["self", "{dir}", "8"]),
+    ],
+}
+
+results = []
+
+
+def report(ok, label, detail=""):
+    word = {True: "PASS", False: "FAIL", None: "SKIP"}[ok]
+    results.append(ok)
+    print("%s: %s%s" % (word, label, (" -- " + detail) if detail else ""))
+
+
+def run(argv, timeout=120, cwd=None):
+    try:
+        p = subprocess.run(argv, cwd=cwd, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, timeout=timeout)
+        return p.returncode, p.stdout.decode("utf-8", "replace")
+    except subprocess.TimeoutExpired:
+        return -1, "timed out after %ds" % timeout
+    except OSError as e:
+        return -1, str(e)
+
+
+def last_line(text):
+    lines = [l for l in text.strip().splitlines() if l.strip()]
+    return lines[-1] if lines else "(no output)"
+
+
+def build_c(src, out):
+    return run([CC] + CFLAGS + ["-o", out, src, "-lpthread"])
+
+
+def run_c_tests(work):
+    if platform.system() == "Darwin":
+        # macOS has no pthread_barrier_t, which all three use
+        for name in C_TESTS:
+            report(None, "%s.c builds and runs" % name,
+                   "macOS has no pthread barriers; run on Linux or Haiku")
+        return
+    for name, cases in C_TESTS.items():
+        exe = os.path.join(work, name)
+        rc, out = build_c(os.path.join(HERE, name + ".c"), exe)
+        report(rc == 0, "%s.c builds with %s" % (name, " ".join(CFLAGS)),
+               "" if rc == 0 else last_line(out))
+        if rc != 0:
+            continue
+        shared = tempfile.mkdtemp(prefix=name + "-", dir=work)
+        for label, args in cases:
+            d = (shared if name == "cacherace1279"
+                 else tempfile.mkdtemp(prefix=name + "-", dir=work))
+            argv = [exe] + [a.replace("{dir}", d) for a in args]
+            rc, out = run(argv)
+            report(rc == 0, "%s %s runs clean on the host" % (name, label),
+                   last_line(out))
+
+
+def build_setsize(work):
+    src = os.path.join(HERE, "setsize1278.cpp")
+    if platform.system() != "Haiku":
+        report(None, "setsize1278.cpp builds",
+               "needs the Haiku API (libbe); built only on Haiku")
+        return
+    rc, out = run([CXX, "-O2", "-Wall", "-Werror", "-o",
+                   os.path.join(work, "setsize1278"), src, "-lbe"])
+    report(rc == 0, "setsize1278.cpp builds with -O2 -Wall -Werror -lbe",
+           "" if rc == 0 else last_line(out))
+
+
+def check_shell():
+    for s in ("fatmkdir1283.sh", "diskimage1141.sh"):
+        rc, out = run(["sh", "-n", os.path.join(HERE, s)])
+        report(rc == 0, "%s parses under sh -n" % s,
+               "" if rc == 0 else last_line(out))
+
+
+def check_diskimage_selftest():
+    rc, out = run([sys.executable, os.path.join(HERE, "diskimage1141-selftest")],
+                  timeout=300)
+    report(rc == 0, "diskimage1141-selftest passes", last_line(out))
+
+
+def mutate(work):
+    """A checker that cannot see lost data is worthless: build pwrite1146 from
+    a copy that writes zeros for part 1, and a copy that does not compile, and
+    require both to be caught."""
+    ok = True
+    src = open(os.path.join(HERE, "pwrite1146.c")).read()
+    needle = "buffer[i] = word_at(base + i * 8);"
+    if needle not in src:
+        print("mutation (zeros for one part): needle not found -- update this selftest")
+        return False
+    m = os.path.join(work, "pwrite1146-zeros.c")
+    open(m, "w").write(src.replace(
+        needle, "buffer[i] = part == 1 ? 0 : word_at(base + i * 8);"))
+    exe = os.path.join(work, "pwrite1146-zeros")
+    rc, out = build_c(m, exe)
+    if rc != 0:
+        print("mutation (zeros for one part): did not build: " + last_line(out))
+        return False
+    d = tempfile.mkdtemp(prefix="mut-", dir=work)
+    rc, out = run([exe, d, "2", "8", "64", "64", "0"])
+    if rc == 0:
+        print("mutation (zeros for one part) NOT DETECTED: " + last_line(out))
+        ok = False
+    else:
+        print("mutation (zeros for one part) DETECTED: rc %d, %s"
+              % (rc, last_line(out)))
+
+    m = os.path.join(work, "readgap1275-rot.c")
+    open(m, "w").write(open(os.path.join(HERE, "readgap1275.c")).read()
+                       + "\nstatic int unused_rot;\n")
+    rc, out = build_c(m, os.path.join(work, "readgap1275-rot"))
+    if rc == 0:
+        print("mutation (new warning) NOT DETECTED: -Werror build succeeded")
+        ok = False
+    else:
+        print("mutation (new warning) DETECTED: " + last_line(out))
+    return ok
+
+
+def main():
+    keep = "--keep" in sys.argv[1:]
+    work = tempfile.mkdtemp(prefix="fs-regression-")
+    try:
+        if "--mutate" in sys.argv[1:]:
+            if platform.system() == "Darwin":
+                # the #1297 review, point 2: a SKIP, as in the main run
+                print("== mutations SKIPPED: macOS has no pthread barriers; "
+                      "run on Linux or Haiku")
+                return 0
+            ok = mutate(work)
+            print("== mutations %s" % ("DETECTED" if ok else "NOT DETECTED"))
+            return 0 if ok else 1
+        run_c_tests(work)
+        build_setsize(work)
+        check_shell()
+        check_diskimage_selftest()
+    finally:
+        if keep:
+            print("kept " + work)
+        else:
+            shutil.rmtree(work, ignore_errors=True)
+    failed = results.count(False)
+    print("%d passed, %d failed, %d skipped"
+          % (results.count(True), failed, results.count(None)))
+    print("PASS" if failed == 0 else "FAIL")
+    return 0 if failed == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
