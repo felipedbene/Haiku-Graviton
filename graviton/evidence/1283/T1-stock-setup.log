@@ -1,0 +1,11 @@
+ls: cannot access '/boot/system/bin/aws': No such file or directory
+ls: cannot access '/boot/system/bin/debeos-ssm-agent': No such file or directory
+e5fb6be39e27db65ca510bd00220318c580e9c8b6ab92f6bb7b8a11850b52088  /boot/system/kernel_arm64
+cb3c6f6af70a93142ffcbcc8d6c5db5cc3457712e28dacdd1cd2a8d5a0734c27  /boot/system/add-ons/kernel/file_systems/fat
+check rc=127
+/tmp/run-2448925-52df75.sh: line 4: /boot/system/bin/debeos-ssm-agent: No such file or directory
+/tmp/run-2448925-52df75.sh: line 5: /boot/system/bin/debeos-ssm-agent: No such file or directory
+sha256sum: fatmkdir1283.sh: No such file or directory
+sha256sum: fat.fixed: No such file or directory
+chmod: cannot access 'fatmkdir1283.sh': No such file or directory
+/tmp/run-2448925-52df75.sh: line 8: ./fatmkdir1283.sh: No such file or directory

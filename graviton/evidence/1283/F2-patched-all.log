@@ -1,0 +1,161 @@
+e5fb6be39e27db65ca510bd00220318c580e9c8b6ab92f6bb7b8a11850b52088  /boot/system/kernel_arm64
+73731895853414969c4117d981339de7693f228be2fd5b4b217a3d934ba8b41b  /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+ls: cannot access '/boot/system/add-ons/kernel/file_systems/fat': No such file or directory
+Package haiku {
+	BlockedEntries {
+		add-ons/kernel/file_systems/fat
+	}
+}
+Haiku ip-10-129-8-75.us-east-2.comput R1~beta6+development hrev59996 Dec 16 2026 18:34:21 arm64 other Haiku
+RESULT check: no unfinished run
+check rc=0
+18:58:27 case=new/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/3/raw
+18:58:27 case=new/fat12/8MiB mkdir /fat1283/t (new)
+RESULT new/fat12/8MiB: ok (mkdir /fat1283/t created)
+INTEGRITY new/fat12/8MiB remount: ./t listed exactly once
+INTEGRITY new/fat12/8MiB checkfs: skipped (fat has no checker)
+INTEGRITY new/fat12/8MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:58:27 case=new/fat12/8MiB done
+18:58:27 case=twice/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/4/raw
+18:58:27 case=twice/fat12/8MiB mkdir /fat1283/t (exists)
+RESULT twice/fat12/8MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY twice/fat12/8MiB remount: ./t listed exactly once
+INTEGRITY twice/fat12/8MiB checkfs: skipped (fat has no checker)
+INTEGRITY twice/fat12/8MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:58:28 case=twice/fat12/8MiB done
+18:58:28 case=lookup/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/5/raw
+18:58:28 case=lookup/fat12/8MiB mkdir /fat1283/t (exists)
+RESULT lookup/fat12/8MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY lookup/fat12/8MiB remount: ./t listed exactly once
+INTEGRITY lookup/fat12/8MiB checkfs: skipped (fat has no checker)
+INTEGRITY lookup/fat12/8MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:58:28 case=lookup/fat12/8MiB done
+18:58:28 case=newname/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/6/raw
+18:58:29 case=newname/fat12/8MiB mkdir /fat1283/u (new)
+RESULT newname/fat12/8MiB: ok (mkdir /fat1283/u created)
+INTEGRITY newname/fat12/8MiB remount: ./u listed exactly once
+INTEGRITY newname/fat12/8MiB checkfs: skipped (fat has no checker)
+INTEGRITY newname/fat12/8MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:58:29 case=newname/fat12/8MiB done
+18:58:29 case=minimal/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/7/raw
+18:58:29 case=minimal/fat12/8MiB mkdir /fat1283/t (exists)
+RESULT minimal/fat12/8MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY minimal/fat12/8MiB remount: ./t listed exactly once
+INTEGRITY minimal/fat12/8MiB checkfs: skipped (fat has no checker)
+INTEGRITY minimal/fat12/8MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:58:30 case=minimal/fat12/8MiB done
+18:58:30 case=sub/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/8/raw
+18:58:30 case=sub/fat12/8MiB mkdir /fat1283/t/u (exists)
+RESULT sub/fat12/8MiB: ok (mkdir /fat1283/t/u -> EEXIST, no panic)
+INTEGRITY sub/fat12/8MiB remount: t/u listed exactly once
+INTEGRITY sub/fat12/8MiB checkfs: skipped (fat has no checker)
+INTEGRITY sub/fat12/8MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:58:30 case=sub/fat12/8MiB done
+18:58:30 case=file/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/9/raw
+18:58:31 case=file/fat12/8MiB mkdir /fat1283/f (exists)
+RESULT file/fat12/8MiB: ok (mkdir /fat1283/f -> EEXIST, no panic)
+INTEGRITY file/fat12/8MiB remount: ./f listed exactly once
+INTEGRITY file/fat12/8MiB checkfs: skipped (fat has no checker)
+INTEGRITY file/fat12/8MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:58:31 case=file/fat12/8MiB done
+18:58:36 case=new/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/10/raw
+18:58:36 case=new/fat16/512MiB mkdir /fat1283/t (new)
+RESULT new/fat16/512MiB: ok (mkdir /fat1283/t created)
+INTEGRITY new/fat16/512MiB remount: ./t listed exactly once
+INTEGRITY new/fat16/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY new/fat16/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:58:37 case=new/fat16/512MiB done
+18:58:44 case=twice/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/11/raw
+18:58:45 case=twice/fat16/512MiB mkdir /fat1283/t (exists)
+RESULT twice/fat16/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY twice/fat16/512MiB remount: ./t listed exactly once
+INTEGRITY twice/fat16/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY twice/fat16/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:58:45 case=twice/fat16/512MiB done
+18:58:51 case=lookup/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/12/raw
+18:58:52 case=lookup/fat16/512MiB mkdir /fat1283/t (exists)
+RESULT lookup/fat16/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY lookup/fat16/512MiB remount: ./t listed exactly once
+INTEGRITY lookup/fat16/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY lookup/fat16/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:58:53 case=lookup/fat16/512MiB done
+18:59:00 case=newname/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/13/raw
+18:59:01 case=newname/fat16/512MiB mkdir /fat1283/u (new)
+RESULT newname/fat16/512MiB: ok (mkdir /fat1283/u created)
+INTEGRITY newname/fat16/512MiB remount: ./u listed exactly once
+INTEGRITY newname/fat16/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY newname/fat16/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:59:02 case=newname/fat16/512MiB done
+18:59:07 case=minimal/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/14/raw
+18:59:08 case=minimal/fat16/512MiB mkdir /fat1283/t (exists)
+RESULT minimal/fat16/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY minimal/fat16/512MiB remount: ./t listed exactly once
+INTEGRITY minimal/fat16/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY minimal/fat16/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:59:10 case=minimal/fat16/512MiB done
+18:59:17 case=sub/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/15/raw
+18:59:18 case=sub/fat16/512MiB mkdir /fat1283/t/u (exists)
+RESULT sub/fat16/512MiB: ok (mkdir /fat1283/t/u -> EEXIST, no panic)
+INTEGRITY sub/fat16/512MiB remount: t/u listed exactly once
+INTEGRITY sub/fat16/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY sub/fat16/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:59:20 case=sub/fat16/512MiB done
+18:59:25 case=file/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/16/raw
+18:59:26 case=file/fat16/512MiB mkdir /fat1283/f (exists)
+RESULT file/fat16/512MiB: ok (mkdir /fat1283/f -> EEXIST, no panic)
+INTEGRITY file/fat16/512MiB remount: ./f listed exactly once
+INTEGRITY file/fat16/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY file/fat16/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:59:27 case=file/fat16/512MiB done
+18:59:36 case=new/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/17/raw
+18:59:37 case=new/fat32/512MiB mkdir /fat1283/t (new)
+RESULT new/fat32/512MiB: ok (mkdir /fat1283/t created)
+INTEGRITY new/fat32/512MiB remount: ./t listed exactly once
+INTEGRITY new/fat32/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY new/fat32/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:59:40 case=new/fat32/512MiB done
+18:59:47 case=twice/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/18/raw
+18:59:48 case=twice/fat32/512MiB mkdir /fat1283/t (exists)
+RESULT twice/fat32/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY twice/fat32/512MiB remount: ./t listed exactly once
+INTEGRITY twice/fat32/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY twice/fat32/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:59:51 case=twice/fat32/512MiB done
+18:59:59 case=lookup/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/19/raw
+19:00:02 case=lookup/fat32/512MiB mkdir /fat1283/t (exists)
+RESULT lookup/fat32/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY lookup/fat32/512MiB remount: ./t listed exactly once
+INTEGRITY lookup/fat32/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY lookup/fat32/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+19:00:07 case=lookup/fat32/512MiB done
+19:00:13 case=newname/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/20/raw
+19:00:16 case=newname/fat32/512MiB mkdir /fat1283/u (new)
+RESULT newname/fat32/512MiB: ok (mkdir /fat1283/u created)
+INTEGRITY newname/fat32/512MiB remount: ./u listed exactly once
+INTEGRITY newname/fat32/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY newname/fat32/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+19:00:20 case=newname/fat32/512MiB done
+19:00:28 case=minimal/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/21/raw
+19:00:31 case=minimal/fat32/512MiB mkdir /fat1283/t (exists)
+RESULT minimal/fat32/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY minimal/fat32/512MiB remount: ./t listed exactly once
+INTEGRITY minimal/fat32/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY minimal/fat32/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+19:00:36 case=minimal/fat32/512MiB done
+19:00:42 case=sub/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/22/raw
+19:00:45 case=sub/fat32/512MiB mkdir /fat1283/t/u (exists)
+RESULT sub/fat32/512MiB: ok (mkdir /fat1283/t/u -> EEXIST, no panic)
+INTEGRITY sub/fat32/512MiB remount: t/u listed exactly once
+INTEGRITY sub/fat32/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY sub/fat32/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+19:00:49 case=sub/fat32/512MiB done
+19:00:57 case=file/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/23/raw
+19:01:00 case=file/fat32/512MiB mkdir /fat1283/f (exists)
+RESULT file/fat32/512MiB: ok (mkdir /fat1283/f -> EEXIST, no panic)
+INTEGRITY file/fat32/512MiB remount: ./f listed exactly once
+INTEGRITY file/fat32/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY file/fat32/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+19:01:05 case=file/fat32/512MiB done
+SUMMARY: PASS
+all rc=0
+   67 0xffff00000231a000 0xffff00000233f000     0          0 /boot/system/non-packaged/add-ons/kernel/file_systems/fat

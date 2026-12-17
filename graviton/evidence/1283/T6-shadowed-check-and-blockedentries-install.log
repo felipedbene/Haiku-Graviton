@@ -1,0 +1,17 @@
+RESULT PANIC (an earlier run did not finish): minimal/fat12/8MiB raw=/dev/disk/virtual/files/7/raw
+18:51:49 earlier run did not finish: RUNNING minimal/fat12/8MiB raw=/dev/disk/virtual/files/7/raw
+check rc=2 (minimal/fat12 in the shadowed run)
+haiku-r1~beta6_hrev59996-1-arm64.hpkg
+haiku_datatranslators-r1~beta6_hrev59996-1-arm64.hpkg
+haiku_loader-r1~beta6_hrev59996-1-arm64.hpkg
+package-attributes:
+	name: haiku
+	summary: The Haiku base system
+ls: cannot access '/boot/system/settings/packages': No such file or directory
+cat: /boot/system/settings/packages: No such file or directory
+failed to run commands: exit status 1Package haiku {
+	BlockedEntries {
+		add-ons/kernel/file_systems/fat
+	}
+}
+73731895853414969c4117d981339de7693f228be2fd5b4b217a3d934ba8b41b  /boot/system/non-packaged/add-ons/kernel/file_systems/fat

@@ -1,0 +1,40 @@
+RESULT minimal/fat12/8MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+KEPT /boot/home/fat1283/kept/fat-minimal-12-8-1805.img
+SUMMARY: PASS
+RESULT sub/fat12/8MiB: ok (mkdir /fat1283/t/u -> EEXIST, no panic)
+KEPT /boot/home/fat1283/kept/fat-sub-12-8-1871.img
+SUMMARY: PASS
+RESULT file/fat12/8MiB: ok (mkdir /fat1283/f -> EEXIST, no panic)
+KEPT /boot/home/fat1283/kept/fat-file-12-8-1934.img
+SUMMARY: PASS
+RESULT minimal/fat16/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+KEPT /boot/home/fat1283/kept/fat-minimal-16-512-1996.img
+SUMMARY: PASS
+RESULT sub/fat16/512MiB: ok (mkdir /fat1283/t/u -> EEXIST, no panic)
+KEPT /boot/home/fat1283/kept/fat-sub-16-512-2066.img
+SUMMARY: PASS
+RESULT file/fat16/512MiB: ok (mkdir /fat1283/f -> EEXIST, no panic)
+KEPT /boot/home/fat1283/kept/fat-file-16-512-2137.img
+SUMMARY: PASS
+RESULT minimal/fat32/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+KEPT /boot/home/fat1283/kept/fat-minimal-32-512-2211.img
+SUMMARY: PASS
+RESULT sub/fat32/512MiB: ok (mkdir /fat1283/t/u -> EEXIST, no panic)
+KEPT /boot/home/fat1283/kept/fat-sub-32-512-2298.img
+SUMMARY: PASS
+RESULT file/fat32/512MiB: ok (mkdir /fat1283/f -> EEXIST, no panic)
+KEPT /boot/home/fat1283/kept/fat-file-32-512-2378.img
+SUMMARY: PASS
+total 3170332
+drwxr-xr-x 1 baron root      2048 Dec 17 19:03 .
+drwxr-xr-x 1 baron root      2048 Dec 17 19:03 ..
+-rw-r--r-- 1 baron root   8388608 Dec 17 19:01 fat-file-12-8-1934.img
+-rw-r--r-- 1 baron root 536870912 Dec 17 19:02 fat-file-16-512-2137.img
+-rw-r--r-- 1 baron root 536870912 Dec 17 19:03 fat-file-32-512-2378.img
+-rw-r--r-- 1 baron root   8388608 Dec 17 19:01 fat-minimal-12-8-1805.img
+-rw-r--r-- 1 baron root 536870912 Dec 17 19:02 fat-minimal-16-512-1996.img
+-rw-r--r-- 1 baron root 536870912 Dec 17 19:02 fat-minimal-32-512-2211.img
+-rw-r--r-- 1 baron root   8388608 Dec 17 19:01 fat-sub-12-8-1871.img
+-rw-r--r-- 1 baron root 536870912 Dec 17 19:02 fat-sub-16-512-2066.img
+-rw-r--r-- 1 baron root 536870912 Dec 17 19:02 fat-sub-32-512-2298.img
+failed to run commands: exit status 1

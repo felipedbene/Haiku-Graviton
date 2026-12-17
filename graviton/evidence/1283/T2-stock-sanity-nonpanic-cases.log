@@ -1,0 +1,36 @@
+e5fb6be39e27db65ca510bd00220318c580e9c8b6ab92f6bb7b8a11850b52088  /boot/system/kernel_arm64
+cb3c6f6af70a93142ffcbcc8d6c5db5cc3457712e28dacdd1cd2a8d5a0734c27  /boot/system/add-ons/kernel/file_systems/fat
+RESULT check: no unfinished run
+rc=0
+18:26:29 case=new/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/3/raw
+18:26:29 case=new/fat12/8MiB mkdir /fat1283/t (new)
+RESULT new/fat12/8MiB: ok (mkdir /fat1283/t created)
+INTEGRITY new/fat12/8MiB remount: ./t listed exactly once
+INTEGRITY new/fat12/8MiB checkfs: skipped (fat has no checker)
+INTEGRITY new/fat12/8MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:26:29 case=new/fat12/8MiB done
+SUMMARY: PASS
+rc=0
+18:26:34 case=lookup/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/4/raw
+18:26:36 case=lookup/fat32/512MiB mkdir /fat1283/t (exists)
+RESULT lookup/fat32/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY lookup/fat32/512MiB remount: ./t listed exactly once
+INTEGRITY lookup/fat32/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY lookup/fat32/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:26:40 case=lookup/fat32/512MiB done
+SUMMARY: PASS
+rc=0
+18:26:47 case=twice/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/5/raw
+18:26:48 case=twice/fat16/512MiB mkdir /fat1283/t (exists)
+RESULT twice/fat16/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY twice/fat16/512MiB remount: ./t listed exactly once
+INTEGRITY twice/fat16/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY twice/fat16/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+18:26:49 case=twice/fat16/512MiB done
+SUMMARY: PASS
+rc=0
+RESULT newname/fat12/64MiB (mkfs; mkdos: FAT12 needs < 16 MiB, FAT32 > 260 MiB): FAIL
+18:26:49 FAIL newname/fat12/64MiB (mkfs; mkdos: FAT12 needs < 16 MiB, FAT32 > 260 MiB)
+SUMMARY: FAIL
+rc=1 (expect FAIL: mkdos cannot make FAT12 at 64 MiB or BPB mismatch)
+   10 0xffff00000244a000 0xffff00000246f000     0          0 fat

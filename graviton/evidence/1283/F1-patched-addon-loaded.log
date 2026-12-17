@@ -1,0 +1,4 @@
+ls: cannot access '/boot/system/add-ons/kernel/file_systems/fat': No such file or directory
+e5fb6be39e27db65ca510bd00220318c580e9c8b6ab92f6bb7b8a11850b52088  /boot/system/kernel_arm64
+73731895853414969c4117d981339de7693f228be2fd5b4b217a3d934ba8b41b  /boot/system/non-packaged/add-ons/kernel/file_systems/fat
+   67 0xffff00000231a000 0xffff00000233f000     0          0 /boot/system/non-packaged/add-ons/kernel/file_systems/fat
