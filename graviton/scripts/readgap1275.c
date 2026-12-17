@@ -45,8 +45,10 @@
  *                    tail it never wrote would be stale blocks. A round in
  *                    which no write came up short is counted, and if none
  *                    did, the run is inconclusive (exit 3).
- *   mode 8 (mmap-extend): as mode 1, but the readers map the file. Every
- *                    word they see must be zero or the written pattern, and
+ *   mode 8 (mmap-extend): as mode 1, but the readers map the file and read
+ *                    around the highest data they have seen, which follows
+ *                    the copy. Every word they see must be zero or the
+ *                    written pattern, and
  *                    afterwards every word of the file must be the pattern:
  *                    a page read as zeros while it was being written must not
  *                    stay in the cache as zeros.
@@ -61,8 +63,10 @@
  * memory for the whole run, so the file cache has to evict and write back
  * pages while the file grows. That is what mode 8 needs to catch a page that
  * was copied, written back and evicted before its write finished, and then
- * read back as zeros (the hog must leave room for the file and the write
- * buffer, but not much more).
+ * read back as zeros (the hog must leave room for the file, but not much
+ * more). Mode 8 then writes from a mapping of a separate, synced file of the
+ * data, so that the copy faults its source in from the disk as it goes and
+ * each chunk of it takes long enough for the page daemon to act.
  *
  * Usage: readgap1275 [dir] [rounds] [size-MiB] [readers] [mode] [poison-MiB]
  *        [hog-MiB]
@@ -92,6 +96,8 @@
 
 static char sPath[512];
 static char sPoisonPath[512];
+static char sSourcePath[512];
+static size_t sHogSize;
 static int sFD;
 static off_t sSize;
 static int sMode;
@@ -100,6 +106,7 @@ static pthread_barrier_t sBarrier;
 
 static uint64_t sLeakedWords;
 static uint64_t sEarlyZeroWords;
+static volatile uint64_t sMapFailures;
 static uint64_t sPoisonWords;
 static uint64_t sReads;
 static off_t sFirstLeakOffset = -1;
@@ -177,6 +184,7 @@ reader(void* arg)
 	off_t firstOffset = -1;
 	uint8_t* map = NULL;
 	size_t mapSize = 0;
+	off_t front = 0;
 
 	pthread_barrier_wait(&sBarrier);
 
@@ -195,6 +203,20 @@ reader(void* arg)
 		off_t half = limit / 2;
 		off_t offset = half + (off_t)(xorshift(&rng)
 			% (uint64_t)((limit - half) / READ_SIZE)) * READ_SIZE;
+		if (sMode == 8) {
+			// Read just behind and ahead of where the copy is (the highest
+			// data this reader has seen): a page that was copied, written
+			// back and evicted can only be read as zeros while the copy is
+			// still in its chunk.
+			off_t window = 2 * 1024 * 1024 / READ_SIZE;
+			off_t base = front - window / 2 * READ_SIZE;
+			if (base < 0)
+				base = 0;
+			offset = base + (off_t)(xorshift(&rng) % (uint64_t)window)
+				* READ_SIZE;
+			if (offset + READ_SIZE > limit)
+				offset = limit - READ_SIZE;
+		}
 
 		if (sMode == 6) {
 			// copy 64 KiB of the gap, through a mapping, into the head
@@ -223,9 +245,12 @@ reader(void* arg)
 				mapSize = (size_t)limit;
 				map = mmap(NULL, mapSize, PROT_READ, MAP_SHARED, sFD, 0);
 				if (map == MAP_FAILED) {
-					fprintf(stderr, "mmap: %s\n", strerror(errno));
+					// can fail while the file grows (EINVAL on Haiku); try
+					// again
+					sMapFailures++;
 					map = NULL;
-					break;
+					usleep(100);
+					continue;
 				}
 			}
 			if (offset + READ_SIZE > (off_t)mapSize)
@@ -233,6 +258,9 @@ reader(void* arg)
 			memcpy(buffer, map + offset, READ_SIZE);
 			check_words(buffer, READ_SIZE / 8, offset, &leaked, &poison,
 				&firstOffset, &firstWord);
+			if (sMode == 8 && buffer[READ_SIZE / 8 - 1] != 0
+				&& offset + READ_SIZE > front)
+				front = offset + READ_SIZE;
 		} else {
 			ssize_t bytes = pread(sFD, buffer, READ_SIZE, offset);
 			if (bytes <= 0)
@@ -449,9 +477,60 @@ grow_signalled(void)
 }
 
 
+/*!	Mode 8 under a hog: the data to write, in a file of its own, written and
+	synced once. The write copies from a mapping of it, so that the copy
+	faults its source in from the disk page by page while the hog keeps
+	memory short: each chunk of the copy then takes long enough for the page
+	daemon to evict pages of it that write-back has cleaned. */
+static int
+write_source(void)
+{
+	size_t chunk = 1024 * 1024;
+	uint64_t* buffer = malloc(chunk);
+	int fd = open(sSourcePath, O_CREAT | O_TRUNC | O_WRONLY, 0600);
+	if (buffer == NULL || fd < 0) {
+		perror("open source");
+		return -1;
+	}
+	for (off_t offset = 0; offset < sSize; offset += chunk) {
+		for (size_t i = 0; i < chunk / 8; i++)
+			buffer[i] = data_word((uint64_t)offset + i * 8);
+		if (pwrite(fd, buffer, chunk, offset) != (ssize_t)chunk) {
+			perror("write source");
+			close(fd);
+			return -1;
+		}
+	}
+	fsync(fd);
+	close(fd);
+	free(buffer);
+	return 0;
+}
+
+
+static void
+remove_source(void)
+{
+	unlink(sSourcePath);
+}
+
+
 static int
 grow(void)
 {
+	if (sMode == 8 && sHogSize > 0) {
+		int fd = open(sSourcePath, O_RDONLY);
+		if (fd < 0)
+			return -1;
+		void* source = mmap(NULL, (size_t)sSize, PROT_READ, MAP_SHARED, fd,
+			0);
+		close(fd);
+		if (source == MAP_FAILED)
+			return -1;
+		ssize_t bytes = pwrite(sFD, source, (size_t)sSize, 0);
+		munmap(source, (size_t)sSize);
+		return bytes == (ssize_t)sSize ? 0 : -1;
+	}
 	if (sMode == 1 || sMode == 8) {
 		size_t chunk = (size_t)sSize;
 		uint64_t* buffer = malloc(chunk);
@@ -525,6 +604,7 @@ main(int argc, char** argv)
 	off_t poisonSize = argc > 6
 		? (off_t)atoll(argv[6]) * 1024 * 1024 : sSize;
 	size_t hogSize = argc > 7 ? (size_t)atoll(argv[7]) * 1024 * 1024 : 0;
+	sHogSize = hogSize;
 
 	if (readers < 1 || readers > MAX_READERS || sMode < 0 || sMode > 8
 		|| rounds < 1 || sSize < 4 * READ_SIZE) {
@@ -538,6 +618,14 @@ main(int argc, char** argv)
 
 	int leakedRounds = 0;
 	uint64_t totalLeaked = 0, totalPoison = 0, totalReads = 0;
+
+	snprintf(sSourcePath, sizeof(sSourcePath), "%s/readgap1275-source.%d",
+		dir, (int)getpid());
+	if (sMode == 8 && hogSize > 0) {
+		if (write_source() != 0)
+			return 2;
+		atexit(remove_source);
+	}
 
 	if (hogSize > 0) {
 		sHog = start_hog(hogSize);
@@ -691,9 +779,11 @@ main(int argc, char** argv)
 	printf("readgap1275: %d of %d rounds leaked stale data or read zeros "
 		"early (mode %d, size %lld"
 		" MiB, readers %d, poison %lld MiB, hog %lld MiB; %" PRIu64
-		" words leaked, %" PRIu64 " poison, %" PRIu64 " reads)\n",
+		" words leaked, %" PRIu64 " poison, %" PRIu64 " reads, %" PRIu64
+		" mmap retries)\n",
 		leakedRounds, rounds, sMode, (long long)(sSize / (1024 * 1024)), readers,
 		(long long)(poisonSize / (1024 * 1024)),
-		(long long)(hogSize / (1024 * 1024)), totalLeaked, totalPoison, totalReads);
+		(long long)(hogSize / (1024 * 1024)), totalLeaked, totalPoison, totalReads,
+		(uint64_t)sMapFailures);
 	return leakedRounds == 0 ? 0 : 1;
 }
