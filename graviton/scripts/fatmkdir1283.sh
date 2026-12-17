@@ -32,10 +32,12 @@
 # evict and pressure are not part of "all": neither dropped t's vnode on
 # c9g.large (the VFS frees idle vnodes only in a low-resource state).
 #
-# After each case the volume is unmounted and checked: checkfs -c (FAT does
-# not implement checking, so "does not support" counts as skipped) and, when
-# dosfstools is installed, fsck.fat -n. KEEP_IMG=1 keeps the images so they
-# can be copied off and checked with fsck.fat -n on a Linux box.
+# After each case the volume is unmounted and checked: remount and check the
+# case's name is listed exactly once, checkfs -c (FAT has no checker, so "does
+# not support" or a busy device count as skipped) and, when dosfstools is
+# installed, fsck.fat -n. With bits 12/16/32 the BPB type must match.
+# KEEP_IMG=1 keeps the images in $WORK/kept/ so they can be copied off and
+# checked with fsck.fat -n on a Linux box.
 #
 # Panic detection: before each case a RUNNING line is written to $WORK/state
 # and synced. A panic drops the box into KDL, so the line survives the reboot
@@ -83,16 +85,16 @@ if [ "$CASE" = check ]; then
 	exit 0
 fi
 
-# Unregister file disk devices still backed by an image under $WORK (left by
-# a run that panicked) and delete those images. "diskimage register" on a
-# path that is still registered hands back the old device.
-diskimage list 2>/dev/null | while read -r id file dev; do
-	case "$file" in
-	"$WORK"/*.img)
-		diskimage unregister "$id" >/dev/null 2>&1
-		rm -f "$file"
-		;;
-	esac
+# Unregister and delete images left by a run that panicked. "diskimage
+# register" on a path that is still registered hands back the old device.
+# Unregister by file path: "diskimage list" pads the path to 35 columns with
+# no separator (src/bin/diskimage.cpp:64), so it cannot be split reliably.
+# After a reboot the devices are usually gone and only the files remain.
+# KEEP_IMG images live in $WORK/kept/ and are not touched here.
+for f in "$WORK"/fat-*.img; do
+	[ -e "$f" ] || continue
+	diskimage unregister "$f" >/dev/null 2>&1
+	rm -f "$f"
 done
 
 is_mounted() {
@@ -122,14 +124,36 @@ remount() {
 	domount || { fail "$label (remount)"; return 1; }
 }
 
-# Check the unmounted image: checkfs -c (FAT has no check hook, so "does not
-# support" is reported as skipped) and fsck.fat -n when dosfstools is here.
+# Check the volume after the case, with the image unmounted.
+# 1. Remount and check that the case's name appears exactly once in its
+#    directory (ls -a), then unmount again. This is the check that does
+#    something on the box: a broken exists path could add a duplicate entry.
+# 2. checkfs -c. FAT has no checker (kernel_interface.cpp:4035), so "does not
+#    support" is reported as skipped. checkfs calls PrepareModifications()
+#    first (src/bin/checkfs.cpp:100-105), which can report busy right after
+#    an unmount; that is reported as skipped too, never as a FAIL.
+# 3. fsck.fat -n when dosfstools is installed (it is not on the stock image).
 integrity() {
+	if domount; then
+		n=$(ls -a "$MNT/$cdir" 2>/dev/null | grep -cxF "$cname")
+		if [ "$n" -eq 1 ]; then
+			echo "INTEGRITY $label remount: $cdir/$cname listed exactly once"
+		else
+			ls -a "$MNT/$cdir"
+			fail "$label remount ($cdir/$cname listed $n times, want 1)"
+		fi
+		dounmount || { fail "$label (integrity unmount)"; return; }
+	else
+		fail "$label (integrity remount)"
+		return
+	fi
 	out=$(checkfs -c "$raw" 2>&1)
 	rc=$?
 	case "$out" in
 	*"does not support"*)
 		echo "INTEGRITY $label checkfs: skipped (fat has no checker)" ;;
+	*[Bb]usy*)
+		echo "INTEGRITY $label checkfs: skipped (device busy: $out)" ;;
 	*)
 		if [ $rc -eq 0 ]; then
 			echo "INTEGRITY $label checkfs: clean"
@@ -176,6 +200,7 @@ expect_new() {
 run_case() {
 	c=$1; bits=$2; size=$3
 	label="$c/fat$bits/${size}MiB"
+	cdir=.; cname=t
 	# A fresh file name per run, never a path that is still registered.
 	IMG="$WORK/fat-$c-$bits-$size-$$.img"
 	rm -f "$IMG"
@@ -198,6 +223,11 @@ run_case() {
 		diskimage unregister "$raw" >/dev/null 2>&1; rm -f "$IMG"; return
 	}
 	fstype=$(dd if="$IMG" bs=512 count=1 2>/dev/null | grep -a -o 'FAT1[26]   \|FAT32   ' | head -1)
+	fstype=$(echo $fstype)
+	if [ "$bits" != auto ] && [ "$fstype" != "FAT$bits" ]; then
+		fail "$label (mkfs made '$fstype', want FAT$bits)"
+		diskimage unregister "$raw" >/dev/null 2>&1; rm -f "$IMG"; return
+	fi
 	mkdir -p "$MNT"
 	if is_mounted && ! dounmount; then
 		fail "$label ($MNT already mounted)"
@@ -213,31 +243,40 @@ run_case() {
 
 	case "$c" in
 	new)
+		cdir=.; cname=t
 		expect_new "$MNT/t" ;;
 	twice)
+		cdir=.; cname=t
 		mkdir "$MNT/t"
 		expect_exists "$MNT/t" ;;
 	lookup)
+		cdir=.; cname=t
 		mkdir "$MNT/t"
 		remount && stat "$MNT/t" >/dev/null && expect_exists "$MNT/t" ;;
 	newname)
+		cdir=.; cname=u
 		mkdir "$MNT/t"
 		remount && expect_new "$MNT/u" ;;
 	minimal)
+		cdir=.; cname=t
 		mkdir "$MNT/t"
 		remount && expect_exists "$MNT/t" ;;
 	sub)
+		cdir=t; cname=u
 		mkdir "$MNT/t" "$MNT/t/u"
 		remount && expect_exists "$MNT/t/u" ;;
 	file)
+		cdir=.; cname=f
 		touch "$MNT/f"
 		remount && expect_exists "$MNT/f" ;;
 	evict)
+		cdir=.; cname=t
 		mkdir "$MNT/t"
 		n=$(find /boot/system -ls 2>/dev/null | wc -l)
 		m "case=$label walked $n entries of /boot/system"
 		expect_exists "$MNT/t" ;;
 	pressure)
+		cdir=.; cname=t
 		mkdir "$MNT/t"
 		dd if=/dev/zero of="$WORK/pressure.bin" bs=1048576 count="${PRESSURE_MIB:-6144}" 2>/dev/null
 		rm -f "$WORK/pressure.bin"
@@ -247,9 +286,9 @@ run_case() {
 		fail "$label (unknown case)" ;;
 	esac
 
-	# The case returned, so it did not panic. Unmount, check, clean up.
-	rm -f "$STATE"
-	sync
+	# The case returned, so it did not panic. Unmount, check, clean up; the
+	# RUNNING marker stays until all of that is done, so a panic in those
+	# steps is reported too.
 	if dounmount; then
 		integrity
 	else
@@ -257,10 +296,13 @@ run_case() {
 	fi
 	diskimage unregister "$raw" >/dev/null 2>&1
 	if [ "${KEEP_IMG:-0}" = 1 ]; then
-		echo "KEPT $IMG"
+		mkdir -p "$WORK/kept"
+		mv "$IMG" "$WORK/kept/" && echo "KEPT $WORK/kept/${IMG##*/}"
 	else
 		rm -f "$IMG"
 	fi
+	rm -f "$STATE"
+	sync
 	m "case=$label done"
 }
 
