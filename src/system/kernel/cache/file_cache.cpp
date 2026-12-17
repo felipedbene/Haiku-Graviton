@@ -95,9 +95,12 @@ private:
 			generic_size_t		fSize;
 };
 
+// A cache_func handles [offset + pageOffset, offset + pageOffset + bufferSize).
+// It sets *_bytesDone to how much of that it completed; anything short of
+// bufferSize, even with B_OK, ends the request there (see do_cache_io()).
 typedef status_t (*cache_func)(file_cache_ref* ref, void* cookie, off_t offset,
 	int32 pageOffset, addr_t buffer, size_t bufferSize, bool useBuffer,
-	vm_page_reservation* reservation, size_t reservePages);
+	vm_page_reservation* reservation, size_t reservePages, size_t* _bytesDone);
 
 static void add_to_iovec(generic_io_vec* vecs, uint32 &index, uint32 max,
 	generic_addr_t address, generic_size_t size);
@@ -385,12 +388,13 @@ read_pages_and_clear_partial(file_cache_ref* ref, void* cookie, off_t offset,
 static status_t
 read_into_cache(file_cache_ref* ref, void* cookie, off_t offset,
 	int32 pageOffset, addr_t buffer, size_t bufferSize, bool useBuffer,
-	vm_page_reservation* reservation, size_t reservePages)
+	vm_page_reservation* reservation, size_t reservePages, size_t* _bytesDone)
 {
 	TRACE(("read_into_cache(offset = %lld, pageOffset = %ld, buffer = %#lx, "
 		"bufferSize = %lu\n", offset, pageOffset, buffer, bufferSize));
 
 	VMCache* cache = ref->cache;
+	*_bytesDone = 0;
 
 	// TODO: We're using way too much stack! Rather allocate a sufficiently
 	// large chunk on the heap.
@@ -400,6 +404,7 @@ read_into_cache(file_cache_ref* ref, void* cookie, off_t offset,
 	generic_size_t numBytes = PAGE_ALIGN(pageOffset + bufferSize);
 	vm_page* pages[MAX_IO_VECS];
 	int32 pageIndex = 0;
+	const size_t requestSize = bufferSize;
 
 	// allocate pages for the cache and mark them busy
 	for (generic_size_t pos = 0; pos < numBytes; pos += B_PAGE_SIZE) {
@@ -444,21 +449,45 @@ read_into_cache(file_cache_ref* ref, void* cookie, off_t offset,
 		return status;
 	}
 
-	// copy the pages if needed and unmap them again
+	// copy the pages if needed
 
-	for (int32 i = 0; i < pageIndex; i++) {
+	int32 validPages = pageIndex;
+	if (useBuffer) {
+		// A resize that removed one of our pages while the read ran has
+		// cleared its busy_io (VMCache::_FreePageRange()), and the data read
+		// into it may no longer be this file's. Only pages that are still in
+		// the cache when we look are copied; the read then ends at the first
+		// one that is not, which is where the file ended at that moment. This
+		// has to be decided under the cache lock and before the copy: once
+		// the bytes are in the caller's buffer, it is too late.
+		cache->Lock();
+		for (int32 i = 0; i < pageIndex; i++) {
+			if (!pages[i]->busy_io) {
+				validPages = i;
+				break;
+			}
+		}
+		cache->Unlock();
+	}
+
+	size_t bytesCopied = 0;
+	for (int32 i = 0; i < validPages; i++) {
 		if (useBuffer && bufferSize != 0) {
 			size_t bytes = min_c(bufferSize, (size_t)B_PAGE_SIZE - pageOffset);
 
-			vm_memcpy_from_physical((void*)buffer,
+			status = vm_memcpy_from_physical((void*)buffer,
 				pages[i]->physical_page_number * B_PAGE_SIZE + pageOffset,
 				bytes, IS_USER_ADDRESS(buffer));
+			if (status != B_OK)
+				break;
 
 			buffer += bytes;
 			bufferSize -= bytes;
+			bytesCopied += bytes;
 			pageOffset = 0;
 		}
 	}
+	*_bytesDone = useBuffer ? bytesCopied : requestSize;
 
 	reserve_pages(ref, reservation, reservePages, false);
 	cache->Lock();
@@ -476,18 +505,21 @@ read_into_cache(file_cache_ref* ref, void* cookie, off_t offset,
 		DEBUG_PAGE_ACCESS_END(pages[i]);
 	}
 
-	return B_OK;
+	// The pages hold the file's data either way; a failed copy (status) only
+	// concerns the caller's buffer.
+	return status;
 }
 
 
 static status_t
 read_from_file(file_cache_ref* ref, void* cookie, off_t offset,
 	int32 pageOffset, addr_t buffer, size_t bufferSize, bool useBuffer,
-	vm_page_reservation* reservation, size_t reservePages)
+	vm_page_reservation* reservation, size_t reservePages, size_t* _bytesDone)
 {
 	TRACE(("read_from_file(offset = %lld, pageOffset = %ld, buffer = %#lx, "
 		"bufferSize = %lu\n", offset, pageOffset, buffer, bufferSize));
 
+	*_bytesDone = bufferSize;
 	if (!useBuffer)
 		return B_OK;
 
@@ -505,6 +537,8 @@ read_from_file(file_cache_ref* ref, void* cookie, off_t offset,
 
 	if (status == B_OK)
 		reserve_pages(ref, reservation, reservePages, false);
+	else
+		*_bytesDone = 0;
 
 	ref->cache->Lock();
 
@@ -520,7 +554,7 @@ read_from_file(file_cache_ref* ref, void* cookie, off_t offset,
 static status_t
 write_to_cache(file_cache_ref* ref, void* cookie, off_t offset,
 	int32 pageOffset, addr_t buffer, size_t bufferSize, bool useBuffer,
-	vm_page_reservation* reservation, size_t reservePages)
+	vm_page_reservation* reservation, size_t reservePages, size_t* _bytesDone)
 {
 	// TODO: We're using way too much stack! Rather allocate a sufficiently
 	// large chunk on the heap.
@@ -607,6 +641,10 @@ write_to_cache(file_cache_ref* ref, void* cookie, off_t offset,
 		}
 	}
 
+	const size_t requestSize = bufferSize;
+	size_t bytesCopied = 0;
+	int32 keptPages = pageIndex;
+	generic_size_t vecBytesBefore = 0;
 	for (uint32 i = 0; i < vecCount; i++) {
 		generic_addr_t base = vecs[i].base;
 		generic_size_t bytes = min_c((generic_size_t)bufferSize,
@@ -614,13 +652,29 @@ write_to_cache(file_cache_ref* ref, void* cookie, off_t offset,
 
 		if (useBuffer) {
 			// copy data from user buffer
-			vm_memcpy_to_physical(base + pageOffset, (void*)buffer, bytes,
-				IS_USER_ADDRESS(buffer));
+			status_t copyStatus = vm_memcpy_to_physical(base + pageOffset,
+				(void*)buffer, bytes, IS_USER_ADDRESS(buffer));
+			if (copyStatus != B_OK) {
+				// The source could not be read: it is unmapped, or its fault
+				// would have had to wait for a busy page -- possibly one of
+				// ours, when the source maps this very range, which
+				// cache_io() retries. The pages from this vector on were
+				// allocated without clearing and only partly copied into, so
+				// they must not become this file's data: they are removed
+				// below, which leaves that range as it was before the write.
+				// The vectors before this one were copied in full and are
+				// kept; the write ends where this vector began.
+				status = copyStatus;
+				keptPages = vecBytesBefore / B_PAGE_SIZE;
+				break;
+			}
 		} else {
 			// clear buffer instead
 			vm_memset_physical(base + pageOffset, 0, bytes);
 		}
 
+		bytesCopied += bytes;
+		vecBytesBefore += vecs[i].length;
 		bufferSize -= bytes;
 		if (bufferSize == 0)
 			break;
@@ -628,6 +682,7 @@ write_to_cache(file_cache_ref* ref, void* cookie, off_t offset,
 		buffer += bytes;
 		pageOffset = 0;
 	}
+	*_bytesDone = status == B_OK ? requestSize : bytesCopied;
 
 	if (writeThrough) {
 		// write cached pages back to the file if we were asked to do that
@@ -645,7 +700,8 @@ write_to_cache(file_cache_ref* ref, void* cookie, off_t offset,
 
 	ref->cache->Lock();
 
-	// make the pages accessible in the cache
+	// make the pages accessible in the cache, or remove the ones the copy
+	// did not fill
 	for (int32 i = pageIndex; i-- > 0;) {
 		DEBUG_PAGE_ACCESS_START(pages[i]);
 		if (!pages[i]->busy_io) {
@@ -654,8 +710,16 @@ write_to_cache(file_cache_ref* ref, void* cookie, off_t offset,
 		}
 
 		pages[i]->busy_io = false;
-		ref->cache->MarkPageUnbusy(pages[i]);
-		DEBUG_PAGE_ACCESS_END(pages[i]);
+		if (i < keptPages) {
+			ref->cache->MarkPageUnbusy(pages[i]);
+			DEBUG_PAGE_ACCESS_END(pages[i]);
+		} else {
+			pages[i]->modified = false;
+			vm_page_set_state(pages[i], PAGE_STATE_CACHED);
+			ref->cache->NotifyPageEvents(pages[i], PAGE_EVENT_NOT_BUSY);
+			ref->cache->RemovePage(pages[i]);
+			vm_page_free(ref->cache, pages[i]);
+		}
 	}
 
 	return status;
@@ -702,7 +766,7 @@ write_zeros_to_file(struct vnode* vnode, void* cookie, off_t offset,
 static status_t
 write_to_file(file_cache_ref* ref, void* cookie, off_t offset, int32 pageOffset,
 	addr_t buffer, size_t bufferSize, bool useBuffer,
-	vm_page_reservation* reservation, size_t reservePages)
+	vm_page_reservation* reservation, size_t reservePages, size_t* _bytesDone)
 {
 	push_access(ref, offset, bufferSize, true);
 	ref->cache->Unlock();
@@ -724,6 +788,7 @@ write_to_file(file_cache_ref* ref, void* cookie, off_t offset, int32 pageOffset,
 
 	if (status == B_OK)
 		reserve_pages(ref, reservation, reservePages, true);
+	*_bytesDone = status == B_OK ? bufferSize : 0;
 
 	ref->cache->Lock();
 
@@ -731,13 +796,22 @@ write_to_file(file_cache_ref* ref, void* cookie, off_t offset, int32 pageOffset,
 }
 
 
+/*!	Runs \a function for the part of the request that was collected since
+	the last call ([lastBuffer, buffer)). If that part does not complete in
+	full, \a _ended is set to true, \a _bytesDone tells how much of it did,
+	and the last* values are left at its start, so do_cache_io() can report
+	the partial transfer.
+*/
 static inline status_t
 satisfy_cache_io(file_cache_ref* ref, void* cookie, cache_func function,
 	off_t offset, addr_t buffer, bool useBuffer, int32 &pageOffset,
 	size_t bytesLeft, size_t &reservePages, off_t &lastOffset,
 	addr_t &lastBuffer, int32 &lastPageOffset, size_t &lastLeft,
-	size_t &lastReservedPages, vm_page_reservation* reservation)
+	size_t &lastReservedPages, vm_page_reservation* reservation,
+	bool& _ended, size_t& _bytesDone)
 {
+	_ended = false;
+	_bytesDone = 0;
 	if (lastBuffer == buffer)
 		return B_OK;
 
@@ -746,16 +820,20 @@ satisfy_cache_io(file_cache_ref* ref, void* cookie, cache_func function,
 		+ lastPageOffset + B_PAGE_SIZE - 1) >> PAGE_SHIFT);
 
 	status_t status = function(ref, cookie, lastOffset, lastPageOffset,
-		lastBuffer, requestSize, useBuffer, reservation, reservePages);
-	if (status == B_OK) {
-		lastReservedPages = reservePages;
-		lastBuffer = buffer;
-		lastLeft = bytesLeft;
-		lastOffset = offset;
-		lastPageOffset = 0;
-		pageOffset = 0;
+		lastBuffer, requestSize, useBuffer, reservation, reservePages,
+		&_bytesDone);
+	if (status != B_OK || _bytesDone != requestSize) {
+		_ended = true;
+		return status;
 	}
-	return status;
+
+	lastReservedPages = reservePages;
+	lastBuffer = buffer;
+	lastLeft = bytesLeft;
+	lastOffset = offset;
+	lastPageOffset = 0;
+	pageOffset = 0;
+	return B_OK;
 }
 
 
@@ -809,8 +887,22 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 	size_t pagesProcessed = 0;
 	cache_func function = NULL;
 
+	// Ends the request after the part that was done: everything before
+	// lastBuffer, plus chunkDone bytes of the part that was being satisfied.
+	// A partial transfer is reported as success, except for the fault errors
+	// cache_io() retries.
+	auto partial = [&](status_t error, size_t chunkDone) -> status_t {
+		*_size = lastOffset + lastPageOffset - startOffset + chunkDone;
+		if (error == B_OK)
+			return B_OK;
+		if (*_size == 0 || error == B_BUSY || error == B_BAD_ADDRESS)
+			return error;
+		return B_OK;
+	};
+
 	while (bytesLeft > 0) {
 		// periodic rechecks
+		page_num_t toModified = 0;
 		if ((pagesProcessed % MAX_IO_VECS) == 0) {
 			// Re-evaluate the low memory situation and select the
 			// read/write hook accordingly
@@ -828,24 +920,45 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 				// next set of pages. The situation can change while we have locks
 				// released, but since the modified quota is "best effort" anyway
 				// as mapped pages may be modified at any time, that's acceptable.
-				page_num_t toModified = 0;
 				for (size_t i = 0; i < bytesLeft && i < (B_PAGE_SIZE * MAX_IO_VECS);
 						i += B_PAGE_SIZE) {
 					vm_page* page = cache->LookupPage(offset + i);
 					if (page == NULL || page->State() != PAGE_STATE_MODIFIED)
 						toModified++;
 				}
+			}
+		}
 
+		// check if this page is already in memory
+		vm_page* page = cache->LookupPage(offset);
+		if (toModified > 0 || page != NULL) {
+			// We are about to unlock the cache: to wait for the modified
+			// queue, or for the page to become unbusy, or to copy into it.
+			// The pages since lastOffset were looked up as missing, and the
+			// cache_func inserts them without looking again, so they have to
+			// be satisfied first; otherwise a fault or another reader can
+			// insert one of them meanwhile, and the insert then panics in
+			// VMCache::InsertPage() (issue 1279).
+			bool ended;
+			size_t chunkDone;
+			status_t status = satisfy_cache_io(ref, cookie, function, offset,
+				buffer, useBuffer, pageOffset, bytesLeft, reservePages,
+				lastOffset, lastBuffer, lastPageOffset, lastLeft,
+				lastReservedPages, &reservation, ended, chunkDone);
+			if (ended)
+				return partial(status, chunkDone);
+
+			if (toModified > 0) {
 				locker.Unlock();
-				// This used to pass timeout 0 with no timeout flag, which makes
-				// the underlying ConditionVariableEntry::Wait() an *indefinite*
-				// wait: a thread dirtying pages while the queue was over quota
-				// blocked until the page writer said otherwise, and if the
-				// writer never caught up, forever. Observed as a machine that
-				// answered ICMP and accepted TCP on :22 while no userland
-				// process could make progress -- no panic, no KDL, nothing in
-				// the syslog.
-				status_t status = modifiedQueue->WaitIfOverQuota(toModified,
+				// This used to pass timeout 0 with no timeout flag, which
+				// makes the underlying ConditionVariableEntry::Wait() an
+				// *indefinite* wait: a thread dirtying pages while the queue
+				// was over quota blocked until the page writer said otherwise,
+				// and if the writer never caught up, forever. Observed as a
+				// machine that answered ICMP and accepted TCP on :22 while no
+				// userland process could make progress -- no panic, no KDL,
+				// nothing in the syslog.
+				status = modifiedQueue->WaitIfOverQuota(toModified,
 					PAGES_FLUSH_QUOTA_WAIT_TIMEOUT,
 					B_RELATIVE_TIMEOUT | B_CAN_INTERRUPT);
 				locker.Lock();
@@ -855,33 +968,11 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 				// exceeding it is already an ordinary condition, whereas
 				// failing the write here would turn a disk that cannot keep up
 				// into an I/O error an application has no way to handle.
-				if (status != B_OK && status != B_TIMED_OUT) {
-					if (bytesLeft == size)
-						return status;
-
-					// don't return the error, but treat this as a partial write
-					*_size = size - bytesLeft;
-					return B_OK;
-				}
+				if (status != B_OK && status != B_TIMED_OUT)
+					return partial(status, 0);
 			}
-		}
 
-		// check if this page is already in memory
-		vm_page* page = cache->LookupPage(offset);
-		if (page != NULL) {
-			// The page may be busy - since we need to unlock the cache sometime
-			// in the near future, we need to satisfy the request of the pages
-			// we didn't get yet (to make sure no one else interferes in the
-			// meantime).
-			status_t status = satisfy_cache_io(ref, cookie, function, offset,
-				buffer, useBuffer, pageOffset, bytesLeft, reservePages,
-				lastOffset, lastBuffer, lastPageOffset, lastLeft,
-				lastReservedPages, &reservation);
-			if (status != B_OK)
-				return status;
-
-			// Since satisfy_cache_io() unlocks the cache, we need to look up
-			// the page again.
+			// The cache was unlocked, so look the page up again.
 			page = cache->LookupPage(offset);
 			if (page != NULL && page->busy) {
 				cache->WaitForPageEvents(page, PAGE_EVENT_NOT_BUSY, true);
@@ -895,6 +986,7 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 			"= %lu\n", offset, page, bytesLeft, pageOffset));
 
 		if (page != NULL) {
+			status_t copyStatus = B_OK;
 			if (doWrite || useBuffer) {
 				// Since the following user_mem{cpy,set}() might cause a page
 				// fault, which in turn might cause pages to be reserved, we
@@ -911,14 +1003,17 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 				bool userBuffer = IS_USER_ADDRESS(buffer);
 				if (doWrite) {
 					if (useBuffer) {
-						vm_memcpy_to_physical(pageAddress, (void*)buffer,
-							bytesInPage, userBuffer);
+						// On failure the page holds its old data with part of
+						// the new data over it -- this file's data either way,
+						// so it is kept; the write ends before this page.
+						copyStatus = vm_memcpy_to_physical(pageAddress,
+							(void*)buffer, bytesInPage, userBuffer);
 					} else {
 						vm_memset_physical(pageAddress, 0, bytesInPage);
 					}
 				} else if (useBuffer) {
-					vm_memcpy_from_physical((void*)buffer, pageAddress,
-						bytesInPage, userBuffer);
+					copyStatus = vm_memcpy_from_physical((void*)buffer,
+						pageAddress, bytesInPage, userBuffer);
 				}
 
 				locker.Lock();
@@ -946,6 +1041,9 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 				DEBUG_PAGE_ACCESS_END(page);
 			}
 
+			if (copyStatus != B_OK)
+				return partial(copyStatus, 0);
+
 			if (bytesLeft <= bytesInPage) {
 				// we've read the last page, so we're done!
 				locker.Unlock();
@@ -961,11 +1059,7 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 
 		if ((lastOffset + (off_t)lastLeft) > cache->virtual_end) {
 			// Someone else must've shrunk the cache.
-			if (lastOffset > startOffset)
-				*_size = lastOffset - startOffset;
-			else
-				*_size = 0;
-			return B_OK;
+			return partial(B_OK, 0);
 		}
 
 		if (bytesLeft <= bytesInPage)
@@ -978,19 +1072,25 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 		pagesProcessed++;
 
 		if (buffer - lastBuffer + lastPageOffset >= kMaxChunkSize) {
+			bool ended;
+			size_t chunkDone;
 			status_t status = satisfy_cache_io(ref, cookie, function, offset,
 				buffer, useBuffer, pageOffset, bytesLeft, reservePages,
 				lastOffset, lastBuffer, lastPageOffset, lastLeft,
-				lastReservedPages, &reservation);
-			if (status != B_OK)
-				return status;
+				lastReservedPages, &reservation, ended, chunkDone);
+			if (ended)
+				return partial(status, chunkDone);
 		}
 	}
 
 	// fill the last remaining bytes of the request (either write or read)
 
-	return function(ref, cookie, lastOffset, lastPageOffset, lastBuffer,
-		lastLeft, useBuffer, &reservation, 0);
+	size_t chunkDone;
+	status_t status = function(ref, cookie, lastOffset, lastPageOffset,
+		lastBuffer, lastLeft, useBuffer, &reservation, 0, &chunkDone);
+	if (status != B_OK || chunkDone != lastLeft)
+		return partial(status, chunkDone);
+	return B_OK;
 }
 
 
@@ -1004,31 +1104,47 @@ cache_io(void* ref, void* cookie, off_t offset, addr_t buffer,
 	status_t status = do_cache_io(ref, cookie, offset, buffer, _size, doWrite);
 	thread_get_current_thread()->page_fault_waits_allowed++;
 
-	if (status == B_BUSY) {
-		// This likely means that fault handler would've needed to wait for a page,
-		// but we can't allow that here because it could be one of our pages that
-		// it would've waited on, which would cause a deadlock.
-		// Call memset so that all pages are faulted in, and retry.
-		off_t retryOffset = offset;
-		addr_t retryBuffer = buffer;
-		size_t retrySize = originalSize;
-		if (*_size != originalSize) {
-			retryOffset += *_size;
-			retryBuffer += *_size;
-			retrySize -= *_size;
-		}
-		if (IS_USER_ADDRESS(buffer)) {
-			status = user_memset((void*)retryBuffer, 0, retrySize);
-		} else {
-			memset((void*)retryBuffer, 0, retrySize);
-			status = B_OK;
-		}
-		if (status == B_OK) {
+	if (status == B_BUSY || status == B_BAD_ADDRESS) {
+		// The copy to or from the caller's buffer faulted. With page waits
+		// disallowed, a fault that needs a busy page fails (B_BUSY from the
+		// fault handler, which user_memcpy() reports as B_BAD_ADDRESS); it
+		// could be one of our own busy pages, so waiting there could
+		// deadlock. do_cache_io() has stopped at the failing part and holds
+		// no busy pages now, so fault the rest of the buffer in by locking
+		// it, and retry. Locking neither reads nor changes the buffer's
+		// contents: the old user_memset() here zeroed the source of a write,
+		// and, through a mapping of the same file, the file itself.
+		// The rest is retried one chunk at a time, so a large transfer does
+		// not wire all of its buffer at once; each chunk gets one retry.
+		const size_t kRetryChunkSize = MAX_IO_VECS * B_PAGE_SIZE;
+		const uint32 lockFlags = doWrite ? 0 : B_READ_DEVICE;
+		size_t done = *_size;
+		status = B_OK;
+		while (done < originalSize) {
+			const size_t lockSize = min_c(originalSize - done, kRetryChunkSize);
+			addr_t retryBuffer = buffer + done;
+			status = lock_memory((void*)retryBuffer, lockSize, lockFlags);
+			if (status == B_PERMISSION_DENIED)
+				status = B_BAD_ADDRESS;
+			if (status != B_OK)
+				break;
+
+			size_t retrySize = lockSize;
 			thread_get_current_thread()->page_fault_waits_allowed--;
-			status = do_cache_io(ref, cookie, retryOffset, retryBuffer, &retrySize, doWrite);
-			*_size += retrySize;
+			status = do_cache_io(ref, cookie, offset + done, retryBuffer,
+				&retrySize, doWrite);
 			thread_get_current_thread()->page_fault_waits_allowed++;
+			unlock_memory((void*)retryBuffer, lockSize, lockFlags);
+
+			done += retrySize;
+			if (status != B_OK || retrySize != lockSize)
+				break;
 		}
+		*_size = done;
+
+		// What was done before a second failure is a partial transfer.
+		if (status != B_OK && done != 0)
+			status = B_OK;
 	}
 
 	return status;

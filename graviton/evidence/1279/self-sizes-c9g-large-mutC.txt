@@ -1,0 +1,13 @@
+== arm mutC, hrev59996 Dec 17 2026 15:44:33
+223aff4a290671ce8c5fe1feccc387b7d6c14424fe77a3a697402413d517e1a2  /boot/system/kernel_arm64
+cpu: 2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+== [1] ./cacherace1279 self /boot/home/t1281/s128 512 128
+cacherace1279 self: PASS, 512 MiB, 128 KiB writes, 0 failed and 0 short writes, 0 bad words
+   rc=0
+== [2] ./cacherace1279 self /boot/home/t1281/s1024 512 1024
+cacherace1279 self: FAIL, 512 MiB, 1024 KiB writes, 0 failed and 512 short writes, 0 bad words
+   rc=1
+== [3] ./cacherace1279 self /boot/home/t1281/s300 512 300
+cacherace1279 self: FAIL, 512 MiB, 300 KiB writes, 0 failed and 1748 short writes, 0 bad words
+   rc=1
+ALL-DONE

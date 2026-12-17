@@ -322,8 +322,9 @@ peak == 15 Gbps, so no network credit window), canonical AMI
 `ami-0eee11d43faa67d8f`, `hrev59996` of 2026-10-13, MTU 9001 read back per arm.
 **Peer**: one `c7g.8xlarge` Linux (AL2023) in the same subnet, running
 `nettput-peer.py --concurrent`, which forks per connection. Neither instance was
-a spot instance. No reboots: the canonical image's SSM agent never re-registers
-after one, so every arm in this run is from a single boot of a single instance,
+a spot instance. No reboots: that canonical image's SSM agent never re-registered
+after one (the current canonical does — [amazon-ssm-agent#2](https://github.com/felipedbene/amazon-ssm-agent/issues/2)),
+so every arm in this run is from a single boot of a single instance,
 which also means every arm shares one set of confounds rather than one each.
 
 **Method per arm**: an external ICMP probe from the peer (`ping -c 200 -i 0.05`)

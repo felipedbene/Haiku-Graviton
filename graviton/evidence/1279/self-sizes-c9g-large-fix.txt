@@ -1,0 +1,13 @@
+== arm fix, hrev59996 Dec 17 2026 15:44:33
+83e687cacb898289547a1e186174a993b81bd4d9647859f47d6bb05a1469e417  /boot/system/kernel_arm64
+cpu: 2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+== [1] ./cacherace1279 self /boot/home/t1281/s128 512 128
+cacherace1279 self: PASS, 512 MiB, 128 KiB writes, 0 failed and 0 short writes, 0 bad words
+   rc=0
+== [2] ./cacherace1279 self /boot/home/t1281/s1024 512 1024
+cacherace1279 self: PASS, 512 MiB, 1024 KiB writes, 0 failed and 0 short writes, 0 bad words
+   rc=0
+== [3] ./cacherace1279 self /boot/home/t1281/s300 512 300
+cacherace1279 self: PASS, 512 MiB, 300 KiB writes, 0 failed and 0 short writes, 0 bad words
+   rc=0
+ALL-DONE

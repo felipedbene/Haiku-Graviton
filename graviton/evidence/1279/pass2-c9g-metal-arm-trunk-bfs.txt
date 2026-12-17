@@ -1,0 +1,19 @@
+== arm trunk-bfs, hrev59996 Dec 17 2026 16:11:14
+50ae5b1894a7cd61b46c04ff36107bd88033b867a311314cff32b2bff1ec3730  /boot/system/kernel_arm64
+ad4b0872ec55eadf365f632a2fe756a076f91dd0c01137c868a2b0c401e15982  /boot/system/add-ons/kernel/file_systems/bfs
+cpu: 192 ARM Neoverse-V3, revision 410fd841 running at 3300MHz
+== [1] sh -c ./pwrite1146 /boot/home/t1281 30 16 64 256 | tail -n 1
+pwrite1146: 0 of 30 rounds lost data (threads 16, parts 64, chunk 262144, prealloc 0)
+   rc=0
+== [2] sh -c ./pwrite1146 /boot/home/t1281 5 10 8 8192 | tail -n 1
+pwrite1146: 0 of 5 rounds lost data (threads 10, parts 8, chunk 8388608, prealloc 0)
+   rc=0
+== [3] sh -c ./readgap1275 /boot/home/t1281 20 64 2 2 2>/dev/null | tail -n 1
+   PANIC (console-trunk-184407.txt)
+== [4] sh -c ./readgap1275 /boot/home/t1281 5 512 2 2 2>/dev/null | tail -n 1
+readgap1275: 0 of 5 rounds leaked stale data (mode 2, size 512 MiB, readers 2, poison 512 MiB; 0 words leaked, 0 poison, 0 reads)
+   rc=0
+== [5] ./cacherace1279 racedet /boot/home/t1281 16
+cacherace1279 racedet: PASS, 1024 regions of 128 pages, 16 readers, 0 bad words
+   rc=0
+ALL-DONE
