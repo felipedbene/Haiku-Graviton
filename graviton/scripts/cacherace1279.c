@@ -18,16 +18,23 @@
  *                         insert there panics in VMCache::InsertPage(). Every
  *                         writer writes word_at(offset), so afterwards every
  *                         word must still be word_at(offset).
- *   self <dir> <MiB>      Maps self.dat and pwrite()s each 128 KiB chunk from
- *                         the mapping onto itself (source == destination). The
- *                         first touch of the source faults on a page that
+ *   self <dir> <MiB> [<KiB>]
+ *                         Maps self.dat and pwrite()s it from the mapping onto
+ *                         itself (source == destination), <KiB> per pwrite()
+ *                         (default 128; the last write takes what is left).
+ *                         The first touch of the source faults on a page that
  *                         write_to_cache() has just inserted busy. With page
  *                         waits disallowed that fault fails; a kernel that
  *                         drops the copy result stores the never-filled page,
  *                         uninitialised RAM, as file data. The file must be
- *                         unchanged afterwards.
+ *                         unchanged afterwards, and every write must be
+ *                         complete: the source is valid, so a short or failed
+ *                         write is a kernel bug. Above 128 KiB this drives
+ *                         cache_io()'s retry over more than one chunk.
  *   racedet <dir> <readers>
- *                         The deterministic form of "writers", on det.dat (also
+ *                         STRESS MODE ONLY: it has not failed on any kernel
+ *                         (trunk included), so a PASS proves nothing. It aims
+ *                         at the deterministic form of "writers", on det.dat (also
  *                         prepared above). For each fresh 128-page region it
  *                         caches page 1 with pread(), then releases, from one
  *                         barrier, a 96-page pwrite() at page 0 and <readers>
@@ -289,7 +296,7 @@ do_writers(int seconds, int writers, int readers)
 
 
 static int
-do_self(off_t size)
+do_self(off_t size, size_t writeSize)
 {
 	int fd = open(sSelfPath, O_RDWR);
 	if (fd < 0) {
@@ -309,21 +316,26 @@ do_self(off_t size)
 	}
 
 	long long shortWrites = 0, failedWrites = 0;
-	for (off_t offset = 0; offset < size; offset += CHUNK) {
-		ssize_t written = pwrite(fd, map + offset, CHUNK, offset);
+	for (off_t offset = 0; offset < size; offset += writeSize) {
+		size_t length = writeSize;
+		if ((off_t)length > size - offset)
+			length = size - offset;
+		ssize_t written = pwrite(fd, map + offset, length, offset);
 		if (written < 0)
 			failedWrites++;
-		else if (written != CHUNK)
+		else if ((size_t)written != length)
 			shortWrites++;
 	}
 	munmap(map, size);
 
 	long long bad = verify_pattern(fd, size);
 	close(fd);
-	printf("cacherace1279 self: %s, %lld MiB, %lld failed and %lld short "
-		"writes, %lld bad words\n", bad == 0 ? "PASS" : "FAIL",
-		(long long)(size >> 20), failedWrites, shortWrites, bad);
-	return bad == 0 ? 0 : 1;
+	int pass = bad == 0 && failedWrites == 0 && shortWrites == 0;
+	printf("cacherace1279 self: %s, %lld MiB, %zu KiB writes, %lld failed and "
+		"%lld short writes, %lld bad words\n", pass ? "PASS" : "FAIL",
+		(long long)(size >> 20), writeSize / 1024, failedWrites, shortWrites,
+		bad);
+	return pass ? 0 : 1;
 }
 
 
@@ -683,7 +695,7 @@ main(int argc, char** argv)
 {
 	if (argc < 3) {
 		fprintf(stderr, "usage: %s prep <dir> <MiB> | writers <dir> <secs> "
-			"<writers> <readers> | self <dir> <MiB> | racedet <dir> <readers> | "
+			"<writers> <readers> | self <dir> <MiB> [<KiB>] | racedet <dir> <readers> | "
 			"truncate <dir> <secs> <readers> | shortcount <dir> | "
 			"unmapped <dir> <KiB>\n",
 			argv[0]);
@@ -701,7 +713,8 @@ main(int argc, char** argv)
 	if (strcmp(mode, "writers") == 0 && argc >= 6)
 		return do_writers(atoi(argv[3]), atoi(argv[4]), atoi(argv[5]));
 	if (strcmp(mode, "self") == 0 && argc >= 4)
-		return do_self((off_t)atoll(argv[3]) << 20);
+		return do_self((off_t)atoll(argv[3]) << 20,
+			argc >= 5 ? (size_t)atoll(argv[4]) * 1024 : CHUNK);
 	if (strcmp(mode, "racedet") == 0 && argc >= 4)
 		return do_racedet(atoi(argv[3]));
 	if (strcmp(mode, "truncate") == 0 && argc >= 5)
