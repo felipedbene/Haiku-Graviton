@@ -74,6 +74,8 @@ struct VMCachePagesTreeDefinition {
 typedef IteratableSplayTree<VMCachePagesTreeDefinition> VMCachePagesTree;
 
 
+struct vm_page_reservation;
+
 struct VMCache : public DoublyLinkedListLinkImpl<VMCache> {
 public:
 	typedef DoublyLinkedList<VMCache> ConsumerList;
@@ -116,12 +118,14 @@ public:
 									{ if (fPageEventWaiters != NULL)
 										_NotifyPageEvents(page, events); }
 	inline	void				MarkPageUnbusy(vm_page* page);
-			void				FreeRemovedPage(vm_page* page);
-			void				FreeOrphanedPage(vm_page* page);
+			void				FreeRemovedPage(vm_page* page,
+									vm_page_reservation* reservation = NULL);
 
 			vm_page*			LookupPage(off_t offset);
 			void				InsertPage(vm_page* page, off_t offset);
 			void				RemovePage(vm_page* page);
+			void				FreeOrphanedPage(vm_page* page,
+									vm_page_reservation* reservation = NULL);
 			void				MovePage(vm_page* page, off_t offset);
 			void				MovePage(vm_page* page);
 			void				MoveAllPages(VMCache* fromCache);
@@ -398,11 +402,11 @@ VMCache::DecrementWiredPagesCount()
 inline void
 vm_page::IncrementWiredCount()
 {
-	// An orphaned page is always wired (it is freed when its count drops to
-	// 0), and it no longer counts in its cache's wired pages.
-	ASSERT(!orphaned || fWiredCount > 0);
-
-	if (fWiredCount++ == 0)
+	// An orphaned page no longer counts in its cache's wired pages. It can be
+	// wired again from 0: its last unwire came while an I/O still owned it
+	// (VMCache::FreeOrphanedPage() left it to that I/O), and it is still
+	// mapped until it is freed.
+	if (fWiredCount++ == 0 && !orphaned)
 		cache_ref->cache->IncrementWiredPagesCount();
 }
 

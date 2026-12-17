@@ -5371,8 +5371,10 @@ unlock_memory_etc(team_id team, void* address, size_t numBytes, uint32 flags)
 				if (decrement_page_wired_count(page)) {
 					// Its last wiring is gone and it was orphaned meanwhile.
 					// Freeing it unmaps it from every translation map,
-					// including ours, so unlock ours first; nothing can wire
-					// or map it while we hold its cache's lock.
+					// including ours. Our map lock is recursive, so keeping
+					// it would work too, but nothing needs it held across
+					// that: nothing can wire or map the page while we hold
+					// its cache's lock.
 					map->Unlock();
 					page->Cache()->FreeOrphanedPage(page);
 					map->Lock();

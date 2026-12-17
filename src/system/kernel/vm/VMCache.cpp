@@ -836,7 +836,7 @@ VMCache::InsertPage(vm_page* page, off_t offset)
 	and couldn't be freed then.
 */
 void
-VMCache::FreeRemovedPage(vm_page* page)
+VMCache::FreeRemovedPage(vm_page* page, vm_page_reservation* reservation)
 {
 	AssertLocked();
 
@@ -847,12 +847,12 @@ VMCache::FreeRemovedPage(vm_page* page)
 		page->busy = false;
 		DEBUG_PAGE_ACCESS_END(page);
 		if (page->WiredCount() == 0)
-			FreeOrphanedPage(page);
+			FreeOrphanedPage(page, reservation);
 		return;
 	}
 
 	fRemovedBusyPages.Remove(page);
-	vm_page_free(this, page);
+	vm_page_free_etc(this, page, reservation);
 }
 
 
@@ -864,7 +864,7 @@ VMCache::FreeRemovedPage(vm_page* page)
 	locked translation map.
 */
 void
-VMCache::FreeOrphanedPage(vm_page* page)
+VMCache::FreeOrphanedPage(vm_page* page, vm_page_reservation* reservation)
 {
 	AssertLocked();
 	ASSERT(page->orphaned);
@@ -873,7 +873,8 @@ VMCache::FreeOrphanedPage(vm_page* page)
 
 	if (page->busy) {
 		// An I/O that was in flight when the page was orphaned still owns
-		// it; FreeRemovedPage() frees it when the I/O is done.
+		// it; FreeRemovedPage() frees it when the I/O is done, unless it has
+		// been wired again (it is still mapped) by then.
 		return;
 	}
 
@@ -886,11 +887,11 @@ VMCache::FreeOrphanedPage(vm_page* page)
 	page->accessed = false;
 	page->SetCacheRef(NULL);
 
-	vm_page_free(this, page);
+	vm_page_free_etc(this, page, reservation);
 }
 
 
-/*!	Removes the wired  page from this cache without unmapping or freeing it.
+/*!	Removes the wired \a page from this cache without unmapping or freeing it.
 	It stays in fOrphanedWiredPages, keeping its cache reference, so that its
 	wired count stays protected by this cache's lock, until the last unwire
 	frees it with FreeOrphanedPage().
@@ -915,8 +916,13 @@ VMCache::_OrphanWiredPage(vm_page* page)
 }
 
 
-/*!	Moves the orphaned pages of  fromCache to this cache.
+/*!	Moves the orphaned pages of \a fromCache to this cache.
 	Both caches must be locked.
+	Only temporary (anonymous) caches are ever merged or have their pages
+	moved, and their callers wait for wired ranges before they resize or
+	rebase them, so no orphan is expected here; this only keeps the lists
+	consistent if one ever is. Note that a page writer still holding such a
+	page would then call FreeRemovedPage() on the old cache.
 */
 void
 VMCache::_TakeOrphanedPagesFrom(VMCache* fromCache)
@@ -1691,6 +1697,21 @@ VMCache::Dump(bool showPages) const
 		}
 	} else
 		kprintf("\t%" B_PRIu32 " in cache\n", page_count);
+
+	kprintf("  orphaned wired pages:\n");
+	uint32 orphans = 0;
+	for (RemovedPagesQueue::Iterator it
+			= const_cast<RemovedPagesQueue&>(fOrphanedWiredPages).GetIterator();
+			vm_page* page = it.Next();) {
+		if (showPages) {
+			kprintf("\t%p ppn %#" B_PRIxPHYSADDR " offset %#" B_PRIxPHYSADDR
+				" wired_count %u%s\n", page, page->physical_page_number,
+				page->cache_offset, page->WiredCount(),
+				page->busy ? " busy" : "");
+		}
+		orphans++;
+	}
+	kprintf("\t%" B_PRIu32 " orphaned\n", orphans);
 }
 
 
