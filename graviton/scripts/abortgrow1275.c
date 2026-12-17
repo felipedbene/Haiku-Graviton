@@ -16,6 +16,13 @@
  * file cache, which reports the failed copy; before it, the write claimed
  * full success).
  *
+ * With the fix, two things undo the grow on this path: the failed write
+ * shrinks the file back itself (Inode::_WriteGrowing()), and the aborted
+ * transaction resets the cache and map sizes (Inode::TransactionDone()).
+ * Either one alone is enough here, so this test catches only a kernel that
+ * has neither: a mutation that removes just one of them passes, and only the
+ * double mutation must fail.
+ *
  * Modes:
  *   run <dir> <MiB>   Fails the write on <dir>/abort-a.dat at <MiB> MiB, and
  *                     checks right away that nothing of the grow is visible:

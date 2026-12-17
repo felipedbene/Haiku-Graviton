@@ -57,11 +57,19 @@
  * trunk kernel modes 0 and 2 can also panic it in VMCache::InsertPage() (see
  * graviton/evidence/1275/).
  *
+ * With [hog-MiB] > 0, a child process keeps writing to that much anonymous
+ * memory for the whole run, so the file cache has to evict and write back
+ * pages while the file grows. That is what mode 8 needs to catch a page that
+ * was copied, written back and evicted before its write finished, and then
+ * read back as zeros (the hog must leave room for the file and the write
+ * buffer, but not much more).
+ *
  * Usage: readgap1275 [dir] [rounds] [size-MiB] [readers] [mode] [poison-MiB]
- *        (defaults: /boot/home/t 20 512 2 0 <size-MiB>)
+ *        [hog-MiB]
+ *        (defaults: /boot/home/t 20 512 2 0 <size-MiB> 0)
  * Build: cc -O2 -Wall -o readgap1275 readgap1275.c -lpthread
- * Exit:  0 iff no round leaked a single word (and, mode 7, a write was cut
- *        short at least once; 3 if not).
+ * Exit:  0 iff no round leaked a single word or, mode 7, left a tail it never
+ *        wrote (and, mode 7, a write was cut short at least once; 3 if not).
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -74,6 +82,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #define MAX_READERS 64
@@ -469,6 +478,42 @@ grow(void)
 }
 
 
+static pid_t sHog = -1;
+
+
+static void
+stop_hog(void)
+{
+	if (sHog > 0) {
+		kill(sHog, SIGKILL);
+		waitpid(sHog, NULL, 0);
+		sHog = -1;
+	}
+}
+
+
+/*!	Keeps \a size bytes of anonymous memory in use until killed. */
+static pid_t
+start_hog(size_t size)
+{
+	pid_t pid = fork();
+	if (pid != 0)
+		return pid;
+
+	uint8_t* memory = mmap(NULL, size, PROT_READ | PROT_WRITE,
+		MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+	if (memory == MAP_FAILED) {
+		perror("hog: mmap");
+		_exit(1);
+	}
+	long pageSize = sysconf(_SC_PAGESIZE);
+	for (uint8_t value = 1;; value++) {
+		for (size_t i = 0; i < size; i += pageSize)
+			memory[i] = value;
+	}
+}
+
+
 int
 main(int argc, char** argv)
 {
@@ -479,6 +524,7 @@ main(int argc, char** argv)
 	sMode = argc > 5 ? atoi(argv[5]) : 0;
 	off_t poisonSize = argc > 6
 		? (off_t)atoll(argv[6]) * 1024 * 1024 : sSize;
+	size_t hogSize = argc > 7 ? (size_t)atoll(argv[7]) * 1024 * 1024 : 0;
 
 	if (readers < 1 || readers > MAX_READERS || sMode < 0 || sMode > 8
 		|| rounds < 1 || sSize < 4 * READ_SIZE) {
@@ -493,6 +539,17 @@ main(int argc, char** argv)
 	int leakedRounds = 0;
 	uint64_t totalLeaked = 0, totalPoison = 0, totalReads = 0;
 
+	if (hogSize > 0) {
+		sHog = start_hog(hogSize);
+		if (sHog < 0) {
+			perror("fork");
+			return 2;
+		}
+		atexit(stop_hog);
+		// let it take its memory first
+		sleep(5);
+	}
+
 	for (int round = 0; round < rounds; round++) {
 		if (poisonSize > 0 && write_poison(poisonSize) != 0)
 			return 2;
@@ -504,6 +561,7 @@ main(int argc, char** argv)
 		}
 
 		sDone = 0;
+		uint64_t tailWordsBefore = sTailWords;
 		sLeakedWords = sPoisonWords = sReads = sEarlyZeroWords = 0;
 		sFirstLeakOffset = -1;
 
@@ -605,6 +663,10 @@ main(int argc, char** argv)
 				PRIu64 " reads, first at %lld = 0x%016" PRIx64 "\n",
 				round, sLeakedWords, sPoisonWords, sReads,
 				(long long)sFirstLeakOffset, sFirstLeakWord);
+		} else if (sTailWords > tailWordsBefore) {
+			leakedRounds++;
+			printf("round %d: TAIL: the file kept %" PRIu64 " words it never "
+				"wrote\n", round, sTailWords - tailWordsBefore);
 		} else if (sEarlyZeroWords > 0) {
 			leakedRounds++;
 			printf("round %d: EARLY ZEROS: read() returned %" PRIu64 " zero "
@@ -616,19 +678,22 @@ main(int argc, char** argv)
 		fflush(stdout);
 	}
 
+	stop_hog();
+
 	if (sMode == 7) {
 		printf("readgap1275: %" PRIu64 " of %d writes came up short, %" PRIu64
 			" words of never-written tail\n", sShortWrites, rounds, sTailWords);
-		if (leakedRounds == 0 && sShortWrites == 0) {
+		if (leakedRounds == 0 && sShortWrites == 0 && sTailWords == 0) {
 			printf("readgap1275: INCONCLUSIVE, no write was cut short\n");
 			return 3;
 		}
 	}
 	printf("readgap1275: %d of %d rounds leaked stale data or read zeros "
 		"early (mode %d, size %lld"
-		" MiB, readers %d, poison %lld MiB; %" PRIu64
+		" MiB, readers %d, poison %lld MiB, hog %lld MiB; %" PRIu64
 		" words leaked, %" PRIu64 " poison, %" PRIu64 " reads)\n",
 		leakedRounds, rounds, sMode, (long long)(sSize / (1024 * 1024)), readers,
-		(long long)(poisonSize / (1024 * 1024)), totalLeaked, totalPoison, totalReads);
+		(long long)(poisonSize / (1024 * 1024)),
+		(long long)(hogSize / (1024 * 1024)), totalLeaked, totalPoison, totalReads);
 	return leakedRounds == 0 ? 0 : 1;
 }
