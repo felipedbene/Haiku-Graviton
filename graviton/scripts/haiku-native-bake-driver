@@ -99,8 +99,11 @@
 #   HG_SOURCE_COMMIT    commit to bake (default CODEBUILD_RESOLVED_SOURCE_VERSION)
 #   HAIKU_GRAVITON_BUCKET  ssm-run's output bucket
 #   HG_RESULT_FILE      where `key=value` results go (the buildspec exports them)
-#   RAW_S3_KEY          (parity) the native raw's key, from the bake action
-#   HG_REFERENCE_RAW    (parity) the CodeBuild raw on local disk
+#   RAW_S3_KEY          (parity) the native raw's key, from the bake action;
+#                       its .pool.etags and .revendored.sha256 sidecars (written
+#                       by haiku-native-image-bake) are read too
+#   HG_REFERENCE_RAW    (parity) the CodeBuild raw on local disk; pool.etags and
+#                       revendored.sha256 beside it (the RawImage artifact)
 # Budgets (seconds): HG_SSM_WAIT (900), HG_BOOTSTRAP_BUDGET (900),
 #   HG_NATIVE_BAKE_BUDGET (9000), HG_START_GRACE (300; `starting` longer than
 #   this means the bake never ran), HG_SNAPSHOT_BUDGET (3600, ONE deadline for
@@ -234,11 +237,15 @@ ROOT_GIB=$(( (ROOT_VOLUME_BYTES + 1073741823) / 1073741824 ))
 # --------------------------------------------------------------- cleanup
 INSTANCES=()      # every instance this run launched
 SNAPSHOTS=()      # parity: every snapshot this run started (pending ones too)
+TMP_DIRS=()       # host temp dirs to remove on any exit, die included
 
 cleanup() {
 	local rc=$?
 	trap - EXIT
-	local iid snap
+	local iid snap t
+	for t in ${TMP_DIRS[@]+"${TMP_DIRS[@]}"}; do
+		rm -rf "$t"
+	done
 	for iid in ${INSTANCES[@]+"${INSTANCES[@]}"}; do
 		say "terminating $iid"
 		aws --region "$REGION" ec2 terminate-instances --instance-ids "$iid" \
@@ -646,21 +653,50 @@ to_snapshot() {
 # sequential stream into sha256sum. Never on a DeBeOS box: a parallel ranged
 # download onto BFS is what put the 8 MiB hole into amazon_ssm_agent (#1146),
 # so a digest taken there could carry the same defect it is meant to catch.
+#
+# Which hpkgs, and which VERSION of each, is not read from the bucket now but
+# from the bakes (#1274 item 8): each bake recorded every pool hpkg's ETag
+# right before and after its sync (haiku-pool-etags); the native bake's list
+# sits next to its raw, the CodeBuild one rides in the RawImage artifact. The
+# two must be equal (else the two images were built from different pools),
+# and each object is read with --if-match on that ETag, so the digests are
+# those of the pool as the bakes synced it. A pool file replaced since then
+# fails closed here instead of giving the gate a false result.
+# pool_digests <native etags file> <codebuild etags file>
 # Sets POOL_SHA256 (sha256sum format, one line per hpkg).
 pool_digests() {
-	local list f d n=0
-	list=$(aws --region "$REGION" s3 ls "s3://$WORK_BUCKET/hpkg-pool/") \
-		|| die "cannot list s3://$WORK_BUCKET/hpkg-pool/ for the pool digests"
+	local nat="$1" ref="$2" etag f d n=0 tmp
+	[ -s "$ref" ] || die "the CodeBuild bake's pool ETags ($ref) are missing or empty; the RawImage artifact must carry pool.etags"
+	if ! cmp -s "$nat" "$ref"; then
+		say "pool ETags, native (<) vs CodeBuild (>):"
+		diff "$nat" "$ref" | sed 's/^/  /'
+		die "the native and CodeBuild bakes synced different versions of s3://$WORK_BUCKET/hpkg-pool/ (a pool file was replaced between their syncs); rerun the bake"
+	fi
+	tmp=$(mktemp)
 	POOL_SHA256=""
-	while read -r _ _ _ f; do
-		case "$f" in *.hpkg) ;; *) continue ;; esac
-		d=$(aws --region "$REGION" s3 cp "s3://$WORK_BUCKET/hpkg-pool/$f" - --only-show-errors | sha256sum) \
-			|| die "cannot read s3://$WORK_BUCKET/hpkg-pool/$f for its digest"
+	while read -r etag f; do
+		[ -n "$f" ] || continue
+		case "$etag" in *[!0-9a-f-]*|"") rm -f "$tmp"; die "bad ETag line in the pool ETags: '$etag  $f'" ;; esac
+		case "$f" in *.hpkg) ;; *) rm -f "$tmp"; die "bad name in the pool ETags: '$f'" ;; esac
+		if ! aws --region "$REGION" s3api get-object --bucket "$WORK_BUCKET" --key "hpkg-pool/$f" \
+				--if-match "\"$etag\"" "$tmp" >/dev/null 2>&1; then
+			rm -f "$tmp"
+			die "cannot read s3://$WORK_BUCKET/hpkg-pool/$f as the bakes synced it (ETag $etag): it was replaced or removed since, or is unreadable; rerun the bake"
+		fi
+		d=$(sha256sum < "$tmp") || { rm -f "$tmp"; die "cannot hash hpkg-pool/$f"; }
 		POOL_SHA256+="${d%% *}  $f"$'\n'
 		n=$((n + 1))
-	done <<< "$list"
-	[ "$n" -gt 0 ] || die "no hpkg under s3://$WORK_BUCKET/hpkg-pool/; the package content check cannot run"
-	say "pool digests: $n hpkg(s) read from s3://$WORK_BUCKET/hpkg-pool/"
+	done < "$nat"
+	rm -f "$tmp"
+	[ "$n" -gt 0 ] || die "no hpkg in the pool ETags; the package content check cannot run"
+	say "pool digests: $n hpkg(s) of s3://$WORK_BUCKET/hpkg-pool/, at the versions both bakes synced"
+}
+
+# sidecar <suffix> <out>: the native bake's file next to its raw
+# (<raw key without .raw><suffix>), read from S3 into <out>.
+sidecar() {
+	aws --region "$REGION" s3 cp "s3://$WORK_BUCKET/${RAW_S3_KEY%.raw}$1" "$2" --only-show-errors >/dev/null 2>&1 \
+		|| die "cannot read the native bake's s3://$WORK_BUCKET/${RAW_S3_KEY%.raw}$1 (a raw baked before #1274 items 7/8 has none; rerun the bake)"
 }
 
 do_parity() {
@@ -691,8 +727,17 @@ do_parity() {
 	[ "${#nat_guid}" = 32 ] && [ "${#ref_guid}" = 32 ] || die "bad GPT disk GUIDs '$nat_guid' / '$ref_guid'"
 	[ "$nat_guid" != "$ref_guid" ] || die "the native and CodeBuild raws share GPT disk GUID $nat_guid; the host could not tell them apart"
 	say "GPT disk GUIDs: native $nat_guid, codebuild $ref_guid"
-	# Before any snapshot, too: an unreadable pool fails with nothing to clean.
-	pool_digests
+	# Before any snapshot, too: an unreadable pool or a missing bake record
+	# fails with nothing to clean.
+	local side_dir ref_dir
+	side_dir=$(mktemp -d)
+	TMP_DIRS+=("$side_dir")
+	ref_dir=$(dirname "$ref_raw")
+	sidecar .pool.etags "$side_dir/pool.etags"
+	sidecar .revendored.sha256 "$side_dir/revendored.sha256"
+	[ -f "$ref_dir/revendored.sha256" ] \
+		|| die "the CodeBuild bake's revendor record ($ref_dir/revendored.sha256) is missing; the RawImage artifact must carry it"
+	pool_digests "$side_dir/pool.etags" "$ref_dir/pool.etags"
 
 	sweep_stale haiku-native-parity
 	resolve_subnets
@@ -741,6 +786,10 @@ do_parity() {
 	# real 92-entry pool list came to ~51 KB of script.
 	checker_b64=$(gzip -9 < "$here/haiku-image-parity" | base64 -w0)
 	pool_b64=$(printf '%s' "$POOL_SHA256" | gzip -9 | base64 -w0)
+	# The two revendor records (#1274 item 7): native is A, CodeBuild is B.
+	rev_nat_b64=$(gzip -9 < "$side_dir/revendored.sha256" | base64 -w0)
+	rev_ref_b64=$(gzip -9 < "$ref_dir/revendored.sha256" | base64 -w0)
+	rm -rf "$side_dir"
 	rc=0
 	out=$("$SSM_RUN" "$iid" -t "$PARITY_BUDGET" -q <<-EOF
 	set -uo pipefail
@@ -751,6 +800,10 @@ do_parity() {
 		|| { echo "cannot unpack the parity checker"; exit 2; }
 	printf '%s' '$pool_b64' | base64 -d | python3 -c 'import gzip, sys; sys.stdout.buffer.write(gzip.decompress(sys.stdin.buffer.read()))' > "\$W/pool.sha256" \
 		|| { echo "cannot unpack the pool digests"; exit 2; }
+	printf '%s' '$rev_nat_b64' | base64 -d | python3 -c 'import gzip, sys; sys.stdout.buffer.write(gzip.decompress(sys.stdin.buffer.read()))' > "\$W/revendored-native.sha256" \
+		|| { echo "cannot unpack the native revendor record"; exit 2; }
+	printf '%s' '$rev_ref_b64' | base64 -d | python3 -c 'import gzip, sys; sys.stdout.buffer.write(gzip.decompress(sys.stdin.buffer.read()))' > "\$W/revendored-codebuild.sha256" \
+		|| { echo "cannot unpack the CodeBuild revendor record"; exit 2; }
 	# Find each volume by its GPT disk GUID, then the partition on it holding
 	# system/packages. NVME is a variable only so the selftest can run this.
 	NVME=/dev/disk/nvme
@@ -797,7 +850,9 @@ do_parity() {
 	mount_tree "\$nat" /native-image || exit 2
 	mount_tree "\$ref" /codebuild-image || exit 2
 	rc=0
-	python3 "\$W/haiku-image-parity" --pool-sha256 "\$W/pool.sha256" /native-image /codebuild-image || rc=\$?
+	python3 "\$W/haiku-image-parity" --pool-sha256 "\$W/pool.sha256" \
+		--revendored-a "\$W/revendored-native.sha256" --revendored-b "\$W/revendored-codebuild.sha256" \
+		/native-image /codebuild-image || rc=\$?
 	unmount /native-image 2>/dev/null; unmount /codebuild-image 2>/dev/null
 	echo "PARITY-RC \$rc"
 	exit \$rc
@@ -809,11 +864,18 @@ do_parity() {
 	local marker
 	marker=$(printf '%s\n' "$out" | sed -n 's/^PARITY-RC \([0-9]*\)$/\1/p' | tail -n 1)
 	result_put PARITY_SECS "$((SECONDS - t0))"
+	# A checker that died (a Python traceback, a syntax error) exits 1 too, so
+	# rc 1 is a verdict only with the checker's own FAIL line (#1276 review
+	# point 4); without it, it is an error.
+	if [ "$marker" = 1 ] && ! printf '%s\n' "$out" | grep -q '^FAIL: [0-9][0-9]* difference(s)$'; then
+		result_put PARITY "error"
+		die "parity exited 1 without the checker's FAIL report (a crash, not a verdict); this fails closed"
+	fi
 	case "$marker" in
 		0) [ "$rc" = 0 ] || die "parity printed PASS but ssm-run returned $rc"
-		   say "PARITY PASS: native and CodeBuild images have the same file list, package set and hpkg entry names, and no pool package differs from the pool on one image only"
+		   say "PARITY PASS: native and CodeBuild images have the same file list, package set and hpkg entry names, no hpkg holds a run of 1 MiB or more of zero bytes, and every pool package matches the pool or, if revendor rewrote it, that bake's revendor record"
 		   result_put PARITY "pass"; return 0 ;;
-		1) result_put PARITY "fail"; die "PARITY FAIL: the native image differs from the CodeBuild image, or a package on an image differs from the pool (report above)" ;;
+		1) result_put PARITY "fail"; die "PARITY FAIL: the images differ in file list, package set or hpkg entries, or an hpkg holds a run of 1 MiB or more of zero bytes, or a package differs from the pool or from the bake's revendor record (report above)" ;;
 		"") result_put PARITY "error"; die "parity did not run to a verdict (ssm-run rc $rc); this fails closed" ;;
 		*) result_put PARITY "error"; die "parity tool/input error (rc $marker); this fails closed" ;;
 	esac

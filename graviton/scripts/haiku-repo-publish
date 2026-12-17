@@ -33,6 +33,7 @@
 #   haiku-repo-publish publish  --out DIR            # needs HG_REPO_S3 (+ HG_CF_DIST)
 #   haiku-repo-publish all      --pool DIR --out DIR # build then publish
 #   haiku-repo-publish revendor --dir DIR [--package-tool P] [--exclude NAME]...
+#                               [--record FILE]
 #
 #   --pool DIR         directory of built *.hpkg to include (the repo SET; feed
 #                      it the closure from `haiku-package-closure`, not a raw pool).
@@ -42,6 +43,12 @@
 #   --exclude NAME     (revendor) skip the hpkg whose base name is NAME (repeatable;
 #                      matches "NAME-<version>-<arch>.hpkg"). Source packages are
 #                      always skipped.
+#   --record FILE      (revendor) write one line per re-stamped hpkg to FILE:
+#                      `<sha256 before>  <sha256 after>  <file name>`. FILE is
+#                      always written (empty when nothing was re-stamped). The
+#                      parity gate reads it (#1274 item 7): a pool package the
+#                      bake rewrote must have entered revendor as the pool's
+#                      bytes and reached the image as revendor's bytes.
 #   --package-tool P   path to Haiku's `package` (default: from PATH)
 #   --no-revendor      skip the re-stamp (only safe if every hpkg is already DeBeOS)
 #
@@ -95,13 +102,14 @@ fi
 
 # ---- arg parse ------------------------------------------------------------
 CMD="${1:-}"; shift || true
-POOL=""; OUT=""; DIR=""; PKG_TOOL="package"; REVENDOR=1; EXCLUDES=()
+POOL=""; OUT=""; DIR=""; PKG_TOOL="package"; REVENDOR=1; EXCLUDES=(); RECORD=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--pool) POOL="$2"; shift 2 ;;
 		--out) OUT="$2"; shift 2 ;;
 		--dir) DIR="$2"; shift 2 ;;
 		--exclude) EXCLUDES+=("$2"); shift 2 ;;
+		--record) RECORD="$2"; shift 2 ;;
 		--package-tool) PKG_TOOL="$2"; shift 2 ;;
 		--no-revendor) REVENDOR=0; shift ;;
 		*) die "unknown arg: $1" ;;
@@ -165,6 +173,13 @@ revendor_into() {
 	rm -rf "$tmp"
 }
 
+# ---- sha256 of one file (for --record) ------------------------------------
+sha256_of() {
+	local d
+	d="$(sha256sum "$1")" || die "cannot hash $1"
+	printf '%s' "${d%% *}"
+}
+
 # ---- re-stamp one hpkg to vendor DeBeOS IN PLACE --------------------------
 # Same metadata-only repack as revendor_into, but rewrites the file where it
 # lies (used by `revendor` on a build's download/ dir). Recreate into a scratch
@@ -179,6 +194,8 @@ revendor_inplace() {
 		echo "  = $base (already $VENDOR / canonical packager)"
 		return 0
 	fi
+	local before=""
+	[ -z "$RECORD" ] || before="$(sha256_of "$src")"
 	local tmp; tmp="$(mktemp -d)"
 	local out; out="$(mktemp -d)"
 	"$PKG_TOOL" extract -C "$tmp" "$src"
@@ -192,6 +209,7 @@ revendor_inplace() {
 	"$PKG_TOOL" create -C "$tmp" "$out/$base"
 	mv -f "$out/$base" "$src"
 	rm -rf "$tmp" "$out"
+	[ -z "$RECORD" ] || printf '%s  %s  %s\n' "$before" "$(sha256_of "$src")" "$base" >> "$RECORD"
 	echo "  ~ $base (vendor '$cur' -> '$VENDOR', packager '$curp' -> '$PACKAGER')"
 }
 
@@ -199,6 +217,9 @@ do_revendor() {
 	[ -n "$DIR" ] || die "revendor needs --dir DIR"
 	[ -d "$DIR" ] || die "no such dir: $DIR"
 	command -v "$PKG_TOOL" >/dev/null 2>&1 || die "no '$PKG_TOOL' on PATH (run on a Haiku host or point --package-tool at the banked host tool)"
+	if [ -n "$RECORD" ]; then
+		: > "$RECORD" || die "cannot write --record $RECORD"
+	fi
 
 	local n=0 skipped=0 f base
 	for f in "$DIR"/*.hpkg; do

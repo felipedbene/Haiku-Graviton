@@ -49,7 +49,32 @@ every case below except the baseline is a mutation that must go red:
   zero-run-pool   a holed pool package that differs from the pool on
                   both images (re-stamped on B): the pool check alone
                   waves it through as "rewritten"                     -> 1
-  zero-run-short  1 MiB - 1 zero bytes: below the threshold           -> 0
+  zero-run-short  1 MiB - 1 zero bytes: below the threshold (a hole
+                  under 1 MiB is not seen; the module doc says so)    -> 0
+  rev-match       haiku is a pool package that revendor re-stamped on
+                  both images; each record says what it wrote         -> 0
+  rev-damage      the same, but B's haiku carries 64 KiB of non-zero
+                  bytes over its payload (#1274 item 7: the old rule
+                  passed it as "rewritten")                           -> 1
+  rev-damage-no-record  the same without records: the old rule, kept
+                  for hand runs, still passes it (documented)         -> 0
+  rev-not-in-record  haiku differs from the pool on both images and
+                  no record lists it                                  -> 1
+  rev-one-side-record  only A's record lists haiku                    -> 1
+  rev-input       B's record says revendor read other bytes than the
+                  pool's                                              -> 1
+  rev-off-pool    a re-stamped package outside the pool (openssh) is
+                  not what A's revendor wrote                         -> 1
+  rev-off-pool-ok the same, matching                                  -> 0
+  rev-off-pool-input  both records list openssh, but the two revendors
+                  read different bytes (#1295 review point 1)         -> 1
+  rev-one-bake-only   only A's record lists openssh                   -> 1
+  rev-bad-record, rev-only-a, rev-no-pool  bad record / usage         -> 2
+  empty-images    two trees with an empty system/packages (#1276
+                  review point 3)                                     -> 2
+  empty-manifest  a manifest with no packages                         -> 2
+  scan:crash      compare() raises: main() exits 2, not 1 (#1276
+                  review point 4)
   zero-run-old-manifest  a manifest without the scan                  -> 2
   scan:*          file_scan itself on synthetic files: runs at the
                   threshold and one byte short, across block edges,
@@ -322,6 +347,36 @@ def scan_cases(checker, work):
     return out
 
 
+def crash_cases(checker, a, b):
+    """#1276 review point 4: a bug in the checker (any exception) must exit 2,
+    an error, not 1, a parity verdict. compare() is replaced by one that
+    raises, and the checker's own main() is run."""
+    import importlib.machinery
+    import importlib.util
+    import contextlib
+    import io
+    try:
+        loader = importlib.machinery.SourceFileLoader("parity_crash", checker)
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        mod = importlib.util.module_from_spec(spec)
+        loader.exec_module(mod)
+
+        def boom(*args, **kw):
+            raise KeyError("selftest")
+        mod.compare = boom
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), \
+                contextlib.redirect_stdout(io.StringIO()):
+            try:
+                rc = mod.main([a, b])
+            except SystemExit as e:
+                rc = e.code
+    except Exception as e:  # noqa: BLE001 -- any failure is a FAIL
+        return [("crash", False, "raised %r" % e)]
+    ok = rc == 2 and "internal error" in err.getvalue()
+    return [("crash", ok, "rc %r (want 2 and an `internal error` line)" % rc)]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--backend", choices=("real", "stub"))
@@ -511,7 +566,8 @@ def main():
             "%s  %s" % (bash_sha, bash_file), "%s  %s" % ("0" * 64, haiku_file)])
         case("pool-rewritten", same, 0,
              ["rewritten by the bake (differ from the pool on BOTH images, "
-              "information only): " + haiku_file, "A: 1 package(s) checked, 0 differ"],
+              "information only; no revendor record given): " + haiku_file,
+              "A: 1 package(s) checked, 0 differ"],
              extra=rewritten)
         case("pool-all-rewritten", same, 2, ["nothing was checked"],
              extra=pool_list("pool-allrw.sha256", ["%s  %s" % ("0" * 64, bash_file)]))
@@ -574,11 +630,11 @@ def main():
               "A: system/packages/%s bytes %d..%d" % (mib, haiku_file, mib,
                                                       2 * mib),
               "rewritten by the bake (differ from the pool on BOTH images, "
-              "information only): " + haiku_file],
+              "information only; no revendor record given): " + haiku_file],
              src_a=za, extra=pool_rw)
         case("zero-run-short", image_b("zshort", drifted(base),
                                        zero(haiku_path, z_off, mib - 1)), 0,
-             ["PASS", "no zero run in any hpkg",
+             ["PASS", "no zero run of 1048576 bytes or more in any hpkg",
               "B: 3 scanned, 0 with a run"])
         old = os.path.join(work, "old-manifest.json")
         if os.path.isfile(manifest):
@@ -590,6 +646,140 @@ def main():
                 json.dump(m, f)
         case("zero-run-old-manifest", baseline, 2,
              ["no zero-run scan for"], src_a=old)
+
+        # Revendor records (#1274 item 7). haiku plays a pool package that
+        # revendor re-stamped on both images: the pool holds the original
+        # (digest P), each image holds its own re-stamp (A's and the drifted
+        # B's haiku hpkgs differ, as two re-stamps do).
+        def sha_of(root, rel):
+            with open(os.path.join(root, *rel), "rb") as f:
+                return hashlib.sha256(f.read()).hexdigest()
+
+        P = "1" * 64
+        ssh_file = "openssh_debeos-9.8p1-1-any.hpkg"
+        ssh_path = ("system", "packages", ssh_file)
+        pool_rev = pool_list("pool-rev.sha256", [
+            "%s  %s" % (bash_sha, bash_file), "%s  %s" % (P, haiku_file)])
+        a_haiku = sha_of(a, haiku_path)
+        b_haiku = sha_of(baseline, haiku_path)
+
+        def rev_b(tag, mutate=None):
+            """A with the drifted build's haiku hpkg (another re-stamp)."""
+            d = os.path.join(work, "R-" + tag)
+            shutil.copytree(a, d, symlinks=True)
+            shutil.copyfile(os.path.join(baseline, *haiku_path),
+                            os.path.join(d, *haiku_path))
+            if mutate:
+                mutate(d)
+            return d
+        rb = rev_b("b")
+
+        def record(name, rows):
+            path = os.path.join(work, name)
+            with open(path, "w") as f:
+                f.write("".join("%s  %s  %s\n" % r for r in rows))
+            return path
+
+        def records(ra, rb):
+            return ["--revendored-a", record("rev-a-" + str(len(cases)), ra),
+                    "--revendored-b", record("rev-b-" + str(len(cases)), rb)]
+
+        good_a = [(P, a_haiku, haiku_file)]
+        good_b = [(P, b_haiku, haiku_file)]
+        case("rev-match", rb, 0,
+             ["rewritten by revendor and checked against its record: " + haiku_file,
+              "and every pool package matches the pool or, if revendor rewrote "
+              "it, its record", "A: 2 package(s) checked, 0 differ"],
+             extra=pool_rev + records(good_a, good_b))
+
+        # Non-zero damage to a re-stamped pool package on B only: 64 KiB of
+        # 0x5a over libbig's bytes. The zero scan cannot see it, and without
+        # the records haiku differs from the pool on both images and passes
+        # as "rewritten" (the review's point 5 on #1276).
+        def smear(rel, off, length):
+            def mutate(b):
+                with open(os.path.join(b, *rel), "r+b") as f:
+                    f.seek(off)
+                    f.write(b"\x5a" * length)
+            return mutate
+        damaged = rev_b("damage", smear(haiku_path, mib // 2 + 3, 1 << 16))
+        case("rev-damage", damaged, 1,
+             ["package content differs from what revendor wrote: B: "
+              "system/packages/%s (image %s, revendor wrote %s)"
+              % (haiku_file, sha_of(damaged, haiku_path), b_haiku),
+              "FAIL: 1 difference(s)"],
+             extra=pool_rev + records(good_a, good_b))
+        case("rev-damage-no-record", damaged, 0,
+             ["rewritten by the bake (differ from the pool on BOTH images"],
+             extra=pool_rev)
+        case("rev-not-in-record", rb, 1,
+             ["package content differs from the pool: A: system/packages/%s "
+              "(image %s, pool %s; not in this image's revendor record)"
+              % (haiku_file, a_haiku, P),
+              "package content differs from the pool: B: system/packages/" + haiku_file],
+             extra=pool_rev + records([], []))
+        case("rev-one-side-record", rb, 1,
+             ["package content differs from the pool: B: system/packages/" + haiku_file,
+              "re-stamped on one bake only: system/packages/%s (only in A's "
+              "revendor record)" % haiku_file,
+              "FAIL: 2 difference(s)"],
+             extra=pool_rev + records(good_a, []))
+        case("rev-input", rb, 1,
+             ["revendor's input differs from the pool: B: system/packages/%s "
+              "(revendor read %s, pool %s; the image's copy did not come "
+              "from the pool's file" % (haiku_file, "2" * 64, P),
+              "the two bakes' revendor read different bytes: system/packages/"
+              "%s (A read %s, B read %s" % (haiku_file, P, "2" * 64),
+              "FAIL: 2 difference(s)"],
+             extra=pool_rev + records(good_a, [("2" * 64, b_haiku, haiku_file)]))
+        # A re-stamped package the pool does not carry: openssh on A.
+        a_ssh = sha_of(a, ssh_path)
+        case("rev-off-pool", rb, 1,
+             ["package content differs from what revendor wrote: A: "
+              "system/packages/%s (image %s, revendor wrote %s; not a pool "
+              "package)" % (ssh_file, a_ssh, "3" * 64)],
+             extra=pool_rev + records(good_a + [("4" * 64, "3" * 64, ssh_file)],
+                                      good_b + [("4" * 64, a_ssh, ssh_file)]))
+        case("rev-off-pool-ok", rb, 0, ["PASS"],
+             extra=pool_rev + records(good_a + [("4" * 64, a_ssh, ssh_file)],
+                                      good_b + [("4" * 64, a_ssh, ssh_file)]))
+        # #1295 review point 1: outside the pool, revendor's input is checked
+        # only against the other bake's. B's download differed (a hole the
+        # re-created, compressed package hides), the outputs still match.
+        case("rev-off-pool-input", rb, 1,
+             ["the two bakes' revendor read different bytes: system/packages/"
+              "%s (A read %s, B read %s; one download is damaged)"
+              % (ssh_file, "4" * 64, "5" * 64), "FAIL: 1 difference(s)"],
+             extra=pool_rev + records(good_a + [("4" * 64, a_ssh, ssh_file)],
+                                      good_b + [("5" * 64, a_ssh, ssh_file)]))
+        case("rev-one-bake-only", rb, 1,
+             ["re-stamped on one bake only: system/packages/%s (only in A's "
+              "revendor record)" % ssh_file, "FAIL: 1 difference(s)"],
+             extra=pool_rev + records(good_a + [("4" * 64, a_ssh, ssh_file)],
+                                      good_b))
+        case("rev-bad-record", rb, 2, ["not `<sha256 before>"],
+             extra=pool_rev + records([(P, a_haiku[:10], haiku_file)], good_b))
+        case("rev-only-a", rb, 2, ["go together"],
+             extra=pool_rev + ["--revendored-a", record("rev-lone", good_a)])
+        case("rev-no-pool", rb, 2, ["need --pool-sha256"],
+             extra=records(good_a, good_b))
+
+        # #1276 review point 3: two images with no packages are not a PASS.
+        empty_a = os.path.join(work, "E-a")
+        empty_b = os.path.join(work, "E-b")
+        for d in (empty_a, empty_b):
+            os.makedirs(os.path.join(d, "system", "packages"))
+            os.makedirs(os.path.join(d, "boot"))
+        case("empty-images", empty_b, 2, ["no hpkg in system/packages"],
+             src_a=empty_a)
+        empty_man = os.path.join(work, "empty-manifest.json")
+        if os.path.isfile(manifest):
+            with open(manifest) as f:
+                m = json.load(f)
+            m["packages"] = {}
+            with open(empty_man, "w") as f:
+                json.dump(m, f)
+        case("empty-manifest", baseline, 2, ["no packages"], src_a=empty_man)
 
         skipped = []
         if os.geteuid() == 0:
@@ -605,7 +795,8 @@ def main():
 
         fails = 0
         nscan = 0
-        for name, ok, detail in scan_cases(args.checker, work):
+        for name, ok, detail in (scan_cases(args.checker, work)
+                                 + crash_cases(args.checker, a, baseline)):
             nscan += 1
             print("%s scan:%-13s %s" % ("PASS" if ok else "FAIL", name, detail))
             fails += not ok

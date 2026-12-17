@@ -779,12 +779,42 @@ Source → Build { CrossBuild_minimum_mmc ‖ NativeBake_minimum_mmc }
   - The driver then attaches both snapshots at launch to a second host, because
     the arm64 NVMe driver only enumerates disks at boot.
   - It mounts both read-only and runs `haiku-image-parity`. A 0 passes; a 1 or
-    anything else, including no verdict, fails the pipeline.
+    anything else, including no verdict, fails the pipeline. A 1 counts as a
+    verdict only next to the checker's own `FAIL: N difference(s)` report; a
+    checker that crashed also exits 1, and that is an error.
   - Besides the file list, package set and hpkg entry names, the checker reads
     every package's bytes (#1254). A package that differs from its `hpkg-pool/`
-    copy on one image fails. So does a run of 1 MiB or more of zero bytes in any
-    package on either image, pool or not
-    (`graviton/evidence/1254/zero-runs.md`).
+    copy fails, unless that image's revendor step rewrote it. So does a run of
+    1 MiB or more of zero bytes in any package on either image, pool or not
+    (`graviton/evidence/1254/zero-runs.md`). An image with no packages is an
+    error, not a pass.
+  - Packages revendor rewrites (#1274 item 7). Each bake runs revendor with
+    `--record`, which lists every hpkg it re-stamped with its sha256 before and
+    after. A pool package in an image's record must have entered revendor as
+    the pool's bytes and must be on that image exactly as revendor wrote it.
+    Any damage to it fails, zeros or not. A re-stamped package outside the pool
+    must match the record too. Both records must list the same packages with
+    the same "before" digest: that is the only check on revendor's input to a
+    package outside the pool, whose damage the re-created, compressed package
+    would hide from the zero-run scan.
+  - The pool as the bakes saw it (#1274 item 8). Each bake lists the ETag of
+    every `hpkg-pool/*.hpkg` right before and right after its sync
+    (`scripts/haiku-pool-etags`) and fails if the two lists differ. The
+    driver hashes each pool hpkg with `get-object --if-match` on that ETag. A
+    pool file replaced between the two bakes' syncs, or after them, fails the
+    gate closed. The lists cover the whole prefix, so **do not publish to
+    `hpkg-pool/` while a bake runs**: any upload to the pool from the first
+    bake's listing to parity fails the run ("rerun the bake"). That includes
+    the trunk `HaikuGravitonBakePipeline` CrossBuild, which carries the same
+    before/after check.
+  - Where the records travel: the native bake uploads `pool.etags` and
+    `revendored.sha256` next to its raw, as
+    `import/haiku-ec2-native-<stamp>-<run>.pool.etags` and
+    `.revendored.sha256`. The CodeBuild bake puts the same two files in the
+    `RawImage` artifact beside `haiku-ec2.raw`.
+  - What it does not see: a run of zeros shorter than 1 MiB, in a package that
+    neither the pool nor a revendor record covers (the packages the bake builds
+    itself, such as `haiku`). The #1254 hole was 8 MiB, one aws-cli part.
 - **Register** gets `RAW_S3_KEY` and imports that object in place. It tags the AMI
   `bake-path=native` and accepts only `$IMPORT_PREFIX/haiku-ec2-native-*.raw`.
   When `RAW_S3_KEY` is unset, Register is unchanged.
@@ -803,6 +833,10 @@ With `StartSnapshot`, the parity role's grants are:
 | `ebs:PutSnapshotBlock`, `ebs:CompleteSnapshot`, `ec2:DeleteSnapshot` | only snapshots that already carry the parity tags |
 
 This was checked with a scratch role in us-east-2, and jest models it.
+
+Outside snapshots, the parity project only reads: `import/haiku-ec2-native-*`
+(the native raw and its two records) and `s3:GetObject` on `hpkg-pool/*` for the
+pool digests (#1291; before that grant the pool check could not run).
 
 That makes the marker safe only if no other role can write it. Register and the
 perf gate both hold broad `ec2:CreateTags`. So whenever the native path is on, every
