@@ -41,6 +41,25 @@ name mismatch cannot read as "nothing to check". Packages the bake builds
 itself (haiku, haiku_loader, ...) are not in the pool; they are counted as
 not in the pool.
 
+Zero runs (issue 1254)
+----------------------
+The pool check cannot see a package the pool does not carry (haiku,
+haiku_loader and the rest the bake builds itself, 13 of 27 on a 2026-12 image)
+or one the bake rewrites on purpose (gcc_syslibs), and those two groups are
+half the image. The #1254 hole had a shape that needs no reference copy: 8 MiB
+of zero bytes inside an hpkg. An hpkg's heap is stored in 64 KiB chunks that
+are compressed whenever that makes them smaller, so a compressed package holds
+no long zero run. haiku_loader is built uncompressed
+(build/jam/packages/HaikuLoader:11) and is the one package with a run of
+64 KiB or more: 178925 bytes, a sixth of the threshold. Measured on 2026-12-16
+over the 92 pool hpkgs, the builder AMI's 92 and the 27 of the bake image
+ami-0301c8dd88ca14cbf: no run of ZERO_RUN_MIN or more anywhere
+(graviton/evidence/1254/zero-runs.md). Every package on both images is
+therefore scanned while it is hashed, and any run of at least ZERO_RUN_MIN
+(1 MiB) zero bytes FAILS the gate (exit 1), naming the package and the byte
+range. A manifest that carries no scan for a package (written before this
+existed) is an input error (exit 2), never a clean result.
+
 Sources
 -------
 Each of <A> and <B> is one of:
@@ -83,9 +102,10 @@ Usage
   haiku-image-parity --json <A> <B>           machine-readable report on stdout
   haiku-image-parity --pool-sha256 pool.sha256 <A> <B>
                                               also check pool packages' bytes
-Exit codes: 0 parity, 1 list/set or pool content difference, 2 usage, tool or
-input error (including an unreadable directory, an unparsable listing, a bad
-manifest and a pool list that names no package of an image).
+Exit codes: 0 parity, 1 list/set or pool content difference or a zero run in
+an hpkg, 2 usage, tool or input error (including an unreadable directory, an
+unparsable listing, a bad manifest, a manifest without a zero-run scan and a
+pool list that names no package of an image).
 """
 
 import argparse
@@ -100,6 +120,12 @@ import tempfile
 
 MANIFEST_FORMAT = "haiku-image-parity/2"
 PACKAGES_DIR = "system/packages"
+
+# A run of this many zero bytes inside an hpkg fails the gate (see "Zero runs").
+# The scan reads blocks of exactly this size: an interior run of a block is then
+# always shorter than the threshold, so only runs that touch a block edge need
+# tracking (file_scan).
+ZERO_RUN_MIN = 1 << 20
 
 # One entry line of `package list` (command_list.cpp:105-144). The name is
 # left-padded to 32 - indentation columns, then two spaces and %8llu; with a long
@@ -223,17 +249,46 @@ def read_hpkg(tool, path):
         paths.pop()
     rows, name, version = parse_package_list(_package_list(tool, [], path))
     entries = merge_listings(paths, rows, path)
+    digest, runs = file_scan(path)
     return {"file": os.path.basename(path), "name": name, "version": version,
             "container_size": os.path.getsize(path), "entries": entries,
-            "sha256": file_sha256(path)}
+            "sha256": digest, "zero_runs": runs}
 
 
-def file_sha256(path):
+def file_scan(path, min_run=ZERO_RUN_MIN):
+    """(sha256 hex, [[offset, length], ...]) of the file: its digest and every
+    run of at least min_run zero bytes, in one pass.
+
+    Blocks are min_run bytes, so a run of min_run or more either covers a whole
+    block or crosses a block edge; per block only the leading and trailing zero
+    counts are needed, and a run is carried across blocks in `start`.
+    """
     h = hashlib.sha256()
+    runs = []
+    start = None   # offset where the zero run reaching the current block began
+    pos = 0
+
+    def end_run(end):
+        if start is not None and end - start >= min_run:
+            runs.append([start, end - start])
+
     with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
+        for block in iter(lambda: f.read(min_run), b""):
             h.update(block)
-    return h.hexdigest()
+            n = len(block)
+            lead = n - len(block.lstrip(b"\0"))
+            if lead == n:
+                if start is None:
+                    start = pos
+            else:
+                if start is None:
+                    start = pos
+                end_run(pos + lead)
+                trail = n - len(block.rstrip(b"\0"))
+                start = pos + n - trail if trail else None
+            pos += n
+    end_run(pos)
+    return h.hexdigest(), runs
 
 
 def walk_tree(root):
@@ -349,6 +404,12 @@ def validate_manifest(man, src):
             bad("package %r has no entries" % n)
         if "sha256" in p and not _is_sha256(p["sha256"]):
             bad("package %r: sha256 is not 64 hex digits" % n)
+        if "zero_runs" in p and not (
+                isinstance(p["zero_runs"], list) and all(
+                    isinstance(r, list) and len(r) == 2
+                    and all(isinstance(x, int) and x >= 0 for x in r)
+                    for r in p["zero_runs"])):
+            bad("package %r: zero_runs is not a list of [offset, length]" % n)
         for e, v in p["entries"].items():
             if not isinstance(v, dict) or not isinstance(v.get("size"), int) \
                     or v.get("type") not in ("-", "d", "l", "?"):
@@ -441,6 +502,28 @@ def check_pool(a, b, pool):
     return failures, report
 
 
+def check_zero_runs(a, b):
+    """Returns (failures, report); see "Zero runs" in the module doc. Every
+    package of both images is covered, pool or not."""
+    failures = []
+    report = {}
+    for side, man in (("A", a), ("B", b)):
+        holed = 0
+        for n in sorted(man["packages"]):
+            p = man["packages"][n]
+            f = p.get("file") or "%s-%s.hpkg" % (n, p["version"])
+            if "zero_runs" not in p:
+                raise ParityError("%s: no zero-run scan for %s (a manifest "
+                                  "written before the scan existed?)" % (side, f))
+            for off, length in p["zero_runs"]:
+                failures.append(
+                    "package holds a run of %d zero bytes: %s: %s/%s bytes "
+                    "%d..%d" % (length, side, PACKAGES_DIR, f, off, off + length))
+            holed += bool(p["zero_runs"])
+        report[side] = {"scanned": len(man["packages"]), "holed": holed}
+    return failures, report
+
+
 def load_source(src):
     if os.path.isdir(src):
         return manifest_of_tree(src, src)
@@ -471,6 +554,8 @@ def compare(a, b, pool=None):
     if pool is not None:
         f, pool_report = check_pool(a, b, pool)
         failures.extend(f)
+    f, zero_report = check_zero_runs(a, b)
+    failures.extend(f)
 
     fa, fb = a["files"], b["files"]
     for p in sorted(set(fa) - set(fb)):
@@ -519,7 +604,8 @@ def compare(a, b, pool=None):
     return {"a": a.get("source"), "b": b.get("source"),
             "files_a": len(fa), "files_b": len(fb),
             "packages_a": len(pa), "packages_b": len(pb),
-            "failures": failures, "drift": drift, "pool": pool_report}
+            "failures": failures, "drift": drift, "pool": pool_report,
+            "zero_runs": zero_report}
 
 
 def _pct(x, y):
@@ -553,13 +639,18 @@ def print_report(r, out=sys.stdout):
         w("  rewritten by the bake (differ from the pool on BOTH images, "
           "information only): %s\n" % (", ".join(r["pool"]["rewritten"])
                                         or "none"))
+    z = r["zero_runs"]
+    w("\nzero runs (>= %d bytes, every package): A: %d scanned, %d with a run; "
+      "B: %d scanned, %d with a run\n" % (ZERO_RUN_MIN, z["A"]["scanned"],
+                                          z["A"]["holed"], z["B"]["scanned"],
+                                          z["B"]["holed"]))
     if r["failures"]:
         w("\nFAIL: %d difference(s)\n" % len(r["failures"]))
         for f in r["failures"]:
             w("  %s\n" % f)
     else:
         w("\nPASS: same file list, same package set and versions, same entry "
-          "names in every hpkg%s\n" % (
+          "names in every hpkg, no zero run in any hpkg%s\n" % (
               ", and no pool package differs from the pool on one image only"
               if r.get("pool") else ""))
 

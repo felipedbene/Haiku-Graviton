@@ -1,0 +1,61 @@
+Haiku ip-10-129-7-138.us-east-2.compu R1~beta6+development hrev59996 Dec 15 2026 14:46:16 arm64 arm64 Haiku
+Python 3.14.7
+/boot/system/bin/package
+=== selftest (real backend)
+backend: real (/boot/system/bin/package)
+PASS scan:exact-aligned runs [[1048576, 1048576]]
+PASS scan:one-short     runs []
+PASS scan:unaligned     runs [[7, 1048576]]
+PASS scan:three-blocks  runs [[1048575, 2097154]]
+PASS scan:eof           runs [[10, 3145728]]
+PASS scan:whole-file    runs [[0, 2621440]]
+PASS scan:two-runs      runs [[0, 1048576], [2097153, 8388608]]
+PASS scan:short-runs    runs []
+PASS scan:empty         runs []
+PASS baseline           rc 0 (want 0)
+PASS missing-file       rc 1 (want 1)
+PASS file-type          rc 1 (want 1)
+PASS file-symlink       rc 1 (want 1)
+PASS extra-package      rc 1 (want 1)
+PASS missing-package    rc 1 (want 1)
+PASS renamed-entry      rc 1 (want 1)
+PASS trailing-space     rc 1 (want 1)
+PASS removed-entry      rc 1 (want 1)
+PASS entry-type         rc 1 (want 1)
+PASS entry-symlink      rc 1 (want 1)
+PASS version            rc 1 (want 1)
+PASS manifest           rc 0 (want 0)
+PASS unparsable-listing rc 2 (want 2)
+PASS no-entries         rc 2 (want 2)
+PASS bad-manifest       rc 2 (want 2)
+PASS partial-manifest   rc 2 (want 2)
+PASS pool-match         rc 0 (want 0)
+PASS pool-content       rc 1 (want 1)
+PASS pool-content-a     rc 1 (want 1)
+PASS pool-rewritten     rc 0 (want 0)
+PASS pool-all-rewritten rc 2 (want 2)
+PASS pool-no-match      rc 2 (want 2)
+PASS pool-bad-list      rc 2 (want 2)
+PASS zero-run           rc 1 (want 1)
+PASS zero-run-a         rc 1 (want 1)
+PASS zero-run-pool      rc 1 (want 1)
+PASS zero-run-short     rc 0 (want 0)
+PASS zero-run-old-manifest rc 2 (want 2)
+SKIP unreadable-dir (running as root: chmod 000 does not stop root from listing a directory)
+38/38 cases passed, 1 skipped
+=== zero-run scan: builder's own packages
+  >=64KiB run: haiku_loader-r1~beta6_hrev59996-1-arm64.hpkg [[346083, 178925]]
+scanned 92 hpkg(s), 0 with a run >= 1 MiB; longest run >= 64 KiB found: 178925 bytes
+boot /dev/disk/nvme/0/1
+mounted /dev/disk/nvme/1/1
+27
+=== zero-run scan: every package of the 2026-12-16 bake image
+  >=64KiB run: haiku_loader-r1~beta6_hrev59996-1-arm64.hpkg [[346083, 178925]]
+scanned 27 hpkg(s), 0 with a run >= 1 MiB; longest run >= 64 KiB found: 178925 bytes
+=== whole checker, bake image against itself
+size drift (information only, never a failure): 0 of 27 packages
+
+zero runs (>= 1048576 bytes, every package): A: 27 scanned, 0 with a run; B: 27 scanned, 0 with a run
+
+PASS: same file list, same package set and versions, same entry names in every hpkg, no zero run in any hpkg
+

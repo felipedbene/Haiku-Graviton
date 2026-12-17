@@ -780,6 +780,11 @@ Source → Build { CrossBuild_minimum_mmc ‖ NativeBake_minimum_mmc }
     the arm64 NVMe driver only enumerates disks at boot.
   - It mounts both read-only and runs `haiku-image-parity`. A 0 passes; a 1 or
     anything else, including no verdict, fails the pipeline.
+  - Besides the file list, package set and hpkg entry names, the checker reads
+    every package's bytes (#1254). A package that differs from its `hpkg-pool/`
+    copy on one image fails. So does a run of 1 MiB or more of zero bytes in any
+    package on either image, pool or not
+    (`graviton/evidence/1254/zero-runs.md`).
 - **Register** gets `RAW_S3_KEY` and imports that object in place. It tags the AMI
   `bake-path=native` and accepts only `$IMPORT_PREFIX/haiku-ec2-native-*.raw`.
   When `RAW_S3_KEY` is unset, Register is unchanged.

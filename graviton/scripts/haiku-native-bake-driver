@@ -734,10 +734,12 @@ do_parity() {
 
 	# The checker travels with the request, from THIS commit's tree, so the gate
 	# that runs is the one under review (no second clone on the host).
-	checker_b64=$(base64 -w0 < "$here/haiku-image-parity")
-	# gzip: the request (checker + digests + this script) must stay under
-	# ssm-run's inline limit, as the parity host has no S3 client to fetch a
-	# staged script with.
+	# gzip, both: the request (checker + digests + this script) must stay under
+	# ssm-run's inline limit (kInlinePayloadMax, 64 KiB of base64, so 48 KiB of
+	# script), as the parity host has no S3 client to fetch a staged script
+	# with. Uncompressed, the checker with the zero-run scan (#1254) plus the
+	# real 92-entry pool list came to ~51 KB of script.
+	checker_b64=$(gzip -9 < "$here/haiku-image-parity" | base64 -w0)
 	pool_b64=$(printf '%s' "$POOL_SHA256" | gzip -9 | base64 -w0)
 	rc=0
 	out=$("$SSM_RUN" "$iid" -t "$PARITY_BUDGET" -q <<-EOF
@@ -745,7 +747,8 @@ do_parity() {
 	$UD_REPORT
 	$(watchdog_snippet "$((PARITY_BUDGET + 900))" bootstrap)
 	W='$BOX_WORK'
-	printf '%s' '$checker_b64' | base64 -d > "\$W/haiku-image-parity"
+	printf '%s' '$checker_b64' | base64 -d | python3 -c 'import gzip, sys; sys.stdout.buffer.write(gzip.decompress(sys.stdin.buffer.read()))' > "\$W/haiku-image-parity" \
+		|| { echo "cannot unpack the parity checker"; exit 2; }
 	printf '%s' '$pool_b64' | base64 -d | python3 -c 'import gzip, sys; sys.stdout.buffer.write(gzip.decompress(sys.stdin.buffer.read()))' > "\$W/pool.sha256" \
 		|| { echo "cannot unpack the pool digests"; exit 2; }
 	# Find each volume by its GPT disk GUID, then the partition on it holding

@@ -82,6 +82,8 @@ information only.
   and are not content damage.
 - `haiku-image-parity-selftest` (25 cases) and `haiku-native-bake-driver-selftest`
   cover the new paths.
+- Packages the pool does not carry, and pool packages the bake rewrites, are
+  covered by a zero-run scan of every package: `zero-runs.md`.
 
 ## Defence in depth: the pool step uses the classic client
 
