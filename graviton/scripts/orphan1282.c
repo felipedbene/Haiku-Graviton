@@ -16,21 +16,32 @@
  *
  * Usage: orphan1282 <test> <dir> [rounds]
  *   leak  <dir> [rounds=1000]  16 sem waiters, each on its own page, and
- *         ftruncate() to 0 while they wait, every round. Compares the
- *         system's used pages before and after: an orphan that is not freed
- *         at its last unwire leaks a page, so a leaking kernel ends
- *         16 * rounds pages up. FAIL if the growth is above a quarter of that.
+ *         ftruncate() to 0 once all 16 are blocked in the kernel (so their
+ *         pages are wired). Each page must then still read its old fill byte
+ *         through the mapping -- proof it was orphaned, not freed -- before
+ *         the sems are posted. Compares the system's used pages before and
+ *         after: an orphan that is not freed at its last unwire leaks a page,
+ *         so a leaking kernel ends 16 * rounds pages up. FAIL if the growth
+ *         is above a quarter of that, or if any round made no orphan.
  *   wao   <dir> [rounds=50]    wire-after-orphan: one waiter wires the page,
  *         the file is truncated, then a second waiter in the same process and
  *         a third one in a child process (which touched the page before the
  *         truncate, so it still maps it) wire the orphan again. All three
  *         time out; the last one to unwire frees it.
- *   dirty <dir> [rounds=50]    modified orphan + re-extend: the sem's page is
- *         dirtied through the mapping, truncated away while wired, sync()ed
- *         (the page writer must not write an orphan back), and the file is
- *         grown back while the page is still wired. read() of the range must
- *         be zeros, never the orphan's bytes, and after the last unwire the
- *         mapping reads zeros as well.
+ *   dirty <dir> [rounds=5]     modified orphan + re-extend: the sem's page is
+ *         dirtied through the mapping, truncated away while wired, and the
+ *         file is grown back while the page is still wired. Then 3 s for the
+ *         page writer and a sync(), before anything reads the range again:
+ *         an orphan left on the modified queue would be written to the
+ *         file's new blocks there. read() must return zeros, never the
+ *         orphan's bytes, and after the last unwire the mapping reads zeros.
+ *   iobusy <dir> [rounds=300]  a page wired and busy with I/O at once: one
+ *         thread pwrite()s into the sem's page and fsync()s it in a loop (the
+ *         page writer marks it busy_io while it writes), one mlock()s it in a
+ *         loop (wire, unwire, wire again through the mapping), and the file is
+ *         truncated while a sem waiter holds it wired. Exercises the orphan
+ *         freed by its I/O owner, by its last unwirer, and wired again from 0
+ *         while its I/O is still in flight.
  *
  * Exit status 0 = PASS, 1 = FAIL, 2 = setup error.
  * Builds on Haiku: gcc -O2 -Wall -o orphan1282 orphan1282.c
@@ -56,6 +67,8 @@
 #define PAGE		4096
 #define WAITERS		16
 
+static volatile int sStop;
+
 static const char* sDir;
 static char sPath[1024];
 
@@ -73,6 +86,24 @@ msleep(int ms)
 {
 	struct timespec ts = { ms / 1000, (ms % 1000) * 1000000L };
 	nanosleep(&ts, NULL);
+}
+
+
+/* Waits until the thread is blocked in the kernel (in the sem wait, with its
+ * page wired). Returns 0 on success. */
+static int
+wait_blocked(pthread_t thread, int timeoutMs)
+{
+	thread_id id = get_pthread_thread_id(thread);
+	for (int i = 0; i < timeoutMs * 10; i++) {
+		thread_info info;
+		if (get_thread_info(id, &info) != B_OK)
+			return -1;
+		if (info.state == B_THREAD_WAITING)
+			return 0;
+		usleep(100);
+	}
+	return -1;
 }
 
 
@@ -163,6 +194,7 @@ run_leak(int rounds)
 	sync();
 	msleep(500);
 	uint64_t before = used_pages();
+	long orphans = 0, posted = 0;
 
 	for (int round = 1; round <= rounds; round++) {
 		char* map;
@@ -172,21 +204,48 @@ run_leak(int rounds)
 		struct waiter waiters[WAITERS];
 		for (int i = 0; i < WAITERS; i++) {
 			waiters[i].sem = (sem_t*)(map + (size_t)(i + 1) * PAGE);
-			waiters[i].timeoutMs = 30;
+			waiters[i].timeoutMs = 5000;
 			if (sem_init(waiters[i].sem, 1, 0) != 0)
 				die("sem_init");
 			pthread_create(&threads[i], NULL, sem_waiter, &waiters[i]);
 		}
-		msleep(10);
-			/* the waiters are in the kernel now, their pages wired */
+		for (int i = 0; i < WAITERS; i++) {
+			if (wait_blocked(threads[i], 1000) != 0) {
+				fprintf(stderr, "round %d: waiter %d did not block\n", round, i);
+				return 2;
+			}
+		}
+			/* all 16 pages are wired now */
 
 		if (ftruncate(fd, 0) != 0)
 			die("ftruncate");
 
+		/* Still mapped: an orphan, not a freed page. (A freed, unmapped page
+		 * would fault past EOF here.) */
+		int roundOrphans = 0;
+		for (int i = 0; i < WAITERS; i++) {
+			char expected = 'A' + (char)((i + 1) % 26);
+			if (map[(size_t)(i + 2) * PAGE - 1] == expected)
+				roundOrphans++;
+		}
+		orphans += roundOrphans;
+
+		/* wake them: the post wires the orphan once more, through the
+		 * mapping, and wakes its waiter */
 		for (int i = 0; i < WAITERS; i++)
+			sem_post(waiters[i].sem);
+		for (int i = 0; i < WAITERS; i++) {
 			pthread_join(threads[i], NULL);
+			if (waiters[i].result == 0)
+				posted++;
+		}
 		finish_round(fd, map, pages);
 
+		if (roundOrphans != WAITERS) {
+			printf("round %d: FAIL, %d of %d pages orphaned\n", round,
+				roundOrphans, WAITERS);
+			return 1;
+		}
 		if (round % 100 == 0) {
 			debug_printf("orphan1282 leak round %d\n", round);
 			printf("round %d: used pages %+lld\n", round,
@@ -199,6 +258,8 @@ run_leak(int rounds)
 	uint64_t after = used_pages();
 	long long growth = (long long)(after - before);
 	long long leakIfBroken = (long long)rounds * WAITERS;
+	printf("leak: %ld orphans made, %ld waiters woken by sem_post\n",
+		orphans, posted);
 	printf("leak: used pages before %llu after %llu growth %lld "
 		"(a kernel that never frees orphans: +%lld)\n",
 		(unsigned long long)before, (unsigned long long)after, growth,
@@ -252,7 +313,10 @@ run_wao_round(int round)
 	struct waiter first = { sem, 300, 0 };
 	pthread_t firstThread;
 	pthread_create(&firstThread, NULL, sem_waiter, &first);
-	msleep(50);
+	if (wait_blocked(firstThread, 200) != 0) {
+		fprintf(stderr, "round %d: waiter did not block\n", round);
+		return 2;
+	}
 
 	debug_printf("orphan1282 wao round %d: truncating\n", round);
 	if (ftruncate(fd, 0) != 0)
@@ -311,20 +375,27 @@ run_dirty_round(int round)
 	if (sem_init(sem, 1, 0) != 0)
 		die("sem_init");
 
-	struct waiter waiter = { sem, 400, 0 };
+	struct waiter waiter = { sem, 20000, 0 };
 	pthread_t thread;
 	pthread_create(&thread, NULL, sem_waiter, &waiter);
-	msleep(50);
+	if (wait_blocked(thread, 1000) != 0) {
+		fprintf(stderr, "round %d: waiter did not block\n", round);
+		return 2;
+	}
 
 	debug_printf("orphan1282 dirty round %d: truncating\n", round);
 	if (ftruncate(fd, 0) != 0)
 		die("ftruncate");
-	sync();
-		/* the page writer must not write the orphan back */
 
 	/* grow the file back while the orphan is still wired */
 	if (ftruncate(fd, 4 * PAGE) != 0)
 		die("ftruncate (grow)");
+
+	/* Give the page writer time, then sync(), before anything reads the
+	 * range: an orphan written back would land in the new blocks, and the
+	 * first read below would then fetch it from disk. */
+	sleep(3);
+	sync();
 
 	int failed = 0;
 	char buffer[PAGE];
@@ -339,8 +410,9 @@ run_dirty_round(int round)
 	 * orphan, not the file's new page. */
 	char mappedWhileWired = map[2 * PAGE + PAGE - 1];
 
+	sem_post(sem);
 	pthread_join(thread, NULL);
-	if (waiter.result != ETIMEDOUT) {
+	if (waiter.result != 0) {
 		printf("round %d: FAIL, sem_timedwait: %s\n", round,
 			strerror(waiter.result));
 		failed = 1;
@@ -371,20 +443,148 @@ run_dirty_round(int round)
 }
 
 
+/* #pragma mark - wired and busy with I/O */
+
+
+struct iobusy_args {
+	int			fd;
+	char*		map;
+	long		count;
+};
+
+
+static void*
+io_loop(void* _args)
+{
+	struct iobusy_args* args = _args;
+	char data[64];
+	memset(data, 'D', sizeof(data));
+	while (!sStop) {
+		/* dirties the sem's page from the kernel side (no user access to
+		 * the mapping, which may be past EOF), then has the page writer
+		 * write it: busy_io for the duration */
+		pwrite(args->fd, data, sizeof(data), 2 * PAGE + 1024);
+		fsync(args->fd);
+		args->count++;
+	}
+	return NULL;
+}
+
+
+static void*
+wire_loop(void* _args)
+{
+	struct iobusy_args* args = _args;
+	while (!sStop) {
+		/* wires the page through the mapping and unwires it; fails
+		 * harmlessly once the page is gone and past EOF */
+		mlock(args->map + 2 * PAGE, PAGE);
+		args->count++;
+	}
+	return NULL;
+}
+
+
+static volatile int sTruncating;
+
+
+static void*
+short_waiter(void* _sem)
+{
+	/* Short waits, until the truncate is coming: the user-space part of
+	 * sem_timedwait() touches the mapping, so do not start another one
+	 * after it. */
+	long waits = 0;
+	while (!sTruncating) {
+		struct waiter waiter = { _sem, 3, 0 };
+		sem_waiter(&waiter);
+		waits++;
+	}
+	return (void*)(intptr_t)waits;
+}
+
+
+static int
+run_iobusy(int rounds)
+{
+	sync();
+	msleep(500);
+	uint64_t before = used_pages();
+	long ios = 0, wires = 0, waits = 0, wiredAtTruncate = 0;
+
+	for (int round = 1; round <= rounds; round++) {
+		char* map;
+		int fd = make_mapped_file(round, 4, &map);
+		sem_t* sem = (sem_t*)(map + 2 * PAGE);
+		if (sem_init(sem, 1, 0) != 0)
+			die("sem_init");
+
+		sStop = 0;
+		sTruncating = 0;
+		struct iobusy_args io = { fd, map, 0 }, wire = { fd, map, 0 };
+		pthread_t ioThread, wireThread, waitThread;
+		pthread_create(&ioThread, NULL, io_loop, &io);
+		pthread_create(&wireThread, NULL, wire_loop, &wire);
+		pthread_create(&waitThread, NULL, short_waiter, sem);
+
+		msleep(2 + rand() % 8);
+		sTruncating = 1;
+		if (wait_blocked(waitThread, 20) == 0)
+			wiredAtTruncate++;
+		if (round % 50 == 1)
+			debug_printf("orphan1282 iobusy round %d: truncating\n", round);
+		if (ftruncate(fd, 0) != 0)
+			die("ftruncate");
+
+		msleep(5);
+		sStop = 1;
+		void* result;
+		pthread_join(waitThread, &result);
+		waits += (long)(intptr_t)result;
+		pthread_join(wireThread, NULL);
+		pthread_join(ioThread, NULL);
+		ios += io.count;
+		wires += wire.count;
+		finish_round(fd, map, 4);
+
+		if (round % 50 == 0) {
+			printf("round %d ok (write+fsync %ld, mlock %ld, sem waits %ld, "
+				"waiter wired at truncate %ld)\n", round, ios, wires, waits,
+				wiredAtTruncate);
+		}
+	}
+
+	sync();
+	msleep(500);
+	long long growth = (long long)(used_pages() - before);
+	printf("iobusy: %d rounds, used pages growth %lld\n", rounds, growth);
+	if (growth > rounds / 4 + 64) {
+		printf("iobusy: FAIL (used pages grew)\n");
+		return 1;
+	}
+	printf("iobusy: PASS\n");
+	return 0;
+}
+
+
 int
 main(int argc, char** argv)
 {
 	if (argc < 3) {
-		fprintf(stderr, "usage: %s leak|wao|dirty <dir> [rounds]\n", argv[0]);
+		fprintf(stderr, "usage: %s leak|wao|dirty|iobusy <dir> [rounds]\n",
+			argv[0]);
 		return 2;
 	}
 	const char* test = argv[1];
 	sDir = argv[2];
 	int rounds = argc > 3 ? atoi(argv[3]) : 0;
 	setvbuf(stdout, NULL, _IOLBF, 0);
+	srand((unsigned)time(NULL) ^ (unsigned)getpid());
 
 	if (strcmp(test, "leak") == 0)
 		return run_leak(rounds > 0 ? rounds : 1000);
+	if (strcmp(test, "iobusy") == 0)
+		return run_iobusy(rounds > 0 ? rounds : 300);
 
 	int (*run)(int);
 	if (strcmp(test, "wao") == 0)
@@ -396,7 +596,7 @@ main(int argc, char** argv)
 		return 2;
 	}
 	if (rounds <= 0)
-		rounds = 50;
+		rounds = strcmp(test, "dirty") == 0 ? 5 : 50;
 	printf("orphan1282 %s, %d rounds\n", test, rounds);
 	for (int round = 1; round <= rounds; round++) {
 		if (run(round) != 0) {
