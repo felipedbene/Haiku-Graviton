@@ -19,10 +19,13 @@
  *         ftruncate() to 0 once all 16 are blocked in the kernel (so their
  *         pages are wired). Each page must then still read its old fill byte
  *         through the mapping -- proof it was orphaned, not freed -- before
- *         the sems are posted. Compares the system's used pages before and
- *         after: an orphan that is not freed at its last unwire leaks a page,
- *         so a leaking kernel ends 16 * rounds pages up. FAIL if the growth
- *         is above a quarter of that, or if any round made no orphan.
+ *         the sems are posted. Compares the system's used pages over the
+ *         second half of the rounds (the first half warms up the kernel's
+ *         per-CPU caches, which on c9g.metal-48xl grow by hundreds of pages
+ *         with the thread churn): an orphan that is not freed at its last
+ *         unwire leaks a page, so a leaking kernel ends 16 pages up per
+ *         round. FAIL if the second half grows by more than a quarter of
+ *         that, or if any round made no orphan.
  *   wao   <dir> [rounds=50]    wire-after-orphan: one waiter wires the page,
  *         the file is truncated, then a second waiter in the same process and
  *         a third one in a child process (which touched the page before the
@@ -41,7 +44,8 @@
  *         loop (wire, unwire, wire again through the mapping), and the file is
  *         truncated while a sem waiter holds it wired. Exercises the orphan
  *         freed by its I/O owner, by its last unwirer, and wired again from 0
- *         while its I/O is still in flight.
+ *         while its I/O is still in flight. FAIL if the used pages grow
+ *         by more than rounds/8 + 64 over the second half of the rounds.
  *
  * Exit status 0 = PASS, 1 = FAIL, 2 = setup error.
  * Builds on Haiku: gcc -O2 -Wall -o orphan1282 orphan1282.c
@@ -193,7 +197,7 @@ run_leak(int rounds)
 	}
 	sync();
 	msleep(500);
-	uint64_t before = used_pages();
+	uint64_t before = used_pages(), mid = before;
 	long orphans = 0, posted = 0;
 
 	for (int round = 1; round <= rounds; round++) {
@@ -246,6 +250,11 @@ run_leak(int rounds)
 				roundOrphans, WAITERS);
 			return 1;
 		}
+		if (round == rounds / 2) {
+			sync();
+			msleep(500);
+			mid = used_pages();
+		}
 		if (round % 100 == 0) {
 			debug_printf("orphan1282 leak round %d\n", round);
 			printf("round %d: used pages %+lld\n", round,
@@ -257,14 +266,16 @@ run_leak(int rounds)
 	msleep(500);
 	uint64_t after = used_pages();
 	long long growth = (long long)(after - before);
-	long long leakIfBroken = (long long)rounds * WAITERS;
+	long long growth2 = (long long)(after - mid);
+	long long leakIfBroken2 = (long long)(rounds - rounds / 2) * WAITERS;
 	printf("leak: %ld orphans made, %ld waiters woken by sem_post\n",
 		orphans, posted);
-	printf("leak: used pages before %llu after %llu growth %lld "
-		"(a kernel that never frees orphans: +%lld)\n",
-		(unsigned long long)before, (unsigned long long)after, growth,
-		leakIfBroken);
-	if (growth > leakIfBroken / 4) {
+	printf("leak: used pages before %llu, at round %d %llu, after %llu: "
+		"growth %lld, over the second half %lld (a kernel that never frees "
+		"orphans: +%lld)\n", (unsigned long long)before, rounds / 2,
+		(unsigned long long)mid, (unsigned long long)after, growth, growth2,
+		leakIfBroken2);
+	if (growth2 > leakIfBroken2 / 4) {
 		printf("leak: FAIL\n");
 		return 1;
 	}
@@ -303,7 +314,14 @@ run_wao_round(int round)
 		/* The page is an orphan now; wire it again from here. */
 		struct waiter waiter = { sem, 200, 0 };
 		sem_waiter(&waiter);
-		_exit(waiter.result == ETIMEDOUT ? 0 : 3);
+		/* Do not exit before the parent's waiters are done: the kernel
+		 * interrupts them for the SIGCHLD even when it is blocked
+		 * (signal.cpp, send_signal_to_team_locked()), and a retry would
+		 * touch the mapping after the orphan may be gone. */
+		go = waiter.result == ETIMEDOUT ? 0 : 3;
+		write(toParent[1], &go, 1);
+		read(toChild[0], &go, 1);
+		_exit(0);
 	}
 
 	char go;
@@ -330,6 +348,10 @@ run_wao_round(int round)
 
 	pthread_join(secondThread, NULL);
 	pthread_join(firstThread, NULL);
+	char childResult = 4;
+	if (read(toParent[0], &childResult, 1) != 1)
+		childResult = 4;
+	write(toChild[1], &go, 1);
 	int status;
 	if (waitpid(child, &status, 0) != child)
 		die("waitpid");
@@ -339,9 +361,11 @@ run_wao_round(int round)
 	finish_round(fd, map, 4);
 
 	if (first.result != ETIMEDOUT || second.result != ETIMEDOUT
-		|| !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-		printf("round %d: FAIL (first %s, second %s, child status %#x)\n",
-			round, strerror(first.result), strerror(second.result), status);
+		|| childResult != 0 || !WIFEXITED(status)
+		|| WEXITSTATUS(status) != 0) {
+		printf("round %d: FAIL (first %s, second %s, child result %d, "
+			"child status %#x)\n", round, strerror(first.result),
+			strerror(second.result), childResult, status);
 		return 1;
 	}
 	printf("round %d ok\n", round);
@@ -509,7 +533,7 @@ run_iobusy(int rounds)
 {
 	sync();
 	msleep(500);
-	uint64_t before = used_pages();
+	uint64_t before = used_pages(), mid = before;
 	long ios = 0, wires = 0, waits = 0, wiredAtTruncate = 0;
 
 	for (int round = 1; round <= rounds; round++) {
@@ -547,6 +571,11 @@ run_iobusy(int rounds)
 		wires += wire.count;
 		finish_round(fd, map, 4);
 
+		if (round == rounds / 2) {
+			sync();
+			msleep(500);
+			mid = used_pages();
+		}
 		if (round % 50 == 0) {
 			printf("round %d ok (write+fsync %ld, mlock %ld, sem waits %ld, "
 				"waiter wired at truncate %ld)\n", round, ios, wires, waits,
@@ -556,9 +585,14 @@ run_iobusy(int rounds)
 
 	sync();
 	msleep(500);
-	long long growth = (long long)(used_pages() - before);
-	printf("iobusy: %d rounds, used pages growth %lld\n", rounds, growth);
-	if (growth > rounds / 4 + 64) {
+	uint64_t after = used_pages();
+	long long growth = (long long)(after - before);
+	long long growth2 = (long long)(after - mid);
+	int half = rounds - rounds / 2;
+	printf("iobusy: %d rounds, used pages growth %lld, over the second half "
+		"%lld\n", rounds, growth, growth2);
+	/* the second half only: the first warms up the per-CPU caches */
+	if (growth2 > half / 4 + 64) {
 		printf("iobusy: FAIL (used pages grew)\n");
 		return 1;
 	}
