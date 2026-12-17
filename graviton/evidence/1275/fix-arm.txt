@@ -1,0 +1,27 @@
+== box
+hrev59996 Dec 16 2026 00:21:34
+   16 0xffff000002360000 0xffff000002394000     0          0 bfs
+91195f622a4ae5a6e367a13fc3fdefc87099a1755e2bbcdf99fea88e847c243c  /boot/home/config/non-packaged/add-ons/kernel/boot/bfs
+== checkfs before
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+== readgap1275 mode 1: 20 rounds, 64 MiB, 2 readers
+readgap1275: 0 of 20 rounds leaked stale data (mode 1, size 64 MiB, readers 2, poison 64 MiB; 0 words leaked, 0 poison, 43218 reads)
+== readgap1275 mode 3: 20 rounds, 64 MiB, 2 readers
+readgap1275: 0 of 20 rounds leaked stale data (mode 3, size 64 MiB, readers 2, poison 64 MiB; 0 words leaked, 0 poison, 17955 reads)
+== readgap1275 mode 0: 20 rounds, 64 MiB, 2 readers
+readgap1275: 0 of 20 rounds leaked stale data (mode 0, size 64 MiB, readers 2, poison 64 MiB; 0 words leaked, 0 poison, 21720 reads)
+== preadbench (cached 4 KiB pread), 3 runs
+preadbench: 1000000 x 4096-byte cached pread: 979 ns/call
+preadbench: 1000000 x 4096-byte cached pread: 2271 ns/call
+preadbench: 1000000 x 4096-byte cached pread: 1461 ns/call
+== readgap1275 mode 0: 5 rounds, 512 MiB gap, 2 readers
+readgap1275: 0 of 5 rounds leaked stale data (mode 0, size 512 MiB, readers 2, poison 512 MiB; 0 words leaked, 0 poison, 1825 reads)
+== checkfs after
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+ARM-DONE
+== readgap1275 mode 2 (mmap): 20 rounds, 64 MiB, 2 readers
+rc=255

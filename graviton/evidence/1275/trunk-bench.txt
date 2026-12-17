@@ -1,0 +1,9 @@
+   47 0xffff000002124000 0xffff000002157000     0          0 bfs
+== preadbench (cached 4 KiB pread), 5 runs
+preadbench: 1000000 x 4096-byte cached pread: 955 ns/call
+preadbench: 1000000 x 4096-byte cached pread: 2522 ns/call
+preadbench: 1000000 x 4096-byte cached pread: 1076 ns/call
+preadbench: 1000000 x 4096-byte cached pread: 967 ns/call
+preadbench: 1000000 x 4096-byte cached pread: 964 ns/call
+== readgap1275 mode 0: 5 rounds, 512 MiB gap, 2 readers
+rc=255

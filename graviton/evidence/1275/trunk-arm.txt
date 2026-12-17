@@ -1,0 +1,16 @@
+== box
+hrev59996 Dec 16 2026 00:21:34
+   47 0xffff000002124000 0xffff000002157000     0          0 bfs
+no bfs override (trunk bfs from the image)
+== checkfs before
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+== readgap1275 mode 1: 20 rounds, 64 MiB, 2 readers
+readgap1275: 20 of 20 rounds leaked stale data (mode 1, size 64 MiB, readers 2, poison 64 MiB; 327680 words leaked, 327680 poison, 28324 reads)
+== readgap1275 mode 3: 20 rounds, 64 MiB, 2 readers
+readgap1275: 20 of 20 rounds leaked stale data (mode 3, size 64 MiB, readers 2, poison 64 MiB; 327680 words leaked, 327680 poison, 5355 reads)
+== readgap1275 mode 0: 20 rounds, 64 MiB, 2 readers
+readgap1275: 20 of 20 rounds leaked stale data (mode 0, size 64 MiB, readers 2, poison 64 MiB; 327680 words leaked, 327680 poison, 6157 reads)
+== readgap1275 mode 2: 20 rounds, 64 MiB, 2 readers
+rc=255
