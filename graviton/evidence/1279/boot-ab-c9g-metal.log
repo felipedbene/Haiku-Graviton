@@ -1,0 +1,7 @@
+19:09:21 trunk boot 1: up after 275 s; kernel 50ae5b1894a7; SetupEnvironment timeouts in console: 0
+19:14:32 trunk boot 2: up after 274 s; kernel 50ae5b1894a7; SetupEnvironment timeouts in console: 0
+19:19:47 trunk boot 3: up after 279 s; kernel 50ae5b1894a7; SetupEnvironment timeouts in console: 0
+19:25:46 fix boot 1: up after 285 s; kernel 83e687cacb89; SetupEnvironment timeouts in console: 0
+19:31:58 fix boot 2: up after 335 s; kernel 83e687cacb89; SetupEnvironment timeouts in console: 0
+19:37:19 fix boot 3: up after 286 s; kernel 83e687cacb89; SetupEnvironment timeouts in console: 0
+19:37:19 DONE

@@ -1,0 +1,12 @@
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index 8b7c17ad39..e302d91a80 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -1139,6 +1139,7 @@ cache_io(void* ref, void* cookie, off_t offset, addr_t buffer,
+ 			done += retrySize;
+ 			if (status != B_OK || retrySize != lockSize)
+ 				break;
++			break;	// MUTATION C (#1281 evidence only): one retry pass.
+ 		}
+ 		*_size = done;
+ 

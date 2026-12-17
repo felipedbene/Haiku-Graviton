@@ -1,0 +1,14 @@
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index 8b7c17ad39..fe5fa9f4c2 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -654,7 +654,8 @@ write_to_cache(file_cache_ref* ref, void* cookie, off_t offset,
+ 			// copy data from user buffer
+ 			status_t copyStatus = vm_memcpy_to_physical(base + pageOffset,
+ 				(void*)buffer, bytes, IS_USER_ADDRESS(buffer));
+-			if (copyStatus != B_OK) {
++			if (copyStatus != B_OK && false) {
++				// MUTATION B (#1281 evidence only): drop the copy result.
+ 				// The source could not be read: it is unmapped, or its fault
+ 				// would have had to wait for a busy page -- possibly one of
+ 				// ours, when the source maps this very range, which
