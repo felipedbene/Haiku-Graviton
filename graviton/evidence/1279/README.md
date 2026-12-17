@@ -19,6 +19,7 @@ Both instances are terminated.
 | fix | PR head c003795c60 | 83e687cacb898289547a1e186174a993b81bd4d9647859f47d6bb05a1469e417 |
 | mutA | fix + [mutA.diff](mutA.diff): adds back trunk's unlock/WaitIfOverQuota before the pending range is satisfied | bcb996bbaae43facbf9124bafc56519c552981947b1de676f699015ca1e6967d |
 | mutB | fix + [mutB.diff](mutB.diff): never takes the failed-copy path in write_to_cache | 6d8b137220c618d09fe4459aa6d450863f23c9a61e38535a19383263946a33cc |
+| mutC | fix + [mutC.diff](mutC.diff): the 128 KiB retry loop runs one pass only | 223aff4a290671ce8c5fe1feccc387b7d6c14424fe77a3a697402413d517e1a2 |
 
 The AMI's bfs predates #1271 (the #1146 BFS fix), so pwrite1146 loses data on every kernel there.
 Pass 2 therefore also swaps in trunk bfs, built with `jam -q bfs` at ecea28340e.
@@ -40,7 +41,7 @@ Method:
 | unmapped 256 KiB | FAIL, 2 full successes, 32268 poison words | FAIL, 2, 26124 | PASS (EFAULT) | PASS | PASS / PASS | FAIL / FAIL |
 | truncate 30 s (16 / 48 readers) | PASS | PASS | PASS | PASS | PASS / PASS | PASS / PASS |
 | writers 30 s (8 / 32 writers) | **PANIC** InsertPage | **PANIC** InsertPage | PASS | PASS | **PANIC** / **PANIC** | PASS / PASS |
-| racedet (16 / 48 readers) | PASS | PASS | PASS | PASS | PASS / PASS | PASS / PASS |
+| racedet (stress mode; 16 / 48 readers) | PASS | PASS | PASS | PASS | PASS / PASS | PASS / PASS |
 | readgap 512 MiB mode 2 | 0 reads (no signal) | 0 reads | 0 reads | 0 reads | 0 reads | 0 reads |
 | pwrite1146 16 threads, AMI bfs | 15/30 lost | 28/30 | 12/30 | 29/30 | 20/30 / 29/30 | 15/30 / 28/30 |
 
@@ -57,15 +58,32 @@ Consoles: `c9g-*-console-*.txt`. Each panic is `VMCache::InsertPage(): there's a
 | pwrite1146 aws-cli shape 5 x 10 x 8 x 8 MiB | 0/5 | 0/5 | 0/5 | 0/5 |
 | readgap 64 MiB mode 2, 20 rounds | 1/20 leaked, no panic | 1/20 leaked, no panic | **PANIC** InsertPage via bfs FillGapWithZeros -> cache_io | 1/20 leaked, no panic |
 | readgap 512 MiB mode 2, 5 rounds | 0 reads | 1/5 leaked, 4006 reads, no panic | 0 reads | 0 reads, no panic |
-| racedet | PASS | PASS | PASS | PASS |
+| racedet (stress mode) | PASS | PASS | PASS | PASS |
 
 The readgap leaks are the #1275 BFS stale-data bug, which is out of scope for this PR. They show up on both kernels.
 The metal trunk panic is in `pass2-c9g-metal-console-trunk-184407.txt`.
 Logs: `pass2-c9g-*-arm-*.txt`.
 
+## `self` write sizes (delta review point 1)
+`self` takes a write size, and a short or failed write now counts as FAIL.
+
+This run used a fresh c9g.large, i-05e8dc3f3617e8f40, now terminated, with the AMI bfs.
+- One instance ran all three arms.
+- Each size used its own uncached 512 MiB `self.dat` (prepared, then reboot).
+- Scripts: [repack-r3.sh](repack-r3.sh), [tests-r3.sh](tests-r3.sh), [drive-r3.sh](drive-r3.sh).
+- Logs: `self-sizes-c9g-large-{trunk,fix,mutC}.txt`.
+
+| `self` 512 MiB | trunk | fix | mutC |
+|---|---|---|---|
+| 128 KiB writes | FAIL, 65798144 bad words | PASS | PASS |
+| 1024 KiB writes | FAIL, 65798144 bad words | PASS | FAIL, 512 of 512 writes short, 0 bad words |
+| 300 KiB writes (the last one 176 KiB) | FAIL, 65798144 bad words | PASS | FAIL, 1748 of 1748 writes short, 0 bad words |
+
+mutC is caught only by the short-write count. With one retry pass the data stays intact, because the write simply stops after 128 KiB. A test that checked only the data could not tell mutC from the fix.
+
 ## Not shown
 
-- `racedet` does not fail on trunk on either box. The `writers` race is reproduced only by the random `writers` mode and by the readgap mode-2 panic.
+- `racedet` is a stress mode only: it has not failed on any kernel, trunk included, so its PASS proves nothing. The `writers` race is reproduced only by the random `writers` mode and by the readgap mode-2 panic.
 - `truncate` passes on trunk. It is a stress test for the busy_io check and does not prove that check.
 
 ## Boot
@@ -78,4 +96,4 @@ The [drive3.sh](drive3.sh) A/B of 3 reboots per arm is below.
 - trunk: up after 275, 274 and 279 s.
 - fix: up after 285, 335 and 286 s.
 
-None of the six boots logged a `SetupEnvironment` timeout. The one hang did not recur, so nothing links it to this change.
+None of the six boots logged a `SetupEnvironment` timeout. The hang was not reproduced in 3 further boots with the fix kernel; its rate is unknown. It is tracked in #1288.
