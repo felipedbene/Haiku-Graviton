@@ -4917,6 +4917,25 @@ test('#1133: the native driver and on-box bake selftest passes, and detects a mi
   expect(mut).toContain('mutation (no EXIT trap) DETECTED');
 }, 300000);
 
+// #1274 item 3: the on-box file system regression tests build (-Werror) and
+// their checkers still see lost data, so they cannot rot between investigations.
+test('#1274: the fs regression tests build and run clean on the host, and a lossy pwrite1146 is caught', () => {
+  const st = path.join(__dirname, '..', '..', 'scripts', 'fs-regression-tests-selftest');
+  const out = child_process.execFileSync('python3', [st], { encoding: 'utf8', timeout: 240000 });
+  expect(out).toMatch(/\nPASS\n?$/);
+  const mut = child_process.execFileSync('python3', [st, '--mutate'], { encoding: 'utf8', timeout: 120000 });
+  expect(mut).toContain('mutation (zeros for one part) DETECTED');
+  expect(mut).toContain('== mutations DETECTED');
+}, 300000);
+
+// #1274 items 12-13: diskimage1141.sh builds its image itself (ramdisk + mkfs,
+// never through diskimage) and every exit-2 path unmounts and unregisters.
+test('#1274: diskimage1141.sh selftest passes under sh and bash', () => {
+  const st = path.join(__dirname, '..', '..', 'scripts', 'diskimage1141-selftest');
+  const out = child_process.execFileSync('python3', [st], { encoding: 'utf8', timeout: 120000 });
+  expect(out).toMatch(/\nPASS\n?$/);
+}, 150000);
+
 // import-and-register.sh, executed with a stub aws: the native key is imported in
 // place (no upload) and tagged bake-path=native; without it, nothing changes.
 function runImportAndRegister(extra: Record<string, string>): { status: number; calls: string } {
