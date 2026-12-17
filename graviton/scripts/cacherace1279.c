@@ -26,6 +26,38 @@
  *                         drops the copy result stores the never-filled page,
  *                         uninitialised RAM, as file data. The file must be
  *                         unchanged afterwards.
+ *   racedet <dir> <readers>
+ *                         The deterministic form of "writers", on det.dat (also
+ *                         prepared above). For each fresh 128-page region it
+ *                         caches page 1 with pread(), then releases, from one
+ *                         barrier, a 96-page pwrite() at page 0 and <readers>
+ *                         threads that pread() one page each out of pages
+ *                         2..31. The cached page 1 shifts the writer's pending
+ *                         range against do_cache_io()'s rechecks, so at the
+ *                         recheck after page 32 pages 2..31 are looked up but
+ *                         not inserted; a kernel that unlocks the cache there
+ *                         lets a reader insert one of them, and the writer
+ *                         then panics in VMCache::InsertPage(). Afterwards
+ *                         every word must be word_at(offset).
+ *   truncate <dir> <secs> <readers>
+ *                         On trunc.dat (prepared above): one thread shrinks the
+ *                         file to half and grows it back with ftruncate() in a
+ *                         loop, while <readers> threads pread() 1 MiB at
+ *                         random offsets. This stresses read_into_cache()
+ *                         against a resize removing its pages mid-read. The
+ *                         lower half is never truncated, so every word read
+ *                         there must be word_at(offset); a word in the upper
+ *                         half may be word_at(offset) or zero. Passes iff the
+ *                         lower half is intact; the upper-half count of other
+ *                         values is printed apart (BFS's growth, #1275).
+ *   shortcount <dir>      Exact byte count of a write whose source ends in
+ *                         unmapped memory: 8 pages from a buffer whose last 4
+ *                         pages are unmapped. Onto a cached range of a file the
+ *                         write must return exactly 4 pages and leave the
+ *                         last 4 pages of the file as they were. Onto a new,
+ *                         empty file it must return 4 pages or fail with
+ *                         EFAULT, depending on how the pages were merged into
+ *                         I/O vectors. It must never claim 8 pages.
  *   unmapped <dir> <KiB>  First fills and frees <KiB> * 64 of memory with
  *                         RAM_POISON, so free pages hold it. Then write()s
  *                         <KiB> from a just-unmapped address to a new file at
@@ -61,6 +93,8 @@
 
 static char sRacePath[512];
 static char sSelfPath[512];
+static char sDetPath[512];
+static char sTruncPath[512];
 static int sFD;
 static off_t sFileSize;
 static volatile int sStop;
@@ -156,11 +190,13 @@ static int
 do_prep(off_t size)
 {
 	if (write_pattern_file(sRacePath, size) != 0
-		|| write_pattern_file(sSelfPath, size) != 0)
+		|| write_pattern_file(sSelfPath, size) != 0
+		|| write_pattern_file(sDetPath, size) != 0
+		|| write_pattern_file(sTruncPath, size) != 0)
 		return 1;
 	sync();
-	printf("cacherace1279 prep: wrote %s and %s, %lld MiB each; reboot now\n",
-		sRacePath, sSelfPath, (long long)(size >> 20));
+	printf("cacherace1279 prep: wrote race.dat, self.dat, det.dat and "
+		"trunc.dat, %lld MiB each; reboot now\n", (long long)(size >> 20));
 	return 0;
 }
 
@@ -373,12 +409,283 @@ do_unmapped(const char* dir, size_t length)
 }
 
 
+/* racedet */
+
+#define DET_REGION_PAGES	128
+#define DET_WRITE_PAGES		96
+
+static pthread_barrier_t sStartBarrier;
+static pthread_barrier_t sDoneBarrier;
+static int sRegion;
+static int sRegions;
+
+
+static void*
+det_writer_thread(void* cookie)
+{
+	(void)cookie;
+	size_t length = DET_WRITE_PAGES * PAGE;
+	unsigned char* buffer = malloc(length);
+	for (;;) {
+		pthread_barrier_wait(&sStartBarrier);
+		if (sRegion >= sRegions)
+			break;
+		off_t offset = (off_t)sRegion * DET_REGION_PAGES * PAGE;
+		fill_pattern(buffer, offset, length);
+		if (pwrite(sFD, buffer, length, offset) != (ssize_t)length)
+			perror("racedet pwrite");
+		pthread_barrier_wait(&sDoneBarrier);
+	}
+	free(buffer);
+	return NULL;
+}
+
+
+static void*
+det_reader_thread(void* cookie)
+{
+	int index = (int)(intptr_t)cookie;
+	unsigned char buffer[PAGE];
+	for (;;) {
+		pthread_barrier_wait(&sStartBarrier);
+		if (sRegion >= sRegions)
+			break;
+		int page = 2 + (index * 7 + sRegion) % 30;
+		off_t offset = ((off_t)sRegion * DET_REGION_PAGES + page) * PAGE;
+		if (pread(sFD, buffer, PAGE, offset) != PAGE)
+			perror("racedet pread");
+		pthread_barrier_wait(&sDoneBarrier);
+	}
+	return NULL;
+}
+
+
+static int
+do_racedet(int readers)
+{
+	sFD = open(sDetPath, O_RDWR);
+	if (sFD < 0) {
+		perror(sDetPath);
+		return 1;
+	}
+	struct stat st;
+	fstat(sFD, &st);
+	sRegions = (int)(st.st_size / (DET_REGION_PAGES * PAGE));
+	if (sRegions < 1 || readers < 1 || readers + 1 > MAX_THREADS) {
+		fprintf(stderr, "run prep first, or fewer readers\n");
+		return 1;
+	}
+
+	pthread_barrier_init(&sStartBarrier, NULL, readers + 2);
+	pthread_barrier_init(&sDoneBarrier, NULL, readers + 2);
+	pthread_t threads[MAX_THREADS];
+	pthread_create(&threads[0], NULL, det_writer_thread, NULL);
+	for (int i = 0; i < readers; i++) {
+		pthread_create(&threads[1 + i], NULL, det_reader_thread,
+			(void*)(intptr_t)i);
+	}
+
+	unsigned char page[PAGE];
+	for (sRegion = 0; sRegion < sRegions; sRegion++) {
+		/* cache page 1 of the region, so the writer's pages stop lining up
+		   with its rechecks */
+		pread(sFD, page, PAGE, ((off_t)sRegion * DET_REGION_PAGES + 1) * PAGE);
+		pthread_barrier_wait(&sStartBarrier);
+		pthread_barrier_wait(&sDoneBarrier);
+	}
+	pthread_barrier_wait(&sStartBarrier);
+	for (int i = 0; i < readers + 1; i++)
+		pthread_join(threads[i], NULL);
+
+	long long bad = verify_pattern(sFD, st.st_size);
+	close(sFD);
+	printf("cacherace1279 racedet: %s, %d regions of %d pages, %d readers, "
+		"%lld bad words\n", bad == 0 ? "PASS" : "FAIL", sRegions,
+		DET_REGION_PAGES, readers, bad);
+	return bad == 0 ? 0 : 1;
+}
+
+
+/* truncate */
+
+static long long sLowBad;
+static long long sHighOther;
+static long long sTruncReads;
+static pthread_mutex_t sCountLock = PTHREAD_MUTEX_INITIALIZER;
+
+
+static void*
+truncate_thread(void* cookie)
+{
+	(void)cookie;
+	long long cycles = 0;
+	while (!sStop) {
+		if (ftruncate(sFD, sFileSize / 2) != 0
+			|| ftruncate(sFD, sFileSize) != 0) {
+			perror("ftruncate");
+			break;
+		}
+		cycles++;
+	}
+	return (void*)(intptr_t)cycles;
+}
+
+
+static void*
+truncate_reader_thread(void* cookie)
+{
+	uint64_t state = (uintptr_t)cookie * 0x9e3779b97f4a7c15ULL + 3;
+	const size_t length = 1024 * 1024;
+	uint64_t* buffer = malloc(length);
+	long long lowBad = 0, highOther = 0, reads = 0;
+	while (!sStop) {
+		off_t offset = (off_t)(next_random(&state)
+			% ((uint64_t)sFileSize / length)) * length;
+		ssize_t bytes = pread(sFD, buffer, length, offset);
+		if (bytes < 0) {
+			perror("truncate pread");
+			break;
+		}
+		for (ssize_t i = 0; i < bytes / 8; i++) {
+			off_t at = offset + i * 8;
+			uint64_t expected = word_at(at);
+			if (buffer[i] == expected)
+				continue;
+			if (at < sFileSize / 2)
+				lowBad++;
+			else if (buffer[i] != 0)
+				highOther++;
+		}
+		reads++;
+	}
+	free(buffer);
+	pthread_mutex_lock(&sCountLock);
+	sLowBad += lowBad;
+	sHighOther += highOther;
+	sTruncReads += reads;
+	pthread_mutex_unlock(&sCountLock);
+	return NULL;
+}
+
+
+static int
+do_truncate(int seconds, int readers)
+{
+	sFD = open(sTruncPath, O_RDWR);
+	if (sFD < 0) {
+		perror(sTruncPath);
+		return 1;
+	}
+	struct stat st;
+	fstat(sFD, &st);
+	sFileSize = st.st_size;
+	if (sFileSize < 4 * 1024 * 1024 || readers + 1 > MAX_THREADS) {
+		fprintf(stderr, "run prep first, or fewer readers\n");
+		return 1;
+	}
+
+	pthread_t threads[MAX_THREADS];
+	for (int i = 0; i < readers; i++) {
+		pthread_create(&threads[i], NULL, truncate_reader_thread,
+			(void*)(intptr_t)i);
+	}
+	pthread_create(&threads[readers], NULL, truncate_thread, NULL);
+	sleep(seconds);
+	sStop = 1;
+	void* cycles = NULL;
+	for (int i = 0; i <= readers; i++)
+		pthread_join(threads[i], i == readers ? &cycles : NULL);
+	close(sFD);
+
+	printf("cacherace1279 truncate: %s, %d s, %d readers (%lld reads), "
+		"%lld shrink/grow cycles, %lld bad words in the lower half, "
+		"%lld other non-zero words in the upper half\n",
+		sLowBad == 0 ? "PASS" : "FAIL", seconds, readers, sTruncReads,
+		(long long)(intptr_t)cycles, sLowBad, sHighOther);
+	return sLowBad == 0 ? 0 : 1;
+}
+
+
+/* shortcount */
+
+static int
+shortcount_case(const char* path, int cached)
+{
+	const size_t length = 8 * PAGE;
+	int fd = open(path, O_RDWR | O_CREAT | O_TRUNC, 0644);
+	if (fd < 0) {
+		perror(path);
+		return -1;
+	}
+	unsigned char* zero = calloc(1, length);
+	if (cached) {
+		/* the range is in the cache: it was just written */
+		if (pwrite(fd, zero, length, 0) != (ssize_t)length) {
+			perror("shortcount setup");
+			return -1;
+		}
+	}
+
+	unsigned char* source = mmap(NULL, length, PROT_READ | PROT_WRITE,
+		MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+	fill_pattern(source, 0, length / 2);
+	munmap(source + length / 2, length / 2);
+
+	errno = 0;
+	ssize_t written = pwrite(fd, source, length, 0);
+	int error = errno;
+	munmap(source, length / 2);
+
+	unsigned char* back = calloc(1, length);
+	ssize_t bytes = pread(fd, back, length, 0);
+	unsigned char* expected = malloc(length);
+	fill_pattern(expected, 0, length);
+	int ok;
+	if (cached) {
+		ok = written == (ssize_t)(length / 2) && bytes == (ssize_t)length
+			&& memcmp(back, expected, length / 2) == 0
+			&& memcmp(back + length / 2, zero, length / 2) == 0;
+	} else {
+		ok = (written == (ssize_t)(length / 2)
+				&& memcmp(back, expected, length / 2) == 0)
+			|| (written < 0 && error == EFAULT);
+	}
+	printf("  %s range: pwrite(8 pages, last 4 unmapped) = %zd (%s), "
+		"want %s: %s\n", cached ? "cached" : "new", written,
+		written < 0 ? strerror(error) : "ok",
+		cached ? "16384, the rest of the file unchanged"
+			: "16384 or EFAULT", ok ? "ok" : "WRONG");
+	free(zero);
+	free(back);
+	free(expected);
+	close(fd);
+	unlink(path);
+	return ok ? 0 : 1;
+}
+
+
+static int
+do_shortcount(const char* dir)
+{
+	char path[512];
+	int failed = 0;
+	snprintf(path, sizeof(path), "%s/shortcount-cached.dat", dir);
+	failed += shortcount_case(path, 1) != 0;
+	snprintf(path, sizeof(path), "%s/shortcount-new.dat", dir);
+	failed += shortcount_case(path, 0) != 0;
+	printf("cacherace1279 shortcount: %s\n", failed == 0 ? "PASS" : "FAIL");
+	return failed == 0 ? 0 : 1;
+}
+
+
 int
 main(int argc, char** argv)
 {
 	if (argc < 3) {
 		fprintf(stderr, "usage: %s prep <dir> <MiB> | writers <dir> <secs> "
-			"<writers> <readers> | self <dir> <MiB> | unmapped <dir> <KiB>\n",
+			"<writers> <readers> | self <dir> <MiB> | racedet <dir> <readers> | "
+			"truncate <dir> <secs> <readers> | shortcount <dir> | "
+			"unmapped <dir> <KiB>\n",
 			argv[0]);
 		return 2;
 	}
@@ -386,6 +693,8 @@ main(int argc, char** argv)
 	const char* dir = argv[2];
 	snprintf(sRacePath, sizeof(sRacePath), "%s/race.dat", dir);
 	snprintf(sSelfPath, sizeof(sSelfPath), "%s/self.dat", dir);
+	snprintf(sDetPath, sizeof(sDetPath), "%s/det.dat", dir);
+	snprintf(sTruncPath, sizeof(sTruncPath), "%s/trunc.dat", dir);
 
 	if (strcmp(mode, "prep") == 0 && argc >= 4)
 		return do_prep((off_t)atoll(argv[3]) << 20);
@@ -393,6 +702,12 @@ main(int argc, char** argv)
 		return do_writers(atoi(argv[3]), atoi(argv[4]), atoi(argv[5]));
 	if (strcmp(mode, "self") == 0 && argc >= 4)
 		return do_self((off_t)atoll(argv[3]) << 20);
+	if (strcmp(mode, "racedet") == 0 && argc >= 4)
+		return do_racedet(atoi(argv[3]));
+	if (strcmp(mode, "truncate") == 0 && argc >= 5)
+		return do_truncate(atoi(argv[3]), atoi(argv[4]));
+	if (strcmp(mode, "shortcount") == 0)
+		return do_shortcount(dir);
 	if (strcmp(mode, "unmapped") == 0 && argc >= 4)
 		return do_unmapped(dir, (size_t)atoll(argv[3]) * 1024);
 
