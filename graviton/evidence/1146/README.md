@@ -63,3 +63,26 @@ On the fix arm, the checkfs taken after the 370 `pwrite1146` rounds is the
 `accept-30b5c0c6e1-fix-pwrite-checkfs.txt` is invalid: the canonical AMI has
 no aws-cli, so every copy failed to run. The log marks this, and the rerun
 installed `aws_cli` first.
+
+Two gaps in these logs come from the scripts as they ran:
+
+- `accept-30b5c0c6e1-fix-awscli.txt` does not record which `bfs` was loaded.
+  It has no `listimage` line and no sha256, unlike the trunk log. It is the
+  fix arm because it ran in the same boot as
+  `accept-30b5c0c6e1-fix-pwrite-checkfs.txt`, whose `listimage` shows the
+  override (16 @ `0x…2360000`, sha256 `ad4b0872…`). The trunk arm came after
+  the reboot.
+- `accept-30b5c0c6e1-fix-pwrite-checkfs.txt` used `checkfs -c /boot | tail -6`.
+  That prints only block-run totals, not the `not allocated / already set /
+  could be freed` lines. The pwrite arm's clean "after" is the "before" of
+  `accept-30b5c0c6e1-fix-awscli.txt`.
+
+The committed scripts were fixed after the run (#1274 item 6), so the logs
+above are from the earlier versions:
+
+- On the box, the pressure loop was named `cploop-p.sh`. Both scripts now call
+  it by its committed name, `cploop-pressure.sh`, so they run as committed.
+- `accept-ab.sh` now prints `listimage 1 | grep " bfs"` and the sha256 of the
+  override, as the trunk log does.
+- `accept-run.sh` now uses `accept-ab.sh`'s checkfs grep, which keeps the
+  clean lines.
