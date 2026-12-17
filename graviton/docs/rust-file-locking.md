@@ -714,7 +714,9 @@ and is the right layer.
   node with `rust_bin` installed (`i-01886408618b237de`) has a wedged SSM command worker
   — every command queued on it since 02:45 UTC on 2026-10-16, including other agents'
   trivial ones, is stuck `InProgress` while the agent still heartbeats `Online`; and it
-  must not be rebooted (SSM does not survive a reboot there and sshd is ed25519-only).
+  must not be rebooted (SSM did not survive a reboot on that image — no longer true of
+  the current canonical, see [amazon-ssm-agent#2](https://github.com/felipedbene/amazon-ssm-agent/issues/2) —
+  and sshd is ed25519-only).
   The alternative node `i-05ed98f7af2c4ba14` is responsive and has every shared library
   the new cargo needs, but no `rust_bin`, and staging the toolchain onto it was blocked
   by a tooling permission denial. The expected result, for whoever runs it: the probe's
