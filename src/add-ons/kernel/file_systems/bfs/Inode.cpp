@@ -1602,6 +1602,9 @@ Inode::FindBlockRun(off_t pos, block_run& run, off_t& offset)
 static const off_t kGapDataChunkSize = 1024 * 1024;
 static const int32 kGapDataChunkPages = kGapDataChunkSize / B_PAGE_SIZE;
 static const size_t kGapDataPieceSize = 15 * B_PAGE_SIZE;
+static_assert(kGapDataPieceSize < 64 * 1024,
+	"the growing copy's pieces must stay below BYPASS_IO_SIZE in "
+	"src/system/kernel/cache/file_cache.cpp");
 
 
 struct Inode::GapData {
@@ -2116,7 +2119,11 @@ Inode::_ReadableRun(off_t offset, off_t end, off_t fileSize, bool& _zero)
 	Writes that do not come from cache pages must not be recorded. The only
 	ones into the range are the file cache's zero writes for the gap, which
 	this ignores (the gap always reads as zeros), and its direct writes from
-	the caller's buffer, which the copy avoids (see kGapDataPieceSize).
+	the caller's buffer, which the copy avoids (see kGapDataPieceSize) except
+	on a file whose cache is disabled (O_NOCACHE): there every write is
+	direct, and a page-in during the copy can leave a zero page cached over
+	the data, as a page-in during such a write could on trunk leave stale
+	blocks.
 */
 void
 Inode::NoteWrittenBack(off_t offset, off_t size)

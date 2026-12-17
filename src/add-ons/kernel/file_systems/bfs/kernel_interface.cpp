@@ -514,13 +514,21 @@ bfs_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
 
 		bool bufferOverflow = status == B_BUFFER_OVERFLOW;
 
-		// Only reached without bfs_io() (KDEBUG_RW_LOCK_DEBUG), with the
-		// file cache's write-back of busy pages, or its zero writes for a gap
-		// (see Inode::NoteWrittenBack())
-		off_t covered = 0;
-		for (size_t i = 0; i < fileVecCount; i++)
-			covered += fileVecs[i].length;
-		inode->NoteWrittenBack(pos, min_c(covered, (off_t)bytesLeft));
+		// Only reached without bfs_io() (KDEBUG_RW_LOCK_DEBUG). The writes
+		// are the file cache's write-back of busy pages, its zero writes for
+		// a gap (see Inode::NoteWrittenBack()), or, with the cache disabled
+		// (O_NOCACHE), its direct writes from the caller's buffer, which must
+		// not be recorded before they land: nothing tells them apart here,
+		// so nothing is recorded while the cache is disabled.
+#ifndef FS_SHELL
+		if (file_cache_is_enabled(inode->FileCache()))
+#endif
+		{
+			off_t covered = 0;
+			for (size_t i = 0; i < fileVecCount; i++)
+				covered += fileVecs[i].length;
+			inode->NoteWrittenBack(pos, min_c(covered, (off_t)bytesLeft));
+		}
 
 		size_t bytes = bytesLeft;
 		status = write_file_io_vec_pages(volume->Device(), fileVecs,
