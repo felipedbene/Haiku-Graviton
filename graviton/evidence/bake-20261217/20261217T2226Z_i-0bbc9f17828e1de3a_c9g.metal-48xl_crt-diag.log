@@ -1,0 +1,61 @@
+== sysinfo cpus
+0
+== ulimit
+core file size              (blocks, -c) 0
+data seg size               (kbytes, -d) unlimited
+file size                   (blocks, -f) unlimited
+open files                          (-n) 256
+pipe size                (512 bytes, -p) 8
+stack size                  (kbytes, -s) 65536
+max user processes                  (-u) 1024
+virtual memory              (kbytes, -v) 18014398509481983
+== aws sts get-caller-identity
+668984504585	arn:aws:sts::668984504585:assumed-role/ssm-instance-profile/i-0bbc9f17828e1de3a	AROAZXQUVOEEUY4T76ZI5:i-0bb
+rc=0
+== aws s3 ls (non-transfer)
+2026-12-16 18:29:50   36908694 amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+2026-11-05 15:53:11    1050148 autoconf-2.72-1-arm64.hpkg
+rc=120
+== classic client x5
+classic copy 1 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+classic copy 2 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+classic copy 3 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+classic copy 4 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+classic copy 5 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+classic: 0 of 5 bad
+== crt debug tail
+rc=255
+[DEBUG] [2026-12-17T22:38:16Z] [00000142fe110000] [event-loop] - id=0x142fe069280: exiting main loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe069230: Destroying event_loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe069230: Stopping event-loop thread.
+[DEBUG] [2026-12-17T22:38:16Z] [00000142fd44c000] [event-loop] - id=0x142fe069230: exiting main loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe0691e0: Destroying event_loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe0691e0: Stopping event-loop thread.
+[DEBUG] [2026-12-17T22:38:16Z] [00000142fca24000] [event-loop] - id=0x142fe0691e0: exiting main loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe069190: Destroying event_loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe069190: Stopping event-loop thread.
+[DEBUG] [2026-12-17T22:38:16Z] [00000142ff005000] [event-loop] - id=0x142fe069190: exiting main loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe069140: Destroying event_loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe069140: Stopping event-loop thread.
+[DEBUG] [2026-12-17T22:38:16Z] [00000142fca7e000] [event-loop] - id=0x142fe069140: exiting main loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe0690f0: Destroying event_loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe0690f0: Stopping event-loop thread.
+[DEBUG] [2026-12-17T22:38:16Z] [00000142fe630000] [event-loop] - id=0x142fe0690f0: exiting main loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe0690a0: Destroying event_loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe0690a0: Stopping event-loop thread.
+[DEBUG] [2026-12-17T22:38:16Z] [00000142fd60a000] [event-loop] - id=0x142fe0690a0: exiting main loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe069050: Destroying event_loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe069050: Stopping event-loop thread.
+[DEBUG] [2026-12-17T22:38:16Z] [00000142fdea4000] [event-loop] - id=0x142fe069050: exiting main loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe069000: Destroying event_loop
+[INFO] [2026-12-17T22:38:16Z] [00000142ff551000] [event-loop] - id=0x142fe069000: Stopping event-loop thread.
+[DEBUG] [2026-12-17T22:38:16Z] [00000142fe1ac000] [event-loop] - id=0x142fe069000: exiting main loop
+== crt cp of a small object
+rc=255
+ls: cannot access 'small.hpkg': No such file or directory
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+ssm-run: WARNING: could not upload the output through /boot/system/bin/aws:
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+failed to run commands: exit status 2

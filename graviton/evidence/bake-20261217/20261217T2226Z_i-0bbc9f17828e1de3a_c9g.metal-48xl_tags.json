@@ -1,0 +1,22 @@
+[
+    {
+        "Key": "ephemeral",
+        "Value": "true"
+    },
+    {
+        "Key": "Name",
+        "Value": "bake1217-metal"
+    },
+    {
+        "Key": "Project",
+        "Value": "haiku-graviton"
+    },
+    {
+        "Key": "auto-stop",
+        "Value": "no"
+    },
+    {
+        "Key": "Patch Group",
+        "Value": "AccountGuardian-PatchGroup-DO-NOT-DELETE"
+    }
+]

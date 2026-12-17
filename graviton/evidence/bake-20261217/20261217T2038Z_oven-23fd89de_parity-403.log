@@ -1,0 +1,8 @@
+## oven 23fd89de-57ae-4dae-9fe4-5122a9b321b9 (c611b6ea24) parity, before the #1299 grant was deployed
+
+[Container] 2026/12/17 21:00:32.615302 Running command bash "$CODEBUILD_SRC_DIR/graviton/scripts/haiku-native-bake-driver" parity
+native-bake: GPT disk GUIDs: native 285a9264e42dc445b70c7728213d7bec, codebuild 7aa0a8fad1d87147a700ecf57c626e8f
+download failed: s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/hpkg-pool/amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg to - An error occurred (403) when calling the HeadObject operation: Forbidden
+native-bake: cannot read s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/hpkg-pool/amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg for its digest
+
+[Container] 2026/12/17 21:00:36.334994 Command did not exit successfully bash "$CODEBUILD_SRC_DIR/graviton/scripts/haiku-native-bake-driver" parity exit status 1

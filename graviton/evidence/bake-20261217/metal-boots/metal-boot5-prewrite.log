@@ -1,0 +1,15 @@
+536870912 bytes (537 MB, 512 MiB) copied, 29.5417 s, 18.2 MB/s
+536870912 bytes (537 MB, 512 MiB) copied, 29.5302 s, 18.2 MB/s
+536870912 bytes (537 MB, 512 MiB) copied, 29.669 s, 18.1 MB/s
+536870912 bytes (537 MB, 512 MiB) copied, 29.5742 s, 18.2 MB/s
+total 2097160
+-rw-r--r-- 1 baron root 536870912 Dec 17 23:00 f1
+-rw-r--r-- 1 baron root 536870912 Dec 17 23:00 f2
+-rw-r--r-- 1 baron root 536870912 Dec 17 23:01 f3
+-rw-r--r-- 1 baron root 536870912 Dec 17 23:01 f4
+  Free Blocks:   12.8 GiB (6707392 blocks)
+   Free Nodes: 0
+Thu Dec 17 23:01:41 GMT 2026
+ssm-run: WARNING: could not upload the output through /boot/system/bin/aws:
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.

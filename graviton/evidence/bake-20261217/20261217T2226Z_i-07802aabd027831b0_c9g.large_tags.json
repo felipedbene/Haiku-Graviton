@@ -1,0 +1,22 @@
+[
+    {
+        "Key": "auto-stop",
+        "Value": "no"
+    },
+    {
+        "Key": "Patch Group",
+        "Value": "AccountGuardian-PatchGroup-DO-NOT-DELETE"
+    },
+    {
+        "Key": "Name",
+        "Value": "bake1217-large"
+    },
+    {
+        "Key": "ephemeral",
+        "Value": "true"
+    },
+    {
+        "Key": "Project",
+        "Value": "haiku-graviton"
+    }
+]
