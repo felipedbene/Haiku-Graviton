@@ -33,6 +33,8 @@
 }
 
 UsePrivateKernelHeaders ;
+# IORequest.h: bfs_io() tells cache page write-back from direct writes
+SubDirHdrs $(HAIKU_TOP) src system kernel device_manager ;
 UsePrivateHeaders [ FDirName kernel disk_device_manager ] ;
 UsePrivateHeaders shared storage ;
 

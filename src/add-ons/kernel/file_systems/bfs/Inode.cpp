@@ -1588,18 +1588,27 @@ Inode::FindBlockRun(off_t pos, block_run& run, off_t& offset)
 	(see WriteAt()). The write copies its data in chunks of
 	kGapDataChunkSize. [fGapDataStart, done) has been copied. Of the chunk
 	being copied, [done, chunkEnd), writtenBack has a bit for each page that
-	write-back has stored on the disk since the chunk started; the rest of the
-	chunk, and everything above it, is not on the disk yet.
+	write-back has stored, or is storing, on the disk since the chunk started;
+	the rest of the chunk, and everything above it, is not on the disk yet.
+
+	Each chunk is copied in pieces smaller than the file cache's bypass size
+	(BYPASS_IO_SIZE, 64 KiB, in file_cache.cpp). A larger write under low
+	memory goes straight to the disk from the caller's buffer
+	(write_to_file()), with no cache page to keep busy while it runs, so
+	NoteWrittenBack() could not record it safely: a page-in during that write
+	must read zeros, and one right after it must read the disk, and neither
+	the page-in nor the hook can tell the two apart.
 */
 static const off_t kGapDataChunkSize = 1024 * 1024;
 static const int32 kGapDataChunkPages = kGapDataChunkSize / B_PAGE_SIZE;
+static const size_t kGapDataPieceSize = 15 * B_PAGE_SIZE;
 
 
 struct Inode::GapData {
 	GapData(off_t start)
 		:
 		done(start),
-		chunkBase(start),
+		chunkBase(round_down(start, kGapDataChunkSize)),
 		chunkEnd(start)
 	{
 		mutex_init(&lock, "bfs inode gap data");
@@ -1614,12 +1623,14 @@ struct Inode::GapData {
 	bool IsWrittenBack(off_t page) const
 	{
 		int32 index = (page - chunkBase) / B_PAGE_SIZE;
+		ASSERT(page >= chunkBase && index < kGapDataChunkPages);
 		return (writtenBack[index / 32] & ((uint32)1 << (index % 32))) != 0;
 	}
 
 	void SetWrittenBack(off_t page)
 	{
 		int32 index = (page - chunkBase) / B_PAGE_SIZE;
+		ASSERT(page >= chunkBase && index < kGapDataChunkPages);
 		writtenBack[index / 32] |= (uint32)1 << (index % 32);
 	}
 
@@ -1917,10 +1928,17 @@ Inode::_WriteGrowingData(GapData& data, off_t pos, const uint8* buffer,
 			memset(data.writtenBack, 0, sizeof(data.writtenBack));
 		}
 
-		size_t bytes = chunkEnd - done;
-		status = file_cache_write(FileCache(), NULL, done,
-			buffer + (done - pos), &bytes);
-		done += bytes;
+		// in pieces the file cache does not write around itself (see
+		// kGapDataPieceSize)
+		while (done < chunkEnd) {
+			size_t piece = min_c((off_t)kGapDataPieceSize, chunkEnd - done);
+			size_t bytes = piece;
+			status = file_cache_write(FileCache(), NULL, done,
+				buffer + (done - pos), &bytes);
+			done += bytes;
+			if (status != B_OK || bytes < piece)
+				break;
+		}
 
 		{
 			MutexLocker _(data.lock);
@@ -2081,12 +2099,24 @@ Inode::_ReadableRun(off_t offset, off_t end, off_t fileSize, bool& _zero)
 }
 
 
-/*!	Called for every write of [offset, offset + size) to the disk, with the
-	inode read locked. Records the pages of the chunk WriteAt() is copying
-	whose data that write puts on the disk in full, see TranslateForRead().
-	Whatever is written back is a page's whole content as the cache has it, or
-	the copy's own data (the file cache can write to the file directly), never
-	stale blocks.
+/*!	Called with the inode read locked for every write of cache pages to
+	[offset, offset + size), before the write is issued. Records the pages of
+	the chunk WriteAt() is copying that the write covers in full, so that a
+	page-in of them, once they are evicted, reads the disk rather than zeros
+	(see TranslateForRead()).
+
+	Recording them before the write is safe because the pages being written
+	are busy until the write is done: no page-in of them can run before their
+	data is on the disk. Recording them after the write would not be, because
+	synchronous write-back (vm_page_write_modified_page_range(), from the
+	file cache's reserve_pages(), msync() and fsync()) unbusies the pages
+	before an I/O request's finished hook runs. If the write fails, the pages
+	stay modified in the cache, so nothing pages them in either.
+
+	Writes that do not come from cache pages must not be recorded. The only
+	ones into the range are the file cache's zero writes for the gap, which
+	this ignores (the gap always reads as zeros), and its direct writes from
+	the caller's buffer, which the copy avoids (see kGapDataPieceSize).
 */
 void
 Inode::NoteWrittenBack(off_t offset, off_t size)

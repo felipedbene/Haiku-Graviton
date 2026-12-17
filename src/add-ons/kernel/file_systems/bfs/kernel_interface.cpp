@@ -22,6 +22,7 @@
 // TODO: temporary solution as long as there is no public I/O requests API
 #ifndef FS_SHELL
 #	include <io_requests.h>
+#	include "IORequest.h"
 #	include <util/fs_trim_support.h>
 #endif
 
@@ -114,8 +115,22 @@ iterative_io_get_vecs_hook(void* cookie, io_request* request, off_t offset,
 		return inode->TranslateForRead(offset, size, vecs, _count,
 			inode->GetVolume()->BlockSize());
 	}
-	return file_map_translate(inode->Map(), offset, size, vecs, _count,
-		inode->GetVolume()->BlockSize());
+
+	status_t status = file_map_translate(inode->Map(), offset, size, vecs,
+		_count, inode->GetVolume()->BlockSize());
+
+	// Write-back of cache pages: record what it stores before it is issued,
+	// while the pages are busy (see Inode::NoteWrittenBack()). The request
+	// must not be used for that once it has completed (the finished hook runs
+	// after its waiter may have destroyed it).
+	if ((status == B_OK || status == B_BUFFER_OVERFLOW)
+		&& ((IORequest*)request)->Buffer()->IsPhysical()) {
+		off_t covered = 0;
+		for (size_t i = 0; i < *_count; i++)
+			covered += vecs[i].length;
+		inode->NoteWrittenBack(offset, min_c(covered, (off_t)size));
+	}
+	return status;
 #else
 	return file_map_translate(inode->Map(), offset, size, vecs, _count,
 		inode->GetVolume()->BlockSize());
@@ -129,14 +144,6 @@ iterative_io_finished_hook(void* cookie, io_request* request, status_t status,
 	bool partialTransfer, size_t bytesTransferred)
 {
 	Inode* inode = (Inode*)cookie;
-#ifndef FS_SHELL
-	// Before the inode is unlocked, and before the pages are, so that a
-	// page-in of them reads what was just written (Inode::TranslateForRead()).
-	if (status == B_OK && io_request_is_write(request)) {
-		inode->NoteWrittenBack(io_request_offset(request),
-			(off_t)bytesTransferred);
-	}
-#endif
 	rw_lock_read_unlock(&inode->Lock());
 	put_vnode(inode->GetVolume()->FSVolume(), inode->ID());
 	return B_OK;
@@ -491,11 +498,9 @@ bfs_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
 
 	InodeReadLocker _(inode);
 
-	const off_t startPos = pos;
 	uint32 vecIndex = 0;
 	size_t vecOffset = 0;
 	size_t bytesLeft = *_numBytes;
-	size_t bytes = 0;
 	status_t status;
 
 	while (true) {
@@ -509,7 +514,15 @@ bfs_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
 
 		bool bufferOverflow = status == B_BUFFER_OVERFLOW;
 
-		bytes = bytesLeft;
+		// Only reached without bfs_io() (KDEBUG_RW_LOCK_DEBUG), with the
+		// file cache's write-back of busy pages, or its zero writes for a gap
+		// (see Inode::NoteWrittenBack())
+		off_t covered = 0;
+		for (size_t i = 0; i < fileVecCount; i++)
+			covered += fileVecs[i].length;
+		inode->NoteWrittenBack(pos, min_c(covered, (off_t)bytesLeft));
+
+		size_t bytes = bytesLeft;
 		status = write_file_io_vec_pages(volume->Device(), fileVecs,
 			fileVecCount, vecs, count, &vecIndex, &vecOffset, &bytes);
 		if (status != B_OK || !bufferOverflow)
@@ -518,10 +531,6 @@ bfs_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
 		pos += bytes;
 		bytesLeft -= bytes;
 	}
-
-	// see iterative_io_finished_hook()
-	if (status == B_OK)
-		inode->NoteWrittenBack(startPos, pos + (off_t)bytes - startPos);
 
 	return status;
 }
