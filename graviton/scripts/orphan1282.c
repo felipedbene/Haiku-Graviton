@@ -15,17 +15,17 @@
  * Nothing needs privileges.
  *
  * Usage: orphan1282 <test> <dir> [rounds]
- *   leak  <dir> [rounds=1000]  16 sem waiters, each on its own page, and
+ *   leak  <dir> [rounds=100]  16 sem waiters, each on its own page, and
  *         ftruncate() to 0 once all 16 are blocked in the kernel (so their
  *         pages are wired). Each page must then still read its old fill byte
  *         through the mapping -- proof it was orphaned, not freed -- before
- *         the sems are posted. Compares the system's used pages over the
- *         second half of the rounds (the first half warms up the kernel's
- *         per-CPU caches, which on c9g.metal-48xl grow by hundreds of pages
- *         with the thread churn): an orphan that is not freed at its last
- *         unwire leaks a page, so a leaking kernel ends 16 pages up per
- *         round. FAIL if the second half grows by more than a quarter of
- *         that, or if any round made no orphan.
+ *         the sems are posted. An orphan that is not freed at its last unwire
+ *         leaks a page, so a leaking kernel ends 16 pages up per round. The
+ *         used page count is noisy (on c9g.metal-48xl the thread churn alone
+ *         adds about 5 pages a round), so the growth over the rounds is
+ *         compared with two control phases of as many rounds without the
+ *         truncate, one before and one after. FAIL if the excess is above a
+ *         quarter of 16 per round, or if any round made no orphan.
  *   wao   <dir> [rounds=50]    wire-after-orphan: one waiter wires the page,
  *         the file is truncated, then a second waiter in the same process and
  *         a third one in a child process (which touched the page before the
@@ -45,7 +45,8 @@
  *         truncated while a sem waiter holds it wired. Exercises the orphan
  *         freed by its I/O owner, by its last unwirer, and wired again from 0
  *         while its I/O is still in flight. FAIL if the used pages grow
- *         by more than rounds/8 + 64 over the second half of the rounds.
+ *         by more than rounds/4 + 64 beyond two control phases of rounds/2
+ *         each without the truncate, one before and one after.
  *
  * Exit status 0 = PASS, 1 = FAIL, 2 = setup error.
  * Builds on Haiku: gcc -O2 -Wall -o orphan1282 orphan1282.c
@@ -184,21 +185,16 @@ sem_waiter(void* _waiter)
 /* #pragma mark - leak */
 
 
+/* One phase of rounds; stores the used page growth over it (which can be
+ * negative) in *_growth. Returns 0, or -1 if the phase failed. */
 static int
-run_leak(int rounds)
+leak_phase(int rounds, int control, long* _orphans, long* _posted,
+	long long* _growth)
 {
 	const size_t pages = WAITERS + 1;
-
-	/* warm up, so that allocations made once are not counted */
-	for (int round = 0; round < 20; round++) {
-		char* map;
-		int fd = make_mapped_file(round, pages, &map);
-		finish_round(fd, map, pages);
-	}
 	sync();
 	msleep(500);
-	uint64_t before = used_pages(), mid = before;
-	long orphans = 0, posted = 0;
+	uint64_t before = used_pages();
 
 	for (int round = 1; round <= rounds; round++) {
 		char* map;
@@ -216,23 +212,25 @@ run_leak(int rounds)
 		for (int i = 0; i < WAITERS; i++) {
 			if (wait_blocked(threads[i], 1000) != 0) {
 				fprintf(stderr, "round %d: waiter %d did not block\n", round, i);
-				return 2;
+				return -1;
 			}
 		}
 			/* all 16 pages are wired now */
 
-		if (ftruncate(fd, 0) != 0)
+		if (!control && ftruncate(fd, 0) != 0)
 			die("ftruncate");
 
 		/* Still mapped: an orphan, not a freed page. (A freed, unmapped page
-		 * would fault past EOF here.) */
+		 * would fault past EOF here.) In a control phase there is no
+		 * truncate, so these are just the file's pages. */
 		int roundOrphans = 0;
 		for (int i = 0; i < WAITERS; i++) {
 			char expected = 'A' + (char)((i + 1) % 26);
 			if (map[(size_t)(i + 2) * PAGE - 1] == expected)
 				roundOrphans++;
 		}
-		orphans += roundOrphans;
+		if (!control)
+			*_orphans += roundOrphans;
 
 		/* wake them: the post wires the orphan once more, through the
 		 * mapping, and wakes its waiter */
@@ -240,42 +238,53 @@ run_leak(int rounds)
 			sem_post(waiters[i].sem);
 		for (int i = 0; i < WAITERS; i++) {
 			pthread_join(threads[i], NULL);
-			if (waiters[i].result == 0)
-				posted++;
+			if (waiters[i].result == 0 && !control)
+				(*_posted)++;
 		}
 		finish_round(fd, map, pages);
 
 		if (roundOrphans != WAITERS) {
-			printf("round %d: FAIL, %d of %d pages orphaned\n", round,
-				roundOrphans, WAITERS);
-			return 1;
+			printf("round %d: FAIL, %d of %d pages %s\n", round,
+				roundOrphans, WAITERS,
+				control ? "kept their data" : "orphaned");
+			return -1;
 		}
-		if (round == rounds / 2) {
-			sync();
-			msleep(500);
-			mid = used_pages();
-		}
-		if (round % 100 == 0) {
+		if (round % 100 == 0 && !control)
 			debug_printf("orphan1282 leak round %d\n", round);
-			printf("round %d: used pages %+lld\n", round,
-				(long long)(used_pages() - before));
-		}
 	}
 
 	sync();
 	msleep(500);
-	uint64_t after = used_pages();
-	long long growth = (long long)(after - before);
-	long long growth2 = (long long)(after - mid);
-	long long leakIfBroken2 = (long long)(rounds - rounds / 2) * WAITERS;
+	*_growth = (long long)used_pages() - (long long)before;
+	return 0;
+}
+
+
+/* The used page count is noisy: on c9g.metal-48xl it grows by about 5 pages
+ * a round with this thread churn alone, no truncate (seen on hardware). So
+ * the orphan phase is compared with control phases of the same rounds
+ * without the truncate, one before and one after it. */
+static int
+run_leak(int rounds)
+{
+	long orphans = 0, posted = 0, unused = 0;
+	long long warmup, control1, growth, control2;
+	if (leak_phase(10, 1, &unused, &unused, &warmup) != 0
+		|| leak_phase(rounds, 1, &unused, &unused, &control1) != 0
+		|| leak_phase(rounds, 0, &orphans, &posted, &growth) != 0
+		|| leak_phase(rounds, 1, &unused, &unused, &control2) != 0) {
+		printf("leak: FAIL\n");
+		return 1;
+	}
+	long long excess = growth - (control1 + control2) / 2;
+	long long leakIfBroken = (long long)rounds * WAITERS;
 	printf("leak: %ld orphans made, %ld waiters woken by sem_post\n",
 		orphans, posted);
-	printf("leak: used pages before %llu, at round %d %llu, after %llu: "
-		"growth %lld, over the second half %lld (a kernel that never frees "
-		"orphans: +%lld)\n", (unsigned long long)before, rounds / 2,
-		(unsigned long long)mid, (unsigned long long)after, growth, growth2,
-		leakIfBroken2);
-	if (growth2 > leakIfBroken2 / 4) {
+	printf("leak: used page growth over %d rounds: control %lld, orphans "
+		"%lld, control %lld; excess %lld (a kernel that never frees "
+		"orphans: +%lld)\n", rounds, control1, growth, control2, excess,
+		leakIfBroken);
+	if (excess > leakIfBroken / 4) {
 		printf("leak: FAIL\n");
 		return 1;
 	}
@@ -528,13 +537,18 @@ short_waiter(void* _sem)
 }
 
 
-static int
-run_iobusy(int rounds)
+struct iobusy_counts {
+	long ios, wires, waits, wiredAtTruncate;
+};
+
+
+/* One phase of rounds; returns the used page growth over it. */
+static long long
+iobusy_phase(int rounds, int control, struct iobusy_counts* counts)
 {
 	sync();
 	msleep(500);
-	uint64_t before = used_pages(), mid = before;
-	long ios = 0, wires = 0, waits = 0, wiredAtTruncate = 0;
+	uint64_t before = used_pages();
 
 	for (int round = 1; round <= rounds; round++) {
 		char* map;
@@ -553,46 +567,57 @@ run_iobusy(int rounds)
 
 		msleep(2 + rand() % 8);
 		sTruncating = 1;
-		if (wait_blocked(waitThread, 20) == 0)
-			wiredAtTruncate++;
-		if (round % 50 == 1)
-			debug_printf("orphan1282 iobusy round %d: truncating\n", round);
-		if (ftruncate(fd, 0) != 0)
-			die("ftruncate");
+		if (wait_blocked(waitThread, 20) == 0 && !control)
+			counts->wiredAtTruncate++;
+		if (!control) {
+			if (round % 50 == 1)
+				debug_printf("orphan1282 iobusy round %d: truncating\n", round);
+			if (ftruncate(fd, 0) != 0)
+				die("ftruncate");
+		}
 
 		msleep(5);
 		sStop = 1;
 		void* result;
 		pthread_join(waitThread, &result);
-		waits += (long)(intptr_t)result;
 		pthread_join(wireThread, NULL);
 		pthread_join(ioThread, NULL);
-		ios += io.count;
-		wires += wire.count;
+		if (!control) {
+			counts->waits += (long)(intptr_t)result;
+			counts->ios += io.count;
+			counts->wires += wire.count;
+		}
 		finish_round(fd, map, 4);
 
-		if (round == rounds / 2) {
-			sync();
-			msleep(500);
-			mid = used_pages();
-		}
-		if (round % 50 == 0) {
+		if (round % 50 == 0 && !control) {
 			printf("round %d ok (write+fsync %ld, mlock %ld, sem waits %ld, "
-				"waiter wired at truncate %ld)\n", round, ios, wires, waits,
-				wiredAtTruncate);
+				"waiter wired at truncate %ld)\n", round, counts->ios,
+				counts->wires, counts->waits, counts->wiredAtTruncate);
 		}
 	}
 
 	sync();
 	msleep(500);
-	uint64_t after = used_pages();
-	long long growth = (long long)(after - before);
-	long long growth2 = (long long)(after - mid);
-	int half = rounds - rounds / 2;
-	printf("iobusy: %d rounds, used pages growth %lld, over the second half "
-		"%lld\n", rounds, growth, growth2);
-	/* the second half only: the first warms up the per-CPU caches */
-	if (growth2 > half / 4 + 64) {
+	return (long long)used_pages() - (long long)before;
+}
+
+
+/* As for leak: the growth is compared with control phases without the
+ * truncate, before and after (half as many rounds each). */
+static int
+run_iobusy(int rounds)
+{
+	struct iobusy_counts counts = { 0, 0, 0, 0 }, unused = { 0, 0, 0, 0 };
+	int half = rounds / 2 > 0 ? rounds / 2 : 1;
+	long long control1 = iobusy_phase(half, 1, &unused);
+	long long growth = iobusy_phase(rounds, 0, &counts);
+	long long control2 = iobusy_phase(half, 1, &unused);
+	long long excess = growth - (control1 + control2);
+		/* the two controls together have as many rounds as the test */
+	printf("iobusy: used page growth: control %lld (%d rounds), test %lld "
+		"(%d rounds), control %lld (%d rounds); excess %lld\n", control1,
+		half, growth, rounds, control2, half, excess);
+	if (excess > rounds / 4 + 64) {
 		printf("iobusy: FAIL (used pages grew)\n");
 		return 1;
 	}
@@ -616,7 +641,7 @@ main(int argc, char** argv)
 	srand((unsigned)time(NULL) ^ (unsigned)getpid());
 
 	if (strcmp(test, "leak") == 0)
-		return run_leak(rounds > 0 ? rounds : 1000);
+		return run_leak(rounds > 0 ? rounds : 100);
 	if (strcmp(test, "iobusy") == 0)
 		return run_iobusy(rounds > 0 ? rounds : 300);
 

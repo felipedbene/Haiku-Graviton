@@ -5,9 +5,9 @@
  *
  * Runs the command with its stdout and stderr through a pipe and copies
  * that output to our stdout. If the command prints nothing for <seconds>,
- * the test is taken to be deadlocked: the watchdog prints the command's
- * team and thread ids, then enters the kernel debugger with
- *   _kern_kernel_debugger("1282 watchdog <tag>: ...")
+ * the test is taken to be deadlocked: the watchdog enters the kernel
+ * debugger at once, with the command's team and thread ids in the message,
+ *   _kern_kernel_debugger("1282 watchdog <tag>: ... threads <id>...")
  * (root only), so the threads' stacks can be read over the serial console
  * ("bt <thread>"). The watchdog's exit status is the command's.
  *
@@ -107,11 +107,11 @@ main(int argc, char** argv)
 				length += snprintf(message + length, sizeof(message) - length,
 					" %d", (int)info.thread);
 			}
-			printf("WDOG-FIRED %s\n", message);
-			fflush(stdout);
-			sync();
+			/* Into KDL first, before touching stdout or the disk: in a file
+			 * system deadlock, a write to the output file or a sync() never
+			 * returns. */
 			_kern_kernel_debugger(message);
-			printf("WDOG-RESUMED\n");
+			printf("WDOG-FIRED %s\nWDOG-RESUMED\n", message);
 			fflush(stdout);
 		}
 		usleep(200000);
