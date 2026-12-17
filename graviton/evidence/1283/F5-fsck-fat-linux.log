@@ -1,0 +1,116 @@
+# images kept on the box (KEEP_IMG=1), first 16 MiB copied over EICE and zero-padded to full size; sha256 must match the box:
+7207653e4842f73573b952d80c93fe82e617d8288dc1a73458cc84c8ae0aec52  fat-file-12-8-1934.img
+1b0d9a570d728b186188737062a43ccbfe14aab5f0e60903c822e6bcb02a7e90  fat-file-16-512-2137.img
+fb28c1eeab4675de6e6dcf28a93b41435d817a23eddab2b5ef4abe2b78477b5d  fat-file-32-512-2378.img
+df93c377f807c67f1b9fab4582799d87acfe2d8abf0185bbc145d76eb655a44b  fat-minimal-12-8-1805.img
+c25ff0cb4c8ea04f2134e5c49d351f5663edef01ce2b63bc91dd1a5e5dc35a89  fat-minimal-16-512-1996.img
+fe75caf59a33364a9e4a2b84fcaf8b7cb52ad1c2223af057b1013248b7e19ff5  fat-minimal-32-512-2211.img
+e9a5eed7e8e753fa96abe1a6643537bb9449abc93ffc4f74be013d620e9fa236  fat-sub-12-8-1871.img
+76a9c39d6b6288da5aa4bf6290f50ab5f448efb79e6dd980f60b232874ec7517  fat-sub-16-512-2066.img
+c6436b6e3ac212bdebae9d2b9857df6fe2e1dda8da20dd450b5422f6bcfbfab8  fat-sub-32-512-2298.img
+fat-file-12-8-1934.img: OK
+fat-file-16-512-2137.img: OK
+fat-file-32-512-2378.img: OK
+fat-minimal-12-8-1805.img: OK
+fat-minimal-16-512-1996.img: OK
+fat-minimal-32-512-2211.img: OK
+fat-sub-12-8-1871.img: OK
+fat-sub-16-512-2066.img: OK
+fat-sub-32-512-2298.img: OK
+
+Usage: fsck.fat [OPTIONS] DEVICE
+== fat-file-12-8-1934.img
+fsck.fat 4.2 (2021-01-31)
+fat-file-12-8-1934.img: 4 files, 2/2041 clusters
+rc=0
+-- mdir listing (fsck.fat -l)
+Checking file /FAT1283
+Checking file /RECYCLED
+Checking file /f (F)
+Checking file /RECYCLED/_BEOS_
+fat-file-12-8-1934.img: 4 files, 2/2041 clusters
+== fat-file-16-512-2137.img
+fsck.fat 4.2 (2021-01-31)
+fat-file-16-512-2137.img: 4 files, 2/65501 clusters
+rc=0
+-- mdir listing (fsck.fat -l)
+Checking file /FAT1283
+Checking file /RECYCLED
+Checking file /f (F)
+Checking file /RECYCLED/_BEOS_
+fat-file-16-512-2137.img: 4 files, 2/65501 clusters
+== fat-file-32-512-2378.img
+fsck.fat 4.2 (2021-01-31)
+fat-file-32-512-2378.img: 4 files, 3/130812 clusters
+rc=0
+-- mdir listing (fsck.fat -l)
+Checking file /
+Checking file /FAT1283
+Checking file /RECYCLED
+Checking file /f (F)
+Checking file /RECYCLED/_BEOS_
+fat-file-32-512-2378.img: 4 files, 3/130812 clusters
+== fat-minimal-12-8-1805.img
+fsck.fat 4.2 (2021-01-31)
+fat-minimal-12-8-1805.img: 4 files, 3/2041 clusters
+rc=0
+-- mdir listing (fsck.fat -l)
+Checking file /FAT1283
+Checking file /RECYCLED
+Checking file /t (T)
+Checking file /RECYCLED/_BEOS_
+fat-minimal-12-8-1805.img: 4 files, 3/2041 clusters
+== fat-minimal-16-512-1996.img
+fsck.fat 4.2 (2021-01-31)
+fat-minimal-16-512-1996.img: 4 files, 3/65501 clusters
+rc=0
+-- mdir listing (fsck.fat -l)
+Checking file /FAT1283
+Checking file /RECYCLED
+Checking file /t (T)
+Checking file /RECYCLED/_BEOS_
+fat-minimal-16-512-1996.img: 4 files, 3/65501 clusters
+== fat-minimal-32-512-2211.img
+fsck.fat 4.2 (2021-01-31)
+fat-minimal-32-512-2211.img: 4 files, 4/130812 clusters
+rc=0
+-- mdir listing (fsck.fat -l)
+Checking file /
+Checking file /FAT1283
+Checking file /RECYCLED
+Checking file /t (T)
+Checking file /RECYCLED/_BEOS_
+fat-minimal-32-512-2211.img: 4 files, 4/130812 clusters
+== fat-sub-12-8-1871.img
+fsck.fat 4.2 (2021-01-31)
+fat-sub-12-8-1871.img: 5 files, 4/2041 clusters
+rc=0
+-- mdir listing (fsck.fat -l)
+Checking file /FAT1283
+Checking file /RECYCLED
+Checking file /t (T)
+Checking file /RECYCLED/_BEOS_
+Checking file /t/u (U)
+fat-sub-12-8-1871.img: 5 files, 4/2041 clusters
+== fat-sub-16-512-2066.img
+fsck.fat 4.2 (2021-01-31)
+fat-sub-16-512-2066.img: 5 files, 4/65501 clusters
+rc=0
+-- mdir listing (fsck.fat -l)
+Checking file /FAT1283
+Checking file /RECYCLED
+Checking file /t (T)
+Checking file /RECYCLED/_BEOS_
+Checking file /t/u (U)
+fat-sub-16-512-2066.img: 5 files, 4/65501 clusters
+== fat-sub-32-512-2298.img
+fsck.fat 4.2 (2021-01-31)
+fat-sub-32-512-2298.img: 5 files, 5/130812 clusters
+rc=0
+-- mdir listing (fsck.fat -l)
+Checking file /
+Checking file /FAT1283
+Checking file /RECYCLED
+Checking file /t (T)
+Checking file /RECYCLED/_BEOS_
+Checking file /t/u (U)

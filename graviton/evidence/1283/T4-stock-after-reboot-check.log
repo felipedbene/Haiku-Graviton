@@ -1,0 +1,12 @@
+RUNNING minimal/fat16/512MiB raw=/dev/disk/virtual/files/7/raw
+total 524302
+drwxr-xr-x 1 baron root      2048 Dec 17 18:27 .
+drwxr-xr-x 1 baron root      2048 Dec 17 18:26 ..
+-rw-r--r-- 1 baron root 536870912 Dec 17 18:27 fat-minimal-16-512-713.img
+-rw-r--r-- 1 baron root        63 Dec 17 18:27 state
+RESULT PANIC (an earlier run did not finish): minimal/fat16/512MiB raw=/dev/disk/virtual/files/7/raw
+18:34:54 earlier run did not finish: RUNNING minimal/fat16/512MiB raw=/dev/disk/virtual/files/7/raw
+check rc=2
+RESULT check: no unfinished run
+second check rc=0
+/tmp/run-2455584-7e97d4.sh: line 1: uptime: command not found

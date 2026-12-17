@@ -265,7 +265,7 @@ label_from_fat(char* name)
 	@param label The pre-allocated (LABEL_CSTRING bytes) string into which the label is copied.
 	@pre The following members of volume are initialized:  pm_rootdirsize, pm_BlkPerSec,
 	pm_BytesPerSec, pm_bpcluster, pm_rootdirblk, pm_bnshift.  For a FAT32 volume,
-	pm_firstcluster must also be initialized.
+	pm_firstcluster and pm_cnshift must also be initialized.
 	@post If volume is an old DOS 3.3 era FAT volume, which will not have a label, then label is
 	set to an empty string and the function returns B_OK. For other volumes, the root
 	directory label is returned in label, if found; if not, the BPB label is returned.
@@ -296,6 +296,8 @@ read_label(const msdosfsmount* volume, int fd, const uint8* buffer, char* label)
 		rootDirBytes = (volume->pm_rootdirsize / volume->pm_BlkPerSec) * volume->pm_BytesPerSec;
 
 	uint8* rootDirBuffer = static_cast<uint8*>(calloc(rootDirBytes, sizeof(char)));
+	if (rootDirBuffer == NULL)
+		RETURN_ERROR(B_NO_MEMORY);
 	daddr_t rootDirBlock = volume->pm_rootdirblk;
 	if (fat32 == true)
 		rootDirBlock = cntobn(volume, rootDirBlock);

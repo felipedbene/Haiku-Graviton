@@ -1,0 +1,92 @@
+# serial console markers of the patched runs (aws ec2 get-console-output --latest); PANIC count:
+0
+HUNT1283: case=new/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/3/raw
+HUNT1283: case=new/fat12/8MiB mkdir /fat1283/t (new)
+HUNT1283: case=new/fat12/8MiB done
+HUNT1283: case=twice/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/4/raw
+HUNT1283: case=twice/fat12/8MiB mkdir /fat1283/t (exists)
+HUNT1283: case=twice/fat12/8MiB done
+HUNT1283: case=lookup/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/5/raw
+HUNT1283: case=lookup/fat12/8MiB mkdir /fat1283/t (exists)
+HUNT1283: case=lookup/fat12/8MiB done
+HUNT1283: case=newname/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/6/raw
+HUNT1283: case=newname/fat12/8MiB mkdir /fat1283/u (new)
+HUNT1283: case=newname/fat12/8MiB done
+HUNT1283: case=minimal/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/7/raw
+HUNT1283: case=minimal/fat12/8MiB mkdir /fat1283/t (exists)
+HUNT1283: case=minimal/fat12/8MiB done
+HUNT1283: case=sub/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/8/raw
+HUNT1283: case=sub/fat12/8MiB mkdir /fat1283/t/u (exists)
+HUNT1283: case=sub/fat12/8MiB done
+HUNT1283: case=file/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/9/raw
+HUNT1283: case=file/fat12/8MiB mkdir /fat1283/f (exists)
+HUNT1283: case=file/fat12/8MiB done
+HUNT1283: case=new/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/10/raw
+HUNT1283: case=new/fat16/512MiB mkdir /fat1283/t (new)
+HUNT1283: case=new/fat16/512MiB done
+HUNT1283: case=twice/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/11/raw
+HUNT1283: case=twice/fat16/512MiB mkdir /fat1283/t (exists)
+HUNT1283: case=twice/fat16/512MiB done
+HUNT1283: case=lookup/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/12/raw
+HUNT1283: case=lookup/fat16/512MiB mkdir /fat1283/t (exists)
+HUNT1283: case=lookup/fat16/512MiB done
+HUNT1283: case=newname/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/13/raw
+HUNT1283: case=newname/fat16/512MiB mkdir /fat1283/u (new)
+HUNT1283: case=newname/fat16/512MiB done
+HUNT1283: case=minimal/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/14/raw
+HUNT1283: case=minimal/fat16/512MiB mkdir /fat1283/t (exists)
+HUNT1283: case=minimal/fat16/512MiB done
+HUNT1283: case=sub/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/15/raw
+HUNT1283: case=sub/fat16/512MiB mkdir /fat1283/t/u (exists)
+HUNT1283: case=sub/fat16/512MiB done
+HUNT1283: case=file/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/16/raw
+HUNT1283: case=file/fat16/512MiB mkdir /fat1283/f (exists)
+HUNT1283: case=file/fat16/512MiB done
+HUNT1283: case=new/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/17/raw
+HUNT1283: case=new/fat32/512MiB mkdir /fat1283/t (new)
+HUNT1283: case=new/fat32/512MiB done
+HUNT1283: case=twice/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/18/raw
+HUNT1283: case=twice/fat32/512MiB mkdir /fat1283/t (exists)
+HUNT1283: case=twice/fat32/512MiB done
+HUNT1283: case=lookup/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/19/raw
+HUNT1283: case=lookup/fat32/512MiB mkdir /fat1283/t (exists)
+HUNT1283: case=lookup/fat32/512MiB done
+HUNT1283: case=newname/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/20/raw
+HUNT1283: case=newname/fat32/512MiB mkdir /fat1283/u (new)
+HUNT1283: case=newname/fat32/512MiB done
+HUNT1283: case=minimal/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/21/raw
+HUNT1283: case=minimal/fat32/512MiB mkdir /fat1283/t (exists)
+HUNT1283: case=minimal/fat32/512MiB done
+HUNT1283: case=sub/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/22/raw
+HUNT1283: case=sub/fat32/512MiB mkdir /fat1283/t/u (exists)
+HUNT1283: case=sub/fat32/512MiB done
+HUNT1283: case=file/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/23/raw
+HUNT1283: case=file/fat32/512MiB mkdir /fat1283/f (exists)
+HUNT1283: case=file/fat32/512MiB done
+HUNT1283: case=minimal/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/24/raw
+HUNT1283: case=minimal/fat12/8MiB mkdir /fat1283/t (exists)
+HUNT1283: case=minimal/fat12/8MiB done
+HUNT1283: case=sub/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/25/raw
+HUNT1283: case=sub/fat12/8MiB mkdir /fat1283/t/u (exists)
+HUNT1283: case=sub/fat12/8MiB done
+HUNT1283: case=file/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/26/raw
+HUNT1283: case=file/fat12/8MiB mkdir /fat1283/f (exists)
+HUNT1283: case=file/fat12/8MiB done
+HUNT1283: case=minimal/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/27/raw
+HUNT1283: case=minimal/fat16/512MiB mkdir /fat1283/t (exists)
+HUNT1283: case=minimal/fat16/512MiB done
+HUNT1283: case=sub/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/28/raw
+HUNT1283: case=sub/fat16/512MiB mkdir /fat1283/t/u (exists)
+HUNT1283: case=sub/fat16/512MiB done
+HUNT1283: case=file/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/29/raw
+HUNT1283: case=file/fat16/512MiB mkdir /fat1283/f (exists)
+HUNT1283: case=file/fat16/512MiB done
+HUNT1283: case=minimal/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/30/raw
+HUNT1283: case=minimal/fat32/512MiB mkdir /fat1283/t (exists)
+HUNT1283: case=minimal/fat32/512MiB done
+HUNT1283: case=sub/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/31/raw
+HUNT1283: case=sub/fat32/512MiB mkdir /fat1283/t/u (exists)
+HUNT1283: case=sub/fat32/512MiB done
+HUNT1283: case=file/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/32/raw
+HUNT1283: case=file/fat32/512MiB mkdir /fat1283/f (exists)
+HUNT1283: case=file/fat32/512MiB done

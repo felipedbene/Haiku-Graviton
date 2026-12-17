@@ -1,0 +1,107 @@
+# serial console excerpt (aws ec2 get-console-output --latest), stock fat cb3c6f6a, one boot: sanity cases (T2) then minimal fat16 512 MiB
+HUNT1283: case=new/fat12/8MiB (FAT12) raw=/dev/disk/virtual/files/3/raw
+HUNT1283: case=new/fat12/8MiB mkdir /fat1283/t (new)
+HUNT1283: case=new/fat12/8MiB done
+devfs: scanned "disk/virtual/files/4": mode 2 -> 2, latched 2, probe No error, legacy No error
+identify(27, 0xffff00001c223b58)
+dosfs_initialize(27, , 'fat1283', 'fat 32', 536870912)
+dosfs: bios geometry: 1 heads, 1048576 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs: device geometry: 1 heads, 1048576 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 536870912 bytes (1048576 sectors), 524288 KB, 512 MB, 0 GB
+dosfs: sector size = 512 bytes
+dosfs: bios drive id: 0xf8
+dosfs: fatbits = 32, clustersize = 4096
+dosfs: FAT size is 1023 sectors
+dosfs: disk label: FAT1283    
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing boot info
+dosfs: Writing root directory
+identify(29, 0xffff00001c27f048)
+HUNT1283: case=lookup/fat32/512MiB (FAT32) raw=/dev/disk/virtual/files/4/raw
+HUNT1283: case=lookup/fat32/512MiB mkdir /fat1283/t (exists)
+fs_unmount(): inode 16777215 is still referenced
+HUNT1283: case=lookup/fat32/512MiB done
+devfs: scanned "disk/virtual/files/5": mode 2 -> 2, latched 2, probe No error, legacy No error
+identify(27, 0xffff00001c223540)
+dosfs_initialize(27, , 'fat1283', 'fat 16', 536870912)
+dosfs: bios geometry: 1 heads, 1048576 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs: device geometry: 1 heads, 1048576 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 536870912 bytes (1048576 sectors), 524288 KB, 512 MB, 0 GB
+dosfs: sector size = 512 bytes
+dosfs: bios drive id: 0xf8
+dosfs: fatbits = 16, clustersize = 8192
+dosfs: FAT size is 256 sectors
+dosfs: disk label: FAT1283    
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing root directory
+identify(29, 0xffff00001c223f90)
+HUNT1283: case=twice/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/5/raw
+HUNT1283: case=twice/fat16/512MiB mkdir /fat1283/t (exists)
+HUNT1283: case=twice/fat16/512MiB done
+devfs: scanned "disk/virtual/files/6": mode 2 -> 2, latched 2, probe No error, legacy No error
+identify(27, 0xffff00001c2239a8)
+dosfs_initialize(27, , 'fat1283', 'fat 12', 67108864)
+dosfs: bios geometry: 1 heads, 131072 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs: device geometry: 1 heads, 131072 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 67108864 bytes (131072 sectors), 65536 KB, 64 MB, 0 GB
+dosfs: sector size = 512 bytes
+dosfs Error: failed to determine sector per cluster value, 67108864 partition with 512-byte sectors too large for 12 bit fat
+HUNT1283: FAIL newname/fat12/64MiB (mkfs; mkdos: FAT12 needs < 16 MiB, FAT32 > 260 MiB)
+devfs: scanned "disk/virtual/files/7": mode 2 -> 2, latched 2, probe No error, legacy No error
+identify(27, 0xffff00001c223930)
+dosfs_initialize(27, , 'fat1283', 'fat 16', 536870912)
+dosfs: bios geometry: 1 heads, 1048576 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs: device geometry: 1 heads, 1048576 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 536870912 bytes (1048576 sectors), 524288 KB, 512 MB, 0 GB
+dosfs: sector size = 512 bytes
+dosfs: bios drive id: 0xf8
+dosfs: fatbits = 16, clustersize = 8192
+dosfs: FAT size is 256 sectors
+dosfs: disk label: FAT1283    
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing root directory
+identify(29, 0xffff00001c27f048)
+HUNT1283: case=minimal/fat16/512MiB (FAT16) raw=/dev/disk/virtual/files/7/raw
+HUNT1283: case=minimal/fat16/512MiB mkdir /fat1283/t (exists)
+PANIC: put_vnode(0xffff00001c204cc0, 1280): not found!
+Welcome to Kernel Debugging Land...
+revision: hrev59996
+Thread 755 "mkdir" running on CPU 1
+iframe 0xffff0000023c8cc7 (end = 0xffff0000023c8fff)
+stack trace for thread 0x2f3 "mkdir"
+    kernel stack: 0xffff0000023c4000 to 0xffff0000023c9000
+      user stack: 0x0000020b6dcbd000 to 0x0000020b71cbd000
+frame            caller     <image>:function + offset
+ 0 ffff0000023c8540 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff0000023c8590 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023c8600 "<", char const*: 0xffff0000000e059c "@", std::__va_list: 0x324adc, int32: -65536) + 0x150
+ 2 ffff0000023c8600 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000023c86e0 "", char const*: 0xffff0000000e0a74 "4BSA{_{", std::__va_list: 0x1be968, int32: -65536) + 0x9c
+ 3 ffff0000023c86e0 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff0000023c8800 (+ 288) ffff000000139978   <kernel_arm64> put_vnode.localalias + 0x138
+ 5 ffff0000023c8830 (+  48) ffff00000245e2dc   <fat> dosfs_mkdir(fs_volume*: 0xffff0000023c89e0, fs_vnode*: 0xffff000000138854, char const*: 0x0 "<NULL>", int32: 474774416) + 0x42c
+ 6 ffff0000023c89e0 (+ 432) ffff000000138854   <kernel_arm64> dir_create(int32: 37522224, char*: 0x13f908ffff0000, int32: -65536, true) + 0x94
+ 7 ffff0000023c8b30 (+ 336) ffff00000013f908   <kernel_arm64> _user_create_dir + 0x88
+ 8 ffff0000023c8ba0 (+ 112) ffff0000000a7a28   <kernel_arm64> syscall_dispatcher + 0x1158
+ 9 ffff0000023c8bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+10 ffff0000023c8cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000023c8cc7
+ELR=00000156e92df598 SPSR=0000000020000000
+LR =00000156e935a6e0 SP  =0000020b71cbcd70 FP =0000020b71cbcd70
+ESR=000000005600007b FAR =00000063b717c008
+11 0000020b71cbcd70 (+   0) 00000156e92df598   </boot/system/lib/libroot.so> _kern_create_dir (nearest) + 0x04
+12 0000020b71cbcd90 (+  32) 000000d190cfa804   </boot/system/bin/mkdir> make_dir_parents + 0x174
+13 0000020b71cbce90 (+ 256) 000000d190cf91cc   </boot/system/bin/mkdir> _start (nearest) + 0xbc
+14 0000020b71cbcec0 (+  48) 000000d190cfd3a8   </boot/system/bin/mkdir> savewd_process_files + 0x118
+15 0000020b71cbcf30 (+ 112) 000000d190cf8fc8   </boot/system/bin/mkdir> main + 0x1d8
+16 0000020b71cbcfa0 (+ 112) 000000d190cf9160   </boot/system/bin/mkdir> _start + 0x50
+17 0000020b71cbcfd0 (+  48) 000000650b54e528   </boot/system/runtime_loader> runtime_loader + 0x128
+18 0000000000000000 (+   0) 00000b5b1889e208   <commpage> commpage_thread_exit + 0x00
