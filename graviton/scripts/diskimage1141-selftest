@@ -140,7 +140,14 @@ case "$args" in *"$FAKE/dev/ram"*"of="*)
 		echo "dd $* FAILED" >> "$FAKE/calls"
 		echo "dd: error reading '${1#if=}': Invalid Argument" >&2; exit 1 ;;
 	esac
-	echo "dd $*" >> "$FAKE/calls" ;;
+	echo "dd $*" >> "$FAKE/calls"
+	if grep -qx dd-short "$FAKE/fail" 2>/dev/null; then
+		# a short copy that dd still reports as a success
+		eval "$DD" $args || exit 1
+		for a in "$@"; do case "$a" in of=*) truncate -s 1048576 "${a#of=}" ;; esac; done
+		echo "dd short copy FAILED" >> "$FAKE/calls"   # marks the bad step for the table
+		exit 0
+	fi ;;
 esac
 eval exec "$DD" $args
 ''',
@@ -240,7 +247,9 @@ def cases(script, shell):
             ("diskimage register fails", ["diskimage-register"], []),
             ("mount -ro of the image fails", ["mount-ro"],
              ["diskimage unregister /dev/disk/virtual/files/5/raw"]),
-            ("dd of the RAM disk into the image fails", ["dd-image"], ["ramdisk delete 3"])):
+            ("dd of the RAM disk into the image fails", ["dd-image"], ["ramdisk delete 3"]),
+            # #1297 delta review point 9: dd says success but the image is short
+            ("the image is not 64 MiB", ["dd-short"], ["ramdisk delete 3"])):
         p, calls, _ = run(script, shell, st, fail=fail)
         tail = calls[[i for i, c in enumerate(calls) if c.endswith(" FAILED")][0]:] \
             if any(c.endswith(" FAILED") for c in calls) else []
@@ -281,6 +290,17 @@ def cases(script, shell):
     p, calls, _ = run(script, shell, st, pre=ram_left(b"d1141"))
     check(p.returncode == 0 and 0 <= first(calls, "ramdisk delete 7") < first(calls, "ramdisk create"),
           "selftest: a rerun deletes the leftover RAM disk named in ramdisk.id (%s)" % calls[:3])
+    # #1297 delta review point 10: the killed run left that RAM disk mounted
+    # on <state>/mnt; it is unmounted before the RAM disk is deleted, and a
+    # mount that will not go leaves the RAM disk alone.
+    p, calls, _ = run(script, shell, st, pre=ram_left(b"d1141"))
+    i_un = first(calls, "unmount ")
+    check(p.returncode == 0 and calls[i_un].endswith("/state/mnt") and 0 <= i_un < first(calls, "ramdisk delete 7"),
+          "selftest: a leftover mount on <dir>/mnt is unmounted before the leftover RAM disk is deleted (%s)" % calls[:3])
+    p, calls, _ = run(script, shell, st, fail=["unmount-busy"], pre=ram_left(b"d1141"))
+    check(p.returncode == 2 and "cannot unmount the leftover" in p.stderr and first(calls, "ramdisk") < 0,
+          "selftest exit 2: a busy leftover mount stops the run before the RAM disk under it is deleted (rc %d, %s)"
+          % (p.returncode, calls))
     p, calls, _ = run(script, shell, st, pre=ram_left(b"other"))
     check(p.returncode == 0 and first(calls, "ramdisk delete 7") < 0,
           "selftest: ... but not a RAM disk at that ID that holds no d1141 volume (%s)" % calls[:3])

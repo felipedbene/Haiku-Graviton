@@ -13,7 +13,7 @@ On today's trunk kernel, every file in `system/packages` of a file-backed
 image copies with the same sha256 as from a block-device mount of the same
 image (27 of 27). On the 2026-09 kernel, 14 of 27 fail with Bad address.
 
-## The errno path (trunk line numbers)
+## The errno path (trunk line numbers, checked at `845495bf78`)
 
 Since 2026-09 these files have changed only in unrelated places: #1013,
 #912 and #910 in BFS, and #908 in devfs.
@@ -22,8 +22,8 @@ A read of a file on the image volume misses the file cache. It then runs
 through these steps:
 
 1. `read_into_cache()` reads into fresh cache pages as **physical** vecs
-   (`src/system/kernel/cache/file_cache.cpp:423`, `B_PHYSICAL_IO_REQUEST`).
-   `bfs_read_pages()` (`src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp:446`)
+   (`src/system/kernel/cache/file_cache.cpp:429`, `B_PHYSICAL_IO_REQUEST`).
+   `bfs_read_pages()` (`src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp:418`)
    passes them on to the volume's device fd.
 2. That device is the diskimage `FileDevice`. It has no `io` hook
    (`src/system/kernel/device_manager/FileDevice.cpp:161`), so `devfs_io()`
@@ -42,9 +42,9 @@ through these steps:
    (`src/add-ons/kernel/file_systems/shared/DeviceOpener.cpp:44`).
    `FileDevice::Open()` passes that open mode on to the backing file
    (`FileDevice.cpp:178`), and `bfs_open()` then disables the backing file's
-   cache (`kernel_interface.cpp:1389-1390`). So `file_cache_read()` takes the
+   cache (`kernel_interface.cpp:1402-1403`). So `file_cache_read()` takes the
    uncached path. That path sends the *virtual* physmap pointer straight to
-   `vfs_read_pages()` (`file_cache.cpp:1443-1449`). From there it goes
+   `vfs_read_pages()` (`file_cache.cpp:1559-1567`). From there it goes
    through `bfs_read_pages()` to the NVMe disk.
 6. `nvme_disk` `do_io()` sees a virtual buffer and calls
    `IOBuffer::LockMemory()` (`src/add-ons/kernel/drivers/disk/nvme/nvme_disk.cpp:833`).
@@ -55,7 +55,7 @@ through these steps:
    was never created, and the failure to create it was ignored. `LookupArea()`
    finds nothing, and `vm.cpp:5153` returns **B_BAD_ADDRESS**.
    - The syslog shows `nvme_disk: failed to lock memory: Bad address`, then
-     `file_cache: read pages failed: Bad address` (`file_cache.cpp:428`).
+     `file_cache: read pages failed: Bad address` (`file_cache.cpp:433`).
    - `read()` returns EFAULT to `cp`, `package` and Python.
 
 Since 74408357d8, `arch_vm_translation_map_init_post_area()` creates the
@@ -121,13 +121,19 @@ Logs: `old-kernel-selftest-hot.txt`, `old-kernel-selftest-prep-reboot-read.txt`,
 before it, which is gone after it.
 
 - **Hot read.** The one-boot run fails too: the BFS mount opens the image
-  `O_NOCACHE`, so its reads skip the boot volume's file cache (step 5 above).
+  `O_NOCACHE`, and `file_cache_disable()` flushes and drops the backing file's
+  cached pages (`file_cache.cpp:1489`), so its reads skip the boot volume's
+  file cache (step 5 above).
   The cold run is still the one to use on an unknown kernel.
 - **Leftovers of a killed run.** The trunk log also has the case where the
   image is still registered and mounted `-ro`, plus a d1141 RAM disk named in
   `ramdisk.id`:
-  - With a reader holding the leftover mount busy, the next prep deletes the
-    RAM disk, then stops with exit 2 and keeps the image file.
+  - With a reader holding the leftover mount busy, the next prep stopped with
+    exit 2 and kept the image file. In that logged run it had deleted the RAM
+    disk first. The script now unmounts `<dir>/mnt` before it touches a
+    leftover RAM disk, because a killed `build_image` leaves the RAM disk
+    itself mounted there. So a busy mount now stops the run with the RAM disk
+    left alone. `diskimage1141-selftest` pins this order.
   - Once the reader is gone, prep releases everything and builds.
 - **RAM disk reads.** A read at the end of a RAM disk fails with `Invalid
   Argument` instead of returning 0, so the script `dd`s exactly 64 MiB

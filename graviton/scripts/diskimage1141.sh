@@ -18,15 +18,19 @@
 #                         returns the bytes written.
 #   selftest [dir]        both in one go, without the reboot.
 #
-#                         The reboot is what makes this a test of #1141 (the
-#                         #1297 review, point 1): a diskimage device reads its
-#                         backing file with pread(), through the boot volume's
-#                         file cache. Right after prep, the 64 MiB image is
-#                         still in that cache, the read never reaches the NVMe
-#                         path the bug is in, and a broken kernel can pass.
-#                         After a reboot the image is cold and every read goes
-#                         to the disk. So only prep / reboot / read shows the
-#                         bug; `selftest` is a quick check of a fixed kernel.
+#                         Both runs show the bug. The BFS mount opens its
+#                         device O_NOCACHE (DeviceOpener.cpp:44); diskimage
+#                         passes that open mode on to the backing file
+#                         (FileDevice.cpp:178), and bfs_open() then calls
+#                         file_cache_disable() on it (bfs kernel_interface.cpp
+#                         :1402-1403), which flushes and drops its cached pages
+#                         (file_cache.cpp:1489). Every read of the image then
+#                         takes the uncached path to the disk
+#                         (file_cache.cpp:1559-1567), even right after prep:
+#                         on the 2026-09 kernel `selftest` fails the same 118
+#                         reads as prep / reboot / read (graviton/evidence/
+#                         1141/). prep / reboot / read is the belt-and-braces
+#                         run: it does not depend on that O_NOCACHE path.
 #                         (cacherace1279 splits prep and run the same way.)
 #
 #                         The image is built on a RAM disk (`ramdisk create`)
@@ -128,6 +132,12 @@ is_mounted()
 # under a registered device is the harm #1274 item 13 names.
 release_leftovers()
 {
+	# Unmount first: a run killed in build_image leaves the RAM disk mounted
+	# on $state/mnt, and deleting a RAM disk under a live mount unpublishes
+	# the device beneath it (ram_disk.cpp ioctl_unregister accepts B_BUSY).
+	unmount "$state/mnt" 2>/dev/null
+	! is_mounted "$state/mnt" \
+		|| fail "cannot unmount the leftover $state/mnt; not replacing $1"
 	if [ -f "$state/ramdisk.id" ]; then
 		id=$(cat "$state/ramdisk.id")
 		# BFS keeps the volume name at the start of its superblock (byte 512).
@@ -138,9 +148,6 @@ release_leftovers()
 		fi
 		rm -f "$state/ramdisk.id"
 	fi
-	unmount "$state/mnt" 2>/dev/null
-	! is_mounted "$state/mnt" \
-		|| fail "cannot unmount the leftover $state/mnt; not replacing $1"
 	[ -f "$1" ] || return 0
 	if ! out=$(diskimage unregister "$1" 2>&1); then
 		case "$out" in
