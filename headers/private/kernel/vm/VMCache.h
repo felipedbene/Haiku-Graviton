@@ -117,6 +117,7 @@ public:
 										_NotifyPageEvents(page, events); }
 	inline	void				MarkPageUnbusy(vm_page* page);
 			void				FreeRemovedPage(vm_page* page);
+			void				FreeOrphanedPage(vm_page* page);
 
 			vm_page*			LookupPage(off_t offset);
 			void				InsertPage(vm_page* page, off_t offset);
@@ -232,7 +233,10 @@ private:
 			void				_RemoveConsumer(VMCache* consumer);
 
 			bool				_FreePageRange(VMCachePagesTree::Iterator it,
-									page_num_t* toPage, page_num_t* freedPages);
+									page_num_t* toPage, page_num_t* freedPages,
+									bool skipWired);
+			void				_OrphanWiredPage(vm_page* page);
+			void				_TakeOrphanedPagesFrom(VMCache* fromCache);
 
 private:
 	typedef DoublyLinkedQueue<vm_page, DoublyLinkedListCLink<vm_page,
@@ -245,6 +249,8 @@ private:
 			void*				fUserData;
 			VMCacheRef*			fCacheRef;
 			RemovedPagesQueue	fRemovedBusyPages;
+			RemovedPagesQueue	fOrphanedWiredPages;
+				// pages removed while wired; see _FreePageRange()
 
 			page_num_t			fWiredPagesCount;
 			uint64				fFaultCount;
@@ -392,17 +398,25 @@ VMCache::DecrementWiredPagesCount()
 inline void
 vm_page::IncrementWiredCount()
 {
+	// An orphaned page is always wired (it is freed when its count drops to
+	// 0), and it no longer counts in its cache's wired pages.
+	ASSERT(!orphaned || fWiredCount > 0);
+
 	if (fWiredCount++ == 0)
 		cache_ref->cache->IncrementWiredPagesCount();
 }
 
 
+/*!	The page's cache must be locked. If the page is orphaned and this was its
+	last wiring, the caller must free it with VMCache::FreeOrphanedPage()
+	before it unlocks the cache.
+*/
 inline void
 vm_page::DecrementWiredCount()
 {
 	ASSERT_PRINT(fWiredCount > 0, "page: %#" B_PRIx64, physical_page_number * B_PAGE_SIZE);
 
-	if (--fWiredCount == 0)
+	if (--fWiredCount == 0 && !orphaned)
 		cache_ref->cache->DecrementWiredPagesCount();
 }
 

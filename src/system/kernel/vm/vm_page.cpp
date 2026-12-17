@@ -683,7 +683,7 @@ list_page(vm_page* page)
 	if (page->busy_io)      kprintf("I"); else kprintf("-");
 	if (page->accessed)     kprintf("A"); else kprintf("-");
 	if (page->modified)     kprintf("M"); else kprintf("-");
-	kprintf("-");
+	if (page->orphaned)     kprintf("O"); else kprintf("-");
 
 	kprintf(" usage:%3u", page->usage_count);
 	kprintf(" wired:%5u", page->WiredCount());
@@ -894,6 +894,7 @@ dump_page_long(int argc, char **argv)
 	kprintf("busy_io:         %d\n", page->busy_io);
 	kprintf("accessed:        %d\n", page->accessed);
 	kprintf("modified:        %d\n", page->modified);
+	kprintf("orphaned:        %d\n", page->orphaned);
 #if DEBUG_PAGE_QUEUE
 	kprintf("queue:           %p\n", page->queue);
 #endif
