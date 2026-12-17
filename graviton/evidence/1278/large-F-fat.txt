@@ -1,0 +1,38 @@
+Thu Dec 17 17:04:12 GMT 2026
+== arm: F
+6bac61ea353b908b3f49ed5a300f95333983e848a76d3537d850a02367e2d70a  /boot/system/kernel_arm64
+Registered file as disk device "/dev/disk/virtual/files/4/raw" with ID 4.
+raw=/dev/disk/virtual/files/4/raw
+DiskDeviceJobQueue::Execute(): executing job: N8BPrivate13InitializeJobE
+   Root Inode: 16777215
+fd round 0: 0 bad words, 0 poison (of 8388608)
+fd round 1: 0 bad words, 0 poison (of 8388608)
+fd round 2: 0 bad words, 0 poison (of 8388608)
+fd: 0/3 rounds leaked
+RESULT: clean
+mode 1 rc=0
+path round 0: 0 bad words, 0 poison (of 8388608)
+path round 1: 0 bad words, 0 poison (of 8388608)
+path round 2: 0 bad words, 0 poison (of 8388608)
+path: 0/3 rounds leaked
+RESULT: clean
+mode 2 rc=0
+bfile round 0: 0 bad words, 0 poison (of 8388608)
+bfile round 1: 0 bad words, 0 poison (of 8388608)
+bfile round 2: 0 bad words, 0 poison (of 8388608)
+bfile: 0/3 rounds leaked
+RESULT: clean
+mode 0 rc=0
+shrink round 0: 0 bad words, 0 poison (of 8388608)
+shrink round 1: 0 bad words, 0 poison (of 8388608)
+shrink round 2: 0 bad words, 0 poison (of 8388608)
+shrink: 0/3 rounds leaked
+RESULT: clean
+mode 3 rc=0
+fd round 0: 0 bad words, 0 poison (of 8388608)
+fd round 1: 0 bad words, 0 poison (of 8388608)
+fd round 2: 0 bad words, 0 poison (of 8388608)
+fd: 0/3 rounds leaked
+RESULT: clean
+mode 1 rc=0
+Unregistered file disk device "/dev/disk/virtual/files/4/raw" (ID: 4)

@@ -1,0 +1,53 @@
+== arm: M
+hrev59996 Dec 17 2026 16:09:57
+== running kernel file
+dd78a7747d1e12cbed3b6585e7a2e8cf9a4825a34591f81e352a3f05747b7080  /boot/system/kernel_arm64
+aa99a850afa27909022730c8d9690fa6502cdd232aafac974e656a1b0dc26aa1  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+== syslog: swap / resize lines, boot
+KERN: acpi_init: found ACPI RSDP signature at 0x00000000786e0014
+== swap
+-rw------- 1 baron root 3195719680 Dec 17 16:19 /var/swap
+== setsize1278 all modes, system libbe
+bfile round 0: 4653056 bad words, 4653056 poison (of 8388608)
+bfile round 1: 4653056 bad words, 4653056 poison (of 8388608)
+bfile round 2: 4653056 bad words, 4653056 poison (of 8388608)
+bfile round 3: 4653056 bad words, 4653056 poison (of 8388608)
+bfile round 4: 4653056 bad words, 4653056 poison (of 8388608)
+bfile: 5/5 rounds leaked
+fd round 0: 4653056 bad words, 4653056 poison (of 8388608)
+fd round 1: 4653056 bad words, 4653056 poison (of 8388608)
+fd round 2: 4653056 bad words, 4653056 poison (of 8388608)
+fd round 3: 4653056 bad words, 4653056 poison (of 8388608)
+fd round 4: 4653056 bad words, 4653056 poison (of 8388608)
+fd: 5/5 rounds leaked
+path round 0: 4653056 bad words, 4653056 poison (of 8388608)
+path round 1: 4653056 bad words, 4653056 poison (of 8388608)
+path round 2: 4653056 bad words, 4653056 poison (of 8388608)
+path round 3: 4653056 bad words, 4653056 poison (of 8388608)
+path round 4: 4653056 bad words, 4653056 poison (of 8388608)
+path: 5/5 rounds leaked
+shrink round 0: 4653056 bad words, 0 poison (of 8388608)
+shrink round 1: 4653056 bad words, 0 poison (of 8388608)
+shrink round 2: 4653056 bad words, 0 poison (of 8388608)
+shrink round 3: 4653056 bad words, 0 poison (of 8388608)
+shrink round 4: 4653056 bad words, 0 poison (of 8388608)
+shrink: 5/5 rounds leaked
+RESULT: LEAK
+rc=1
+== setsize1278 mode 0 and 3, fix libbe (LIBRARY_PATH=libF)
+bfile round 0: 0 bad words, 0 poison (of 8388608)
+bfile round 1: 0 bad words, 0 poison (of 8388608)
+bfile round 2: 0 bad words, 0 poison (of 8388608)
+bfile round 3: 0 bad words, 0 poison (of 8388608)
+bfile round 4: 0 bad words, 0 poison (of 8388608)
+bfile: 0/5 rounds leaked
+RESULT: clean
+rc=0
+shrink round 0: 0 bad words, 0 poison (of 8388608)
+shrink round 1: 0 bad words, 0 poison (of 8388608)
+shrink round 2: 0 bad words, 0 poison (of 8388608)
+shrink round 3: 0 bad words, 0 poison (of 8388608)
+shrink round 4: 0 bad words, 0 poison (of 8388608)
+shrink: 0/5 rounds leaked
+RESULT: clean
+rc=0
