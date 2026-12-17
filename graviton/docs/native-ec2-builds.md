@@ -292,10 +292,14 @@ view, but the EBS root survives it, and a fresh boot gets you a running system w
 (still full) volume. This is a **modify** on a running instance, so it needs explicit
 operator sign-off — it is not something automation should do on its own.
 
-> After any stop/start, come back over **SSH**, not SSM. The SSM registration does not
-> survive a reboot on this image, and `sshd` is ed25519-only — see
-> `haiku-launch`/`haiku-ssh` and the access notes. Have the tunnel open before you need
-> it: `aws ec2-instance-connect open-tunnel --instance-id <iid> --remote-port 22
+> After a stop/start, SSM comes back on its own: on canonical `ami-0301c8dd88ca14cbf`
+> with `amazon_ssm_agent` 3.3.3270.0 (hpkg `-11`) the node was `Online` again about 7 s
+> after the start ([amazon-ssm-agent#2](https://github.com/felipedbene/amazon-ssm-agent/issues/2);
+> an older image did not re-register, which is what this note used to say). Poll
+> `describe-instance-information` for `Online` before sending commands. SSH stays the
+> fallback for a node whose agent is wedged; `sshd` is ed25519-only — see
+> `haiku-launch`/`haiku-ssh` and the access notes. Tunnel:
+> `aws ec2-instance-connect open-tunnel --instance-id <iid> --remote-port 22
 > --local-port 22NN`, then `graviton/scripts/haiku-ssh -p 22NN baron@127.0.0.1`.
 
 **3. Delete with a budget, not with `rm -rf`.** The tree to remove is usually

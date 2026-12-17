@@ -50,11 +50,13 @@ the canonical AMI's small root. It now has been, on `i-01886408618b237de`
 still says it takes two — first boot's `launch_daemon` job grows the GPT
 partition, the next root mount grows BFS — and advises `--wait` plus a reboot to
 get the space before starting a build. On this image the full 500 GiB was present
-and mounted on the first boot, with no reboot. That matters beyond tidiness: the
-SSM agent **does not survive a reboot** on this image (only a fresh launch
-re-registers it), so a reboot that is not actually needed costs the SSM command
-channel for nothing. Prefer `--disk` plus one boot, and verify with `df` before
-assuming either way.
+and mounted on the first boot, with no reboot. A reboot that is not needed still costs
+time, so prefer `--disk` plus one boot, and verify with `df` before assuming either
+way. (This section used to add that the SSM agent does not survive a reboot. That was
+true of the image it was written against and is no longer: on canonical
+`ami-0301c8dd88ca14cbf` with `amazon_ssm_agent` 3.3.3270.0, hpkg `-11`, the node is SSM
+`Online` again about 14 s after `shutdown -r` and about 7 s after an EC2 stop/start —
+[amazon-ssm-agent#2](https://github.com/felipedbene/amazon-ssm-agent/issues/2).)
 
 ## Residual operational work
 
