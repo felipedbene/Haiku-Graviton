@@ -901,7 +901,13 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 				// need to unlock the cache temporarily to avoid a potential
 				// deadlock. To make sure that our page doesn't go away, we mark
 				// it busy for the time.
+				// The fault may need to read in a page of this very file
+				// (through a mapping of it), which takes the file system's
+				// locks; a truncate holding them must not wait for our page
+				// meanwhile (issue 1287), so mark it busy_io: the truncate
+				// then removes it and leaves freeing it to us.
 				page->busy = true;
+				page->busy_io = true;
 				locker.Unlock();
 
 				// copy the contents of the page already in memory
@@ -923,24 +929,35 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 
 				locker.Lock();
 
-				if (doWrite) {
+				if (!page->busy_io) {
+					// A truncate removed the page while we copied: to anyone
+					// looking, the copy happened just before it. The check
+					// below for a shrunk cache ends the request here.
 					DEBUG_PAGE_ACCESS_START(page);
+					cache->FreeRemovedPage(page);
+					page = NULL;
+				} else {
+					page->busy_io = false;
 
-					page->modified = true;
+					if (doWrite) {
+						DEBUG_PAGE_ACCESS_START(page);
 
-					if (page->State() != PAGE_STATE_MODIFIED)
-						vm_page_set_state(page, PAGE_STATE_MODIFIED);
+						page->modified = true;
 
-					DEBUG_PAGE_ACCESS_END(page);
+						if (page->State() != PAGE_STATE_MODIFIED)
+							vm_page_set_state(page, PAGE_STATE_MODIFIED);
+
+						DEBUG_PAGE_ACCESS_END(page);
+					}
+
+					cache->MarkPageUnbusy(page);
 				}
-
-				cache->MarkPageUnbusy(page);
 			}
 
 			// If it is cached only, requeue the page, so the respective queue
 			// roughly remains LRU first sorted.
-			if (page->State() == PAGE_STATE_CACHED
-					|| page->State() == PAGE_STATE_MODIFIED) {
+			if (page != NULL && (page->State() == PAGE_STATE_CACHED
+					|| page->State() == PAGE_STATE_MODIFIED)) {
 				DEBUG_PAGE_ACCESS_START(page);
 				vm_page_requeue(page, true, NULL);
 				DEBUG_PAGE_ACCESS_END(page);

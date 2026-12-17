@@ -3962,6 +3962,14 @@ fault_get_page(PageFaultContext& context)
 			page = vm_page_allocate_page(&context.reservation,
 				PAGE_STATE_ACTIVE | VM_PAGE_ALLOC_BUSY);
 			cache->InsertPage(page, context.cacheOffset);
+
+			// A file's page-in can block on the file system's locks (bfs_io()
+			// takes the inode lock), and a truncate holding them must not
+			// wait for this page in VMCache::_FreePageRange(), or the two
+			// deadlock (issue 1287). busy_io lets the truncate remove the
+			// page instead; we free it below.
+			const bool removable = cache->type == CACHE_TYPE_VNODE;
+			page->busy_io = removable;
 			DEBUG_PAGE_ACCESS_END(page);
 
 			// We need to unlock all caches and the address space while reading
@@ -3979,6 +3987,17 @@ fault_get_page(PageFaultContext& context)
 
 			cache->Lock();
 			DEBUG_PAGE_ACCESS_START(page);
+
+			if (removable && !page->busy_io) {
+				// The cache was shrunk past the page while we read it in, and
+				// the page removed (VMCache::_FreePageRange()). Free it and
+				// look again; the restarted fault sees the new size.
+				cache->FreeRemovedPage(page);
+				cache->ReleaseRefAndUnlock();
+				context.restart = true;
+				return B_OK;
+			}
+			page->busy_io = false;
 
 			if (status < B_OK) {
 				// on error remove and free the page
