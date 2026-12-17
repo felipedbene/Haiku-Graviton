@@ -663,6 +663,22 @@ def case_parity_pass(driver):
     parity_common(calls, "parity pass")
 
 
+def _ssm_run_inline_max():
+    with open(os.path.join(HERE, "ssm-run")) as f:
+        m = re.search(r"^kInlinePayloadMax=(\d+)$", f.read(), re.M)
+    return int(m.group(1)) if m else 0
+
+
+# ssm-run inlines a script whose base64 is at most kInlinePayloadMax bytes
+# (ssm-run: payload=$(base64 -w0 < "$body")); anything bigger is staged in S3,
+# which the parity host cannot fetch.
+INLINE_MAX = _ssm_run_inline_max()
+
+
+def inline_payload_len(script):
+    return len(base64.b64encode(script.encode()))
+
+
 def case_parity_pool(driver):
     """#1254: the pool's digests are taken on THIS host and travel to the box."""
     p, calls, res = run_driver("parity", parity_scenario("PASS\nPARITY-RC 0\n", 0), driver,
@@ -683,8 +699,34 @@ def case_parity_pool(driver):
     check(got == POOL_SHA256, "parity pool: the box unpacks exactly the pool's sha256 list (%r)" % got)
     check('--pool-sha256 "$W/pool.sha256" /native-image /codebuild-image' in script,
           "parity pool: the checker runs with --pool-sha256")
-    check(p.returncode == 0 and len(script) < 60000,
-          "parity pool: the request stays under ssm-run's 64 KiB inline limit, with room (%d)" % len(script))
+    m = re.search(r"printf '%s' '([A-Za-z0-9+/=]+)' \| base64 -d \| python3 -c '([^']*)' > \"\$W/haiku-image-parity\"", script)
+    got = None
+    if m:
+        u = subprocess.run(["python3", "-c", m.group(2)], input=base64.b64decode(m.group(1)),
+                           capture_output=True)
+        got = u.stdout if u.returncode == 0 else None
+    with open(os.path.join(os.path.dirname(driver), "haiku-image-parity"), "rb") as f:
+        tree_checker = f.read()
+    check(got == tree_checker, "parity pool: the box unpacks exactly this tree's haiku-image-parity")
+    check(p.returncode == 0 and inline_payload_len(script) <= INLINE_MAX,
+          "parity pool: the request stays inline in ssm-run (%d of %d)" % (inline_payload_len(script), INLINE_MAX))
+
+    # #1274 item 9: the same with a pool the size of the real one (92 hpkgs,
+    # distinct digests, names longer than the real ones' 29-character mean).
+    sc = parity_scenario("PASS\nPARITY-RC 0\n", 0)
+    names = ["debeos_fixture_package_%02d-1.2.3-1-arm64.hpkg" % i for i in range(92)]
+    sc["s3 ls"] = {"out": "".join("2026-12-16 18:29:50   1000000 %s\n" % n for n in names)}
+    for k in [k for k in sc if k.startswith("s3 cp#hpkg-pool/")]:
+        del sc[k]
+    for n in names:
+        sc["s3 cp#hpkg-pool/" + n] = {"out": "bytes of " + n}
+    p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    par = [c for c in calls if c.get("kind") == "parity"]
+    script = par[0]["script"] if par else ""
+    big = inline_payload_len(script)
+    check(p.returncode == 0 and 0 < big <= INLINE_MAX - 4096,
+          "parity pool: with a 92-hpkg pool the request stays inline in ssm-run with 4 KiB to spare "
+          "(%d of %d)" % (big, INLINE_MAX))
 
     for label, change, needle in (
             ("unlistable", {"s3 ls": {"out": "", "err": "AccessDenied", "rc": 1}}, "cannot list s3://work-bucket/hpkg-pool/"),

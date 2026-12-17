@@ -40,6 +40,23 @@ every case below except the baseline is a mutation that must go red:
                   nothing was actually checked                        -> 2
   pool-no-match   the pool list names no package of the images        -> 2
   pool-bad-list   a line of the pool list is not `<sha256>  <name>`   -> 2
+  zero-run        B's haiku hpkg has 1 MiB of zeros written over its
+                  payload, unaligned and across a 1 MiB block edge; the
+                  entry listing is untouched (the #1254 hole, in a
+                  package the pool does not carry)                    -> 1
+  zero-run-a      the same on A, a block-aligned run (the bad image's
+                  hole was 8 MiB-aligned)                             -> 1
+  zero-run-pool   a holed pool package that differs from the pool on
+                  both images (re-stamped on B): the pool check alone
+                  waves it through as "rewritten"                     -> 1
+  zero-run-short  1 MiB - 1 zero bytes: below the threshold           -> 0
+  zero-run-old-manifest  a manifest without the scan                  -> 2
+  scan:*          file_scan itself on synthetic files: runs at the
+                  threshold and one byte short, across block edges,
+                  at EOF, a whole-zero file, several runs, empty file
+
+The fixture haiku package carries a 2.5 MiB entry of incompressible bytes, so
+its hpkg is big enough to hold a 1 MiB run inside the payload.
 
 The two listing cases run the checker through a wrapper `package` that
 rewrites the real (or stub) tool's output, so they work on both backends.
@@ -77,7 +94,7 @@ STUB = r'''
 import json, sys
 assert sys.argv[1] == "list", sys.argv
 paths_only = sys.argv[2] == "-p"
-pkg = json.load(open(sys.argv[-1]))
+pkg = json.loads(open(sys.argv[-1], "rb").readline())
 if not paths_only:
     print("package-attributes:")
     print("\tname: %s" % pkg["name"])
@@ -135,6 +152,7 @@ def base_packages():
                 "a very long command name that exceeds thirty two": {"size": 7},
                 "sh": {"target": "bash"}}},
             "lib": {"children": {
+                "libbig.so": {"size": 5 << 19, "random": True},
                 "libroot.so": {"size": 2000000},
                 "with space.so": {"size": 10}}},
         }),
@@ -163,7 +181,7 @@ def write_real_hpkg(path, name, version, tree, work):
                 os.symlink(e["target"], p)
             else:
                 with open(p, "wb") as f:
-                    f.write(b"x" * e["size"])
+                    f.write(payload(e))
     mk(src, tree)
     info = os.path.join(work, name + ".PackageInfo")
     with open(info, "w") as f:
@@ -183,10 +201,35 @@ def write_real_hpkg(path, name, version, tree, work):
     shutil.rmtree(src)
 
 
+def payload(e):
+    """An entry's bytes: x's, or for "random" entries incompressible bytes
+    (seeded, so both images carry the same) that an hpkg stores as is."""
+    if e.get("random"):
+        import random
+        return random.Random(e["size"]).getrandbits(8 * e["size"]).to_bytes(
+            e["size"], "little")
+    return b"x" * e["size"]
+
+
+def tree_payload(tree):
+    out = b""
+    for n in sorted(tree):
+        e = tree[n]
+        if "children" in e:
+            out += tree_payload(e["children"])
+        elif "target" not in e and e.get("random"):
+            out += payload(e)
+    return out
+
+
 def write_stub_hpkg(path, name, version, tree, pad):
-    with open(path, "w") as f:
-        json.dump({"name": name, "version": version, "tree": tree}, f)
-        f.write(" " * pad)  # container-size drift
+    # One JSON line, then the random entries' bytes as the "heap", then the
+    # container-size drift. The stub reads the first line only.
+    with open(path, "wb") as f:
+        f.write(json.dumps({"name": name, "version": version,
+                            "tree": tree}).encode() + b"\n")
+        f.write(tree_payload(tree))
+        f.write(b" " * pad)
 
 
 def build_image(root, packages, backend, work, pad=0):
@@ -225,6 +268,58 @@ def write_script(path, body):
     with open(path, "w") as f:
         f.write("#!%s\n%s" % (PYTHON, body))
     os.chmod(path, 0o755)
+
+
+def scan_cases(checker, work):
+    """file_scan of the checker on synthetic files, against the expected runs.
+    A checker without file_scan fails every case."""
+    import importlib.machinery
+    import importlib.util
+    try:
+        loader = importlib.machinery.SourceFileLoader("parity_under_test",
+                                                      checker)
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        mod = importlib.util.module_from_spec(spec)
+        loader.exec_module(mod)
+        scan = mod.file_scan
+        mib = mod.ZERO_RUN_MIN
+    except Exception as e:  # noqa: BLE001 -- any failure is a FAIL
+        return [("load", False, "cannot load file_scan: %r" % e)]
+    if mib != 1 << 20:
+        return [("threshold", False, "ZERO_RUN_MIN is %d, not 1 MiB" % mib)]
+    x = b"\x5a"
+    # name: (list of (bytes, count) pieces, expected runs)
+    specs = {
+        "exact-aligned": ([(x, mib), (b"\0", mib), (x, 5)], [[mib, mib]]),
+        "one-short": ([(x, mib), (b"\0", mib - 1), (x, 5)], []),
+        "unaligned": ([(x, 7), (b"\0", mib), (x, 1)], [[7, mib]]),
+        "three-blocks": ([(x, mib - 1), (b"\0", 2 * mib + 2), (x, 1)],
+                         [[mib - 1, 2 * mib + 2]]),
+        "eof": ([(x, 10), (b"\0", 3 * mib)], [[10, 3 * mib]]),
+        "whole-file": ([(b"\0", 5 * mib // 2)], [[0, 5 * mib // 2]]),
+        "two-runs": ([(b"\0", mib), (x, 1), (b"\0", mib - 1), (x, 1),
+                      (b"\0", 8 * mib), (x, 3)],
+                     [[0, mib], [2 * mib + 1, 8 * mib]]),
+        "short-runs": ([(b"\0", mib // 2), (x, 1)] * 6, []),
+        "empty": ([], []),
+    }
+    import hashlib
+    out = []
+    for name, (pieces, want) in specs.items():
+        data = b"".join(b * n for b, n in pieces)
+        path = os.path.join(work, "scan-" + name)
+        with open(path, "wb") as f:
+            f.write(data)
+        try:
+            digest, runs = scan(path)
+        except Exception as e:  # noqa: BLE001
+            out.append((name, False, "raised %r" % e))
+            continue
+        ok = runs == want and digest == hashlib.sha256(data).hexdigest()
+        out.append((name, ok, "runs %s%s" % (
+            runs, "" if ok else " (want %s, or a wrong sha256)" % want)))
+        os.unlink(path)
+    return out
 
 
 def main():
@@ -427,6 +522,75 @@ def main():
              extra=pool_list("pool-bad.sha256", ["%s %s" % (bash_sha[:40],
                                                              bash_file)]))
 
+        # Zero runs (#1254): every package, pool or not.
+        haiku_path = ("system", "packages", haiku_file)
+        bash_path = ("system", "packages", bash_file)
+
+        def zero(rel, off, length):
+            def mutate(b):
+                p = os.path.join(b, *rel)
+                size = os.path.getsize(p)
+                if off + length > size:
+                    raise SystemExit("fixture %s is %d bytes, too small for a "
+                                     "hole at %d+%d" % (p, size, off, length))
+                with open(p, "r+b") as f:
+                    f.seek(off)
+                    f.write(b"\0" * length)
+            return mutate
+
+        def zero_copy(tag, rel, off, length):
+            d = os.path.join(work, "Z-" + tag)
+            shutil.copytree(a, d, symlinks=True)
+            zero(rel, off, length)(d)
+            return d
+
+        mib = 1 << 20
+        # Unaligned, across a 1 MiB block edge of the scan, inside libbig's bytes.
+        z_off = mib // 2 + 3
+        case("zero-run", image_b("zero", drifted(base),
+                                 zero(haiku_path, z_off, mib)), 1,
+             ["package holds a run of %d zero bytes: B: system/packages/%s "
+              "bytes %d..%d" % (mib, haiku_file, z_off, z_off + mib),
+              "B: 3 scanned, 1 with a run"])
+        case("zero-run-a", baseline, 1,
+             ["package holds a run of %d zero bytes: A: system/packages/%s "
+              "bytes %d..%d" % (mib, haiku_file, mib, 2 * mib)],
+             src_a=zero_copy("a", haiku_path, mib, mib))
+        # haiku is a pool package here. A's copy is holed; B is A with the
+        # haiku hpkg of the drifted build (other bytes, same entries). haiku
+        # then differs from the pool on BOTH images and the pool check waves
+        # it through as "rewritten" (#1274 item 7). Only the scan fails.
+        za = zero_copy("pool-a", haiku_path, mib, mib)
+        zb = os.path.join(work, "Z-pool-b")
+        shutil.copytree(a, zb, symlinks=True)
+        shutil.copyfile(os.path.join(baseline, *haiku_path),
+                        os.path.join(zb, *haiku_path))
+        with open(os.path.join(a, *haiku_path), "rb") as f:
+            haiku_sha = hashlib.sha256(f.read()).hexdigest()
+        pool_rw = pool_list("pool-zero.sha256", [
+            "%s  %s" % (bash_sha, bash_file), "%s  %s" % (haiku_sha, haiku_file)])
+        case("zero-run-pool", zb, 1,
+             ["FAIL: 1 difference(s)\n  package holds a run of %d zero bytes: "
+              "A: system/packages/%s bytes %d..%d" % (mib, haiku_file, mib,
+                                                      2 * mib),
+              "rewritten by the bake (differ from the pool on BOTH images, "
+              "information only): " + haiku_file],
+             src_a=za, extra=pool_rw)
+        case("zero-run-short", image_b("zshort", drifted(base),
+                                       zero(haiku_path, z_off, mib - 1)), 0,
+             ["PASS", "no zero run in any hpkg",
+              "B: 3 scanned, 0 with a run"])
+        old = os.path.join(work, "old-manifest.json")
+        if os.path.isfile(manifest):
+            with open(manifest) as f:
+                m = json.load(f)
+            for p in m["packages"].values():
+                p.pop("zero_runs", None)
+            with open(old, "w") as f:
+                json.dump(m, f)
+        case("zero-run-old-manifest", baseline, 2,
+             ["no zero-run scan for"], src_a=old)
+
         skipped = []
         if os.geteuid() == 0:
             skipped.append("unreadable-dir (running as root: chmod 000 does "
@@ -440,6 +604,11 @@ def main():
                  ["cannot list"])
 
         fails = 0
+        nscan = 0
+        for name, ok, detail in scan_cases(args.checker, work):
+            nscan += 1
+            print("%s scan:%-13s %s" % ("PASS" if ok else "FAIL", name, detail))
+            fails += not ok
         for name, src_a, b, want_rc, needles, env, extra in cases:
             if name == "manifest" and (mrc != 0 or not os.path.isfile(manifest)):
                 print("FAIL %-18s --manifest rc %d" % (name, mrc))
@@ -458,7 +627,8 @@ def main():
             fails += not ok
         for sk in skipped:
             print("SKIP %s" % sk)
-        print("%d/%d cases passed%s" % (len(cases) - fails, len(cases),
+        print("%d/%d cases passed%s" % (len(cases) + nscan - fails,
+                                        len(cases) + nscan,
               ", %d skipped" % len(skipped) if skipped else ""))
         return 1 if fails else 0
     finally:

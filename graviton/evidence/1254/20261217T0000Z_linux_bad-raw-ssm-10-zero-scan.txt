@@ -1,0 +1,8 @@
+# amazon_ssm_agent-3.3.3270.0-10 read out of the bad raw import/haiku-ec2-native-1797367132-...raw by ranged GET:
+# BFS partition at byte 37748736 (GPT entry 1), block size 2048, inode extent block 1660725, stream size 36907960
+$ sha256sum bad-ssm-10.hpkg
+0143897a4a1cab9fdb1488b662e565ccf4929bdc37cd232e0f29056f55c36ac4  bad-ssm-10.hpkg
+$ file_scan(bad-ssm-10.hpkg)
+('0143897a4a1cab9fdb1488b662e565ccf4929bdc37cd232e0f29056f55c36ac4', [[16777216, 8388608]])
+$ file_scan(pool amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg)
+('425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b', [])
