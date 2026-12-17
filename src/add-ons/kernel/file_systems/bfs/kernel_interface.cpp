@@ -107,8 +107,19 @@ iterative_io_get_vecs_hook(void* cookie, io_request* request, off_t offset,
 {
 	Inode* inode = (Inode*)cookie;
 
+#ifndef FS_SHELL
+	// Reads must never get the stale blocks of a range the inode is still
+	// initializing (see Inode::TranslateForRead()).
+	if (!io_request_is_write(request)) {
+		return inode->TranslateForRead(offset, size, vecs, _count,
+			inode->GetVolume()->BlockSize());
+	}
 	return file_map_translate(inode->Map(), offset, size, vecs, _count,
 		inode->GetVolume()->BlockSize());
+#else
+	return file_map_translate(inode->Map(), offset, size, vecs, _count,
+		inode->GetVolume()->BlockSize());
+#endif
 }
 
 
@@ -118,6 +129,14 @@ iterative_io_finished_hook(void* cookie, io_request* request, status_t status,
 	bool partialTransfer, size_t bytesTransferred)
 {
 	Inode* inode = (Inode*)cookie;
+#ifndef FS_SHELL
+	// Before the inode is unlocked, and before the pages are, so that a
+	// page-in of them reads what was just written (Inode::TranslateForRead()).
+	if (status == B_OK && io_request_is_write(request)) {
+		inode->NoteWrittenBack(io_request_offset(request),
+			(off_t)bytesTransferred);
+	}
+#endif
 	rw_lock_read_unlock(&inode->Lock());
 	put_vnode(inode->GetVolume()->FSVolume(), inode->ID());
 	return B_OK;
@@ -435,7 +454,8 @@ bfs_read_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
 		file_io_vec fileVecs[8];
 		size_t fileVecCount = 8;
 
-		status = file_map_translate(inode->Map(), pos, bytesLeft, fileVecs,
+		// what is not on the disk yet reads as zeros (issue 1275)
+		status = inode->TranslateForRead(pos, bytesLeft, fileVecs,
 			&fileVecCount, 0);
 		if (status != B_OK && status != B_BUFFER_OVERFLOW)
 			break;
@@ -471,9 +491,11 @@ bfs_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
 
 	InodeReadLocker _(inode);
 
+	const off_t startPos = pos;
 	uint32 vecIndex = 0;
 	size_t vecOffset = 0;
 	size_t bytesLeft = *_numBytes;
+	size_t bytes = 0;
 	status_t status;
 
 	while (true) {
@@ -487,7 +509,7 @@ bfs_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
 
 		bool bufferOverflow = status == B_BUFFER_OVERFLOW;
 
-		size_t bytes = bytesLeft;
+		bytes = bytesLeft;
 		status = write_file_io_vec_pages(volume->Device(), fileVecs,
 			fileVecCount, vecs, count, &vecIndex, &vecOffset, &bytes);
 		if (status != B_OK || !bufferOverflow)
@@ -496,6 +518,10 @@ bfs_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
 		pos += bytes;
 		bytesLeft -= bytes;
 	}
+
+	// see iterative_io_finished_hook()
+	if (status == B_OK)
+		inode->NoteWrittenBack(startPos, pos + (off_t)bytes - startPos);
 
 	return status;
 }
@@ -929,12 +955,22 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
 			// or else we might deadlock. Writers into the new range wait
 			// until it is filled, or the fill would overwrite their data
 			// with zeros (issue 1146).
+			// Until then, page-ins read the range as zeros, and read()
+			// waits for it (issue 1275).
 			off_t newSize = inode->Size();
 			inode->BeginGapFill(oldSize, newSize);
 			rw_lock_write_unlock(&inode->Lock());
-			inode->FillGapWithZeros(oldSize, newSize);
+			status = inode->FillGapWithZeros(oldSize, newSize);
 			rw_lock_write_lock(&inode->Lock());
+			if (status != B_OK) {
+				// What the fill did not reach would keep the stale blocks
+				// for good: undo the grow, and fail, which aborts the
+				// transaction.
+				inode->SetFileSize(transaction, oldSize);
+			}
 			inode->EndGapFill();
+			if (status != B_OK)
+				RETURN_ERROR(status);
 		}
 
 		if (!inode->IsDeleted()) {
