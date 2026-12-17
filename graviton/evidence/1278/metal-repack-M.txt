@@ -1,0 +1,6 @@
+dd78a7747d1e12cbed3b6585e7a2e8cf9a4825a34591f81e352a3f05747b7080  x/kernel_arm64
+dd78a7747d1e12cbed3b6585e7a2e8cf9a4825a34591f81e352a3f05747b7080  arms/M/kernel_arm64
+ccbfb9cb3c86e433e8c2557a08eb04d59b7b7543c795449bfb2560c4d6b03149  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+removed /var/swap
+Thu Dec 17 16:45:18 GMT 2026
+rebooting

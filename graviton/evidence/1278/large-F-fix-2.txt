@@ -1,0 +1,54 @@
+Thu Dec 17 17:03:40 GMT 2026
+== arm: F
+hrev59996 Dec 17 2026 16:09:57
+== running kernel file
+6bac61ea353b908b3f49ed5a300f95333983e848a76d3537d850a02367e2d70a  /boot/system/kernel_arm64
+3646548847cb0e753ea5710b83bd9a4851aaa458ada1f4edf27bb743201f9f61  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+== syslog: swap / resize lines, boot
+KERN: acpi_init: found ACPI RSDP signature at 0x00000000786e0014
+== swap
+-rw------- 1 baron root 2290763776 Dec 17 17:02 /var/swap
+== setsize1278 all modes, system libbe
+bfile round 0: 0 bad words, 0 poison (of 8388608)
+bfile round 1: 0 bad words, 0 poison (of 8388608)
+bfile round 2: 0 bad words, 0 poison (of 8388608)
+bfile round 3: 0 bad words, 0 poison (of 8388608)
+bfile round 4: 0 bad words, 0 poison (of 8388608)
+bfile: 0/5 rounds leaked
+fd round 0: 0 bad words, 0 poison (of 8388608)
+fd round 1: 0 bad words, 0 poison (of 8388608)
+fd round 2: 0 bad words, 0 poison (of 8388608)
+fd round 3: 0 bad words, 0 poison (of 8388608)
+fd round 4: 0 bad words, 0 poison (of 8388608)
+fd: 0/5 rounds leaked
+path round 0: 0 bad words, 0 poison (of 8388608)
+path round 1: 0 bad words, 0 poison (of 8388608)
+path round 2: 0 bad words, 0 poison (of 8388608)
+path round 3: 0 bad words, 0 poison (of 8388608)
+path round 4: 0 bad words, 0 poison (of 8388608)
+path: 0/5 rounds leaked
+shrink round 0: 0 bad words, 0 poison (of 8388608)
+shrink round 1: 0 bad words, 0 poison (of 8388608)
+shrink round 2: 0 bad words, 0 poison (of 8388608)
+shrink round 3: 0 bad words, 0 poison (of 8388608)
+shrink round 4: 0 bad words, 0 poison (of 8388608)
+shrink: 0/5 rounds leaked
+RESULT: clean
+rc=0
+== setsize1278 mode 0 and 3, fix libbe (LIBRARY_PATH=libF)
+bfile round 0: 0 bad words, 0 poison (of 8388608)
+bfile round 1: 0 bad words, 0 poison (of 8388608)
+bfile round 2: 0 bad words, 0 poison (of 8388608)
+bfile round 3: 0 bad words, 0 poison (of 8388608)
+bfile round 4: 0 bad words, 0 poison (of 8388608)
+bfile: 0/5 rounds leaked
+RESULT: clean
+rc=0
+shrink round 0: 0 bad words, 0 poison (of 8388608)
+shrink round 1: 0 bad words, 0 poison (of 8388608)
+shrink round 2: 0 bad words, 0 poison (of 8388608)
+shrink round 3: 0 bad words, 0 poison (of 8388608)
+shrink round 4: 0 bad words, 0 poison (of 8388608)
+shrink: 0/5 rounds leaked
+RESULT: clean
+rc=0
