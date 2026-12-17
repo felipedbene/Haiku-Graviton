@@ -95,12 +95,43 @@ image with an ESP and BFS.
 | A, c9g.2xlarge, canonical `ami-02db26ca181636cd2` | trunk (built 2026-12-16), stock BFS | the same raw `dd`'d to a 24 GiB EBS volume and mounted `-ro` (`/dev/disk/nvme/1/1`) | **PASS, 27 of 27**, sha256 identical; 0 lock-memory failures |
 | C, c9g.4xlarge, builder `ami-04f851071708c0c9f` | 2026-09-18 | the sha256 list from box A's block-device mount | **FAIL, 14 of 27** `Bad address`; 14 lock-memory failures |
 
-- `trunk-compare-and-selftest.txt` also has `diskimage1141.sh selftest` on
-  trunk: **PASS**. It writes 12 files of 1 B..5 MiB into a fresh image, then
-  reads each back at 10 block sizes from 512 B to 4 MiB, plus a `cp`.
-- On the 2026-09 kernel the selftest's write phase goes down the same path.
-  Write-back fails (#1027) and the unmount KDLs (#1026). See
-  `old-kernel-selftest-kdl.txt`.
+- `trunk-compare-and-selftest.txt` also has the first `diskimage1141.sh
+  selftest` on trunk: **PASS**. That version wrote its 12 files (1 B..5 MiB)
+  through a diskimage mount. On the 2026-09 kernel that write phase went down
+  the same path: write-back failed (#1027) and the unmount KDLed (#1026), so
+  it never reached the read phase (`old-kernel-selftest-kdl.txt`).
+
+## Selftest, shown failing on the bug (#1274 items 12-13, PR #1297)
+
+The selftest now builds its image on a 64 MiB RAM disk, `dd`s that into the
+image file, and only then registers the image and mounts it **read-only**, so
+no write goes through diskimage. It then reads each file back at 10 block
+sizes from 512 B to 4 MiB, plus a `cp`. `selftest-prep`, a reboot and
+`selftest-read` read the image cold, so every read reaches the disk.
+`selftest` runs both in one boot.
+
+| Box (c9g.large, us-east-2, 2026-12-17) | Run | Result |
+|---|---|---|
+| `i-040ef93639f1c79d3`, builder `ami-04f851071708c0c9f` (2026-09-18 kernel) | `selftest`, one boot | **FAIL, rc 1**: 118 failed reads, 118 lock-memory failures, `cp` fails with `Bad address`; no panic, nothing left mounted or registered |
+| the same box | `selftest-prep`, reboot, `selftest-read` | **FAIL, rc 1**, the same 118 failed reads |
+| `i-0886544ea9c9c32ee`, canonical `ami-0301c8dd88ca14cbf` (2026-12-16 trunk kernel) | both | **PASS, rc 0**, 0 failed reads, 0 lock-memory failures |
+
+Logs: `old-kernel-selftest-hot.txt`, `old-kernel-selftest-prep-reboot-read.txt`,
+`trunk-selftest-c9g-large.txt`. The reboot is proven by a 1 MiB RAM disk made
+before it, which is gone after it.
+
+- **Hot read.** The one-boot run fails too: the BFS mount opens the image
+  `O_NOCACHE`, so its reads skip the boot volume's file cache (step 5 above).
+  The cold run is still the one to use on an unknown kernel.
+- **Leftovers of a killed run.** The trunk log also has the case where the
+  image is still registered and mounted `-ro`, plus a d1141 RAM disk named in
+  `ramdisk.id`:
+  - With a reader holding the leftover mount busy, the next prep deletes the
+    RAM disk, then stops with exit 2 and keeps the image file.
+  - Once the reader is gone, prep releases everything and builds.
+- **RAM disk reads.** A read at the end of a RAM disk fails with `Invalid
+  Argument` instead of returning 0, so the script `dd`s exactly 64 MiB
+  (`count=64`).
 - `old-kernel-repro.txt` is the issue's own repro on the 2026-09 kernel. It
   reproduces exactly there: `dd bs=4096` copies 0 bytes, `cp` fails on 14
   of 27.

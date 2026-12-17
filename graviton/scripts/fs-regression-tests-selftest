@@ -19,6 +19,12 @@ Haiku; on macOS, which has no pthread barriers, the C tests SKIP) and checks:
   * fatmkdir1283.sh and diskimage1141.sh parse under sh -n;
   * diskimage1141-selftest passes.
 
+Where it runs: jest (graviton/pipeline, `npx jest`) runs it, and jest runs in
+the review loop and by hand; there is no CI workflow and the pipeline stack
+does not run jest. So "cannot rot" holds as long as reviews run jest.
+setsize1278.cpp is only built on Haiku, so off Haiku it can still rot until
+the next run on a box builds it.
+
 Usage: fs-regression-tests-selftest [--mutate] [--keep]
 Exit:  0 iff every check passed (SKIPs do not fail).
 """
@@ -132,9 +138,6 @@ def check_diskimage_selftest():
 
 
 def mutate(work):
-    if platform.system() == "Darwin":
-        print("mutations need pthread barriers; run on Linux or Haiku")
-        return False
     """A checker that cannot see lost data is worthless: build pwrite1146 from
     a copy that writes zeros for part 1, and a copy that does not compile, and
     require both to be caught."""
@@ -178,6 +181,11 @@ def main():
     work = tempfile.mkdtemp(prefix="fs-regression-")
     try:
         if "--mutate" in sys.argv[1:]:
+            if platform.system() == "Darwin":
+                # the #1297 review, point 2: a SKIP, as in the main run
+                print("== mutations SKIPPED: macOS has no pthread barriers; "
+                      "run on Linux or Haiku")
+                return 0
             ok = mutate(work)
             print("== mutations %s" % ("DETECTED" if ok else "NOT DETECTED"))
             return 0 if ok else 1

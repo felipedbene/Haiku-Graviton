@@ -14,10 +14,15 @@ What it pins:
     instead of panicking at its own unmount);
   * the read phase still reads every file back and FAILS (exit 1) when a file
     on the mounted image has other bytes;
+  * the #1297 review, point 1: `selftest-prep` builds the image and stops
+    before any diskimage call, and `selftest-read` (after the reboot, so the
+    image is cold and its reads reach the disk) only reads it back;
   * item 13: every exit-2 path undoes what that run set up -- the RAM disk is
-    deleted, a mount is unmounted, a registered image is unregistered -- and a
-    rerun first releases a leftover mount and registration of its image
-    before deleting the image file.
+    deleted (also when the dd into the image fails; a RAM disk that will not
+    delete keeps its ID in ramdisk.id), a mount is unmounted, a registered
+    image is unregistered -- and a rerun first releases a leftover RAM disk
+    (only one holding the d1141 volume), mount and registration of its image,
+    and stops with exit 2, the image file kept, if one will not go.
 
 --script runs the cases against another copy (the trunk script must FAIL
 this test: that is how it was shown to catch both defects).
@@ -48,8 +53,9 @@ FAKES = {
 grep -qx "ramdisk-$1" "$FAKE/fail" 2>/dev/null && { echo "ramdisk $* FAILED" >> "$FAKE/calls"; exit 1; }
 echo "ramdisk $*" >> "$FAKE/calls"
 case "$1" in
-	create) mkdir -p "$FAKE/dev/ram/3"; : > "$FAKE/dev/ram/3/raw"
+	create) mkdir -p "$FAKE/dev/ram/3"; "$DD" if=/dev/null of="$FAKE/dev/ram/3/raw" bs=1 seek=67108864 2>/dev/null
 	        echo 'RAM disk device created as "/dev/disk/virtual/ram/3/raw"' ;;
+	delete) rm -rf "$FAKE/dev/ram/$2" ;;
 esac
 exit 0
 ''',
@@ -58,12 +64,29 @@ grep -qx "diskimage-$1" "$FAKE/fail" 2>/dev/null && { echo "diskimage $* FAILED"
 echo "diskimage $*" >> "$FAKE/calls"
 case "$1" in
 	register) echo "Registered file as device /dev/disk/virtual/files/5/raw" ;;
+	unregister)
+		case "$2" in /dev/*) ;; *)
+			if grep -qx unregister-file-error "$FAKE/fail" 2>/dev/null; then
+				echo "Error: Failed to unregister file disk device for file \"$2\" (ID: 5): Device busy" >&2
+				exit 1
+			fi
+			if grep -qx not-registered "$FAKE/fail" 2>/dev/null; then
+				echo "Error: \"$2\" does not refer to a file disk device." >&2
+				exit 1
+			fi ;;
+		esac ;;
 esac
 exit 0
 ''',
     "mkfs": r'''
 grep -qx mkfs "$FAKE/fail" 2>/dev/null && { echo "mkfs $* FAILED" >> "$FAKE/calls"; exit 1; }
 echo "mkfs $*" >> "$FAKE/calls"
+# the volume name where BFS keeps it, at the start of the superblock
+for a in "$@"; do
+	case "$a" in /dev/disk/virtual/ram/*)
+		printf '%s' "$5" | "$DD" of="$FAKE/dev/${a#/dev/disk/virtual/}" bs=1 seek=512 conv=notrunc 2>/dev/null ;;
+	esac
+done
 exit 0
 ''',
     # The mount point is a real directory, so the files written to the RAM
@@ -83,8 +106,15 @@ fi
 exit 0
 ''',
     "unmount": r'''
+grep -qx unmount-busy "$FAKE/fail" 2>/dev/null && { echo "unmount $* FAILED" >> "$FAKE/calls"; exit 1; }
 echo "unmount $*" >> "$FAKE/calls"
 exit 0
+''',
+    # A busy leftover mount: <state>/mnt stays on another device.
+    "stat": r'''
+for a in "$@"; do last=$a; done
+case "$last" in */mnt) grep -qx unmount-busy "$FAKE/fail" 2>/dev/null && { echo 99; exit 0; } ;; esac
+exec "$STAT" "$@"
 ''',
     "sync": r'''
 exit 0
@@ -102,35 +132,51 @@ for a in "$@"; do
 	esac
 	args="$args '$a'"
 done
-case "$args" in *"$FAKE/dev/ram"*) echo "dd $*" >> "$FAKE/calls" ;; esac
+case "$args" in *"$FAKE/dev/ram"*"of="*)
+	grep -qx dd-image "$FAKE/fail" 2>/dev/null && { echo "dd $* FAILED" >> "$FAKE/calls"; exit 1; }
+	# Haiku's RAM disk fails a read at its end with EINVAL instead of
+	# returning 0 (seen live on c9g.large), so a dd without count= fails.
+	case "$args" in *"count="*) ;; *)
+		echo "dd $* FAILED" >> "$FAKE/calls"
+		echo "dd: error reading '${1#if=}': Invalid Argument" >&2; exit 1 ;;
+	esac
+	echo "dd $*" >> "$FAKE/calls" ;;
+esac
 eval exec "$DD" $args
 ''',
 }
 
 
-def run(script, shell, mode_args, fail=(), pre=None):
-    fake = tempfile.mkdtemp(prefix="d1141-")
+def run(script, shell, mode_args, fail=(), pre=None, fake=None, keep=False):
+    """Run the script once; fake= reuses an earlier run's fake (kept with
+    keep=True), so a prep and a read can share one state dir."""
+    fake = fake or tempfile.mkdtemp(prefix="d1141-")
+    run.last_fake = fake
     bindir = os.path.join(fake, "bin")
-    os.makedirs(bindir)
+    os.makedirs(bindir, exist_ok=True)
     for name, body in FAKES.items():
         p = os.path.join(bindir, name)
         with open(p, "w") as f:
             f.write("#!/bin/sh\n" + body)
         os.chmod(p, 0o755)
-    with open(os.path.join(fake, "fail"), "w") as f:
-        f.write("".join(x + "\n" for x in fail))
+    if fail or not os.path.exists(os.path.join(fake, "fail")):
+        with open(os.path.join(fake, "fail"), "w") as f:
+            f.write("".join(x + "\n" for x in fail))
     open(os.path.join(fake, "calls"), "w").close()
     state = os.path.join(fake, "state")
     if pre:
         pre(fake, state)
-    env = dict(os.environ, FAKE=fake, DD=shutil.which("dd"), D1141_STATE=state,
+    env = dict(os.environ, FAKE=fake, DD=shutil.which("dd"), STAT=shutil.which("stat"),
+               D1141_STATE=state,
                PATH=bindir + os.pathsep + os.environ["PATH"])
     args = [a.replace("@STATE@", state).replace("@FAKE@", fake) for a in mode_args]
     p = subprocess.run([shell, script] + args, env=env, capture_output=True,
                        text=True, timeout=120)
     calls = open(os.path.join(fake, "calls")).read().splitlines()
     image_exists = os.path.exists(os.path.join(state, "bfs.image"))
-    shutil.rmtree(fake, ignore_errors=True)
+    run.ramdisk_id = os.path.exists(os.path.join(state, "ramdisk.id"))
+    if not keep:
+        shutil.rmtree(fake, ignore_errors=True)
     return p, calls, image_exists
 
 
@@ -193,7 +239,8 @@ def cases(script, shell):
             ("cp onto the RAM disk fails", ["cp-mnt"], ["unmount", "ramdisk delete 3"]),
             ("diskimage register fails", ["diskimage-register"], []),
             ("mount -ro of the image fails", ["mount-ro"],
-             ["diskimage unregister /dev/disk/virtual/files/5/raw"])):
+             ["diskimage unregister /dev/disk/virtual/files/5/raw"]),
+            ("dd of the RAM disk into the image fails", ["dd-image"], ["ramdisk delete 3"])):
         p, calls, _ = run(script, shell, st, fail=fail)
         tail = calls[[i for i, c in enumerate(calls) if c.endswith(" FAILED")][0]:] \
             if any(c.endswith(" FAILED") for c in calls) else []
@@ -213,6 +260,74 @@ def cases(script, shell):
           and i_rel < first(calls, "ramdisk create"),
           "selftest: a rerun first unmounts and unregisters a leftover of its image (%s)"
           % calls[:4])
+
+    # #1297 review point 7: the RAM disk cannot be deleted. Exit 2, the trap
+    # tries once more, and its ID stays for the next run to release.
+    p, calls, _ = run(script, shell, st, fail=["ramdisk-delete"])
+    check(p.returncode == 2 and calls.count("ramdisk delete 3 FAILED") == 2
+          and run.ramdisk_id and first(calls, "diskimage") < 0,
+          "selftest exit 2 (ramdisk delete fails): retried on exit, ID kept in ramdisk.id (rc %d, %s)"
+          % (p.returncode, calls[-3:]))
+
+    # #1297 review point 4: a run killed in build_image left its RAM disk.
+    def ram_left(label):
+        def pre(fake, state):
+            os.makedirs(os.path.join(state, "mnt"))
+            open(os.path.join(state, "ramdisk.id"), "w").write("7\n")
+            os.makedirs(os.path.join(fake, "dev", "ram", "7"))
+            with open(os.path.join(fake, "dev", "ram", "7", "raw"), "wb") as f:
+                f.write(b"\0" * 512 + label + b"\0" * 512)
+        return pre
+    p, calls, _ = run(script, shell, st, pre=ram_left(b"d1141"))
+    check(p.returncode == 0 and 0 <= first(calls, "ramdisk delete 7") < first(calls, "ramdisk create"),
+          "selftest: a rerun deletes the leftover RAM disk named in ramdisk.id (%s)" % calls[:3])
+    p, calls, _ = run(script, shell, st, pre=ram_left(b"other"))
+    check(p.returncode == 0 and first(calls, "ramdisk delete 7") < 0,
+          "selftest: ... but not a RAM disk at that ID that holds no d1141 volume (%s)" % calls[:3])
+
+    # #1297 review point 3: a leftover that cannot be released stops the run
+    # before the image file is deleted.
+    def image_left(fake, state):
+        os.makedirs(os.path.join(state, "mnt"))
+        open(os.path.join(state, "bfs.image"), "w").write("old")
+    for label, fail, needle in (
+            ("busy leftover mount", ["unmount-busy"], "cannot unmount the leftover"),
+            ("leftover device will not unregister", ["unregister-file-error"],
+             "cannot unregister the leftover diskimage device")):
+        p, calls, exists = run(script, shell, st, fail=fail, pre=image_left)
+        check(p.returncode == 2 and needle in p.stderr and exists
+              and first(calls, "ramdisk create") < 0,
+              "selftest exit 2 (%s): the image file is kept, nothing built (rc %d, %s)"
+              % (label, p.returncode, p.stderr.strip()[-120:]))
+    p, calls, _ = run(script, shell, st, fail=["not-registered"], pre=image_left)
+    check(p.returncode == 0 and "PASS" in p.stdout,
+          "selftest: 'does not refer to a file disk device' (nothing left registered) is not an error (rc %d)"
+          % p.returncode)
+
+    # #1297 review point 1: prep, (reboot), read. Prep never touches diskimage;
+    # read finds prep's image and sums, and does only the read phase.
+    p, calls, _ = run(script, shell, ["selftest-prep", "@STATE@"], keep=True)
+    check(p.returncode == 0 and "reboot, then:" in p.stdout and first(calls, "diskimage") < 0
+          and first(calls, "mount -ro") < 0 and "ramdisk delete 3" in calls,
+          "selftest-prep: builds the image and stops before any diskimage call (rc %d, %s)"
+          % (p.returncode, p.stdout.strip()[-120:]))
+    prep_fake = run.last_fake
+    open(os.path.join(prep_fake, "calls"), "w").close()
+    p, calls, _ = run(script, shell, ["selftest-read", "@STATE@"], fake=prep_fake)
+    check(p.returncode == 0 and "PASS" in p.stdout and first(calls, "ramdisk") < 0
+          and first(calls, "mkfs") < 0 and calls[0].startswith("diskimage register")
+          and calls[-1] == "diskimage unregister /dev/disk/virtual/files/5/raw",
+          "selftest-read: reads prep's image back, builds nothing (rc %d, %s)" % (p.returncode, calls))
+    p, calls, _ = run(script, shell, ["selftest-prep", "@STATE@"], keep=True)
+    prep_fake = run.last_fake
+    with open(os.path.join(prep_fake, "fail"), "w") as f:
+        f.write("corrupt\n")
+    p, calls, _ = run(script, shell, ["selftest-read", "@STATE@"], fake=prep_fake)
+    check(p.returncode == 1 and "MISMATCH" in p.stdout and balanced(calls),
+          "selftest-read: a read returning other bytes fails with rc 1 (rc %d)" % p.returncode)
+    p, calls, _ = run(script, shell, ["selftest-read", "@STATE@"])
+    check(p.returncode == 2 and "selftest-prep" in p.stderr and not calls,
+          "selftest-read without a prep: exit 2, nothing registered (rc %d, %s)" % (p.returncode, calls))
 
     # compare: no partition with system/packages -> exit 2, and unregistered.
     def ref(fake, state):

@@ -4945,13 +4945,19 @@ test('#1274: the fs regression tests build and run clean on the host, and a loss
   const out = child_process.execFileSync('python3', [st], { encoding: 'utf8', timeout: 240000 });
   expect(out).toMatch(/\nPASS\n?$/);
   const mut = child_process.execFileSync('python3', [st, '--mutate'], { encoding: 'utf8', timeout: 120000 });
+  if (process.platform === 'darwin') {
+    // macOS has no pthread barriers: the C tests and their mutations SKIP there.
+    expect(mut).toContain('== mutations SKIPPED');
+    return;
+  }
   expect(mut).toContain('mutation (zeros for one part) DETECTED');
   expect(mut).toContain('== mutations DETECTED');
 }, 300000);
 
 // #1274 items 12-13: diskimage1141.sh builds its image itself (ramdisk + mkfs,
-// never through diskimage) and every exit-2 path unmounts and unregisters.
-test('#1274: diskimage1141.sh selftest passes under sh and bash', () => {
+// never through diskimage), reads it back after a reboot (selftest-prep /
+// selftest-read), and every exit-2 path unmounts, unregisters and deletes.
+test('#1274: diskimage1141.sh selftest (prep / reboot / read, leftovers, exit-2 cleanup) passes under sh and bash', () => {
   const st = path.join(__dirname, '..', '..', 'scripts', 'diskimage1141-selftest');
   const out = child_process.execFileSync('python3', [st], { encoding: 'utf8', timeout: 120000 });
   expect(out).toMatch(/\nPASS\n?$/);
