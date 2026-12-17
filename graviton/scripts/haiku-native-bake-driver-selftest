@@ -768,13 +768,22 @@ def case_parity_pool(driver):
         del sc[k]
     for n in names:
         sc["s3api get-object#hpkg-pool/" + n] = {"file": "bytes of " + n, "out": "{}"}
+    # Records the size of the worst case (#1295 review point 3): revendor
+    # re-stamping the whole HaikuPorts arm64 list, 71 hpkgs a side, with
+    # random digests, so gzip cannot shrink them below what a real run sends.
+    rev_names = ["haikuports_fixture_package_%02d-1.2.3-1-arm64.hpkg" % i for i in range(71)]
+    befores = [os.urandom(32).hex() for _ in rev_names]
+    for side, key in (("native", "s3 cp#.revendored.sha256"), ("codebuild", "ref:revendored.sha256")):
+        rec = "".join("%s  %s  %s\n" % (b, os.urandom(32).hex(), n) for b, n in zip(befores, rev_names))
+        sc[key] = {"file": rec} if key.startswith("s3 ") else rec
     p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
     par = [c for c in calls if c.get("kind") == "parity"]
     script = par[0]["script"] if par else ""
     big = inline_payload_len(script)
     # #1276 review point 2: say the real headroom, do not just claim 4 KiB.
     check(p.returncode == 0 and 0 < big <= INLINE_MAX - 4096,
-          "parity pool: a 92-hpkg pool stays inline in ssm-run, at least 4 KiB under the limit "
+          "parity pool: a 92-hpkg pool and two 71-line random revendor records stay inline in "
+          "ssm-run, at least 4 KiB under the limit "
           "(%d of %d bytes of base64: %d bytes, %.1f KiB, to spare)"
           % (big, INLINE_MAX, INLINE_MAX - big, (INLINE_MAX - big) / 1024.0))
 
@@ -797,9 +806,15 @@ def case_parity_pool(driver):
             ("empty ETags", {"s3 cp#.pool.etags": {"file": ""}, "ref:pool.etags": ""}, "missing or empty")):
         sc = parity_scenario("PARITY-RC 0\n", 0)
         sc.update(change)
-        p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
-        check(p.returncode == 1 and needle in p.stderr and parity_nothing_created(calls),
-              "parity pool: %s fails closed before any snapshot or host (%s)" % (label, p.stderr.strip()[-170:]))
+        # #1295 review point 6: the driver's temp dir goes with it on die.
+        tmpdir = tempfile.mkdtemp(prefix="nbd-tmpdir-")
+        p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw",
+                                                        "TMPDIR": tmpdir})
+        left = os.listdir(tmpdir)
+        shutil.rmtree(tmpdir, ignore_errors=True)
+        check(p.returncode == 1 and needle in p.stderr and parity_nothing_created(calls) and not left,
+              "parity pool: %s fails closed before any snapshot or host, temp dir removed (%s%s)"
+              % (label, p.stderr.strip()[-170:], "; left: %s" % left if left else ""))
 
 
 def case_parity_fail(driver):
@@ -1061,6 +1076,71 @@ def case_pool_etags():
         shutil.rmtree(d, ignore_errors=True)
 
 
+def pool_block(text, yaml):
+    """The bake's pool step, from the first haiku-pool-etags call to the end
+    of the before/after compare, as a bash script."""
+    if not yaml:
+        i = text.index('POOL_ETAGS="$WORK/pool.etags"')
+        j = text.index("\nfi\n", text.index("changed while it was being synced", i)) + 4
+        return text[i:j]
+    lines = text.splitlines()
+    i = next(n for n, l in enumerate(lines) if "haiku-pool-etags" in l and ".before" in l)
+    out, n = [], i
+    while True:
+        l = lines[n]
+        if l.startswith("      - |"):
+            n += 1
+            while n < len(lines) and (lines[n].startswith("        ") or not lines[n].strip()):
+                out.append(lines[n][8:])
+                n += 1
+            if "changed while it was being synced" in "\n".join(out):
+                return "\n".join(out) + "\n"
+            continue
+        if l.startswith("      - "):
+            out.append(l[8:])
+        n += 1
+
+
+def case_pool_block_runs():
+    """#1274 item 8, run rather than grepped (#1295 review point 4): each
+    bake's pool step against a fake aws whose listing is the same, or changes,
+    between the two haiku-pool-etags calls."""
+    for label, path, yaml in (("image bake", IMAGE_BAKE, False), ("cross-build.yml", CROSS_BUILD, True)):
+        block = pool_block(open(path).read(), yaml)
+        for change, rc, needle in ((False, 0, None), (True, 1, "changed while it was being synced")):
+            d = tempfile.mkdtemp()
+            top = os.path.join(d, "top")
+            os.makedirs(os.path.join(top, "graviton", "scripts"))
+            os.symlink(os.path.join(HERE, "haiku-pool-etags"),
+                       os.path.join(top, "graviton", "scripts", "haiku-pool-etags"))
+            os.makedirs(os.path.join(d, "bin"))
+            os.makedirs(os.path.join(d, "work"))
+            os.makedirs(os.path.join(d, "pool"))
+            open(os.path.join(d, "l1"), "w").write('hpkg-pool/a-1-1-arm64.hpkg\t"aaa"\n')
+            open(os.path.join(d, "l2"), "w").write(
+                'hpkg-pool/a-1-1-arm64.hpkg\t"%s"\n' % ("ccc" if change else "aaa"))
+            open(os.path.join(d, "bin", "aws"), "w").write(
+                '#!/bin/bash\necho "$@" >> "{d}/calls"\n'
+                'case "$*" in *list-objects-v2*) n=$(grep -c list-objects-v2 "{d}/calls"); cat "{d}/l$n";; esac\n'
+                .format(d=d))
+            os.chmod(os.path.join(d, "bin", "aws"), 0o755)
+            env = dict(os.environ, PATH=os.path.join(d, "bin") + os.pathsep + os.environ["PATH"],
+                       HAIKU_TOP=top, WORK=os.path.join(d, "work"), WORK_BUCKET="wb",
+                       REGION="us-east-2", AWS_DEFAULT_REGION="us-east-2",
+                       HG_POOL_DIR=os.path.join(d, "pool"))
+            p = subprocess.run(["bash", "-c", "set -euo pipefail\ninclude_args=(--include 'a-*')\n" + block],
+                               capture_output=True, text=True, env=env)
+            calls = open(os.path.join(d, "calls")).read().splitlines() if os.path.exists(os.path.join(d, "calls")) else []
+            order = [("list" if "list-objects-v2" in c else "sync" if "s3 sync" in c else c) for c in calls]
+            ok = p.returncode == rc and order == ["list", "sync", "list"]
+            if needle:
+                ok = ok and needle in p.stderr and '"ccc"' not in p.stderr and "ccc" in p.stderr
+            check(ok, "%s: pool step run with the listing %s across the sync: rc %d (want %d), calls %s%s" % (
+                label, "changed" if change else "unchanged", p.returncode, rc, order,
+                (", " + p.stderr.strip().splitlines()[0]) if p.stderr.strip() else ""))
+            shutil.rmtree(d, ignore_errors=True)
+
+
 def case_openssh_make_retry():
     """Issue 1185 review: the -j16 cap and the serial retry in
     build-openssh-arm64.sh run on Haiku only. Execute that block with a fake
@@ -1148,6 +1228,7 @@ def main():
     print("== on-box haiku-native-image-bake")
     case_image_bake_lists()
     case_pool_etags()
+    case_pool_block_runs()
     case_openssh_make_retry()
     print("\n%s" % ("PASS" if not FAILURES else "FAIL: %d assertion(s)" % len(FAILURES)))
     return 1 if FAILURES else 0

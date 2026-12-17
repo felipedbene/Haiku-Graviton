@@ -66,6 +66,9 @@ every case below except the baseline is a mutation that must go red:
   rev-off-pool    a re-stamped package outside the pool (openssh) is
                   not what A's revendor wrote                         -> 1
   rev-off-pool-ok the same, matching                                  -> 0
+  rev-off-pool-input  both records list openssh, but the two revendors
+                  read different bytes (#1295 review point 1)         -> 1
+  rev-one-bake-only   only A's record lists openssh                   -> 1
   rev-bad-record, rev-only-a, rev-no-pool  bad record / usage         -> 2
   empty-images    two trees with an empty system/packages (#1276
                   review point 3)                                     -> 2
@@ -717,11 +720,17 @@ def main():
              extra=pool_rev + records([], []))
         case("rev-one-side-record", rb, 1,
              ["package content differs from the pool: B: system/packages/" + haiku_file,
-              "FAIL: 1 difference(s)"],
+              "re-stamped on one bake only: system/packages/%s (only in A's "
+              "revendor record)" % haiku_file,
+              "FAIL: 2 difference(s)"],
              extra=pool_rev + records(good_a, []))
         case("rev-input", rb, 1,
              ["revendor's input differs from the pool: B: system/packages/%s "
-              "(revendor read %s, pool %s)" % (haiku_file, "2" * 64, P)],
+              "(revendor read %s, pool %s; the image's copy did not come "
+              "from the pool's file" % (haiku_file, "2" * 64, P),
+              "the two bakes' revendor read different bytes: system/packages/"
+              "%s (A read %s, B read %s" % (haiku_file, P, "2" * 64),
+              "FAIL: 2 difference(s)"],
              extra=pool_rev + records(good_a, [("2" * 64, b_haiku, haiku_file)]))
         # A re-stamped package the pool does not carry: openssh on A.
         a_ssh = sha_of(a, ssh_path)
@@ -730,8 +739,22 @@ def main():
               "system/packages/%s (image %s, revendor wrote %s; not a pool "
               "package)" % (ssh_file, a_ssh, "3" * 64)],
              extra=pool_rev + records(good_a + [("4" * 64, "3" * 64, ssh_file)],
-                                      good_b))
+                                      good_b + [("4" * 64, a_ssh, ssh_file)]))
         case("rev-off-pool-ok", rb, 0, ["PASS"],
+             extra=pool_rev + records(good_a + [("4" * 64, a_ssh, ssh_file)],
+                                      good_b + [("4" * 64, a_ssh, ssh_file)]))
+        # #1295 review point 1: outside the pool, revendor's input is checked
+        # only against the other bake's. B's download differed (a hole the
+        # re-created, compressed package hides), the outputs still match.
+        case("rev-off-pool-input", rb, 1,
+             ["the two bakes' revendor read different bytes: system/packages/"
+              "%s (A read %s, B read %s; one download is damaged)"
+              % (ssh_file, "4" * 64, "5" * 64), "FAIL: 1 difference(s)"],
+             extra=pool_rev + records(good_a + [("4" * 64, a_ssh, ssh_file)],
+                                      good_b + [("5" * 64, a_ssh, ssh_file)]))
+        case("rev-one-bake-only", rb, 1,
+             ["re-stamped on one bake only: system/packages/%s (only in A's "
+              "revendor record)" % ssh_file, "FAIL: 1 difference(s)"],
              extra=pool_rev + records(good_a + [("4" * 64, a_ssh, ssh_file)],
                                       good_b))
         case("rev-bad-record", rb, 2, ["not `<sha256 before>"],

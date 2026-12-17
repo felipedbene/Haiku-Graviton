@@ -237,11 +237,15 @@ ROOT_GIB=$(( (ROOT_VOLUME_BYTES + 1073741823) / 1073741824 ))
 # --------------------------------------------------------------- cleanup
 INSTANCES=()      # every instance this run launched
 SNAPSHOTS=()      # parity: every snapshot this run started (pending ones too)
+TMP_DIRS=()       # host temp dirs to remove on any exit, die included
 
 cleanup() {
 	local rc=$?
 	trap - EXIT
-	local iid snap
+	local iid snap t
+	for t in ${TMP_DIRS[@]+"${TMP_DIRS[@]}"}; do
+		rm -rf "$t"
+	done
 	for iid in ${INSTANCES[@]+"${INSTANCES[@]}"}; do
 		say "terminating $iid"
 		aws --region "$REGION" ec2 terminate-instances --instance-ids "$iid" \
@@ -727,6 +731,7 @@ do_parity() {
 	# fails with nothing to clean.
 	local side_dir ref_dir
 	side_dir=$(mktemp -d)
+	TMP_DIRS+=("$side_dir")
 	ref_dir=$(dirname "$ref_raw")
 	sidecar .pool.etags "$side_dir/pool.etags"
 	sidecar .revendored.sha256 "$side_dir/revendored.sha256"

@@ -793,13 +793,20 @@ Source → Build { CrossBuild_minimum_mmc ‖ NativeBake_minimum_mmc }
     after. A pool package in an image's record must have entered revendor as
     the pool's bytes and must be on that image exactly as revendor wrote it.
     Any damage to it fails, zeros or not. A re-stamped package outside the pool
-    must match the record too.
+    must match the record too. Both records must list the same packages with
+    the same "before" digest: that is the only check on revendor's input to a
+    package outside the pool, whose damage the re-created, compressed package
+    would hide from the zero-run scan.
   - The pool as the bakes saw it (#1274 item 8). Each bake lists the ETag of
     every `hpkg-pool/*.hpkg` right before and right after its sync
     (`scripts/haiku-pool-etags`) and fails if the two lists differ. The
     driver hashes each pool hpkg with `get-object --if-match` on that ETag. A
     pool file replaced between the two bakes' syncs, or after them, fails the
-    gate closed.
+    gate closed. The lists cover the whole prefix, so **do not publish to
+    `hpkg-pool/` while a bake runs**: any upload to the pool from the first
+    bake's listing to parity fails the run ("rerun the bake"). That includes
+    the trunk `HaikuGravitonBakePipeline` CrossBuild, which carries the same
+    before/after check.
   - Where the records travel: the native bake uploads `pool.etags` and
     `revendored.sha256` next to its raw, as
     `import/haiku-ec2-native-<stamp>-<run>.pool.etags` and

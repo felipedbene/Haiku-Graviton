@@ -47,7 +47,11 @@ of system/packages that FILE names:
     that differs from the pool on BOTH images is reported as rewritten, not
     checked and not failed. The pipeline always passes the records.
 The record check also covers re-stamped packages the pool does not carry: on
-each image they must be byte for byte what revendor wrote.
+each image they must be byte for byte what revendor wrote. Both bakes download
+the same files, so the two records must also list the same packages with the
+same "before" digest, pool or not: revendor re-creates a package, so a hole in
+one side's download/ copy of a package outside the pool comes out compressed,
+where the zero-run scan cannot see it, and only the other bake's input shows it.
 A FILE that matches no package on an image is an input error (exit 2), so a
 name mismatch cannot read as "nothing to check". Packages the bake builds
 itself (haiku, haiku_loader, ...) are not in the pool; they are counted as
@@ -570,8 +574,10 @@ def check_pool(a, b, pool, revendored=None):
                 report[s]["mismatched"] += 1
                 failures.append(
                     "revendor's input differs from the pool: %s: %s/%s "
-                    "(revendor read %s, pool %s)" % (s, PACKAGES_DIR, f,
-                                                     before, pool[f]))
+                    "(revendor read %s, pool %s; the image's copy did not "
+                    "come from the pool's file: a damaged download, or a "
+                    "different build of the same name in hpkg-pool/)"
+                    % (s, PACKAGES_DIR, f, before, pool[f]))
             elif d != after:
                 report[s]["mismatched"] += 1
                 failures.append(
@@ -588,8 +594,30 @@ def check_pool(a, b, pool, revendored=None):
     report["rewritten"] = sorted(rewritten)
     report["records"] = revendored is not None
     if revendored is not None:
+        failures.extend(check_revendored_inputs(revendored))
         failures.extend(check_revendored_off_pool(a, b, pool, revendored))
     return failures, report
+
+
+def check_revendored_inputs(revendored):
+    """Both bakes download the same HaikuPorts files, so revendor must have
+    read the same bytes on both sides, pool package or not. A package outside
+    the pool is compressed once revendor re-creates it, so a hole in one
+    side's download/ copy would not show as a zero run; this is what catches
+    it. The outputs may differ (timestamps), the inputs may not."""
+    failures = []
+    ra, rb = revendored["A"], revendored["B"]
+    for f in sorted(set(ra) | set(rb)):
+        if f not in ra or f not in rb:
+            failures.append(
+                "re-stamped on one bake only: %s/%s (only in %s's revendor "
+                "record)" % (PACKAGES_DIR, f, "A" if f in ra else "B"))
+        elif ra[f][0] != rb[f][0]:
+            failures.append(
+                "the two bakes' revendor read different bytes: %s/%s "
+                "(A read %s, B read %s; one download is damaged)"
+                % (PACKAGES_DIR, f, ra[f][0], rb[f][0]))
+    return failures
 
 
 def check_revendored_off_pool(a, b, pool, revendored):
