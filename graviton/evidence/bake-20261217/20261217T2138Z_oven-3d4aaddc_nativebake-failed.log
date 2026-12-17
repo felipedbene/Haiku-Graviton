@@ -1,0 +1,88 @@
+## oven 3d4aaddc-4986-4cc1-b581-c8106e637313 (845495bf78), NativeBake 8f7c2a40 failed in jam pass1 after 31 s
+=== 2026-12-17T21:40:32Z tools
+  jam        /boot/system/bin/jam
+  git        /boot/system/bin/git
+  gcc        /boot/system/bin/gcc
+  g++        /boot/system/bin/g++
+  ld         /boot/system/bin/ld
+  make       /boot/system/bin/make
+  sgdisk     /boot/system/bin/sgdisk
+  aws        /boot/system/bin/aws
+  nasm       /boot/system/bin/nasm
+  perl       /boot/system/bin/perl
+  bison      /boot/system/bin/bison
+  flex       /boot/system/bin/flex
+  tar        /boot/system/bin/tar
+  gzip       /boot/system/bin/gzip
+  rsync      /boot/system/bin/rsync
+  zstd       /boot/system/bin/zstd
+  python3    /boot/system/bin/python3
+  HEAD 845495bf7885ac71e31f86f2a1cdfe00dc94f0e0  NPROC=32  key s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797543530-haiku-oven-native-bake-8f7c2a40-2f26-4c
+=== 2026-12-17T21:40:32Z pool
+...
+C++ objects/haiku/arm64/release/kits/app/MessageQueue.o 
+C++ objects/haiku/arm64/release/kits/app/MessageRunner.o 
+C++ objects/haiku/arm64/release/kits/app/Messenger.o 
+C++ objects/haiku/arm64/release/kits/app/MessageUtils.o 
+C++ objects/haiku/arm64/release/kits/app/Notification.o 
+
+gcc -c "../src/kits/app/Notification.cpp" -O2 -Wall -Wno-multichar -Wpointer-arith -Wsign-compare -Wno-ctor-dtor-privacy -Woverloaded-virtual -Werror -Wno-error=unused-but-set-variable -Wno-error=cpp -Wno-error=register -Wno-error=address-of-packed-member -Wno-error=stringop-overread -Wno-error=array-bounds -Wno-error=cast-align -Wno-error=format-truncation -pipe -fno-strict-aliasing -fno-delete-null-pointer-checks -mcpu=neoverse-n1+crypto -nostdinc -DARCH_arm64 -D__HAIKU_PRIMARY_PACKAGING_ARCH=\"arm64\" -DHAIKU_DISTRO_COMPATIBILITY_DEFAULT -DHAIKU_TARGET_PLATFORM_HAIKU -DHAIKU_MINIMUM_BUILD -iquote ../build/user_config_headers -iquote ../build/config_headers -iquote ../src/kits/app -iquote objects/common/kits/app -iquote objects/haiku_host/arm64/common/kits/app -iquote objects/haiku/arm64/common/kits/app -I ../headers/libs/icon -I ../headers/private/shared -I ../headers/private/app -I ../headers/private/interface -I ../headers/private/libroot -I ../headers/private/locale -I ../headers/private/notification -I ../headers/private/. -I ../headers/private/system -I ../headers/private/system/arch/arm64 -I build_packages/gcc_syslibs_devel-13.3.0_2026_03_29_bootstrap-1-arm64/develop/headers/c++ -I build_packages/gcc_syslibs_devel-13.3.0_2026_03_29_bootstrap-1-arm64/develop/headers/c++/aarch64-unknown-haiku -I build_packages/gcc_syslibs_devel-13.3.0_2026_03_29_bootstrap-1-arm64/develop/headers/c++/backward -I build_packages/gcc_syslibs_devel-13.3.0_2026_03_29_bootstrap-1-arm64/develop/headers/c++/ext -I ../headers/glibc -I ../headers/posix -I build_packages/gcc_syslibs_devel-13.3.0_2026_03_29_bootstrap-1-arm64/develop/headers/gcc/include -I build_packages/gcc_syslibs_devel-13.3.0_2026_03_29_bootstrap-1-arm64/develop/headers/gcc/include-fixed -I ../headers -I ../headers/os -I ../headers/os/add-ons -I ../headers/os/add-ons/file_system -I ../headers/os/add-ons/graphics -I ../headers/os/add-ons/input_server -I ../headers/os/add-ons/registrar -I ../headers/os/add-ons/screen_saver -I ../headers/os/add-ons/tracker -I ../headers/os/app -I ../headers/os/device -I ../headers/os/drivers -I ../headers/os/game -I ../headers/os/interface -I ../headers/os/kernel -I ../headers/os/locale -I ../headers/os/media -I ../headers/os/mail -I ../headers/os/midi -I ../headers/os/midi2 -I ../headers/os/net -I ../headers/os/storage -I ../headers/os/support -I ../headers/os/translation -I ../headers/private/. -o "objects/haiku/arm64/release/kits/app/Notification.o"
+
+...failed C++ objects/haiku/arm64/release/kits/app/Notification.o ...
+C++ objects/haiku/arm64/release/kits/app/PropertyInfo.o 
+C++ objects/haiku/arm64/release/kits/app/PortLink.o 
+C++ objects/haiku/arm64/release/kits/app/RegistrarDefs.o 
+C++ objects/haiku/arm64/release/kits/app/Roster.o 
+C++ objects/haiku/arm64/release/kits/app/RosterPrivate.o 
+C++ objects/haiku/arm64/release/kits/app/Server.o 
+C++ objects/haiku/arm64/release/kits/app/ServerLink.o 
+C++ objects/haiku/arm64/release/kits/app/ServerMemoryAllocator.o 
+C++ objects/haiku/arm64/release/kits/app/TokenSpace.o 
+C++ objects/haiku/arm64/release/kits/app/TypeConstants.o 
+C++ objects/haiku/arm64/release/kits/app/Key.o 
+C++ objects/haiku/arm64/release/kits/app/KeyStore.o 
+Link objects/haiku/arm64/release/add-ons/kernel/busses/usb/ohci 
+C++ objects/haiku/arm64/release/add-ons/kernel/busses/usb/ehci.o 
+C++ objects/haiku/arm64/release/add-ons/kernel/busses/usb/ehci_rh.o 
+C++ objects/haiku/arm64/release/add-ons/kernel/busses/usb/xhci.o 
+../src/kits/app/MessageAdapter.cpp: In static member function 'static status_t BPrivate::MessageAdapter::_UnflattenR5Message(uint32, BMessage*, BDataIO*)':
+MkDir1 objects/haiku/arm64/common/servers/input 
+../src/kits/app/Message.cpp: In member function 'status_t BMessage::_AddField(const char*, type_code, bool, field_header**)':
+XRes1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ohci 
+../src/kits/app/Message.cpp: In member function 'status_t BMessage::_RemoveField(field_header*)':
+MkKeymapHeader1 objects/haiku/arm64/common/servers/input/SystemKeymap.h 
+/bin/sh: line 2: objects/haiku_host/arm64/release/tools/keymap/keymap: No such file or directory
+
+LIBRARY_PATH="$LIBRARY_PATH:/boot/home/native-bake/haiku/generated.arm64/objects/haiku_host/lib" \
+objects/haiku_host/arm64/release/tools/keymap/keymap -o "objects/haiku/arm64/common/servers/input/SystemKeymap.h" -H "../src/data/keymaps/US-International.keymap"
+
+...failed MkKeymapHeader1 objects/haiku/arm64/common/servers/input/SystemKeymap.h ...
+SetType1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ohci 
+MimeSet1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ohci 
+SetVersion1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ohci 
+Chmod1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ohci 
+CreateAppMimeDBEntries1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ohci_mimedb 
+AddDirectoryToContainerCopyFilesScript <hpkg_-haiku.hpkg>data/mime_db/-/<mimedb-app-<usb>ohci_mimedb 
+../src/add-ons/kernel/busses/usb/ehci.cpp: In member function 'ehci_qtd* EHCI::CreateDescriptor(size_t, uint8)':
+Link objects/haiku/arm64/release/add-ons/kernel/busses/usb/ehci 
+XRes1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ehci 
+SetType1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ehci 
+MimeSet1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ehci 
+SetVersion1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ehci 
+Chmod1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ehci 
+CreateAppMimeDBEntries1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/ehci_mimedb 
+AddDirectoryToContainerCopyFilesScript <hpkg_-haiku.hpkg>data/mime_db/-/<mimedb-app-<usb>ehci_mimedb 
+Link objects/haiku/arm64/release/add-ons/kernel/busses/usb/xhci 
+XRes1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/xhci 
+SetType1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/xhci 
+MimeSet1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/xhci 
+SetVersion1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/xhci 
+Chmod1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/xhci 
+CreateAppMimeDBEntries1 objects/haiku/arm64/release/add-ons/kernel/busses/usb/xhci_mimedb 
+AddDirectoryToContainerCopyFilesScript <hpkg_-haiku.hpkg>data/mime_db/-/<mimedb-app-<usb>xhci_mimedb 
+
+BUILD FAILURE:
+...failed updating 2 target(s)...
+...skipped 12 target(s)...
+...updated 1490 target(s)...
+!!! 2026-12-17T21:41:40Z FAILED in step 'pass1' rc=1

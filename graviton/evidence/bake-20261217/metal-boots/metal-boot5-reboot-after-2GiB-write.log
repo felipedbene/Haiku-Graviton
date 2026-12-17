@@ -1,0 +1,11 @@
+## metal-boot5-reboot-after-2GiB-write i-0bbc9f17828e1de3a t0=2026-12-17T23:01:53Z
+23:02:44 +21s ec2=[running	ok	ok] ssm=[Online	2026-12-17T22:59:50.357000+00:00] cmd=[ ]
+23:03:20 +57s ec2=[running	ok	ok] ssm=[Online	2026-12-17T22:59:50.357000+00:00] cmd=[ ]
+23:03:55 +93s ec2=[running	ok	ok] ssm=[Online	2026-12-17T22:59:50.357000+00:00] cmd=[ ]
+23:04:31 +128s ec2=[running	ok	ok] ssm=[Online	2026-12-17T22:59:50.357000+00:00] cmd=[ ]
+23:05:07 +164s ec2=[running	ok	ok] ssm=[Online	2026-12-17T22:59:50.357000+00:00] cmd=[ ]
+23:05:42 +200s ec2=[running	ok	ok] ssm=[Online	2026-12-17T22:59:50.357000+00:00] cmd=[ ]
+23:06:18 +235s ec2=[running	ok	ok] ssm=[Online	2026-12-17T22:59:50.357000+00:00] cmd=[ ]
+23:06:30 +271s ec2=[running	impaired	ok] ssm=[Online	2026-12-17T22:59:50.357000+00:00] cmd=[Success devmtime=1797548774 now=1797548785 ]
+SSM-ANSWER +271s (fresh boot: /dev created +261s)
+SetupEnvironment-lines: 0

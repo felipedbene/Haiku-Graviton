@@ -1,0 +1,49 @@
+== checkfs -c /boot (before)
+        546 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+== pkgman install aws_cli
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-17_22:35:58"
+[system] Cleaning up ...
+[system] Done.
+== aws
+/boot/system/bin/aws
+aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64
+== s3 cp (default CRT client) x5 of rust_bin-1.100.0~nightly_787af2b8c-2-arm64.hpkg (2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc)
+copy 1 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+copy 2 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+copy 3 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+copy 4 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+copy 5 rc=0 158087846 bytes 4s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+s3cp: 0 of 5 copies damaged
+== aws configure get preferred_transfer_client
+crt
+3faf51aab5d58dc2c9e4ad264f5fe6a0b757aeff714ce2fdb30af4508f796296  fatmkdir1283.sh
+== setsize1278 /boot/home/t 5 64 0 (mode 0, BFile::SetSize, system libbe)
+5e0ab9ccc1e4e323297e0cc33618f08bbf3ff79777829d6bc36b4e7baa787d8c  ./setsize1278
+bfile round 0: 0 bad words, 0 poison (of 8388608)
+bfile round 1: 0 bad words, 0 poison (of 8388608)
+bfile round 2: 0 bad words, 0 poison (of 8388608)
+bfile round 3: 0 bad words, 0 poison (of 8388608)
+bfile round 4: 0 bad words, 0 poison (of 8388608)
+bfile: 0/5 rounds leaked
+RESULT: clean
+rc=0
+== fatmkdir1283.sh minimal
+22:36:31 case=minimal/fatauto/512MiB (FAT16) raw=/dev/disk/virtual/files/3/raw
+22:36:32 case=minimal/fatauto/512MiB mkdir /fat1283/t (exists)
+RESULT minimal/fatauto/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY minimal/fatauto/512MiB remount: ./t listed exactly once
+INTEGRITY minimal/fatauto/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY minimal/fatauto/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+22:36:33 case=minimal/fatauto/512MiB done
+SUMMARY: PASS
+rc=0
+== checkfs -c /boot (after)
+        585 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+TESTS-DONE
