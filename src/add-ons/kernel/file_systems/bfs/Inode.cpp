@@ -347,7 +347,8 @@ Inode::Inode(Volume* volume, ino_t id)
 	fMap(NULL),
 	fHasAccessTime(false),
 	fGapFillStart(0),
-	fGapFillEnd(0)
+	fGapFillEnd(0),
+	fShrinkCount(0)
 {
 	PRINT(("Inode::Inode(volume = %p, id = %" B_PRIdINO ") @ %p\n",
 		volume, id, this));
@@ -385,7 +386,8 @@ Inode::Inode(Volume* volume, Transaction& transaction, ino_t id, mode_t mode,
 	fMap(NULL),
 	fHasAccessTime(false),
 	fGapFillStart(0),
-	fGapFillEnd(0)
+	fGapFillEnd(0),
+	fShrinkCount(0)
 {
 	PRINT(("Inode::Inode(volume = %p, transaction = %p, id = %" B_PRIdINO
 		") @ %p\n", volume, &transaction, id, this));
@@ -1580,10 +1582,67 @@ Inode::FindBlockRun(off_t pos, block_run& run, off_t& offset)
 }
 
 
+/*!	Reads \a _length bytes at \a pos into \a buffer.
+
+	A file that grows has its new blocks allocated, and its size raised, before
+	they are written: a write past the end zero-fills the gap and copies its
+	data afterwards, and a size increase in bfs_write_stat() zero-fills the new
+	range, both without fLock held (see WriteAt()). Until then the blocks hold
+	whatever was on the disk, which can be another file's deleted data, and a
+	read must never return it (issue 1275). WriteAt() and bfs_write_stat()
+	publish that range with BeginGapFill() in the same fLock section that
+	grows the file, and end it once it is written, so the read waits for a
+	range it overlaps.
+
+	The read itself cannot run under fLock (the file cache calls back into
+	bfs_read_pages()/bfs_io(), which read lock it), so the file can grow
+	again once the lock is dropped. The read is therefore limited to the size
+	seen under the lock: blocks that a later grow exposes lie above that size,
+	unless the file was shrunk in between and grown back over the range, which
+	fShrinkCount detects. A read that does not overlap a fill never waits.
+*/
 status_t
 Inode::ReadAt(off_t pos, uint8* buffer, size_t* _length)
 {
-	return file_cache_read(FileCache(), NULL, pos, buffer, _length);
+	if (pos < 0) {
+		*_length = 0;
+		return B_BAD_VALUE;
+	}
+
+	size_t length = *_length;
+
+	while (true) {
+		rw_lock_read_lock(&fLock);
+
+		off_t size = Size();
+		off_t end = pos + (off_t)length;
+		if (end < pos || end > size)
+			end = size;
+
+		if (pos < end && GapFillOverlaps(pos, end - pos)) {
+			rw_lock_read_unlock(&fLock);
+			WaitForGapFill();
+			continue;
+		}
+
+		int32 shrinkCount = atomic_get(&fShrinkCount);
+		rw_lock_read_unlock(&fLock);
+
+		if (pos >= end) {
+			*_length = 0;
+			return B_OK;
+		}
+
+		size_t bytes = (size_t)(end - pos);
+		status_t status = file_cache_read(FileCache(), NULL, pos, buffer,
+			&bytes);
+
+		if (atomic_get(&fShrinkCount) != shrinkCount)
+			continue;
+
+		*_length = bytes;
+		return status;
+	}
 }
 
 
@@ -1654,12 +1713,14 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
 		}
 
 		// Another writer may be zero-filling the gap it opened by writing
-		// past the end of the file (see below). Data written into that gap
-		// before the fill reaches it would be overwritten with zeros, so wait
-		// for the fill to finish. A writer that would start a fill of its own
-		// waits as well, as only one fill can be tracked at a time.
+		// past the end of the file, and then copying its data (see below).
+		// Data written into that range before the fill reaches it would be
+		// overwritten, so wait for the fill to finish. A writer that would
+		// grow the file waits as well, as only one fill can be tracked at a
+		// time.
 		if (GapFillOverlaps(pos, length)
-			|| (GapFillRunning() && pos > Size())) {
+			|| (GapFillRunning() && (uint64)pos + (uint64)length
+				> (uint64)Size())) {
 			writeLocker.Unlock();
 			WaitForGapFill();
 			writeLocker.Lock();
@@ -1698,31 +1759,35 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
 	// page writer's thread (see bfs_write_stat()). Once fLock is dropped,
 	// though, another thread can write into the gap, which is already within
 	// the file size, and the fill would then destroy its data (issue 1146).
-	// So the gap is published as being filled before fLock is dropped, and
-	// writers into it wait above until the fill is done.
-	bool fillGap = oldSize < pos;
-	if (fillGap)
-		BeginGapFill(oldSize, pos);
+	// And until the gap is filled and the data below is copied, the blocks
+	// of [oldSize, pos + length) hold stale disk contents that a reader must
+	// not see (issue 1275). So the whole new range is published as being
+	// filled before fLock is dropped, until the data is in the cache;
+	// writers into it wait above, and readers in ReadAt().
+	bool grown = (uint64)pos + (uint64)length > (uint64)oldSize;
+	if (grown)
+		BeginGapFill(oldSize, pos + length);
 
 	writeLocker.Unlock();
 
-	if (fillGap) {
+	if (oldSize < pos)
 		FillGapWithZeros(oldSize, pos);
-
-		writeLocker.Lock();
-		EndGapFill();
-		writeLocker.Unlock();
-	}
 
 	// If we don't want to write anything, we can now return (we may
 	// just have changed the file size using the position parameter)
-	if (length == 0)
-		return B_OK;
-
-	status_t status = file_cache_write(FileCache(), NULL, pos, buffer, _length);
+	status_t status = B_OK;
+	if (length > 0)
+		status = file_cache_write(FileCache(), NULL, pos, buffer, _length);
 
 	if (transaction.IsStarted())
 		WriteLockInTransaction(transaction);
+
+	if (grown) {
+		// A grown file always has a started transaction (see above), so
+		// fLock is write locked now, and stays so until it is done.
+		ASSERT(transaction.IsStarted());
+		EndGapFill();
+	}
 
 	return status;
 }
@@ -2469,8 +2534,11 @@ Inode::SetFileSize(Transaction& transaction, off_t size)
 			// fails, so we should shrink the stream to its former size
 			_ShrinkStream(transaction, oldSize);
 		}
-	} else
+	} else {
+		// Lets ReadAt() notice a shrink that its read raced with, see there.
+		atomic_add(&fShrinkCount, 1);
 		status = _ShrinkStream(transaction, size);
+	}
 
 	if (status < B_OK)
 		return status;

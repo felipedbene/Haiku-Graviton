@@ -300,7 +300,12 @@ private:
 				// by FillGapWithZeros() without fLock held (issue 1146); it is
 				// empty when no fill is running. Both fields are protected by
 				// fLock. fGapFillLock is write locked for the duration of the
-				// fill, so that a writer into the range can wait for it.
+				// fill, so that a writer into the range can wait for it. A
+				// write past the end of the file publishes all of the range
+				// it adds, its data included, until the data is in the cache,
+				// and ReadAt() waits for it too (issue 1275).
+			int32				fShrinkCount;
+				// incremented whenever the file shrinks, see ReadAt()
 			SinglyLinkedList<AttributeIterator> fIterators;
 };
 

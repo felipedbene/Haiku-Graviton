@@ -1,0 +1,10 @@
+   16 0xffff000002360000 0xffff000002394000     0          0 bfs
+== preadbench (cached 4 KiB pread), 5 runs
+preadbench: 1000000 x 4096-byte cached pread: 959 ns/call
+preadbench: 1000000 x 4096-byte cached pread: 957 ns/call
+preadbench: 1000000 x 4096-byte cached pread: 1967 ns/call
+preadbench: 1000000 x 4096-byte cached pread: 1551 ns/call
+preadbench: 1000000 x 4096-byte cached pread: 960 ns/call
+== readgap1275 mode 0: 5 rounds, 512 MiB gap, 2 readers
+readgap1275: 0 of 5 rounds leaked stale data (mode 0, size 512 MiB, readers 2, poison 512 MiB; 0 words leaked, 0 poison, 1647 reads)
+BENCH-DONE

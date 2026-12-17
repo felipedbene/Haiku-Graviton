@@ -1,0 +1,34 @@
+PANIC: VMCache::InsertPage(): there's already page 0xffff000015cfddc0 with cache offset 114192 in cache 0xffff00001db57550; inserting page 0xffff000015cfb0c0
+Welcome to Kernel Debugging Land...
+revision: hrev59996
+Thread 499 "readgap1275" running on CPU 0
+iframe 0xffff0000023f5cc7 (end = 0xffff0000023f5fff)
+stack trace for thread 0x1f3 "readgap1275"
+    kernel stack: 0xffff0000023f1000 to 0xffff0000023f6000
+      user stack: 0x0000002c39687000 to 0x0000002c3d687000
+frame            caller     <image>:function + offset
+ 0 ffff0000023f51f0 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff0000023f5240 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023f52b0 "�S?", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x150
+ 2 ffff0000023f52b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000023f5390 "�T?", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1c5da8, int32: -65536) + 0x9c
+ 3 ffff0000023f5390 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff0000023f54b0 (+ 288) ffff000000179fb4   <kernel_arm64> VMCache<0x23f54f0>::InsertPage(vm_page*: 0x826a4ffff0000, int64: 281479271612416) + 0x2b0
+ 5 ffff0000023f54f0 (+  64) ffff0000000826a4   <kernel_arm64> write_to_cache(file_cache_ref*: 0xffff0000023f58c0, void*: 0xffff0000000832ac, int64: 69074944, int32: 467795968, uint64: 0x1db5755000000000, uint64: 0x1be20000ffff0000, false, vm_page_reservation*: 0x0, uint64: 0x0 (0)) + 0x124
+ 6 ffff0000023f58c0 (+ 976) ffff0000000832ac   <kernel_arm64> do_cache_io(void*: 0xffff0000023f59b0, void*: 0xffff000000083acc, int64: -281474939004328, uint64: 0x0 (0), unsigned long*: 0x0, true) + 0x1c8
+ 7 ffff0000023f59b0 (+ 240) ffff000000083acc   <kernel_arm64> cache_io(void*: 0xffff0000023f5a10, void*: 0xffff0000021422d0, int64: 0, uint64: 0x20000000, unsigned long*: 0xffff00001c27bc58, true) + 0x4c
+ 8 ffff0000023f5a10 (+  96) ffff0000021422d0   <bfs> Inode<0x23f5a60>::FillGapWithZeros[clone .localalias] (int64: 149808171521605632, int64: 2028797247591743488) + 0x70
+ 9 ffff0000023f5a60 (+  80) ffff0000021439bc   <bfs> Inode<0x23f5ad0>::WriteAt[clone .localalias] (Transaction&: 0x215201cffff0000, int64: 44101484404473856, unsigned char const*: 0x87b0c0ffff0000, unsigned long*: 0x23f5b20ffff0000, false) + 0x22c
+10 ffff0000023f5ad0 (+ 112) ffff00000215201c   <bfs> bfs_write(fs_volume*: 0xffff0000023f5b40, fs_vnode*: 0xffff00000011fd44, void*: 0xffff0000009cae10, int64: 0, void const*: 0x0, unsigned long*: 0x20000000) + 0xb0
+11 ffff0000023f5b40 (+ 112) ffff00000011fd44   <kernel_arm64> common_user_io(int32: 37706656, int64: 2945630305452032, void*: 0x23f5c20ffff0000, uint64: 0x97ffff0000, false) + 0xd8
+12 ffff0000023f5ba0 (+  96) ffff0000000a7708   <kernel_arm64> syscall_dispatcher + 0xe38
+13 ffff0000023f5bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+14 ffff0000023f5cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000023f5cc7
+ELR=000001019d62b678 SPSR=0000000080000000
+LR =000001019d6ac7c8 SP  =0000002c3d686cc0 FP =0000002c3d686cc0
+ESR=0000000056000097 FAR =0000001ec1e34000
+15 0000002c3d686cc0 (+   0) 000001019d62b678   </boot/system/lib/libroot.so> _kern_write (nearest) + 0x04
+16 0000002c3d686cf0 (+  48) 0000017424129528   </boot/home/t/readgap1275> main + 0x268
+17 0000002c3d686fa0 (+ 688) 0000017424129950   </boot/home/t/readgap1275> _start + 0x50
+18 0000002c3d686fd0 (+  48) 0000002069fa7528   </boot/system/runtime_loader> runtime_loader + 0x128
+19 0000000000000000 (+   0) 000006077b724208   <commpage> commpage_thread_exit + 0x00
+
