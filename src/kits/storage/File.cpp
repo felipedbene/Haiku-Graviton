@@ -293,7 +293,10 @@ BFile::SetSize(off_t size)
 		return B_BAD_VALUE;
 	struct stat statData;
 	statData.st_size = size;
-	return set_stat(statData, B_STAT_SIZE | B_STAT_SIZE_INSECURE);
+	// No B_STAT_SIZE_INSECURE: the grown range must read as zeros, not as
+	// whatever deleted data was on the disk (#1278). The kernel strips the
+	// flag from userland masks anyway.
+	return set_stat(statData, B_STAT_SIZE);
 }
 
 
