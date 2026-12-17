@@ -931,8 +931,11 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
 
 				if (!page->busy_io) {
 					// A truncate removed the page while we copied: to anyone
-					// looking, the copy happened just before it. The check
-					// below for a shrunk cache ends the request here.
+					// looking, the copy happened just before it. If the cache
+					// is still shrunk, the check below ends the request
+					// here; if the file has been grown back meanwhile, the
+					// request goes on, and this page reads as the truncate's
+					// zeros -- the rest of it simply comes after the grow.
 					DEBUG_PAGE_ACCESS_START(page);
 					cache->FreeRemovedPage(page);
 					page = NULL;

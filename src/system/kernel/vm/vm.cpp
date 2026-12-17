@@ -3992,7 +3992,10 @@ fault_get_page(PageFaultContext& context)
 				// The cache was shrunk past the page while we read it in, and
 				// the page removed (VMCache::_FreePageRange()). Free it and
 				// look again; the restarted fault sees the new size.
-				cache->FreeRemovedPage(page);
+				// The page came out of our reservation, which is made once
+				// for all restarts, so it goes back into it: a fault that
+				// keeps losing its page-in to truncates must not run it dry.
+				cache->FreeRemovedPage(page, &context.reservation);
 				cache->ReleaseRefAndUnlock();
 				context.restart = true;
 				return B_OK;

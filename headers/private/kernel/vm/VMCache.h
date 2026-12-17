@@ -74,6 +74,8 @@ struct VMCachePagesTreeDefinition {
 typedef IteratableSplayTree<VMCachePagesTreeDefinition> VMCachePagesTree;
 
 
+struct vm_page_reservation;
+
 struct VMCache : public DoublyLinkedListLinkImpl<VMCache> {
 public:
 	typedef DoublyLinkedList<VMCache> ConsumerList;
@@ -116,7 +118,8 @@ public:
 									{ if (fPageEventWaiters != NULL)
 										_NotifyPageEvents(page, events); }
 	inline	void				MarkPageUnbusy(vm_page* page);
-			void				FreeRemovedPage(vm_page* page);
+			void				FreeRemovedPage(vm_page* page,
+									vm_page_reservation* reservation = NULL);
 
 			vm_page*			LookupPage(off_t offset);
 			void				InsertPage(vm_page* page, off_t offset);
