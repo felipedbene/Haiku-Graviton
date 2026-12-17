@@ -1,0 +1,1222 @@
+========================================================================
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: hrev59996
+Thread 546 "wiredtrunc1282" running on CPU 0
+iframe 0xffff0000023d7cc7 (end = 0xffff0000023d7fff)
+stack trace for thread 0x222 "wiredtrunc1282"
+    kernel stack: 0xffff0000023d3000 to 0xffff0000023d8000
+      user stack: 0x000001d1d5f37000 to 0x000001d1d9f37000
+frame            caller     <image>:function + offset
+ 0 ffff0000023d75f0 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff0000023d7640 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023d76b0 "�w=", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x150
+ 2 ffff0000023d76b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000023d7790 "�x=", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+ 3 ffff0000023d7790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff0000023d78b0 (+ 288) ffff00000017c07c   <kernel_arm64> VMCache<0x23d7930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c54c, unsigned long*: 0x0) + 0x218
+ 5 ffff0000023d7930 (+ 128) ffff00000017c54c   <kernel_arm64> VMCache<0x23d7990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+ 6 ffff0000023d7990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000023d79c0 (+  48) ffff00000214370c   <bfs> Inode<0x23d7a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff0000023d7a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000023d7aa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xdd19d360) + 0x104
+ 9 ffff0000023d7aa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff0000023d7ba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff0000023d7bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff0000023d7cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000023d7cc7
+ELR=0000018d2b8d56a8 SPSR=0000000000000000
+LR =0000018d2b95610c SP  =000001d1d9f36d70 FP =000001d1d9f36d70
+ESR=000000005600009d FAR =000001b93c3cd010
+13 000001d1d9f36d70 (+   0) 0000018d2b8d56a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 000001d1d9f36e10 (+ 160) 000000f0fb4a0090   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x530
+15 000001d1d9f36e60 (+  80) 000000f0fb49f854   </boot/home/w1282/wiredtrunc1282> main + 0x514
+16 000001d1d9f36fa0 (+ 320) 000000f0fb49fbb0   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+17 000001d1d9f36fd0 (+  48) 0000019d1f0a0528   </boot/system/runtime_loader> runtime_loader + 0x128
+18 0000000000000000 (+   0) 00000a5383528208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff0000023d7cc7 (end = 0xffff0000023d7fff)
+stack trace for thread 0x222 "wiredtrunc1282"
+    kernel stack: 0xffff0000023d3000 to 0xffff0000023d8000
+      user stack: 0x000001d1d5f37000 to 0x000001d1d9f37000
+frame            caller     <image>:function + offset
+ 0 ffff0000023d7330 (+ 336) ffff0000000e1ce4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff0000023d7350) + 0x24
+ 1 ffff0000023d7350 (+  32) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000023d73a0 (+  80) ffff0000000e1f94   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff0000023d7400 (+  96) ffff0000000e2158   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff0000023d7450, int32: 926384, char*: 0x328bf0ffff0000) + 0x138
+ 4 ffff0000023d7450 (+  80) ffff0000000e22b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000023d74b0 (+  96) ffff0000000e4c88   <kernel_arm64> ExpressionParser<0x23d7510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5a34ffff0000) + 0x1a0
+ 6 ffff0000023d7510 (+  96) ffff0000000e5a34   <kernel_arm64> ExpressionParser<0x23d7560>::EvaluateCommand[clone .localalias] (char const*: 0xe5de4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff0000023d7560 (+  80) ffff0000000e5de4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff0000023d7640 (+ 224) ffff0000000e02cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023d76b0 "�w=", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x1e4
+ 9 ffff0000023d76b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000023d7790 "�x=", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+10 ffff0000023d7790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+11 ffff0000023d78b0 (+ 288) ffff00000017c07c   <kernel_arm64> VMCache<0x23d7930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c54c, unsigned long*: 0x0) + 0x218
+12 ffff0000023d7930 (+ 128) ffff00000017c54c   <kernel_arm64> VMCache<0x23d7990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+13 ffff0000023d7990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000023d79c0 (+  48) ffff00000214370c   <bfs> Inode<0x23d7a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff0000023d7a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000023d7aa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xdd19d360) + 0x104
+16 ffff0000023d7aa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff0000023d7ba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff0000023d7bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff0000023d7cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000023d7cc7
+ELR=0000018d2b8d56a8 SPSR=0000000000000000
+LR =0000018d2b95610c SP  =000001d1d9f36d70 FP =000001d1d9f36d70
+ESR=000000005600009d FAR =000001b93c3cd010
+20 000001d1d9f36d70 (+   0) 0000018d2b8d56a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 000001d1d9f36e10 (+ 160) 000000f0fb4a0090   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x530
+22 000001d1d9f36e60 (+  80) 000000f0fb49f854   </boot/home/w1282/wiredtrunc1282> main + 0x514
+23 000001d1d9f36fa0 (+ 320) 000000f0fb49fbb0   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+24 000001d1d9f36fd0 (+  48) 0000019d1f0a0528   </boot/system/runtime_loader> runtime_loader + 0x128
+25 0000000000000000 (+   0) 00000a5383528208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 sem round 1: truncating
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 431 "wiredtrunc1282" running on CPU 0
+iframe 0xffff0000024d0cc7 (end = 0xffff0000024d0fff)
+stack trace for thread 0x1af "wiredtrunc1282"
+    kernel stack: 0xffff0000024cc000 to 0xffff0000024d1000
+      user stack: 0x00000170144ff000 to 0x00000170184ff000
+frame            caller     <image>:function + offset
+ 0 ffff0000024d05f0 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff0000024d0640 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000024d06b0 "�M", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x150
+ 2 ffff0000024d06b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000024d0790 "�M", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+ 3 ffff0000024d0790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff0000024d08b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x24d0930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+ 5 ffff0000024d0930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x24d0990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+ 6 ffff0000024d0990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000024d09c0 (+  48) ffff00000214370c   <bfs> Inode<0x24d0a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff0000024d0a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000024d0aa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xdd19dd20) + 0x104
+ 9 ffff0000024d0aa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff0000024d0ba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff0000024d0bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff0000024d0cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000024d0cc7
+ELR=0000013bf4a856a8 SPSR=0000000020000000
+LR =0000013bf4b0610c SP  =00000170184fed60 FP =00000170184fed60
+ESR=000000005600009d FAR =0000013bf4a7f340
+13 00000170184fed60 (+   0) 0000013bf4a856a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 00000170184fee00 (+ 160) 0000004747e46160   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x540
+15 00000170184fee50 (+  80) 0000004747e458b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+16 00000170184fefa0 (+ 336) 0000004747e45c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+17 00000170184fefd0 (+  48) 000000b83551e528   </boot/system/runtime_loader> runtime_loader + 0x128
+18 0000000000000000 (+   0) 00000a1ffe36e208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff0000024d0cc7 (end = 0xffff0000024d0fff)
+stack trace for thread 0x1af "wiredtrunc1282"
+    kernel stack: 0xffff0000024cc000 to 0xffff0000024d1000
+      user stack: 0x00000170144ff000 to 0x00000170184ff000
+frame            caller     <image>:function + offset
+ 0 ffff0000024d0330 (+ 336) ffff0000000e1ce4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff0000024d0350) + 0x24
+ 1 ffff0000024d0350 (+  32) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000024d03a0 (+  80) ffff0000000e1f94   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff0000024d0400 (+  96) ffff0000000e2158   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff0000024d0450, int32: 926384, char*: 0x328bf0ffff0000) + 0x138
+ 4 ffff0000024d0450 (+  80) ffff0000000e22b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000024d04b0 (+  96) ffff0000000e4c88   <kernel_arm64> ExpressionParser<0x24d0510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5a34ffff0000) + 0x1a0
+ 6 ffff0000024d0510 (+  96) ffff0000000e5a34   <kernel_arm64> ExpressionParser<0x24d0560>::EvaluateCommand[clone .localalias] (char const*: 0xe5de4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff0000024d0560 (+  80) ffff0000000e5de4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff0000024d0640 (+ 224) ffff0000000e02cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000024d06b0 "�M", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x1e4
+ 9 ffff0000024d06b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000024d0790 "�M", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+10 ffff0000024d0790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+11 ffff0000024d08b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x24d0930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+12 ffff0000024d0930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x24d0990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+13 ffff0000024d0990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000024d09c0 (+  48) ffff00000214370c   <bfs> Inode<0x24d0a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff0000024d0a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000024d0aa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xdd19dd20) + 0x104
+16 ffff0000024d0aa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff0000024d0ba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff0000024d0bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff0000024d0cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000024d0cc7
+ELR=0000013bf4a856a8 SPSR=0000000020000000
+LR =0000013bf4b0610c SP  =00000170184fed60 FP =00000170184fed60
+ESR=000000005600009d FAR =0000013bf4a7f340
+20 00000170184fed60 (+   0) 0000013bf4a856a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 00000170184fee00 (+ 160) 0000004747e46160   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x540
+22 00000170184fee50 (+  80) 0000004747e458b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+23 00000170184fefa0 (+ 336) 0000004747e45c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+24 00000170184fefd0 (+  48) 000000b83551e528   </boot/system/runtime_loader> runtime_loader + 0x128
+25 0000000000000000 (+   0) 00000a1ffe36e208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 mutex round 1: truncating
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 344 "wiredtrunc1282" running on CPU 1
+iframe 0xffff000002202cc7 (end = 0xffff000002202fff)
+stack trace for thread 0x158 "wiredtrunc1282"
+    kernel stack: 0xffff0000021fe000 to 0xffff000002203000
+      user stack: 0x0000014e97dc7000 to 0x0000014e9bdc7000
+frame            caller     <image>:function + offset
+ 0 ffff0000022025f0 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff000002202640 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000022026b0 "�' ", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x150
+ 2 ffff0000022026b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002202790 "�( ", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+ 3 ffff000002202790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff0000022028b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x2202930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+ 5 ffff000002202930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x2202990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+ 6 ffff000002202990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000022029c0 (+  48) ffff00000214370c   <bfs> Inode<0x2202a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff000002202a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002202aa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xa9d03f0) + 0x104
+ 9 ffff000002202aa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff000002202ba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff000002202bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff000002202cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002202cc7
+ELR=0000002f08afc6a8 SPSR=0000000020000000
+LR =0000002f08b7d10c SP  =0000014e9bdc6d40 FP =0000014e9bdc6d40
+ESR=000000005600009d FAR =0000002f08af6340
+13 0000014e9bdc6d40 (+   0) 0000002f08afc6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 0000014e9bdc6de0 (+ 160) 000000a85d38a290   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x670
+15 0000014e9bdc6e50 (+ 112) 000000a85d3898b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+16 0000014e9bdc6fa0 (+ 336) 000000a85d389c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+17 0000014e9bdc6fd0 (+  48) 00000256237f7528   </boot/system/runtime_loader> runtime_loader + 0x128
+18 0000000000000000 (+   0) 000005b774532208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff000002202cc7 (end = 0xffff000002202fff)
+stack trace for thread 0x158 "wiredtrunc1282"
+    kernel stack: 0xffff0000021fe000 to 0xffff000002203000
+      user stack: 0x0000014e97dc7000 to 0x0000014e9bdc7000
+frame            caller     <image>:function + offset
+ 0 ffff000002202330 (+ 336) ffff0000000e1ce4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff000002202350) + 0x24
+ 1 ffff000002202350 (+  32) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000022023a0 (+  80) ffff0000000e1f94   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff000002202400 (+  96) ffff0000000e2158   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff000002202450, int32: 926384, char*: 0x328bf0ffff0000) + 0x138
+ 4 ffff000002202450 (+  80) ffff0000000e22b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000022024b0 (+  96) ffff0000000e4c88   <kernel_arm64> ExpressionParser<0x2202510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5a34ffff0000) + 0x1a0
+ 6 ffff000002202510 (+  96) ffff0000000e5a34   <kernel_arm64> ExpressionParser<0x2202560>::EvaluateCommand[clone .localalias] (char const*: 0xe5de4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff000002202560 (+  80) ffff0000000e5de4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff000002202640 (+ 224) ffff0000000e02cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000022026b0 "�' ", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x1e4
+ 9 ffff0000022026b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002202790 "�( ", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+10 ffff000002202790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+11 ffff0000022028b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x2202930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+12 ffff000002202930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x2202990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+13 ffff000002202990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000022029c0 (+  48) ffff00000214370c   <bfs> Inode<0x2202a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff000002202a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002202aa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xa9d03f0) + 0x104
+16 ffff000002202aa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff000002202ba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff000002202bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff000002202cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002202cc7
+ELR=0000002f08afc6a8 SPSR=0000000020000000
+LR =0000002f08b7d10c SP  =0000014e9bdc6d40 FP =0000014e9bdc6d40
+ESR=000000005600009d FAR =0000002f08af6340
+20 0000014e9bdc6d40 (+   0) 0000002f08afc6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 0000014e9bdc6de0 (+ 160) 000000a85d38a290   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x670
+22 0000014e9bdc6e50 (+ 112) 000000a85d3898b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+23 0000014e9bdc6fa0 (+ 336) 000000a85d389c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+24 0000014e9bdc6fd0 (+  48) 00000256237f7528   </boot/system/runtime_loader> runtime_loader + 0x128
+25 0000000000000000 (+   0) 000005b774532208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 profiler round 1: truncating
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 343 "wiredtrunc1282" running on CPU 1
+iframe 0xffff000009fe7cc7 (end = 0xffff000009fe7fff)
+stack trace for thread 0x157 "wiredtrunc1282"
+    kernel stack: 0xffff000009fe3000 to 0xffff000009fe8000
+      user stack: 0x0000001d091f4000 to 0x0000001d0d1f4000
+frame            caller     <image>:function + offset
+ 0 ffff000009fe75f0 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff000009fe7640 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff000009fe76b0 "�w�	", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x150
+ 2 ffff000009fe76b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000009fe7790 "�x�	", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+ 3 ffff000009fe7790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff000009fe78b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x9fe7930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+ 5 ffff000009fe7930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x9fe7990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+ 6 ffff000009fe7990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff000009fe79c0 (+  48) ffff00000214370c   <bfs> Inode<0x9fe7a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff000009fe7a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000009fe7aa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xdd19de40) + 0x104
+ 9 ffff000009fe7aa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff000009fe7ba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff000009fe7bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff000009fe7cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000009fe7cc7
+ELR=000000f210d6a6a8 SPSR=0000000020000000
+LR =000000f210deb10c SP  =0000001d0d1f3d50 FP =0000001d0d1f3d50
+ESR=000000005600009d FAR =000000f210d64340
+13 0000001d0d1f3d50 (+   0) 000000f210d6a6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 0000001d0d1f3df0 (+ 160) 000000a8141c33b8   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x798
+15 0000001d0d1f3e50 (+  96) 000000a8141c28b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+16 0000001d0d1f3fa0 (+ 336) 000000a8141c2c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+17 0000001d0d1f3fd0 (+  48) 0000020616e66528   </boot/system/runtime_loader> runtime_loader + 0x128
+18 0000000000000000 (+   0) 000007538da3f208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff000009fe7cc7 (end = 0xffff000009fe7fff)
+stack trace for thread 0x157 "wiredtrunc1282"
+    kernel stack: 0xffff000009fe3000 to 0xffff000009fe8000
+      user stack: 0x0000001d091f4000 to 0x0000001d0d1f4000
+frame            caller     <image>:function + offset
+ 0 ffff000009fe7330 (+ 336) ffff0000000e1ce4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff000009fe7350) + 0x24
+ 1 ffff000009fe7350 (+  32) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff000009fe73a0 (+  80) ffff0000000e1f94   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff000009fe7400 (+  96) ffff0000000e2158   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff000009fe7450, int32: 926384, char*: 0x328bf0ffff0000) + 0x138
+ 4 ffff000009fe7450 (+  80) ffff0000000e22b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff000009fe74b0 (+  96) ffff0000000e4c88   <kernel_arm64> ExpressionParser<0x9fe7510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5a34ffff0000) + 0x1a0
+ 6 ffff000009fe7510 (+  96) ffff0000000e5a34   <kernel_arm64> ExpressionParser<0x9fe7560>::EvaluateCommand[clone .localalias] (char const*: 0xe5de4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff000009fe7560 (+  80) ffff0000000e5de4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff000009fe7640 (+ 224) ffff0000000e02cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff000009fe76b0 "�w�	", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x1e4
+ 9 ffff000009fe76b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000009fe7790 "�x�	", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+10 ffff000009fe7790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+11 ffff000009fe78b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x9fe7930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+12 ffff000009fe7930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x9fe7990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+13 ffff000009fe7990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff000009fe79c0 (+  48) ffff00000214370c   <bfs> Inode<0x9fe7a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff000009fe7a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000009fe7aa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xdd19de40) + 0x104
+16 ffff000009fe7aa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff000009fe7ba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff000009fe7bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff000009fe7cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000009fe7cc7
+ELR=000000f210d6a6a8 SPSR=0000000020000000
+LR =000000f210deb10c SP  =0000001d0d1f3d50 FP =0000001d0d1f3d50
+ESR=000000005600009d FAR =000000f210d64340
+20 0000001d0d1f3d50 (+   0) 000000f210d6a6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 0000001d0d1f3df0 (+ 160) 000000a8141c33b8   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x798
+22 0000001d0d1f3e50 (+  96) 000000a8141c28b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+23 0000001d0d1f3fa0 (+ 336) 000000a8141c2c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+24 0000001d0d1f3fd0 (+  48) 0000020616e66528   </boot/system/runtime_loader> runtime_loader + 0x128
+25 0000000000000000 (+   0) 000007538da3f208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 pwrite round 1
+wiredtrunc1282 pwrite round 11
+wiredtrunc1282 pwrite round 21
+USER: 1282 hunt: trunk pwrite hang, dumping stacks
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 1136 "kdl" running on CPU 1
+kdebug> bt 342
+iframe 0xffff0000021eecc7 (end = 0xffff0000021eefff)
+stack trace for thread 0x156 "wiredtrunc1282"
+    kernel stack: 0xffff0000021ea000 to 0xffff0000021ef000
+      user stack: 0x000000febbffe000 to 0x000000febfffe000
+frame            caller     <image>:function + offset
+ 0 ffff0000021ee880 (+ 208) ffff0000000b5a34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000021ee8b0 (+  48) ffff00000017c350   <kernel_arm64> VMCache<0x21ee930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x7c) + 0x28c
+ 2 ffff0000021ee930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x21ee990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+ 3 ffff0000021ee990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+ 4 ffff0000021ee9c0 (+  48) ffff00000214370c   <bfs> Inode<0x21eea00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 5 ffff0000021eea00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000021eeaa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0x87fbd0) + 0x104
+ 6 ffff0000021eeaa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+ 7 ffff0000021eeba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+ 8 ffff0000021eebd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+ 9 ffff0000021eecc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000021eecc7
+ELR=00000242272d66a8 SPSR=0000000020000000
+LR =000002422735710c SP  =000000febfffddb0 FP =000000febfffddb0
+ESR=000000005600009d FAR =0000008971062000
+10 000000febfffddb0 (+   0) 00000242272d66a8   11148:libroot.so_seg0rx@0x000002422728b000 + 0x4b6a8
+
+[*** READ FAULT at 0xfebfffddb0, pc: 0xffff000000188ff8 ***]
+kdebug> bt 344
+iframe 0xffff000002337cc7 (end = 0xffff000002337fff)
+iframe 0xffff000002336f68 (end = 0xffff0000023372a0)
+stack trace for thread 0x158 "wiredtrunc1282 pthread"
+    kernel stack: 0xffff000002333000 to 0xffff000002338000
+      user stack: 0x000000487087a000 to 0x00000048708ba000
+frame            caller     <image>:function + offset
+ 0 ffff000002336920 (+ 208) ffff0000000b5a34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff000002336950 (+  48) ffff0000000c47fc   <kernel_arm64> rw_lock_wait(rw_lock*: 0xffff000002336990, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xad51918ffff0000) + 0x6c
+ 2 ffff000002336990 (+  64) ffff0000000c4f60   <kernel_arm64> _rw_lock_read_lock + 0x98
+ 3 ffff0000023369c0 (+  48) ffff00000215037c   <bfs> bfs_io(fs_volume*: 0xffff0000023369f0, fs_vnode*: 0xffff000000141c40, void*: 0xffff00000ab57490, IORequest*: 0xffff000002336aa8) + 0x94
+ 4 ffff0000023369f0 (+  48) ffff000000141c40   <kernel_arm64> vfs_vnode_io.localalias + 0x40
+ 5 ffff000002336a50 (+  96) ffff00000014251c   <kernel_arm64> vfs_read_pages + 0xac
+ 6 ffff000002336bc0 (+ 368) ffff000000085938   <kernel_arm64> VMVnodeCache<0x2336c10>::Read[clone .localalias] (int64: 6161495658266624, generic_io_vec const*: 0x1acfa8ffff0000, uint64: 0xa5069a8ffff0000, uint32: 0xffff0000, unsigned long*: 0x8971063000) + 0x54
+ 7 ffff000002336c10 (+  80) ffff00000015e3d8   <kernel_arm64> vm_soft_fault[clone .localalias] (VMAddressSpace*: 0xffff000002336db0, uint64: 0xffff00000016792c, true, false, false, vm_page**: 0x2336ec000000089) + 0x9b8
+ 8 ffff000002336db0 (+ 416) ffff00000016792c   <kernel_arm64> vm_page_fault(uint64: 0xffff000002336e70, uint64: 0xffff0000001840ac, true, false, false, unsigned long*: 0xab7e84000000000) + 0x10c
+ 9 ffff000002336e70 (+ 192) ffff0000001840ac   <kernel_arm64> do_sync_handler + 0x68c
+10 ffff000002336f68 (+ 248) ffff00000018c024   <kernel_arm64> handle_el1h_sync + 0x9c
+iframe at 0xffff000002336f68
+ELR=ffff0000001a69c0 SPSR=0000000042000005
+LR =ffff00000015a998 SP  =ffff0000023372a0 FP =ffff0000023372a0
+ESR=0000000096000005 FAR =0000008971063000
+11 ffff0000023372a0 (+ 824) ffff0000001a69c0   <kernel_arm64> memcpy + 0x40
+12 ffff0000023374f0 (+ 592) ffff00000015f3fc   <kernel_arm64> user_memcpy.localalias + 0x78
+13 ffff000002337540 (+  80) ffff000000082790   <kernel_arm64> write_to_cache(file_cache_ref*: 0xffff000002337910, void*: 0xffff0000000832ac, int64: 1036288, int32: 1060864, uint64: 0xad5021800000000, uint64: 0x71065000ffff0000, true, vm_page_reservation*: 0x3, uint64: 0x3 (3)) + 0x210
+14 ffff000002337910 (+ 976) ffff0000000832ac   <kernel_arm64> do_cache_io(void*: 0xffff000002337a00, void*: 0xffff000000083acc, int64: -281474939782264, uint64: 0x8971062000, unsigned long*: 0x100000, true) + 0x1c8
+15 ffff000002337a00 (+ 240) ffff000000083acc   <kernel_arm64> cache_io(void*: 0xffff000002337a60, void*: 0xffff0000021439d8, int64: -281474794972928, uint64: 0x100000, unsigned long*: 0xffff000002337b20, false) + 0x4c
+16 ffff000002337a60 (+  96) ffff0000021439d8   <bfs> Inode<0x2337ad0>::WriteAt[clone .localalias] (Transaction&: 0x215201cffff0000, int64: 38275996922609664, unsigned char const*: 0xac06318ffff0000, unsigned long*: 0x2337b20ffff0000, false) + 0x248
+17 ffff000002337ad0 (+ 112) ffff00000215201c   <bfs> bfs_write(fs_volume*: 0xffff000002337b40, fs_vnode*: 0xffff00000011fd44, void*: 0xffff00000087fbd0, int64: 0, void const*: 0x0, unsigned long*: 0x100000) + 0xb0
+18 ffff000002337b40 (+ 112) ffff00000011fd44   <kernel_arm64> common_user_io(int32: 36928416, int64: 2945630305452032, void*: 0x2337c20ffff0000, uint64: 0x97ffff0000, false) + 0xd8
+19 ffff000002337ba0 (+  96) ffff0000000a7708   <kernel_arm64> syscall_dispatcher + 0xe38
+20 ffff000002337bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+21 ffff000002337cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002337cc7
+ELR=00000242272d6678 SPSR=0000000020000000
+LR =00000242273577c8 SP  =00000048708b9f90 FP =00000048708b9f90
+ESR=0000000056000097 FAR =00000067aa85a000
+22 00000048708b9f90 (+   0) 00000242272d6678   11148:libroot.so_seg0rx@0x000002422728b000 + 0x4b678
+
+[*** READ FAULT at 0x48708b9f90, pc: 0xffff000000188ff8 ***]
+kdebug> bt 345
+iframe 0xffff0000de8f3cc7 (end = 0xffff0000de8f3fff)
+stack trace for thread 0x159 "wiredtrunc1282 pthread"
+    kernel stack: 0xffff0000de8ef000 to 0xffff0000de8f4000
+      user stack: 0x000001eb26260000 to 0x000001eb262a0000
+frame            caller     <image>:function + offset
+ 0 ffff0000de8f3890 (+ 208) ffff0000000b5a34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000de8f38c0 (+  48) ffff00000017bd18   <kernel_arm64> VMCache<0xde8f3910>::WaitForPageEvents(vm_page*: 0x83868ffff0000, uint32: 0xffff0000, false) + 0x58
+ 2 ffff0000de8f3910 (+  80) ffff000000083868   <kernel_arm64> do_cache_io(void*: 0xffff0000de8f3a00, void*: 0xffff000000083acc, int64: -281471242781816, uint64: 0x8971062000, unsigned long*: 0x100000, true) + 0x784
+ 3 ffff0000de8f3a00 (+ 240) ffff000000083acc   <kernel_arm64> cache_io(void*: 0xffff0000de8f3a60, void*: 0xffff0000021439d8, int64: -281474794972928, uint64: 0x100000, unsigned long*: 0xffff0000de8f3b20, false) + 0x4c
+ 4 ffff0000de8f3a60 (+  96) ffff0000021439d8   <bfs> Inode<0xde8f3ad0>::WriteAt[clone .localalias] (Transaction&: 0x215201cffff0000, int64: 38275996922609664, unsigned char const*: 0xac06318ffff0000, unsigned long*: 0xde8f3b20ffff0000, false) + 0x248
+ 5 ffff0000de8f3ad0 (+ 112) ffff00000215201c   <bfs> bfs_write(fs_volume*: 0xffff0000de8f3b40, fs_vnode*: 0xffff00000011fd44, void*: 0xffff00000087fbd0, int64: 0, void const*: 0x0, unsigned long*: 0x100000) + 0xb0
+ 6 ffff0000de8f3b40 (+ 112) ffff00000011fd44   <kernel_arm64> common_user_io(int32: -561038432, int64: 2945630305452032, void*: 0xde8f3c20ffff0000, uint64: 0x97ffff0000, false) + 0xd8
+ 7 ffff0000de8f3ba0 (+  96) ffff0000000a7708   <kernel_arm64> syscall_dispatcher + 0xe38
+ 8 ffff0000de8f3bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+ 9 ffff0000de8f3cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000de8f3cc7
+ELR=00000242272d6678 SPSR=0000000020000000
+LR =00000242273577c8 SP  =000001eb2629ff90 FP =000001eb2629ff90
+ESR=0000000056000097 FAR =0000008970f66000
+10 000001eb2629ff90 (+   0) 00000242272d6678   11148:libroot.so_seg0rx@0x000002422728b000 + 0x4b678
+
+[*** READ FAULT at 0x1eb2629ff90, pc: 0xffff000000188ff8 ***]
+kdebug> reboot
+========================================================================
+wiredtrunc1282 mlock round 1
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 246 "wiredtrunc1282" running on CPU 1
+iframe 0xffff000002396cc7 (end = 0xffff000002396fff)
+stack trace for thread 0xf6 "wiredtrunc1282"
+    kernel stack: 0xffff000002392000 to 0xffff000002397000
+      user stack: 0x000001f8a847a000 to 0x000001f8ac47a000
+frame            caller     <image>:function + offset
+ 0 ffff0000023965f0 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff000002396640 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023966b0 "�g9", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x150
+ 2 ffff0000023966b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002396790 "�h9", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+ 3 ffff000002396790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff0000023968b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x2396930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+ 5 ffff000002396930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x2396990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+ 6 ffff000002396990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000023969c0 (+  48) ffff00000214370c   <bfs> Inode<0x2396a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff000002396a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002396aa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xac802d0) + 0x104
+ 9 ffff000002396aa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff000002396ba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff000002396bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff000002396cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002396cc7
+ELR=0000004c04c786a8 SPSR=0000000000000000
+LR =0000004c04cf910c SP  =000001f8ac479db0 FP =000001f8ac479db0
+ESR=000000005600009d FAR =000000599d380000
+13 000001f8ac479db0 (+   0) 0000004c04c786a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 000001f8ac479e50 (+ 160) 000001a3f98b39d4   </boot/home/w1282/wiredtrunc1282> main + 0x694
+15 000001f8ac479fa0 (+ 336) 000001a3f98b3c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+16 000001f8ac479fd0 (+  48) 000001a575d41528   </boot/system/runtime_loader> runtime_loader + 0x128
+17 0000000000000000 (+   0) 00000727a0968208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff000002396cc7 (end = 0xffff000002396fff)
+stack trace for thread 0xf6 "wiredtrunc1282"
+    kernel stack: 0xffff000002392000 to 0xffff000002397000
+      user stack: 0x000001f8a847a000 to 0x000001f8ac47a000
+frame            caller     <image>:function + offset
+ 0 ffff000002396330 (+ 336) ffff0000000e1ce4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff000002396350) + 0x24
+ 1 ffff000002396350 (+  32) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000023963a0 (+  80) ffff0000000e1f94   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff000002396400 (+  96) ffff0000000e2158   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff000002396450, int32: 926384, char*: 0x328bf0ffff0000) + 0x138
+ 4 ffff000002396450 (+  80) ffff0000000e22b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000023964b0 (+  96) ffff0000000e4c88   <kernel_arm64> ExpressionParser<0x2396510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5a34ffff0000) + 0x1a0
+ 6 ffff000002396510 (+  96) ffff0000000e5a34   <kernel_arm64> ExpressionParser<0x2396560>::EvaluateCommand[clone .localalias] (char const*: 0xe5de4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff000002396560 (+  80) ffff0000000e5de4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff000002396640 (+ 224) ffff0000000e02cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023966b0 "�g9", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x1e4
+ 9 ffff0000023966b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002396790 "�h9", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+10 ffff000002396790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+11 ffff0000023968b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x2396930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+12 ffff000002396930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x2396990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+13 ffff000002396990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000023969c0 (+  48) ffff00000214370c   <bfs> Inode<0x2396a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff000002396a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002396aa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xac802d0) + 0x104
+16 ffff000002396aa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff000002396ba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff000002396bd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff000002396cc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002396cc7
+ELR=0000004c04c786a8 SPSR=0000000000000000
+LR =0000004c04cf910c SP  =000001f8ac479db0 FP =000001f8ac479db0
+ESR=000000005600009d FAR =000000599d380000
+20 000001f8ac479db0 (+   0) 0000004c04c786a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 000001f8ac479e50 (+ 160) 000001a3f98b39d4   </boot/home/w1282/wiredtrunc1282> main + 0x694
+22 000001f8ac479fa0 (+ 336) 000001a3f98b3c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+23 000001f8ac479fd0 (+  48) 000001a575d41528   </boot/system/runtime_loader> runtime_loader + 0x128
+24 0000000000000000 (+   0) 00000727a0968208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 mlock round 1
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 340 "wiredtrunc1282" running on CPU 1
+iframe 0xffff000009f4ccc7 (end = 0xffff000009f4cfff)
+stack trace for thread 0x154 "wiredtrunc1282"
+    kernel stack: 0xffff000009f48000 to 0xffff000009f4d000
+      user stack: 0x000001f69f95d000 to 0x000001f6a395d000
+frame            caller     <image>:function + offset
+ 0 ffff000009f4c5f0 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff000009f4c640 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff000009f4c6b0 "���	", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x150
+ 2 ffff000009f4c6b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000009f4c790 "���	", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+ 3 ffff000009f4c790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff000009f4c8b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x9f4c930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+ 5 ffff000009f4c930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x9f4c990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+ 6 ffff000009f4c990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff000009f4c9c0 (+  48) ffff00000214370c   <bfs> Inode<0x9f4ca00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff000009f4ca00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000009f4caa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xac00630) + 0x104
+ 9 ffff000009f4caa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff000009f4cba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff000009f4cbd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff000009f4ccc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000009f4ccc7
+ELR=00000061b58b56a8 SPSR=0000000000000000
+LR =00000061b593610c SP  =000001f6a395cdb0 FP =000001f6a395cdb0
+ESR=000000005600009d FAR =00005d7a8ba4f6c0
+13 000001f6a395cdb0 (+   0) 00000061b58b56a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 000001f6a395ce50 (+ 160) 000001bfe8a829d4   </boot/home/w1282/wiredtrunc1282> main + 0x694
+15 000001f6a395cfa0 (+ 336) 000001bfe8a82c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+16 000001f6a395cfd0 (+  48) 00000088e1945528   </boot/system/runtime_loader> runtime_loader + 0x128
+17 0000000000000000 (+   0) 000009f8d90f2208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff000009f4ccc7 (end = 0xffff000009f4cfff)
+stack trace for thread 0x154 "wiredtrunc1282"
+    kernel stack: 0xffff000009f48000 to 0xffff000009f4d000
+      user stack: 0x000001f69f95d000 to 0x000001f6a395d000
+frame            caller     <image>:function + offset
+ 0 ffff000009f4c330 (+ 336) ffff0000000e1ce4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff000009f4c350) + 0x24
+ 1 ffff000009f4c350 (+  32) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff000009f4c3a0 (+  80) ffff0000000e1f94   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff000009f4c400 (+  96) ffff0000000e2158   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff000009f4c450, int32: 926384, char*: 0x328bf0ffff0000) + 0x138
+ 4 ffff000009f4c450 (+  80) ffff0000000e22b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff000009f4c4b0 (+  96) ffff0000000e4c88   <kernel_arm64> ExpressionParser<0x9f4c510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5a34ffff0000) + 0x1a0
+ 6 ffff000009f4c510 (+  96) ffff0000000e5a34   <kernel_arm64> ExpressionParser<0x9f4c560>::EvaluateCommand[clone .localalias] (char const*: 0xe5de4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff000009f4c560 (+  80) ffff0000000e5de4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff000009f4c640 (+ 224) ffff0000000e02cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff000009f4c6b0 "���	", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x1e4
+ 9 ffff000009f4c6b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000009f4c790 "���	", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+10 ffff000009f4c790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+11 ffff000009f4c8b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x9f4c930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+12 ffff000009f4c930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x9f4c990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+13 ffff000009f4c990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff000009f4c9c0 (+  48) ffff00000214370c   <bfs> Inode<0x9f4ca00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff000009f4ca00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000009f4caa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xac00630) + 0x104
+16 ffff000009f4caa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff000009f4cba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff000009f4cbd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff000009f4ccc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000009f4ccc7
+ELR=00000061b58b56a8 SPSR=0000000000000000
+LR =00000061b593610c SP  =000001f6a395cdb0 FP =000001f6a395cdb0
+ESR=000000005600009d FAR =00005d7a8ba4f6c0
+20 000001f6a395cdb0 (+   0) 00000061b58b56a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 000001f6a395ce50 (+ 160) 000001bfe8a829d4   </boot/home/w1282/wiredtrunc1282> main + 0x694
+22 000001f6a395cfa0 (+ 336) 000001bfe8a82c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+23 000001f6a395cfd0 (+  48) 00000088e1945528   </boot/system/runtime_loader> runtime_loader + 0x128
+24 0000000000000000 (+   0) 000009f8d90f2208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 rawread round 1
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 394 "wiredtrunc1282" running on CPU 0
+iframe 0xffff0000023cdcc7 (end = 0xffff0000023cdfff)
+stack trace for thread 0x18a "wiredtrunc1282"
+    kernel stack: 0xffff0000023c9000 to 0xffff0000023ce000
+      user stack: 0x00000061066ea000 to 0x000000610a6ea000
+frame            caller     <image>:function + offset
+ 0 ffff0000023cd5f0 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff0000023cd640 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023cd6b0 "��<", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x150
+ 2 ffff0000023cd6b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000023cd790 "��<", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+ 3 ffff0000023cd790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff0000023cd8b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x23cd930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+ 5 ffff0000023cd930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x23cd990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+ 6 ffff0000023cd990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000023cd9c0 (+  48) ffff00000214370c   <bfs> Inode<0x23cda00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff0000023cda00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000023cdaa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xdd19de40) + 0x104
+ 9 ffff0000023cdaa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff0000023cdba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff0000023cdbd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff0000023cdcc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000023cdcc7
+ELR=000000dda0e9e6a8 SPSR=0000000000000000
+LR =000000dda0f1f10c SP  =000000610a6e9db0 FP =000000610a6e9db0
+ESR=000000005600009d FAR =00000052c1abd000
+13 000000610a6e9db0 (+   0) 000000dda0e9e6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 000000610a6e9e50 (+ 160) 0000021937249558   </boot/home/w1282/wiredtrunc1282> main + 0x218
+15 000000610a6e9fa0 (+ 336) 0000021937249c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+16 000000610a6e9fd0 (+  48) 0000015ec003b528   </boot/system/runtime_loader> runtime_loader + 0x128
+17 0000000000000000 (+   0) 000007e2cc7c2208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff0000023cdcc7 (end = 0xffff0000023cdfff)
+stack trace for thread 0x18a "wiredtrunc1282"
+    kernel stack: 0xffff0000023c9000 to 0xffff0000023ce000
+      user stack: 0x00000061066ea000 to 0x000000610a6ea000
+frame            caller     <image>:function + offset
+ 0 ffff0000023cd330 (+ 336) ffff0000000e1ce4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff0000023cd350) + 0x24
+ 1 ffff0000023cd350 (+  32) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000023cd3a0 (+  80) ffff0000000e1f94   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff0000023cd400 (+  96) ffff0000000e2158   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff0000023cd450, int32: 926384, char*: 0x328bf0ffff0000) + 0x138
+ 4 ffff0000023cd450 (+  80) ffff0000000e22b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000023cd4b0 (+  96) ffff0000000e4c88   <kernel_arm64> ExpressionParser<0x23cd510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5a34ffff0000) + 0x1a0
+ 6 ffff0000023cd510 (+  96) ffff0000000e5a34   <kernel_arm64> ExpressionParser<0x23cd560>::EvaluateCommand[clone .localalias] (char const*: 0xe5de4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff0000023cd560 (+  80) ffff0000000e5de4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff0000023cd640 (+ 224) ffff0000000e02cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023cd6b0 "��<", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x1e4
+ 9 ffff0000023cd6b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000023cd790 "��<", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+10 ffff0000023cd790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+11 ffff0000023cd8b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x23cd930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+12 ffff0000023cd930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x23cd990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+13 ffff0000023cd990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000023cd9c0 (+  48) ffff00000214370c   <bfs> Inode<0x23cda00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff0000023cda00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000023cdaa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0xdd19de40) + 0x104
+16 ffff0000023cdaa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff0000023cdba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff0000023cdbd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff0000023cdcc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000023cdcc7
+ELR=000000dda0e9e6a8 SPSR=0000000000000000
+LR =000000dda0f1f10c SP  =000000610a6e9db0 FP =000000610a6e9db0
+ESR=000000005600009d FAR =00000052c1abd000
+20 000000610a6e9db0 (+   0) 000000dda0e9e6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 000000610a6e9e50 (+ 160) 0000021937249558   </boot/home/w1282/wiredtrunc1282> main + 0x218
+22 000000610a6e9fa0 (+ 336) 0000021937249c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+23 000000610a6e9fd0 (+  48) 0000015ec003b528   </boot/system/runtime_loader> runtime_loader + 0x128
+24 0000000000000000 (+   0) 000007e2cc7c2208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 sem round 1: truncating
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 373 "wiredtrunc1282" running on CPU 1
+iframe 0xffff00000235fcc7 (end = 0xffff00000235ffff)
+stack trace for thread 0x175 "wiredtrunc1282"
+    kernel stack: 0xffff00000235b000 to 0xffff000002360000
+      user stack: 0x00000205ddc5a000 to 0x00000205e1c5a000
+frame            caller     <image>:function + offset
+ 0 ffff00000235f5f0 (+ 336) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff00000235f640 (+  80) ffff0000000e0238   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff00000235f6b0 "��5", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x150
+ 2 ffff00000235f6b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff00000235f790 "��5", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+ 3 ffff00000235f790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+ 4 ffff00000235f8b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x235f930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+ 5 ffff00000235f930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x235f990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+ 6 ffff00000235f990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff00000235f9c0 (+  48) ffff00000214370c   <bfs> Inode<0x235fa00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff00000235fa00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff00000235faa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0x87fc30) + 0x104
+ 9 ffff00000235faa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff00000235fba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff00000235fbd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff00000235fcc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff00000235fcc7
+ELR=0000009129bd36a8 SPSR=0000000020000000
+LR =0000009129c5410c SP  =00000205e1c59d60 FP =00000205e1c59d60
+ESR=000000005600009d FAR =0000009129bcd340
+13 00000205e1c59d60 (+   0) 0000009129bd36a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 00000205e1c59e00 (+ 160) 000001521d29d160   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x540
+15 00000205e1c59e50 (+  80) 000001521d29c8b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+16 00000205e1c59fa0 (+ 336) 000001521d29cc70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+17 00000205e1c59fd0 (+  48) 000000dc0c8a9528   </boot/system/runtime_loader> runtime_loader + 0x128
+18 0000000000000000 (+   0) 000006e8c9905208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff00000235fcc7 (end = 0xffff00000235ffff)
+stack trace for thread 0x175 "wiredtrunc1282"
+    kernel stack: 0xffff00000235b000 to 0xffff000002360000
+      user stack: 0x00000205ddc5a000 to 0x00000205e1c5a000
+frame            caller     <image>:function + offset
+ 0 ffff00000235f330 (+ 336) ffff0000000e1ce4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff00000235f350) + 0x24
+ 1 ffff00000235f350 (+  32) ffff0000000de9e4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff00000235f3a0 (+  80) ffff0000000e1f94   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff00000235f400 (+  96) ffff0000000e2158   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff00000235f450, int32: 926384, char*: 0x328bf0ffff0000) + 0x138
+ 4 ffff00000235f450 (+  80) ffff0000000e22b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff00000235f4b0 (+  96) ffff0000000e4c88   <kernel_arm64> ExpressionParser<0x235f510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5a34ffff0000) + 0x1a0
+ 6 ffff00000235f510 (+  96) ffff0000000e5a34   <kernel_arm64> ExpressionParser<0x235f560>::EvaluateCommand[clone .localalias] (char const*: 0xe5de4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff00000235f560 (+  80) ffff0000000e5de4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff00000235f640 (+ 224) ffff0000000e02cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff00000235f6b0 "��5", char const*: 0xffff0000000e059c "�@�", std::__va_list: 0x324adc, int32: -65536) + 0x1e4
+ 9 ffff00000235f6b0 (+ 112) ffff0000000e059c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff00000235f790 "��5", char const*: 0xffff0000000e0a74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1abc60, int32: -65536) + 0x9c
+10 ffff00000235f790 (+ 224) ffff0000000e0a74   <kernel_arm64> panic + 0x94
+11 ffff00000235f8b0 (+ 288) ffff00000017c2dc   <kernel_arm64> VMCache<0x235f930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017c7ac, unsigned long*: 0x0) + 0x218
+12 ffff00000235f930 (+ 128) ffff00000017c7ac   <kernel_arm64> VMCache<0x235f990>::Resize[clone .localalias] (int64: 2329079160176640, int32: -65536) + 0x15c
+13 ffff00000235f990 (+  96) ffff000000084648   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff00000235f9c0 (+  48) ffff00000214370c   <bfs> Inode<0x235fa00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff00000235fa00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff00000235faa0, fs_vnode*: 0xffff0000001409c4, stat const*: 0x80, uint32: 0x87fc30) + 0x104
+16 ffff00000235faa0 (+ 160) ffff0000001409c4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff00000235fba0 (+ 256) ffff0000000a7660   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff00000235fbd0 (+  48) ffff000000184000   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff00000235fcc7 (+ 247) ffff00000018c458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff00000235fcc7
+ELR=0000009129bd36a8 SPSR=0000000020000000
+LR =0000009129c5410c SP  =00000205e1c59d60 FP =00000205e1c59d60
+ESR=000000005600009d FAR =0000009129bcd340
+20 00000205e1c59d60 (+   0) 0000009129bd36a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 00000205e1c59e00 (+ 160) 000001521d29d160   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x540
+22 00000205e1c59e50 (+  80) 000001521d29c8b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+23 00000205e1c59fa0 (+ 336) 000001521d29cc70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+24 00000205e1c59fd0 (+  48) 000000dc0c8a9528   </boot/system/runtime_loader> runtime_loader + 0x128
+25 0000000000000000 (+   0) 000006e8c9905208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 sem round 1: truncating
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 483 "wiredtrunc1282" running on CPU 1
+iframe 0xffff0000de8e4cc7 (end = 0xffff0000de8e4fff)
+stack trace for thread 0x1e3 "wiredtrunc1282"
+    kernel stack: 0xffff0000de8e0000 to 0xffff0000de8e5000
+      user stack: 0x0000019e3bc18000 to 0x0000019e3fc18000
+frame            caller     <image>:function + offset
+ 0 ffff0000de8e45f0 (+ 336) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff0000de8e4640 (+  80) ffff0000000e0638   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000de8e46b0 "�G��", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x150
+ 2 ffff0000de8e46b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000de8e4790 "�H��", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+ 3 ffff0000de8e4790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+ 4 ffff0000de8e48b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0xde8e4930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x0) + 0x218
+ 5 ffff0000de8e4930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0xde8e4990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+ 6 ffff0000de8e4990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000de8e49c0 (+  48) ffff00000214370c   <bfs> Inode<0xde8e4a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff0000de8e4a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000de8e4aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0xdd19d840) + 0x104
+ 9 ffff0000de8e4aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff0000de8e4ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff0000de8e4bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff0000de8e4cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000de8e4cc7
+ELR=00000024bea316a8 SPSR=0000000020000000
+LR =00000024beab210c SP  =0000019e3fc17d60 FP =0000019e3fc17d60
+ESR=000000005600009d FAR =00000024bea2b340
+13 0000019e3fc17d60 (+   0) 00000024bea316a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 0000019e3fc17e00 (+ 160) 0000014c8eb93160   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x540
+15 0000019e3fc17e50 (+  80) 0000014c8eb928b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+16 0000019e3fc17fa0 (+ 336) 0000014c8eb92c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+17 0000019e3fc17fd0 (+  48) 000001db2e9b9528   </boot/system/runtime_loader> runtime_loader + 0x128
+18 0000000000000000 (+   0) 00000a45c4388208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff0000de8e4cc7 (end = 0xffff0000de8e4fff)
+stack trace for thread 0x1e3 "wiredtrunc1282"
+    kernel stack: 0xffff0000de8e0000 to 0xffff0000de8e5000
+      user stack: 0x0000019e3bc18000 to 0x0000019e3fc18000
+frame            caller     <image>:function + offset
+ 0 ffff0000de8e4330 (+ 336) ffff0000000e20e4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff0000de8e4350) + 0x24
+ 1 ffff0000de8e4350 (+  32) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000de8e43a0 (+  80) ffff0000000e2394   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff0000de8e4400 (+  96) ffff0000000e2558   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff0000de8e4450, int32: 927408, char*: 0x329270ffff0000) + 0x138
+ 4 ffff0000de8e4450 (+  80) ffff0000000e26b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000de8e44b0 (+  96) ffff0000000e5088   <kernel_arm64> ExpressionParser<0xde8e4510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5e34ffff0000) + 0x1a0
+ 6 ffff0000de8e4510 (+  96) ffff0000000e5e34   <kernel_arm64> ExpressionParser<0xde8e4560>::EvaluateCommand[clone .localalias] (char const*: 0xe61e4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff0000de8e4560 (+  80) ffff0000000e61e4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff0000de8e4640 (+ 224) ffff0000000e06cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000de8e46b0 "�G��", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x1e4
+ 9 ffff0000de8e46b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000de8e4790 "�H��", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+10 ffff0000de8e4790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+11 ffff0000de8e48b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0xde8e4930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x0) + 0x218
+12 ffff0000de8e4930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0xde8e4990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+13 ffff0000de8e4990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000de8e49c0 (+  48) ffff00000214370c   <bfs> Inode<0xde8e4a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff0000de8e4a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000de8e4aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0xdd19d840) + 0x104
+16 ffff0000de8e4aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff0000de8e4ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff0000de8e4bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff0000de8e4cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000de8e4cc7
+ELR=00000024bea316a8 SPSR=0000000020000000
+LR =00000024beab210c SP  =0000019e3fc17d60 FP =0000019e3fc17d60
+ESR=000000005600009d FAR =00000024bea2b340
+20 0000019e3fc17d60 (+   0) 00000024bea316a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 0000019e3fc17e00 (+ 160) 0000014c8eb93160   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x540
+22 0000019e3fc17e50 (+  80) 0000014c8eb928b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+23 0000019e3fc17fa0 (+ 336) 0000014c8eb92c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+24 0000019e3fc17fd0 (+  48) 000001db2e9b9528   </boot/system/runtime_loader> runtime_loader + 0x128
+25 0000000000000000 (+   0) 00000a45c4388208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 mutex round 1: truncating
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 364 "wiredtrunc1282" running on CPU 1
+iframe 0xffff0000de8fdcc7 (end = 0xffff0000de8fdfff)
+stack trace for thread 0x16c "wiredtrunc1282"
+    kernel stack: 0xffff0000de8f9000 to 0xffff0000de8fe000
+      user stack: 0x000000b7ca1a3000 to 0x000000b7ce1a3000
+frame            caller     <image>:function + offset
+ 0 ffff0000de8fd5f0 (+ 336) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff0000de8fd640 (+  80) ffff0000000e0638   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000de8fd6b0 "�׏�", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x150
+ 2 ffff0000de8fd6b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000de8fd790 "�؏�", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+ 3 ffff0000de8fd790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+ 4 ffff0000de8fd8b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0xde8fd930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x0) + 0x218
+ 5 ffff0000de8fd930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0xde8fd990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+ 6 ffff0000de8fd990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000de8fd9c0 (+  48) ffff00000214370c   <bfs> Inode<0xde8fda00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff0000de8fda00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000de8fdaa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0xa8ff060) + 0x104
+ 9 ffff0000de8fdaa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff0000de8fdba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff0000de8fdbd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff0000de8fdcc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000de8fdcc7
+ELR=0000006285a766a8 SPSR=0000000020000000
+LR =0000006285af710c SP  =000000b7ce1a2d40 FP =000000b7ce1a2d40
+ESR=000000005600009d FAR =0000006285a70340
+13 000000b7ce1a2d40 (+   0) 0000006285a766a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 000000b7ce1a2de0 (+ 160) 000001634ae11290   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x670
+15 000000b7ce1a2e50 (+ 112) 000001634ae108b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+16 000000b7ce1a2fa0 (+ 336) 000001634ae10c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+17 000000b7ce1a2fd0 (+  48) 0000019a4b4ce528   </boot/system/runtime_loader> runtime_loader + 0x128
+18 0000000000000000 (+   0) 000009abfd1d1208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff0000de8fdcc7 (end = 0xffff0000de8fdfff)
+stack trace for thread 0x16c "wiredtrunc1282"
+    kernel stack: 0xffff0000de8f9000 to 0xffff0000de8fe000
+      user stack: 0x000000b7ca1a3000 to 0x000000b7ce1a3000
+frame            caller     <image>:function + offset
+ 0 ffff0000de8fd330 (+ 336) ffff0000000e20e4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff0000de8fd350) + 0x24
+ 1 ffff0000de8fd350 (+  32) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000de8fd3a0 (+  80) ffff0000000e2394   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff0000de8fd400 (+  96) ffff0000000e2558   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff0000de8fd450, int32: 927408, char*: 0x329270ffff0000) + 0x138
+ 4 ffff0000de8fd450 (+  80) ffff0000000e26b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000de8fd4b0 (+  96) ffff0000000e5088   <kernel_arm64> ExpressionParser<0xde8fd510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5e34ffff0000) + 0x1a0
+ 6 ffff0000de8fd510 (+  96) ffff0000000e5e34   <kernel_arm64> ExpressionParser<0xde8fd560>::EvaluateCommand[clone .localalias] (char const*: 0xe61e4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff0000de8fd560 (+  80) ffff0000000e61e4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff0000de8fd640 (+ 224) ffff0000000e06cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000de8fd6b0 "�׏�", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x1e4
+ 9 ffff0000de8fd6b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000de8fd790 "�؏�", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+10 ffff0000de8fd790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+11 ffff0000de8fd8b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0xde8fd930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x0) + 0x218
+12 ffff0000de8fd930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0xde8fd990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+13 ffff0000de8fd990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000de8fd9c0 (+  48) ffff00000214370c   <bfs> Inode<0xde8fda00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff0000de8fda00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000de8fdaa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0xa8ff060) + 0x104
+16 ffff0000de8fdaa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff0000de8fdba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff0000de8fdbd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff0000de8fdcc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000de8fdcc7
+ELR=0000006285a766a8 SPSR=0000000020000000
+LR =0000006285af710c SP  =000000b7ce1a2d40 FP =000000b7ce1a2d40
+ESR=000000005600009d FAR =0000006285a70340
+20 000000b7ce1a2d40 (+   0) 0000006285a766a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 000000b7ce1a2de0 (+ 160) 000001634ae11290   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x670
+22 000000b7ce1a2e50 (+ 112) 000001634ae108b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+23 000000b7ce1a2fa0 (+ 336) 000001634ae10c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+24 000000b7ce1a2fd0 (+  48) 0000019a4b4ce528   </boot/system/runtime_loader> runtime_loader + 0x128
+25 0000000000000000 (+   0) 000009abfd1d1208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 profiler round 1: truncating
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 365 "wiredtrunc1282" running on CPU 1
+iframe 0xffff000002355cc7 (end = 0xffff000002355fff)
+stack trace for thread 0x16d "wiredtrunc1282"
+    kernel stack: 0xffff000002351000 to 0xffff000002356000
+      user stack: 0x000001e794b63000 to 0x000001e798b63000
+frame            caller     <image>:function + offset
+ 0 ffff0000023555f0 (+ 336) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff000002355640 (+  80) ffff0000000e0638   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023556b0 "�W5", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x150
+ 2 ffff0000023556b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002355790 "�X5", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+ 3 ffff000002355790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+ 4 ffff0000023558b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0x2355930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x0) + 0x218
+ 5 ffff000002355930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0x2355990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+ 6 ffff000002355990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000023559c0 (+  48) ffff00000214370c   <bfs> Inode<0x2355a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff000002355a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002355aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0x87f9c0) + 0x104
+ 9 ffff000002355aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff000002355ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff000002355bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff000002355cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002355cc7
+ELR=0000003f50d5d6a8 SPSR=0000000020000000
+LR =0000003f50dde10c SP  =000001e798b62d50 FP =000001e798b62d50
+ESR=000000005600009d FAR =00007807c4781268
+13 000001e798b62d50 (+   0) 0000003f50d5d6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 000001e798b62df0 (+ 160) 00000047ccf3e3b8   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x798
+15 000001e798b62e50 (+  96) 00000047ccf3d8b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+16 000001e798b62fa0 (+ 336) 00000047ccf3dc70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+17 000001e798b62fd0 (+  48) 0000011c16676528   </boot/system/runtime_loader> runtime_loader + 0x128
+18 0000000000000000 (+   0) 000007c42189b208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff000002355cc7 (end = 0xffff000002355fff)
+stack trace for thread 0x16d "wiredtrunc1282"
+    kernel stack: 0xffff000002351000 to 0xffff000002356000
+      user stack: 0x000001e794b63000 to 0x000001e798b63000
+frame            caller     <image>:function + offset
+ 0 ffff000002355330 (+ 336) ffff0000000e20e4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff000002355350) + 0x24
+ 1 ffff000002355350 (+  32) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000023553a0 (+  80) ffff0000000e2394   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff000002355400 (+  96) ffff0000000e2558   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff000002355450, int32: 927408, char*: 0x329270ffff0000) + 0x138
+ 4 ffff000002355450 (+  80) ffff0000000e26b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000023554b0 (+  96) ffff0000000e5088   <kernel_arm64> ExpressionParser<0x2355510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5e34ffff0000) + 0x1a0
+ 6 ffff000002355510 (+  96) ffff0000000e5e34   <kernel_arm64> ExpressionParser<0x2355560>::EvaluateCommand[clone .localalias] (char const*: 0xe61e4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff000002355560 (+  80) ffff0000000e61e4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff000002355640 (+ 224) ffff0000000e06cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023556b0 "�W5", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x1e4
+ 9 ffff0000023556b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002355790 "�X5", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+10 ffff000002355790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+11 ffff0000023558b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0x2355930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x0) + 0x218
+12 ffff000002355930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0x2355990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+13 ffff000002355990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000023559c0 (+  48) ffff00000214370c   <bfs> Inode<0x2355a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff000002355a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002355aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0x87f9c0) + 0x104
+16 ffff000002355aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff000002355ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff000002355bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff000002355cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002355cc7
+ELR=0000003f50d5d6a8 SPSR=0000000020000000
+LR =0000003f50dde10c SP  =000001e798b62d50 FP =000001e798b62d50
+ESR=000000005600009d FAR =00007807c4781268
+20 000001e798b62d50 (+   0) 0000003f50d5d6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 000001e798b62df0 (+ 160) 00000047ccf3e3b8   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0x798
+22 000001e798b62e50 (+  96) 00000047ccf3d8b4   </boot/home/w1282/wiredtrunc1282> main + 0x574
+23 000001e798b62fa0 (+ 336) 00000047ccf3dc70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+24 000001e798b62fd0 (+  48) 0000011c16676528   </boot/system/runtime_loader> runtime_loader + 0x128
+25 0000000000000000 (+   0) 000007c42189b208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 mlock round 1
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 365 "wiredtrunc1282" running on CPU 1
+iframe 0xffff000002493cc7 (end = 0xffff000002493fff)
+stack trace for thread 0x16d "wiredtrunc1282"
+    kernel stack: 0xffff00000248f000 to 0xffff000002494000
+      user stack: 0x0000018be5ebd000 to 0x0000018be9ebd000
+frame            caller     <image>:function + offset
+ 0 ffff0000024935f0 (+ 336) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff000002493640 (+  80) ffff0000000e0638   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000024936b0 "�7I", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x150
+ 2 ffff0000024936b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002493790 "�8I", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+ 3 ffff000002493790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+ 4 ffff0000024938b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0x2493930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x0) + 0x218
+ 5 ffff000002493930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0x2493990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+ 6 ffff000002493990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000024939c0 (+  48) ffff00000214370c   <bfs> Inode<0x2493a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff000002493a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002493aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0xdd19df30) + 0x104
+ 9 ffff000002493aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff000002493ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff000002493bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff000002493cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002493cc7
+ELR=000000b56b23b6a8 SPSR=0000000000000000
+LR =000000b56b2bc10c SP  =0000018be9ebcdb0 FP =0000018be9ebcdb0
+ESR=000000005600009d FAR =0000009cd8dc7fc8
+13 0000018be9ebcdb0 (+   0) 000000b56b23b6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 0000018be9ebce50 (+ 160) 00000083a6adf9d4   </boot/home/w1282/wiredtrunc1282> main + 0x694
+15 0000018be9ebcfa0 (+ 336) 00000083a6adfc70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+16 0000018be9ebcfd0 (+  48) 0000016c4b82c528   </boot/system/runtime_loader> runtime_loader + 0x128
+17 0000000000000000 (+   0) 000006fabc3cb208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff000002493cc7 (end = 0xffff000002493fff)
+stack trace for thread 0x16d "wiredtrunc1282"
+    kernel stack: 0xffff00000248f000 to 0xffff000002494000
+      user stack: 0x0000018be5ebd000 to 0x0000018be9ebd000
+frame            caller     <image>:function + offset
+ 0 ffff000002493330 (+ 336) ffff0000000e20e4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff000002493350) + 0x24
+ 1 ffff000002493350 (+  32) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000024933a0 (+  80) ffff0000000e2394   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff000002493400 (+  96) ffff0000000e2558   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff000002493450, int32: 927408, char*: 0x329270ffff0000) + 0x138
+ 4 ffff000002493450 (+  80) ffff0000000e26b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000024934b0 (+  96) ffff0000000e5088   <kernel_arm64> ExpressionParser<0x2493510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5e34ffff0000) + 0x1a0
+ 6 ffff000002493510 (+  96) ffff0000000e5e34   <kernel_arm64> ExpressionParser<0x2493560>::EvaluateCommand[clone .localalias] (char const*: 0xe61e4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff000002493560 (+  80) ffff0000000e61e4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff000002493640 (+ 224) ffff0000000e06cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000024936b0 "�7I", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x1e4
+ 9 ffff0000024936b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002493790 "�8I", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+10 ffff000002493790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+11 ffff0000024938b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0x2493930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x0) + 0x218
+12 ffff000002493930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0x2493990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+13 ffff000002493990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000024939c0 (+  48) ffff00000214370c   <bfs> Inode<0x2493a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff000002493a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002493aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0xdd19df30) + 0x104
+16 ffff000002493aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff000002493ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff000002493bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff000002493cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002493cc7
+ELR=000000b56b23b6a8 SPSR=0000000000000000
+LR =000000b56b2bc10c SP  =0000018be9ebcdb0 FP =0000018be9ebcdb0
+ESR=000000005600009d FAR =0000009cd8dc7fc8
+20 0000018be9ebcdb0 (+   0) 000000b56b23b6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 0000018be9ebce50 (+ 160) 00000083a6adf9d4   </boot/home/w1282/wiredtrunc1282> main + 0x694
+22 0000018be9ebcfa0 (+ 336) 00000083a6adfc70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+23 0000018be9ebcfd0 (+  48) 0000016c4b82c528   </boot/system/runtime_loader> runtime_loader + 0x128
+24 0000000000000000 (+   0) 000006fabc3cb208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 rawread round 1
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 365 "wiredtrunc1282" running on CPU 0
+iframe 0xffff000002304cc7 (end = 0xffff000002304fff)
+stack trace for thread 0x16d "wiredtrunc1282"
+    kernel stack: 0xffff000002300000 to 0xffff000002305000
+      user stack: 0x000002140e362000 to 0x0000021412362000
+frame            caller     <image>:function + offset
+ 0 ffff0000023045f0 (+ 336) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff000002304640 (+  80) ffff0000000e0638   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023046b0 "�G0", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x150
+ 2 ffff0000023046b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002304790 "�H0", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+ 3 ffff000002304790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+ 4 ffff0000023048b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0x2304930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x0) + 0x218
+ 5 ffff000002304930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0x2304990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+ 6 ffff000002304990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000023049c0 (+  48) ffff00000214370c   <bfs> Inode<0x2304a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff000002304a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002304aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0xac12360) + 0x104
+ 9 ffff000002304aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff000002304ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff000002304bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff000002304cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002304cc7
+ELR=000000b89a1616a8 SPSR=0000000000000000
+LR =000000b89a1e210c SP  =0000021412361db0 FP =0000021412361db0
+ESR=000000005600009d FAR =000000594ce05000
+13 0000021412361db0 (+   0) 000000b89a1616a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 0000021412361e50 (+ 160) 000001baebcb8558   </boot/home/w1282/wiredtrunc1282> main + 0x218
+15 0000021412361fa0 (+ 336) 000001baebcb8c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+16 0000021412361fd0 (+  48) 000000bf995f3528   </boot/system/runtime_loader> runtime_loader + 0x128
+17 0000000000000000 (+   0) 0000088d53ca4208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff000002304cc7 (end = 0xffff000002304fff)
+stack trace for thread 0x16d "wiredtrunc1282"
+    kernel stack: 0xffff000002300000 to 0xffff000002305000
+      user stack: 0x000002140e362000 to 0x0000021412362000
+frame            caller     <image>:function + offset
+ 0 ffff000002304330 (+ 336) ffff0000000e20e4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff000002304350) + 0x24
+ 1 ffff000002304350 (+  32) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000023043a0 (+  80) ffff0000000e2394   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff000002304400 (+  96) ffff0000000e2558   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff000002304450, int32: 927408, char*: 0x329270ffff0000) + 0x138
+ 4 ffff000002304450 (+  80) ffff0000000e26b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000023044b0 (+  96) ffff0000000e5088   <kernel_arm64> ExpressionParser<0x2304510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5e34ffff0000) + 0x1a0
+ 6 ffff000002304510 (+  96) ffff0000000e5e34   <kernel_arm64> ExpressionParser<0x2304560>::EvaluateCommand[clone .localalias] (char const*: 0xe61e4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff000002304560 (+  80) ffff0000000e61e4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff000002304640 (+ 224) ffff0000000e06cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000023046b0 "�G0", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x1e4
+ 9 ffff0000023046b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002304790 "�H0", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+10 ffff000002304790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+11 ffff0000023048b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0x2304930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x0) + 0x218
+12 ffff000002304930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0x2304990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+13 ffff000002304990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000023049c0 (+  48) ffff00000214370c   <bfs> Inode<0x2304a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff000002304a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002304aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0xac12360) + 0x104
+16 ffff000002304aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff000002304ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff000002304bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff000002304cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002304cc7
+ELR=000000b89a1616a8 SPSR=0000000000000000
+LR =000000b89a1e210c SP  =0000021412361db0 FP =0000021412361db0
+ESR=000000005600009d FAR =000000594ce05000
+20 0000021412361db0 (+   0) 000000b89a1616a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 0000021412361e50 (+ 160) 000001baebcb8558   </boot/home/w1282/wiredtrunc1282> main + 0x218
+22 0000021412361fa0 (+ 336) 000001baebcb8c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+23 0000021412361fd0 (+  48) 000000bf995f3528   </boot/system/runtime_loader> runtime_loader + 0x128
+24 0000000000000000 (+   0) 0000088d53ca4208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 pwrite round 1
+wiredtrunc1282 pwrite round 11
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 366 "wiredtrunc1282" running on CPU 0
+iframe 0xffff0000de8f3cc7 (end = 0xffff0000de8f3fff)
+stack trace for thread 0x16e "wiredtrunc1282"
+    kernel stack: 0xffff0000de8ef000 to 0xffff0000de8f4000
+      user stack: 0x000000085f215000 to 0x0000000863215000
+frame            caller     <image>:function + offset
+ 0 ffff0000de8f35f0 (+ 336) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff0000de8f3640 (+  80) ffff0000000e0638   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000de8f36b0 "�7��", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x150
+ 2 ffff0000de8f36b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000de8f3790 "�8��", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+ 3 ffff0000de8f3790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+ 4 ffff0000de8f38b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0xde8f3930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0xe1) + 0x218
+ 5 ffff0000de8f3930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0xde8f3990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+ 6 ffff0000de8f3990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000de8f39c0 (+  48) ffff00000214370c   <bfs> Inode<0xde8f3a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff0000de8f3a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000de8f3aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0x87fb40) + 0x104
+ 9 ffff0000de8f3aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff0000de8f3ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff0000de8f3bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff0000de8f3cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000de8f3cc7
+ELR=000000f37d79c6a8 SPSR=0000000020000000
+LR =000000f37d81d10c SP  =0000000863214db0 FP =0000000863214db0
+ESR=000000005600009d FAR =00000af77fc32000
+13 0000000863214db0 (+   0) 000000f37d79c6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 0000000863214e50 (+ 160) 000000f846bd46e4   </boot/home/w1282/wiredtrunc1282> main + 0x3a4
+15 0000000863214fa0 (+ 336) 000000f846bd4c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+16 0000000863214fd0 (+  48) 0000017a1b255528   </boot/system/runtime_loader> runtime_loader + 0x128
+17 0000000000000000 (+   0) 00000792d1d77208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff0000de8f3cc7 (end = 0xffff0000de8f3fff)
+stack trace for thread 0x16e "wiredtrunc1282"
+    kernel stack: 0xffff0000de8ef000 to 0xffff0000de8f4000
+      user stack: 0x000000085f215000 to 0x0000000863215000
+frame            caller     <image>:function + offset
+ 0 ffff0000de8f3330 (+ 336) ffff0000000e20e4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff0000de8f3350) + 0x24
+ 1 ffff0000de8f3350 (+  32) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000de8f33a0 (+  80) ffff0000000e2394   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff0000de8f3400 (+  96) ffff0000000e2558   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff0000de8f3450, int32: 927408, char*: 0x329270ffff0000) + 0x138
+ 4 ffff0000de8f3450 (+  80) ffff0000000e26b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000de8f34b0 (+  96) ffff0000000e5088   <kernel_arm64> ExpressionParser<0xde8f3510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5e34ffff0000) + 0x1a0
+ 6 ffff0000de8f3510 (+  96) ffff0000000e5e34   <kernel_arm64> ExpressionParser<0xde8f3560>::EvaluateCommand[clone .localalias] (char const*: 0xe61e4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff0000de8f3560 (+  80) ffff0000000e61e4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff0000de8f3640 (+ 224) ffff0000000e06cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000de8f36b0 "�7��", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x1e4
+ 9 ffff0000de8f36b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000de8f3790 "�8��", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+10 ffff0000de8f3790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+11 ffff0000de8f38b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0xde8f3930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0xe1) + 0x218
+12 ffff0000de8f3930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0xde8f3990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+13 ffff0000de8f3990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000de8f39c0 (+  48) ffff00000214370c   <bfs> Inode<0xde8f3a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff0000de8f3a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000de8f3aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0x87fb40) + 0x104
+16 ffff0000de8f3aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff0000de8f3ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff0000de8f3bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff0000de8f3cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000de8f3cc7
+ELR=000000f37d79c6a8 SPSR=0000000020000000
+LR =000000f37d81d10c SP  =0000000863214db0 FP =0000000863214db0
+ESR=000000005600009d FAR =00000af77fc32000
+20 0000000863214db0 (+   0) 000000f37d79c6a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 0000000863214e50 (+ 160) 000000f846bd46e4   </boot/home/w1282/wiredtrunc1282> main + 0x3a4
+22 0000000863214fa0 (+ 336) 000000f846bd4c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+23 0000000863214fd0 (+  48) 0000017a1b255528   </boot/system/runtime_loader> runtime_loader + 0x128
+24 0000000000000000 (+   0) 00000792d1d77208   <commpage> commpage_thread_exit + 0x00
+kdebug> reboot
+========================================================================
+wiredtrunc1282 pwrite round 1
+wiredtrunc1282 pwrite round 11
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 426 "wiredtrunc1282" running on CPU 0
+iframe 0xffff000002497cc7 (end = 0xffff000002497fff)
+stack trace for thread 0x1aa "wiredtrunc1282"
+    kernel stack: 0xffff000002493000 to 0xffff000002498000
+      user stack: 0x0000016bfc62c000 to 0x0000016c0062c000
+frame            caller     <image>:function + offset
+ 0 ffff0000024975f0 (+ 336) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 1 ffff000002497640 (+  80) ffff0000000e0638   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000024976b0 "�wI", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x150
+ 2 ffff0000024976b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002497790 "�xI", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+ 3 ffff000002497790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+ 4 ffff0000024978b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0x2497930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x309) + 0x218
+ 5 ffff000002497930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0x2497990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+ 6 ffff000002497990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+ 7 ffff0000024979c0 (+  48) ffff00000214370c   <bfs> Inode<0x2497a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 8 ffff000002497a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002497aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0xac124b0) + 0x104
+ 9 ffff000002497aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+10 ffff000002497ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+11 ffff000002497bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff000002497cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002497cc7
+ELR=000001ab0e3016a8 SPSR=0000000020000000
+LR =000001ab0e38210c SP  =0000016c0062bdb0 FP =0000016c0062bdb0
+ESR=000000005600009d FAR =00003d6840436340
+13 0000016c0062bdb0 (+   0) 000001ab0e3016a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+14 0000016c0062be50 (+ 160) 00000095848216e4   </boot/home/w1282/wiredtrunc1282> main + 0x3a4
+15 0000016c0062bfa0 (+ 336) 0000009584821c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+16 0000016c0062bfd0 (+  48) 000001f1f9d97528   </boot/system/runtime_loader> runtime_loader + 0x128
+17 0000000000000000 (+   0) 000007fae21a7208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt
+iframe 0xffff000002497cc7 (end = 0xffff000002497fff)
+stack trace for thread 0x1aa "wiredtrunc1282"
+    kernel stack: 0xffff000002493000 to 0xffff000002498000
+      user stack: 0x0000016bfc62c000 to 0x0000016c0062c000
+frame            caller     <image>:function + offset
+ 0 ffff000002497330 (+ 336) ffff0000000e20e4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff000002497350) + 0x24
+ 1 ffff000002497350 (+  32) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000024973a0 (+  80) ffff0000000e2394   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff000002497400 (+  96) ffff0000000e2558   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff000002497450, int32: 927408, char*: 0x329270ffff0000) + 0x138
+ 4 ffff000002497450 (+  80) ffff0000000e26b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000024974b0 (+  96) ffff0000000e5088   <kernel_arm64> ExpressionParser<0x2497510>::_ParseCommandPipe[clone .localalias] (int&: 0xe5e34ffff0000) + 0x1a0
+ 6 ffff000002497510 (+  96) ffff0000000e5e34   <kernel_arm64> ExpressionParser<0x2497560>::EvaluateCommand[clone .localalias] (char const*: 0xe61e4ffff0000 "<???>", int&: 0x32c000ffff0000) + 0x368
+ 7 ffff000002497560 (+  80) ffff0000000e61e4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff000002497640 (+ 224) ffff0000000e06cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000024976b0 "�wI", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x32515c, int32: -65536) + 0x1e4
+ 9 ffff0000024976b0 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000002497790 "�xI", char const*: 0xffff0000000e0e74 "4B��SA��{Ҩ�_��{���", std::__va_list: 0x1ac460, int32: -65536) + 0x9c
+10 ffff000002497790 (+ 224) ffff0000000e0e74   <kernel_arm64> panic + 0x94
+11 ffff0000024978b0 (+ 288) ffff00000017c6dc   <kernel_arm64> VMCache<0x2497930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017cbac, unsigned long*: 0x309) + 0x218
+12 ffff000002497930 (+ 128) ffff00000017cbac   <kernel_arm64> VMCache<0x2497990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x15c
+13 ffff000002497990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+14 ffff0000024979c0 (+  48) ffff00000214370c   <bfs> Inode<0x2497a00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+15 ffff000002497a00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff000002497aa0, fs_vnode*: 0xffff000000140dc4, stat const*: 0x80, uint32: 0xac124b0) + 0x104
+16 ffff000002497aa0 (+ 160) ffff000000140dc4   <kernel_arm64> _user_write_stat + 0xf8
+17 ffff000002497ba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+18 ffff000002497bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+19 ffff000002497cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002497cc7
+ELR=000001ab0e3016a8 SPSR=0000000020000000
+LR =000001ab0e38210c SP  =0000016c0062bdb0 FP =0000016c0062bdb0
+ESR=000000005600009d FAR =00003d6840436340
+20 0000016c0062bdb0 (+   0) 000001ab0e3016a8   </boot/system/lib/libroot.so> _kern_write_stat (nearest) + 0x04
+21 0000016c0062be50 (+ 160) 00000095848216e4   </boot/home/w1282/wiredtrunc1282> main + 0x3a4
+22 0000016c0062bfa0 (+ 336) 0000009584821c70   </boot/home/w1282/wiredtrunc1282> _start + 0x50
+23 0000016c0062bfd0 (+  48) 000001f1f9d97528   </boot/system/runtime_loader> runtime_loader + 0x128
+24 0000000000000000 (+   0) 000007fae21a7208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 427
+iframe 0xffff000002427cc7 (end = 0xffff000002427fff)
+stack trace for thread 0x1ab "tail"
+    kernel stack: 0xffff000002423000 to 0xffff000002428000
+      user stack: 0x0000003e632cb000 to 0x0000003e672cb000
+frame            caller     <image>:function + offset
+ 0 ffff0000024279b0 (+ 208) ffff0000000b5e34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000024279e0 (+  48) ffff000000122b34   <kernel_arm64> fifo::Inode<0x2427a20>::WaitForReadRequest[clone .localalias] (fifo::ReadRequest&: 0x122cecffff0000) + 0xac
+ 2 ffff000002427a20 (+  64) ffff000000122cec   <kernel_arm64> fifo::Inode<0x2427aa0>::ReadDataFromBuffer[clone .localalias] (void*: 0x122f90ffff0000, unsigned long*: 0xa951780ffff0000, false, true, fifo::ReadRequest&: 0x2427b1000000000) + 0x88
+ 3 ffff000002427aa0 (+ 128) ffff000000122f90   <kernel_arm64> _ZN4fifoL9fifo_readEP9fs_volumeP8fs_vnodePvlS4_Pm + 0xb0
+ 4 ffff000002427b40 (+ 160) ffff000000120214   <kernel_arm64> common_user_io(int32: 37911456, int64: 2950268870131712, void*: 0x2427c20ffff0000, uint64: 0x95ffff0000, false) + 0x1a8
+ 5 ffff000002427ba0 (+  96) ffff0000000a7b40   <kernel_arm64> syscall_dispatcher + 0xe70
+ 6 ffff000002427bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+ 7 ffff000002427cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002427cc7
+ELR=000001e69006e668 SPSR=0000000020000000
+LR =000001e6900eeb9c SP  =0000003e672cad30 FP =0000003e672cad30
+ESR=0000000056000095 FAR =000001e7113bc0a0
+ 8 0000003e672cad30 (+   0) 000001e69006e668   13924:libroot.so_seg0rx@0x000001e690023000 + 0x4b668
+
+[*** READ FAULT at 0x3e672cad30, pc: 0xffff0000001897f8 ***]
+kdebug> bt 428
+iframe 0xffff000009f01cc7 (end = 0xffff000009f01fff)
+stack trace for thread 0x1ac "wiredtrunc1282 pthread"
+    kernel stack: 0xffff000009efd000 to 0xffff000009f02000
+      user stack: 0x00000142cd227000 to 0x00000142cd267000
+frame            caller     <image>:function + offset
+ 0 ffff000009f01620 (+ 208) ffff0000000b5e34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff000009f01650 (+  48) ffff0000000c4e24   <kernel_arm64> _mutex_lock(mutex*: 0xffff000009f016a0, void*: 0xffff0000000c6194) + 0xb8
+ 2 ffff000009f016a0 (+  80) ffff0000000c6194   <kernel_arm64> mutex_switch_from_read_lock.localalias + 0x94
+ 3 ffff000009f016d0 (+  48) ffff00000015c11c   <kernel_arm64> vm_area_get_locked_cache.localalias + 0x5c
+ 4 ffff000009f01720 (+  80) ffff00000015dfa8   <kernel_arm64> vm_soft_fault[clone .localalias] (VMAddressSpace*: 0xffff000009f018c0, uint64: 0xffff000000160a20, true, false, true, vm_page**: 0xffff0000) + 0x188
+ 5 ffff000009f018c0 (+ 416) ffff000000160a20   <kernel_arm64> lock_memory_etc.localalias + 0x418
+ 6 ffff000009f019d0 (+ 272) ffff000000083f38   <kernel_arm64> cache_io(void*: 0xffff000009f01a60, void*: 0xffff0000021439d8, int64: -281474794970176, uint64: 0x400000, unsigned long*: 0xffff000009f01b20, false) + 0x134
+ 7 ffff000009f01a60 (+ 144) ffff0000021439d8   <bfs> Inode<0x9f01ad0>::WriteAt[clone .localalias] (Transaction&: 0x215201cffff0000, int64: 774940953512181760, unsigned char const*: 0xac19930ffff0000, unsigned long*: 0x9f01b20ffff0000, false) + 0x248
+ 8 ffff000009f01ad0 (+ 112) ffff00000215201c   <bfs> bfs_write(fs_volume*: 0xffff000009f01b40, fs_vnode*: 0xffff000000120144, void*: 0xffff00000ac124b0, int64: 0, void const*: 0x0, unsigned long*: 0x400000) + 0xb0
+ 9 ffff000009f01b40 (+ 112) ffff000000120144   <kernel_arm64> common_user_io(int32: 166730656, int64: 2950028351963136, void*: 0x9f01c20ffff0000, uint64: 0x97ffff0000, false) + 0xd8
+10 ffff000009f01ba0 (+  96) ffff0000000a7b08   <kernel_arm64> syscall_dispatcher + 0xe38
+11 ffff000009f01bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+12 ffff000009f01cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000009f01cc7
+ELR=000001ab0e301678 SPSR=0000000020000000
+LR =000001ab0e3827c8 SP  =00000142cd266f90 FP =00000142cd266f90
+ESR=0000000056000097 FAR =000001304a693000
+13 00000142cd266f90 (+   0) 000001ab0e301678   </boot/system/lib/libroot.so> _kern_write (nearest) + 0x04
+14 00000142cd266fb0 (+  32) 0000009584821cfc   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0xdc
+15 00000142cd266fe0 (+  48) 000001ab0e3101ac   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x40
+16 0000000000000000 (+   0) 000007fae21a7208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 429
+iframe 0xffff000009f29cc7 (end = 0xffff000009f29fff)
+stack trace for thread 0x1ad "wiredtrunc1282 pthread"
+    kernel stack: 0xffff000009f25000 to 0xffff000009f2a000
+      user stack: 0x000000b8e9710000 to 0x000000b8e9750000
+frame            caller     <image>:function + offset
+ 0 ffff000009f29490 (+ 208) ffff0000000b5e34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff000009f294c0 (+  48) ffff0000000c4e24   <kernel_arm64> _mutex_lock(mutex*: 0xffff000009f29510, void*: 0xffff000000082878) + 0xb8
+ 2 ffff000009f29510 (+  80) ffff000000082878   <kernel_arm64> write_to_cache(file_cache_ref*: 0xffff000009f298e0, void*: 0xffff000000083634, int64: 0, int32: 3276800, uint64: 0xad5bce800000000, uint64: 0x20ffff0000, false, vm_page_reservation*: 0xe0000, uint64: 0x1304a6b3000, unsigned long*: 0x309000) + 0x2cc
+ 3 ffff000009f298e0 (+ 976) ffff000000083634   <kernel_arm64> do_cache_io(void*: 0xffff000009f299d0, void*: 0xffff000000083e50, int64: -281474809816184, uint64: 0x300000, unsigned long*: 0x100000, false) + 0x344
+ 4 ffff000009f299d0 (+ 240) ffff000000083e50   <kernel_arm64> cache_io(void*: 0xffff000009f29a60, void*: 0xffff0000021439d8, int64: -281474794970176, uint64: 0x300000, unsigned long*: 0xffff000009f29b20, false) + 0x4c
+ 5 ffff000009f29a60 (+ 144) ffff0000021439d8   <bfs> Inode<0x9f29ad0>::WriteAt[clone .localalias] (Transaction&: 0x215201cffff0000, int64: 774940953512181760, unsigned char const*: 0xac19930ffff0000, unsigned long*: 0x9f29b20ffff0000, false) + 0x248
+ 6 ffff000009f29ad0 (+ 112) ffff00000215201c   <bfs> bfs_write(fs_volume*: 0xffff000009f29b40, fs_vnode*: 0xffff000000120144, void*: 0xffff00000ac124b0, int64: 0, void const*: 0x0, unsigned long*: 0x300000) + 0xb0
+ 7 ffff000009f29b40 (+ 112) ffff000000120144   <kernel_arm64> common_user_io(int32: 166894496, int64: 2950028351963136, void*: 0x9f29c20ffff0000, uint64: 0x97ffff0000, false) + 0xd8
+ 8 ffff000009f29ba0 (+  96) ffff0000000a7b08   <kernel_arm64> syscall_dispatcher + 0xe38
+ 9 ffff000009f29bd0 (+  48) ffff000000184800   <kernel_arm64> do_sync_handler + 0x5e0
+10 ffff000009f29cc7 (+ 247) ffff00000018cc58   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000009f29cc7
+ELR=000001ab0e301678 SPSR=0000000020000000
+LR =000001ab0e3827c8 SP  =000000b8e974ff90 FP =000000b8e974ff90
+ESR=0000000056000097 FAR =000001e476eb9000
+11 000000b8e974ff90 (+   0) 000001ab0e301678   </boot/system/lib/libroot.so> _kern_write (nearest) + 0x04
+12 000000b8e974ffb0 (+  32) 0000009584821cfc   </boot/home/w1282/wiredtrunc1282> _start (nearest) + 0xdc
+13 000000b8e974ffe0 (+  48) 000001ab0e3101ac   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x40
+14 0000000000000000 (+   0) 000007fae21a7208   <commpage> commpage_thread_exit + 0x00
+kdebug> bt 430
+could not find thread 430
+kdebug> reboot
