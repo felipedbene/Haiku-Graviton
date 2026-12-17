@@ -153,6 +153,12 @@ for plat in linux haiku_host; do
 	other=$([ "$want_var" = LD_LIBRARY_PATH ] && echo LIBRARY_PATH || echo LD_LIBRARY_PATH)
 	check "[$plat] revendor leaves $other alone" grep -qx "$other=" "$T/calls"
 	check "[$plat] revendor points the data dir at the tree" has "$T/calls" "DATA=$T/data/system/data"
+	# --record reaches haiku-repo-publish (#1274 item 7)
+	: > "$T/calls"
+	env -u HG_HOST_PLATFORM HG_REPO_PUBLISH="$T/bin/repo-publish" \
+		"$TOOL" revendor --top "$T" --gen "$G" --record "$T/rec.sha256" > "$T/revendor-rec.log" 2>&1
+	check "[$plat] revendor --record rc 0" [ $? -eq 0 ]
+	check "[$plat] revendor passes --record on" has "$T/calls" "--exclude zstd --record $T/rec.sha256"
 
 	# revendor with no package tool must be fatal
 	mv "$G/objects/$plat" "$G/objects/$plat.x"
@@ -222,6 +228,48 @@ for plat in linux haiku_host; do
 			has "$T/ossh.log" "package: $G/objects/haiku_host/arm64/release/tools/package/package"
 	fi
 done
+
+# haiku-repo-publish revendor --record (#1274 item 7), executed with a fake
+# `package` tool: one line per re-stamped hpkg, `<sha before>  <sha after>
+# <name>`, nothing for a package that is already DeBeOS, a source package or an
+# excluded one, and an empty (but written) file when nothing is re-stamped.
+R="$W/record"
+mkdir -p "$R/dl" "$R/bin"
+cat > "$R/bin/package" <<'PKG'
+#!/usr/bin/env bash
+# list -i <f>: the vendor/packager lines; extract -C <d> <f>: the .PackageInfo;
+# create -C <d> <out>: the hpkg is its .PackageInfo.
+case "$1" in
+	list) sed -e 's/^vendor /vendor: /' -e 's/^packager /packager: /' "$3" ;;
+	extract) cp "$4" "$3/.PackageInfo" ;;
+	create) cp "$3/.PackageInfo" "$4" ;;
+esac
+PKG
+chmod +x "$R/bin/package"
+printf 'vendor "Haiku Project"\npackager "x"\n' > "$R/dl/gcc_syslibs-13-1-arm64.hpkg"
+printf 'vendor "Haiku Project"\npackager "y"\n' > "$R/dl/zlib-1-1-arm64.hpkg"
+printf 'vendor "DeBeOS"\npackager "DeBeOS <packages@debene.dev>"\n' > "$R/dl/bash-5-1-arm64.hpkg"
+printf 'vendor "Haiku Project"\n' > "$R/dl/bash-source-5-1.hpkg"
+printf 'vendor "Haiku Project"\n' > "$R/dl/openssl3-3-1-arm64.hpkg"
+want_gcc="$(sha256sum < "$R/dl/gcc_syslibs-13-1-arm64.hpkg" | cut -d' ' -f1)"
+want_zlib="$(sha256sum < "$R/dl/zlib-1-1-arm64.hpkg" | cut -d' ' -f1)"
+"$HERE/haiku-repo-publish" revendor --dir "$R/dl" --package-tool "$R/bin/package" \
+	--exclude openssl3 --record "$R/rec" > "$R/log" 2>&1
+check "record: revendor rc 0" [ $? -eq 0 ]
+after_gcc="$(sha256sum < "$R/dl/gcc_syslibs-13-1-arm64.hpkg" | cut -d' ' -f1)"
+after_zlib="$(sha256sum < "$R/dl/zlib-1-1-arm64.hpkg" | cut -d' ' -f1)"
+check "record: the re-stamp changed the bytes" [ "$after_gcc" != "$want_gcc" ]
+printf '%s  %s  %s\n%s  %s  %s\n' "$want_gcc" "$after_gcc" gcc_syslibs-13-1-arm64.hpkg \
+	"$want_zlib" "$after_zlib" zlib-1-1-arm64.hpkg > "$R/want"
+check "record: one line per re-stamped hpkg, before and after digests" cmp -s "$R/want" "$R/rec"
+cmp -s "$R/want" "$R/rec" || { echo "  record was:"; sed 's/^/    /' "$R/rec"; }
+"$HERE/haiku-repo-publish" revendor --dir "$R/dl" --package-tool "$R/bin/package" \
+	--exclude openssl3 --record "$R/rec2" > "$R/log2" 2>&1
+check "record: a second pass re-stamps nothing and writes an empty record" \
+	[ $? -eq 0 -a -f "$R/rec2" -a ! -s "$R/rec2" ]
+mkdir -p "$R/empty"
+"$HERE/haiku-repo-publish" revendor --dir "$R/empty" --package-tool "$R/bin/package" --record "$R/rec3" > "$R/log3" 2>&1
+check "record: an empty download/ still writes an empty record" [ $? -eq 0 -a -f "$R/rec3" -a ! -s "$R/rec3" ]
 
 # uname fallback: no BuildConfig -> uname -s (this host).
 mkdir -p "$W/nobc"

@@ -4847,6 +4847,27 @@ test('#1133: no role in the stack but the parity role can put (or strip) the par
   }
 });
 
+// ---- #1291: the parity driver reads the hpkg pool it hashes -----------------
+// pool_digests() (#1254, #1274 item 8) reads every pool hpkg with get-object
+// from the parity CodeBuild project. The deployed role had read on
+// import/haiku-ec2-native-* only (iam simulate-principal-policy on 2026-12-17:
+// GetObject on hpkg-pool/* implicitDeny), so the gate could never run.
+test('#1291: the parity project can read hpkg-pool/ objects, read-only', () => {
+  const t = synthNativeOven();
+  const parityStatements = policyDocuments(t)
+    .filter(({ statements }) => statements.some((s: any) => s.Sid === 'ParityDeleteOwnSnapshots'))
+    .flatMap(({ statements }) => statements);
+  const s = (x: unknown) => JSON.stringify(x);
+  const pool = parityStatements.filter((st: any) => /hpkg-pool/.test(s(st.Resource)));
+  expect(pool.map((st: any) => st.Sid)).toEqual(['ParityReadHpkgPool']);
+  expect(pool[0].Effect).toBe('Allow');
+  expect(pool[0].Action).toBe('s3:GetObject');
+  expect(pool[0].Condition).toBeUndefined();
+  const res = ([] as unknown[]).concat(pool[0].Resource);
+  expect(res).toHaveLength(1);
+  expect(s(res[0])).toMatch(/"\/hpkg-pool\/\*"\]\]\}$/);
+});
+
 test('#1133: the parity role cannot claim and delete a snapshot it did not create (review of PR 1157)', () => {
   const t = synthNativeOven();
   const region = config.region;

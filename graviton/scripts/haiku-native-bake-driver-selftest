@@ -24,15 +24,22 @@ What it pins, because each one is a way to leak an instance or pass a bad image:
     deadline, and always deletes both snapshots -- also one whose upload failed;
   * parity digests every pool hpkg on the CodeBuild host (one sequential
     stream each, never on a DeBeOS box: #1146) and hands exactly that sha256
-    list to the checker's --pool-sha256 (#1254); an unlistable, empty or
-    unreadable pool fails closed before any snapshot or host exists;
+    list to the checker's --pool-sha256 (#1254); the hpkgs and their versions
+    are the ones both bakes recorded at their sync (pool.etags, read with
+    --if-match), and both bakes' revendor records go to the checker too
+    (#1274 items 7, 8); a pool replaced between or after the syncs, a missing
+    record or an unreadable pool fails closed before any snapshot or host
+    exists; rc 1 without the checker's FAIL report is an error (#1276);
   * the stale sweep reaps only this pipeline's instances of the same mode older
     than the cutoff;
   * the builder AMI must carry builder-canonical=true;
   * watchdog-probe passes only when the box terminates by itself;
   * haiku-native-image-bake's pool --include list and must-have list are the
     ones in cross-build.yml (the two bakes must stage the same inputs, or the
-    parity gate compares different images), and it refuses a key outside import/.
+    parity gate compares different images), both list the pool's ETags around
+    the sync and keep revendor's record, and it refuses a key outside import/;
+  * haiku-pool-etags writes `<etag>  <name>` for the hpkgs only, sorted, and
+    fails on an empty or unreadable listing.
 
   --mutate   run the leak cases against a scratch copy of the driver with its
              `trap cleanup EXIT` removed and require them to FAIL, so this test
@@ -124,6 +131,12 @@ if isinstance(ans, list):
     json.dump(st, open(state_file, "w"))
     ans = ans[min(i, len(ans) - 1)]
 if isinstance(ans, dict):
+    if "file" in ans:
+        # `s3 cp <src> <dst>` writes dst; `s3api get-object ... <outfile>` its
+        # last argument.
+        pos = [a for a in clean if not a.startswith("-")]
+        dst = pos[3] if key.startswith("s3 cp") else clean[-1]
+        open(dst, "w").write(ans["file"])
     sys.stdout.write(ans.get("out", ""))
     sys.stderr.write(ans.get("err", ""))
     sys.exit(ans.get("rc", 0))
@@ -176,9 +189,12 @@ sys.exit(ans.get("rc", 0))
 '''
 
 
-POOL_LS = ("2026-12-16 18:29:50   36908694 amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg\n"
-           "2026-12-15 18:39:13   34623915 aws_cli-2.44.0-3-arm64.hpkg\n"
-           "2026-12-15 18:39:13        120 README.txt\n")
+# The pool ETags both bakes recorded at their sync (#1274 item 8), and the two
+# revendor records (#1274 item 7).
+POOL_ETAGS = ("c9093689c3102f333ca998a33b0a884f-5  amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg\n"
+              "57d424168e80420b323d6c7ddb439e91  aws_cli-2.44.0-3-arm64.hpkg\n")
+REV_NATIVE = "%s  %s  gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg\n" % ("a" * 64, "b" * 64)
+REV_CODEBUILD = "%s  %s  gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg\n" % ("a" * 64, "c" * 64)
 POOL_SHA256 = ("%s  amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg\n%s  aws_cli-2.44.0-3-arm64.hpkg\n"
                % (hashlib.sha256(b"ssm-agent-bytes").hexdigest(), hashlib.sha256(b"aws-cli-bytes").hexdigest()))
 
@@ -199,10 +215,16 @@ def base_scenario():
         "ssm:poll": [{"out": "running 123 1\n=== t pass1\n"}, {"out": "done 0 2\n=== t finished\n"}],
         "ssm:tail": {"out": "--- timings (s)\npass1 184\n", "rc": 0},
         "s3api head-object": str(ROOT_BYTES),
-        # The pool the parity gate digests (#1254): two hpkgs and a non-hpkg.
-        "s3 ls": {"out": POOL_LS},
-        "s3 cp#hpkg-pool/amazon_ssm_agent-": {"out": "ssm-agent-bytes"},
-        "s3 cp#hpkg-pool/aws_cli-": {"out": "aws-cli-bytes"},
+        # The pool the parity gate digests (#1254), at the versions the bakes
+        # synced: the native bake's records next to its raw, then each pool
+        # hpkg read with --if-match (#1274 items 7, 8).
+        "s3 cp#.pool.etags": {"file": POOL_ETAGS},
+        "s3 cp#.revendored.sha256": {"file": REV_NATIVE},
+        "s3api get-object#hpkg-pool/amazon_ssm_agent-": {"file": "ssm-agent-bytes", "out": "{}"},
+        "s3api get-object#hpkg-pool/aws_cli-": {"file": "aws-cli-bytes", "out": "{}"},
+        # The CodeBuild bake's records, beside its raw (the RawImage artifact).
+        "ref:pool.etags": POOL_ETAGS,
+        "ref:revendored.sha256": REV_CODEBUILD,
     }
 
 
@@ -227,6 +249,9 @@ def run_driver(mode, scenario, driver=DRIVER, extra_env=None, timeout=60):
     result = os.path.join(tmp, "result.env")
     ref = os.path.join(tmp, "haiku-ec2.raw")
     open(ref, "w").write("raw")
+    for n in ("pool.etags", "revendored.sha256"):
+        if scenario.get("ref:" + n) is not None:
+            open(os.path.join(tmp, n), "w").write(scenario["ref:" + n])
     env = dict(os.environ)
     env.update({
         "PATH": bindir + os.pathsep + env.get("PATH", ""),
@@ -593,8 +618,10 @@ def parity_common(calls, label):
     dels = " ".join(" ".join(a) for a in aws_calls(calls, "ec2 delete-snapshot"))
     check("snap-0000000000native" in dels and "snap-000000000000ref" in dels,
           "%s: both parity snapshots are deleted" % label)
+    # The only s3 cp calls are the native bake's two records, read to local files.
     uploads = [a for a in aws_calls(calls, "s3 cp")
-               if not (len(a) >= 4 and a[2].startswith("s3://work-bucket/hpkg-pool/") and a[3] == "-")]
+               if not (len(a) >= 4 and a[2].startswith("s3://work-bucket/import/haiku-ec2-native-")
+                       and not a[3].startswith("s3://"))]
     check(not aws_calls(calls, "ec2 import-snapshot") and not uploads
           and not aws_calls(calls, "s3 rm"), "%s: no VM Import, no reference upload" % label)
 
@@ -603,6 +630,9 @@ def case_parity_pass(driver):
     p, calls, res = run_driver("parity", parity_scenario("files: A 128, B 128\nPASS\nPARITY-RC 0\n", 0), driver,
                                {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
     check(p.returncode == 0 and res.get("PARITY") == "pass", "parity pass: exit 0, PARITY=pass (%s)" % p.stderr[-300:])
+    check("no hpkg holds a run of 1 MiB or more of zero bytes" in p.stdout
+          and "that bake's revendor record" in p.stdout,
+          "parity pass: the PASS line names the zero-run and revendor checks (#1276 review point 1)")
     run = aws_calls(calls, "ec2 run-instances")
     a = " ".join(run[0]) if run else ""
     check('"SnapshotId":"snap-0000000000native","VolumeSize":21' in a
@@ -679,71 +709,113 @@ def inline_payload_len(script):
     return len(base64.b64encode(script.encode()))
 
 
+def unpack(script, target):
+    """Run the box's own unpack line for $W/<target> on its payload."""
+    m = re.search(r"printf '%s' '([A-Za-z0-9+/=]+)' \| base64 -d \| python3 -c '([^']*)' > \"\$W/" + re.escape(target) + '"', script)
+    if not m:
+        return None
+    u = subprocess.run(["python3", "-c", m.group(2)], input=base64.b64decode(m.group(1)),
+                       capture_output=True)
+    return u.stdout if u.returncode == 0 else None
+
+
 def case_parity_pool(driver):
-    """#1254: the pool's digests are taken on THIS host and travel to the box."""
+    """#1254, #1274 items 7 and 8: the pool is hashed on THIS host, at the
+    versions the bakes synced, and the digests and both revendor records
+    travel to the box."""
     p, calls, res = run_driver("parity", parity_scenario("PASS\nPARITY-RC 0\n", 0), driver,
                                {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
-    reads = [a[2] for a in aws_calls(calls, "s3 cp")]
-    check(reads == ["s3://work-bucket/hpkg-pool/amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg",
-                    "s3://work-bucket/hpkg-pool/aws_cli-2.44.0-3-arm64.hpkg"],
-          "parity pool: every hpkg of the pool (and nothing else) is read on the CodeBuild host (%s)" % reads)
+    cps = [a[2] for a in aws_calls(calls, "s3 cp")]
+    check(cps == ["s3://work-bucket/import/haiku-ec2-native-1-x.pool.etags",
+                  "s3://work-bucket/import/haiku-ec2-native-1-x.revendored.sha256"],
+          "parity pool: the native bake's ETags and revendor record are read from next to its raw (%s)" % cps)
+    gets = [(a[a.index("--key") + 1], a[a.index("--if-match") + 1]) for a in aws_calls(calls, "s3api get-object")
+            if "--key" in a and "--if-match" in a]
+    check(gets == [("hpkg-pool/amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg", '"c9093689c3102f333ca998a33b0a884f-5"'),
+                   ("hpkg-pool/aws_cli-2.44.0-3-arm64.hpkg", '"57d424168e80420b323d6c7ddb439e91"')]
+          and len(gets) == len(aws_calls(calls, "s3api get-object")),
+          "parity pool: every hpkg the bakes recorded (and nothing else) is read with --if-match on its ETag (%s)" % gets)
+    check(not aws_calls(calls, "s3 ls"), "parity pool: the pool is not listed again at parity time")
     par = [c for c in calls if c.get("kind") == "parity"]
     script = par[0]["script"] if par else ""
-    m = re.search(r"printf '%s' '([A-Za-z0-9+/=]+)' \| base64 -d \| python3 -c '([^']*)' > \"\$W/pool.sha256\"", script)
-    got = None
-    if m:
-        # Run the box's own unpack line on the payload, as the box would.
-        u = subprocess.run(["python3", "-c", m.group(2)], input=base64.b64decode(m.group(1)),
-                           capture_output=True)
-        got = u.stdout.decode() if u.returncode == 0 else None
-    check(got == POOL_SHA256, "parity pool: the box unpacks exactly the pool's sha256 list (%r)" % got)
-    check('--pool-sha256 "$W/pool.sha256" /native-image /codebuild-image' in script,
-          "parity pool: the checker runs with --pool-sha256")
-    m = re.search(r"printf '%s' '([A-Za-z0-9+/=]+)' \| base64 -d \| python3 -c '([^']*)' > \"\$W/haiku-image-parity\"", script)
-    got = None
-    if m:
-        u = subprocess.run(["python3", "-c", m.group(2)], input=base64.b64decode(m.group(1)),
-                           capture_output=True)
-        got = u.stdout if u.returncode == 0 else None
+    got = unpack(script, "pool.sha256")
+    check(got == POOL_SHA256.encode(), "parity pool: the box unpacks exactly the pool's sha256 list (%r)" % got)
+    check(unpack(script, "revendored-native.sha256") == REV_NATIVE.encode()
+          and unpack(script, "revendored-codebuild.sha256") == REV_CODEBUILD.encode(),
+          "parity pool: the box unpacks both revendor records, native and CodeBuild")
+    check(re.sub(r"\\?\s+", " ", script).count(
+              'python3 "$W/haiku-image-parity" --pool-sha256 "$W/pool.sha256" '
+              '--revendored-a "$W/revendored-native.sha256" --revendored-b "$W/revendored-codebuild.sha256" '
+              '/native-image /codebuild-image') == 1,
+          "parity pool: the checker runs with --pool-sha256 and the records, native as A")
     with open(os.path.join(os.path.dirname(driver), "haiku-image-parity"), "rb") as f:
         tree_checker = f.read()
-    check(got == tree_checker, "parity pool: the box unpacks exactly this tree's haiku-image-parity")
+    check(unpack(script, "haiku-image-parity") == tree_checker,
+          "parity pool: the box unpacks exactly this tree's haiku-image-parity")
     check(p.returncode == 0 and inline_payload_len(script) <= INLINE_MAX,
           "parity pool: the request stays inline in ssm-run (%d of %d)" % (inline_payload_len(script), INLINE_MAX))
 
     # #1274 item 9: the same with a pool the size of the real one (92 hpkgs,
-    # distinct digests, names longer than the real ones' 29-character mean).
+    # distinct digests and ETags, names longer than the real ones' 29-character
+    # mean) and a revendor record per side.
     sc = parity_scenario("PASS\nPARITY-RC 0\n", 0)
     names = ["debeos_fixture_package_%02d-1.2.3-1-arm64.hpkg" % i for i in range(92)]
-    sc["s3 ls"] = {"out": "".join("2026-12-16 18:29:50   1000000 %s\n" % n for n in names)}
-    for k in [k for k in sc if k.startswith("s3 cp#hpkg-pool/")]:
+    etags = "".join("%s-%d  %s\n" % (hashlib.md5(n.encode()).hexdigest(), i % 9 + 1, n)
+                    for i, n in enumerate(names))
+    sc["s3 cp#.pool.etags"] = {"file": etags}
+    sc["ref:pool.etags"] = etags
+    for k in [k for k in sc if k.startswith("s3api get-object#hpkg-pool/")]:
         del sc[k]
     for n in names:
-        sc["s3 cp#hpkg-pool/" + n] = {"out": "bytes of " + n}
+        sc["s3api get-object#hpkg-pool/" + n] = {"file": "bytes of " + n, "out": "{}"}
     p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
     par = [c for c in calls if c.get("kind") == "parity"]
     script = par[0]["script"] if par else ""
     big = inline_payload_len(script)
+    # #1276 review point 2: say the real headroom, do not just claim 4 KiB.
     check(p.returncode == 0 and 0 < big <= INLINE_MAX - 4096,
-          "parity pool: with a 92-hpkg pool the request stays inline in ssm-run with 4 KiB to spare "
-          "(%d of %d)" % (big, INLINE_MAX))
+          "parity pool: a 92-hpkg pool stays inline in ssm-run, at least 4 KiB under the limit "
+          "(%d of %d bytes of base64: %d bytes, %.1f KiB, to spare)"
+          % (big, INLINE_MAX, INLINE_MAX - big, (INLINE_MAX - big) / 1024.0))
 
+    other = POOL_ETAGS.replace("57d424168e80420b323d6c7ddb439e91", "0123456789abcdef0123456789abcdef")
     for label, change, needle in (
-            ("unlistable", {"s3 ls": {"out": "", "err": "AccessDenied", "rc": 1}}, "cannot list s3://work-bucket/hpkg-pool/"),
-            ("empty", {"s3 ls": {"out": "2026-12-15 18:39:13        120 README.txt\n"}}, "no hpkg under"),
-            ("unreadable", {"s3 cp#hpkg-pool/aws_cli-": {"out": "", "err": "NoSuchKey", "rc": 1}},
-             "cannot read s3://work-bucket/hpkg-pool/aws_cli-2.44.0-3-arm64.hpkg")):
+            ("pool replaced between the two syncs", {"ref:pool.etags": other},
+             "synced different versions of s3://work-bucket/hpkg-pool/"),
+            ("pool file replaced after the syncs",
+             {"s3api get-object#hpkg-pool/aws_cli-": {"out": "", "err": "PreconditionFailed (412)", "rc": 254}},
+             "cannot read s3://work-bucket/hpkg-pool/aws_cli-2.44.0-3-arm64.hpkg as the bakes synced it"),
+            ("native raw without its ETags", {"s3 cp#.pool.etags": {"out": "", "err": "404", "rc": 1}},
+             "cannot read the native bake's s3://work-bucket/import/haiku-ec2-native-1-x.pool.etags"),
+            ("native raw without its revendor record", {"s3 cp#.revendored.sha256": {"out": "", "err": "404", "rc": 1}},
+             "import/haiku-ec2-native-1-x.revendored.sha256"),
+            ("RawImage without pool.etags", {"ref:pool.etags": None}, "the RawImage artifact must carry pool.etags"),
+            ("RawImage without revendored.sha256", {"ref:revendored.sha256": None},
+             "the RawImage artifact must carry it"),
+            ("bad ETag line", {"s3 cp#.pool.etags": {"file": "not an etag; rm -rf  x.hpkg\n"},
+                               "ref:pool.etags": "not an etag; rm -rf  x.hpkg\n"}, "bad ETag line"),
+            ("empty ETags", {"s3 cp#.pool.etags": {"file": ""}, "ref:pool.etags": ""}, "missing or empty")):
         sc = parity_scenario("PARITY-RC 0\n", 0)
         sc.update(change)
         p, calls, _ = run_driver("parity", sc, driver, {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
         check(p.returncode == 1 and needle in p.stderr and parity_nothing_created(calls),
-              "parity pool: an %s pool fails closed before any snapshot or host (%s)" % (label, p.stderr.strip()[-160:]))
+              "parity pool: %s fails closed before any snapshot or host (%s)" % (label, p.stderr.strip()[-170:]))
 
 
 def case_parity_fail(driver):
-    p, calls, res = run_driver("parity", parity_scenario("FAIL: package set differs\nPARITY-RC 1\n", 1), driver,
-                               {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    p, calls, res = run_driver("parity", parity_scenario(
+        "FAIL: 1 difference(s)\n  package only in A: x-1-1\nPARITY-RC 1\n", 1), driver,
+        {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
     check(p.returncode == 1 and res.get("PARITY") == "fail", "parity fail: a difference fails the action")
+    check("an hpkg holds a run of 1 MiB or more of zero bytes" in p.stderr and "revendor record" in p.stderr,
+          "parity fail: the FAIL line names the zero-run and revendor checks (#1276 review point 1)")
+    # #1276 review point 4: a checker that crashed also exits 1; without its
+    # FAIL report that is an error, not a verdict.
+    p2, _, res2 = run_driver("parity", parity_scenario(
+        "Traceback (most recent call last):\nKeyError: 'x'\nPARITY-RC 1\n", 1), driver,
+        {"RAW_S3_KEY": "import/haiku-ec2-native-1-x.raw"})
+    check(p2.returncode == 1 and res2.get("PARITY") == "error" and "a crash, not a verdict" in p2.stderr,
+          "parity crash: rc 1 without the checker's FAIL report is PARITY=error (%s)" % res2.get("PARITY"))
     parity_common(calls, "parity fail")
 
 
@@ -843,6 +915,29 @@ def case_image_bake_lists():
     check(bool(m3) and re.search(r"^\[default\]\ns3 =\n +preferred_transfer_client = classic$", cfg, re.M) is not None
           and src.count('aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/"') == 1,
           "image bake syncs the pool with aws-cli's classic client (one writer thread, #1254) (%r)" % cfg)
+    # #1274 item 8: both bakes record the pool's ETags right before and right
+    # after the sync, and fail when they differ.
+    for label, text in (("image bake", src), ("cross-build.yml", cb)):
+        lines = text.splitlines()
+        at = [i for i, l in enumerate(lines) if 'aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/"' in l]
+        et = [i for i, l in enumerate(lines) if "graviton/scripts/haiku-pool-etags" in l]
+        check(len(at) == 1 and len(et) == 2 and et[0] < at[0] < et[1]
+              and ".before" in lines[et[0]] and ".before" not in lines[et[1]]
+              and re.search(r'cmp -s "\$[A-Z_]+[^"]*\.before" "\$[A-Z_]+[^"]*"', text) is not None
+              and "changed while it was being synced" in text,
+              "%s: pool ETags are listed before and after the sync and compared (#1274 item 8)" % label)
+    # #1274 item 7: both bakes keep revendor's record, and hand it on.
+    check('revendor --top "$HAIKU_TOP" --gen "$GEN" \\\n\t--record "$WORK/revendored.sha256"' in src
+          and '--record "$HAIKU_TOP/revendored.sha256"' in cb,
+          "both bakes run revendor with --record")
+    check('"s3://$WORK_BUCKET/${RAW_S3_KEY%.raw}.pool.etags"' in src
+          and '"s3://$WORK_BUCKET/${RAW_S3_KEY%.raw}.revendored.sha256"' in src
+          and src.index("${RAW_S3_KEY%.raw}.pool.etags") > src.index('aws s3 cp "$RAW"'),
+          "image bake uploads both records next to the raw, after it")
+    art = cb[cb.index("\nartifacts:"):]
+    check(all(re.search(r"^    - %s$" % re.escape(n), art, re.M) for n in
+              ("haiku-ec2.raw", "pool.etags", "revendored.sha256")),
+          "cross-build.yml puts both records in the RawImage artifact")
     for v in ("ncursesFileName", "icuFileName"):
         check(("local %s = " % v) in cb and v in src, "force-add pin %s is guarded in both" % v)
     for tool in ("haiku-hpkg-provenance\" check-pool", "haiku-stage-local-packages",
@@ -935,6 +1030,37 @@ def case_image_bake_lists():
         shutil.rmtree(fakebin, ignore_errors=True)
 
 
+def case_pool_etags():
+    """haiku-pool-etags, executed against a fake aws (#1274 item 8)."""
+    tool = os.path.join(HERE, "haiku-pool-etags")
+    for label, listing, rc, want, needle in (
+            ("listing", 'hpkg-pool/b-1-1-arm64.hpkg\t"bbb-3"\nhpkg-pool/README.txt\t"r"\n'
+                        'hpkg-pool/a-1-1-arm64.hpkg\t"aaa"\nhpkg-pool/sub/x.hpkg\t"s"\n', 0,
+             "aaa  a-1-1-arm64.hpkg\nbbb-3  b-1-1-arm64.hpkg\n", "2 hpkg(s)"),
+            ("no hpkg", 'hpkg-pool/README.txt\t"r"\n', 0, None, "no hpkg under"),
+            ("empty prefix", "None\n", 0, None, "no hpkg under"),
+            ("list fails", "", 255, None, "cannot list"),
+            ("no etag", 'hpkg-pool/a-1-1-arm64.hpkg\t""\n', 0, None, "has no ETag")):
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "bin"))
+        open(os.path.join(d, "listing"), "w").write(listing)
+        open(os.path.join(d, "bin", "aws"), "w").write(
+            '#!/bin/bash\necho "$@" > "%s/argv"\ncat "%s/listing"\nexit %d\n' % (d, d, rc))
+        os.chmod(os.path.join(d, "bin", "aws"), 0o755)
+        out = os.path.join(d, "out")
+        p = subprocess.run(["bash", tool, "wb", "us-east-2", out], capture_output=True, text=True,
+                           env=dict(os.environ, PATH=os.path.join(d, "bin") + os.pathsep + os.environ["PATH"]))
+        argv = open(os.path.join(d, "argv")).read() if os.path.exists(os.path.join(d, "argv")) else ""
+        got = open(out).read() if os.path.exists(out) else None
+        if want is not None:
+            ok = (p.returncode == 0 and got == want and needle in p.stdout
+                  and "s3api list-objects-v2 --bucket wb --prefix hpkg-pool/ --region us-east-2" in argv)
+        else:
+            ok = p.returncode == 1 and got is None and needle in p.stderr
+        check(ok, "haiku-pool-etags (%s): rc %d, out %r, %s" % (label, p.returncode, got, (p.stdout + p.stderr).strip()))
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def case_openssh_make_retry():
     """Issue 1185 review: the -j16 cap and the serial retry in
     build-openssh-arm64.sh run on Haiku only. Execute that block with a fake
@@ -1021,6 +1147,7 @@ def main():
     case_watchdog_probe(DRIVER)
     print("== on-box haiku-native-image-bake")
     case_image_bake_lists()
+    case_pool_etags()
     case_openssh_make_retry()
     print("\n%s" % ("PASS" if not FAILURES else "FAIL: %d assertion(s)" % len(FAILURES)))
     return 1 if FAILURES else 0

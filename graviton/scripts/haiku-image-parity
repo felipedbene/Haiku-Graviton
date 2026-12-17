@@ -32,14 +32,31 @@ of system/packages that FILE names:
   * it differs from the pool on exactly ONE image: that copy is damaged, and the
     gate FAILS (exit 1). This is #1254's case, where the native image was holed
     and the CodeBuild one was not;
-  * it differs on BOTH images: the bake rewrote it on purpose. The revendor
-    step re-stamps the bootstrap packages in download/, gcc_syslibs for one
-    (haiku-bake-host-tools revendor). That is reported, not failed, the same
-    way size drift is.
+  * the bake rewrote it on purpose: the revendor step re-stamps the bootstrap
+    packages in download/, gcc_syslibs for one (haiku-bake-host-tools
+    revendor). Which packages it rewrote, and their bytes before and after, are
+    in its record (`haiku-repo-publish revendor --record`), one per image:
+    `--revendored-a FILE --revendored-b FILE` (#1274 item 7). A package in
+    image X's record must have entered revendor as the pool's bytes and must
+    be on X exactly as revendor wrote it, or the gate FAILS (exit 1); a match
+    is reported as rewritten and checked. A package that differs from the pool
+    and is NOT in that image's record fails as above, so a pool package the
+    bake did not rewrite can never pass as "rewritten", and damage of any kind
+    (zeros or not) to one revendor did rewrite is caught too.
+    Without the two records (a hand run), the old rule applies: a pool package
+    that differs from the pool on BOTH images is reported as rewritten, not
+    checked and not failed. The pipeline always passes the records.
+The record check also covers re-stamped packages the pool does not carry: on
+each image they must be byte for byte what revendor wrote.
 A FILE that matches no package on an image is an input error (exit 2), so a
 name mismatch cannot read as "nothing to check". Packages the bake builds
 itself (haiku, haiku_loader, ...) are not in the pool; they are counted as
 not in the pool.
+The pool digests the pipeline passes are those of the pool as the bakes synced
+it, not as it is when the gate runs (#1274 item 8): each bake records the
+ETag of every pool hpkg before and after its sync (haiku-pool-etags), and the
+driver hashes each pool hpkg with `get-object --if-match` on that ETag, so a
+pool file replaced after the bakes fails the gate closed.
 
 Zero runs (issue 1254)
 ----------------------
@@ -59,6 +76,13 @@ therefore scanned while it is hashed, and any run of at least ZERO_RUN_MIN
 (1 MiB) zero bytes FAILS the gate (exit 1), naming the package and the byte
 range. A manifest that carries no scan for a package (written before this
 existed) is an input error (exit 2), never a clean result.
+A run shorter than ZERO_RUN_MIN is NOT reported: a hole under 1 MiB in a
+package that neither the pool nor revendor's record covers passes this gate.
+The #1254 hole was 8 MiB (one aws-cli part); a smaller part size would make a
+smaller hole.
+
+An image with no hpkg in system/packages is not a DeBeOS image: that is an
+input error (exit 2), so two empty trees cannot PASS.
 
 Sources
 -------
@@ -102,10 +126,15 @@ Usage
   haiku-image-parity --json <A> <B>           machine-readable report on stdout
   haiku-image-parity --pool-sha256 pool.sha256 <A> <B>
                                               also check pool packages' bytes
+  haiku-image-parity --pool-sha256 pool.sha256 --revendored-a ra.sha256 \
+                     --revendored-b rb.sha256 <A> <B>
+                                              and what revendor rewrote
 Exit codes: 0 parity, 1 list/set or pool content difference or a zero run in
 an hpkg, 2 usage, tool or input error (including an unreadable directory, an
-unparsable listing, a bad manifest, a manifest without a zero-run scan and a
-pool list that names no package of an image).
+unparsable listing, a bad manifest, a manifest without a zero-run scan, an
+image with no packages, a pool list that names no package of an image, a bad
+revendor record, and any unexpected exception in this tool: an error is never
+read as a parity verdict).
 """
 
 import argparse
@@ -336,6 +365,9 @@ def manifest_of_tree(root, label):
             raise ParityError("%s: package %s present twice (%s, %s)" % (
                 label, info["name"], packages[info["name"]]["file"], n))
         packages[info["name"]] = info
+    if not packages:
+        raise ParityError("%s: no hpkg in %s -- not a DeBeOS image"
+                          % (label, PACKAGES_DIR))
     return {"format": MANIFEST_FORMAT, "source": label,
             "files": walk_tree(root), "packages": packages}
 
@@ -391,7 +423,7 @@ def validate_manifest(man, src):
         bad("format is not %r" % MANIFEST_FORMAT)
     if not isinstance(man.get("files"), dict) or not man["files"]:
         bad("no files")
-    if not isinstance(man.get("packages"), dict):
+    if not isinstance(man.get("packages"), dict) or not man["packages"]:
         bad("no packages")
     for n, p in man["packages"].items():
         if not isinstance(p, dict):
@@ -448,13 +480,42 @@ def load_pool_digests(path):
     return pool
 
 
+def load_revendored(path):
+    """Read a revendor record (haiku-repo-publish revendor --record):
+    {file name: (sha256 before, sha256 after)}. An empty file is valid (revendor
+    rewrote nothing); a malformed line, a missing file or a name listed twice
+    is an input error."""
+    rec = {}
+    try:
+        with open(path) as f:
+            lines = f.read().splitlines()
+    except OSError as e:
+        raise ParityError("revendor record %s: %s" % (path, e.strerror))
+    for i, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        m = re.fullmatch(r"([0-9a-f]{64})  ([0-9a-f]{64})  (\S+\.hpkg)", line)
+        if not m:
+            raise ParityError("revendor record %s:%d: not `<sha256 before>  "
+                              "<sha256 after>  <name>.hpkg`: %r" % (path, i, line))
+        if m.group(3) in rec:
+            raise ParityError("revendor record %s: %s listed twice"
+                              % (path, m.group(3)))
+        rec[m.group(3)] = (m.group(1), m.group(2))
+    return rec
+
+
+def _file_of(n, p):
+    return p.get("file") or "%s-%s.hpkg" % (n, p["version"])
+
+
 def pool_digests_of(man, pool, label):
     """{file name: sha256 on this image} for every package the pool names, and
     the sorted names of the packages it does not."""
     seen, other = {}, []
     for n in sorted(man["packages"]):
         p = man["packages"][n]
-        f = p.get("file") or "%s-%s.hpkg" % (n, p["version"])
+        f = _file_of(n, p)
         if f not in pool:
             other.append(f)
             continue
@@ -465,8 +526,9 @@ def pool_digests_of(man, pool, label):
     return seen, other
 
 
-def check_pool(a, b, pool):
-    """Returns (failures, report); see "Package content" in the module doc."""
+def check_pool(a, b, pool, revendored=None):
+    """Returns (failures, report); see "Package content" in the module doc.
+    revendored: None, or {"A": record, "B": record} from load_revendored."""
     sides = {}
     for side, man in (("A", a), ("B", b)):
         seen, other = pool_digests_of(man, pool, side)
@@ -477,29 +539,78 @@ def check_pool(a, b, pool):
                 % (side, len(man["packages"])))
         sides[side] = (seen, other)
     failures, rewritten = [], []
-    report = {s: {"checked": 0, "mismatched": 0, "unchecked": sides[s][1]}
+    report = {s: {"checked": 0, "mismatched": 0, "unchecked": sides[s][1],
+                  "revendored": 0}
               for s in sides}
     sa, sb = sides["A"][0], sides["B"][0]
     for f in sorted(set(sa) | set(sb)):
-        bad = [s for s, d in (("A", sa.get(f)), ("B", sb.get(f)))
-               if d is not None and d != pool[f]]
-        if f in sa and f in sb and len(bad) == 2:
-            rewritten.append(f)
-            continue
-        for s, d in (("A", sa.get(f)), ("B", sb.get(f))):
+        digests = (("A", sa.get(f)), ("B", sb.get(f)))
+        if revendored is None:
+            bad = [s for s, d in digests if d is not None and d != pool[f]]
+            if f in sa and f in sb and len(bad) == 2:
+                rewritten.append(f)
+                continue
+        for s, d in digests:
             if d is None:
                 continue
             report[s]["checked"] += 1
-            if s in bad:
+            rec = revendored[s].get(f) if revendored is not None else None
+            if rec is None:
+                if d != pool[f]:
+                    report[s]["mismatched"] += 1
+                    failures.append(
+                        "package content differs from the pool: %s: %s/%s "
+                        "(image %s, pool %s%s)" % (
+                            s, PACKAGES_DIR, f, d, pool[f],
+                            "; not in this image's revendor record"
+                            if revendored is not None else ""))
+                continue
+            before, after = rec
+            if before != pool[f]:
                 report[s]["mismatched"] += 1
                 failures.append(
-                    "package content differs from the pool: %s: %s/%s (image "
-                    "%s, pool %s)" % (s, PACKAGES_DIR, f, d, pool[f]))
+                    "revendor's input differs from the pool: %s: %s/%s "
+                    "(revendor read %s, pool %s)" % (s, PACKAGES_DIR, f,
+                                                     before, pool[f]))
+            elif d != after:
+                report[s]["mismatched"] += 1
+                failures.append(
+                    "package content differs from what revendor wrote: %s: "
+                    "%s/%s (image %s, revendor wrote %s)"
+                    % (s, PACKAGES_DIR, f, d, after))
+            else:
+                report[s]["revendored"] += 1
+                if f not in rewritten:
+                    rewritten.append(f)
     if not report["A"]["checked"] or not report["B"]["checked"]:
         raise ParityError("every package --pool-sha256 names differs from the "
                           "pool on both images; nothing was checked")
-    report["rewritten"] = rewritten
+    report["rewritten"] = sorted(rewritten)
+    report["records"] = revendored is not None
+    if revendored is not None:
+        failures.extend(check_revendored_off_pool(a, b, pool, revendored))
     return failures, report
+
+
+def check_revendored_off_pool(a, b, pool, revendored):
+    """Re-stamped packages the pool does not carry: each image's copy must be
+    exactly what that image's revendor wrote."""
+    failures = []
+    for side, man in (("A", a), ("B", b)):
+        for n in sorted(man["packages"]):
+            p = man["packages"][n]
+            f = _file_of(n, p)
+            rec = revendored[side].get(f)
+            if f in pool or rec is None:
+                continue
+            if not _is_sha256(p.get("sha256")):
+                raise ParityError("%s: no sha256 for %s" % (side, f))
+            if p["sha256"] != rec[1]:
+                failures.append(
+                    "package content differs from what revendor wrote: %s: "
+                    "%s/%s (image %s, revendor wrote %s; not a pool package)"
+                    % (side, PACKAGES_DIR, f, p["sha256"], rec[1]))
+    return failures
 
 
 def check_zero_runs(a, b):
@@ -511,7 +622,7 @@ def check_zero_runs(a, b):
         holed = 0
         for n in sorted(man["packages"]):
             p = man["packages"][n]
-            f = p.get("file") or "%s-%s.hpkg" % (n, p["version"])
+            f = _file_of(n, p)
             if "zero_runs" not in p:
                 raise ParityError("%s: no zero-run scan for %s (a manifest "
                                   "written before the scan existed?)" % (side, f))
@@ -545,14 +656,14 @@ def load_source(src):
 # --------------------------------------------------------------------------
 # comparing two manifests
 
-def compare(a, b, pool=None):
+def compare(a, b, pool=None, revendored=None):
     """Return the report dict. report["failures"] is the list of list/set
     differences, and with a pool of digest mismatches; empty means parity.
     report["drift"] is information only."""
     failures = []
     pool_report = None
     if pool is not None:
-        f, pool_report = check_pool(a, b, pool)
+        f, pool_report = check_pool(a, b, pool, revendored)
         failures.extend(f)
     f, zero_report = check_zero_runs(a, b)
     failures.extend(f)
@@ -636,9 +747,13 @@ def print_report(r, out=sys.stdout):
             p = r["pool"][side]
             w("  %s: %d package(s) checked, %d differ; %d not in the pool\n"
               % (side, p["checked"], p["mismatched"], len(p["unchecked"])))
-        w("  rewritten by the bake (differ from the pool on BOTH images, "
-          "information only): %s\n" % (", ".join(r["pool"]["rewritten"])
-                                        or "none"))
+        if r["pool"].get("records"):
+            w("  rewritten by revendor and checked against its record: %s\n"
+              % (", ".join(r["pool"]["rewritten"]) or "none"))
+        else:
+            w("  rewritten by the bake (differ from the pool on BOTH images, "
+              "information only; no revendor record given): %s\n"
+              % (", ".join(r["pool"]["rewritten"]) or "none"))
     z = r["zero_runs"]
     w("\nzero runs (>= %d bytes, every package): A: %d scanned, %d with a run; "
       "B: %d scanned, %d with a run\n" % (ZERO_RUN_MIN, z["A"]["scanned"],
@@ -650,9 +765,12 @@ def print_report(r, out=sys.stdout):
             w("  %s\n" % f)
     else:
         w("\nPASS: same file list, same package set and versions, same entry "
-          "names in every hpkg, no zero run in any hpkg%s\n" % (
-              ", and no pool package differs from the pool on one image only"
-              if r.get("pool") else ""))
+          "names in every hpkg, no zero run of %d bytes or more in any hpkg%s\n"
+          % (ZERO_RUN_MIN,
+             "" if not r.get("pool") else
+             ", and every pool package matches the pool or, if revendor "
+             "rewrote it, its record" if r["pool"].get("records") else
+             ", and no pool package differs from the pool on one image only"))
 
 
 def main(argv=None):
@@ -669,7 +787,28 @@ def main(argv=None):
     ap.add_argument("--pool-sha256", metavar="FILE",
                     help="sha256sum list of the hpkg pool: every package of "
                          "either image that it names must match it")
+    ap.add_argument("--revendored-a", metavar="FILE",
+                    help="A's revendor record (haiku-repo-publish revendor "
+                         "--record); needs --pool-sha256 and --revendored-b")
+    ap.add_argument("--revendored-b", metavar="FILE",
+                    help="B's revendor record")
     args = ap.parse_args(argv)
+    if (args.revendored_a is None) != (args.revendored_b is None):
+        ap.error("--revendored-a and --revendored-b go together")
+    if args.revendored_a is not None and not args.pool_sha256:
+        ap.error("--revendored-a/-b need --pool-sha256")
+    try:
+        return _main(args, ap)
+    except Exception:  # noqa: BLE001 -- see below
+        # An uncaught exception would exit 1, which reads as "the images
+        # differ" (#1276 review point 4). A bug in this tool is an error.
+        import traceback
+        sys.stderr.write("haiku-image-parity: internal error (exit 2, not a "
+                         "parity verdict):\n" + traceback.format_exc())
+        return 2
+
+
+def _main(args, ap):
     try:
         if args.manifest:
             if len(args.sources) != 1:
@@ -685,9 +824,13 @@ def main(argv=None):
         if len(args.sources) != 2:
             ap.error("need exactly two SRCs to compare")
         pool = load_pool_digests(args.pool_sha256) if args.pool_sha256 else None
+        revendored = None
+        if args.revendored_a is not None:
+            revendored = {"A": load_revendored(args.revendored_a),
+                          "B": load_revendored(args.revendored_b)}
         a = load_source(args.sources[0])
         b = load_source(args.sources[1])
-        r = compare(a, b, pool)
+        r = compare(a, b, pool, revendored)
     except (ParityError, OSError) as e:
         # never let a tool/input problem read as a parity verdict (exit 1)
         sys.stderr.write("haiku-image-parity: %s\n" % e)
