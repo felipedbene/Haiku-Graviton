@@ -23,9 +23,10 @@
  *         leaks a page, so a leaking kernel ends 16 pages up per round. The
  *         used page count is noisy (on c9g.metal-48xl the thread churn alone
  *         adds about 5 pages a round), so the growth over the rounds is
- *         compared with two control phases of as many rounds without the
- *         truncate, one before and one after. FAIL if the excess is above a
- *         quarter of 16 per round, or if any round made no orphan.
+ *         compared with two control phases of as many rounds that truncate
+ *         only after the unwire (no orphans), one before and one after. FAIL
+ *         if the excess is above a quarter of 16 per round, or if any round
+ *         made no orphan.
  *   wao   <dir> [rounds=50]    wire-after-orphan: one waiter wires the page,
  *         the file is truncated, then a second waiter in the same process and
  *         a third one in a child process (which touched the page before the
@@ -46,7 +47,8 @@
  *         freed by its I/O owner, by its last unwirer, and wired again from 0
  *         while its I/O is still in flight. FAIL if the used pages grow
  *         by more than rounds/4 + 64 beyond two control phases of rounds/2
- *         each without the truncate, one before and one after.
+ *         each with the I/O and the truncate but no wiring, one before and
+ *         one after.
  *
  * Exit status 0 = PASS, 1 = FAIL, 2 = setup error.
  * Builds on Haiku: gcc -O2 -Wall -o orphan1282 orphan1282.c
@@ -221,8 +223,8 @@ leak_phase(int rounds, int control, long* _orphans, long* _posted,
 			die("ftruncate");
 
 		/* Still mapped: an orphan, not a freed page. (A freed, unmapped page
-		 * would fault past EOF here.) In a control phase there is no
-		 * truncate, so these are just the file's pages. */
+		 * would fault past EOF here.) A control phase truncates only after
+		 * the unwire below, so these are still the file's pages. */
 		int roundOrphans = 0;
 		for (int i = 0; i < WAITERS; i++) {
 			char expected = 'A' + (char)((i + 1) % 26);
@@ -241,6 +243,9 @@ leak_phase(int rounds, int control, long* _orphans, long* _posted,
 			if (waiters[i].result == 0 && !control)
 				(*_posted)++;
 		}
+		/* the control's truncate: the same pages freed, none wired */
+		if (control && ftruncate(fd, 0) != 0)
+			die("ftruncate");
 		finish_round(fd, map, pages);
 
 		if (roundOrphans != WAITERS) {
@@ -262,8 +267,8 @@ leak_phase(int rounds, int control, long* _orphans, long* _posted,
 
 /* The used page count is noisy: on c9g.metal-48xl it grows by about 5 pages
  * a round with this thread churn alone, no truncate (seen on hardware). So
- * the orphan phase is compared with control phases of the same rounds
- * without the truncate, one before and one after it. */
+ * the orphan phase is compared with control phases of the same rounds that
+ * truncate only after the unwire, one before and one after it. */
 static int
 run_leak(int rounds)
 {
@@ -560,27 +565,31 @@ iobusy_phase(int rounds, int control, struct iobusy_counts* counts)
 		sStop = 0;
 		sTruncating = 0;
 		struct iobusy_args io = { fd, map, 0 }, wire = { fd, map, 0 };
+		/* A control phase has the I/O and the truncate, but nothing wires
+		 * the page, so nothing is orphaned. */
 		pthread_t ioThread, wireThread, waitThread;
 		pthread_create(&ioThread, NULL, io_loop, &io);
-		pthread_create(&wireThread, NULL, wire_loop, &wire);
-		pthread_create(&waitThread, NULL, short_waiter, sem);
+		if (!control) {
+			pthread_create(&wireThread, NULL, wire_loop, &wire);
+			pthread_create(&waitThread, NULL, short_waiter, sem);
+		}
 
 		msleep(2 + rand() % 8);
 		sTruncating = 1;
-		if (wait_blocked(waitThread, 20) == 0 && !control)
+		if (!control && wait_blocked(waitThread, 20) == 0)
 			counts->wiredAtTruncate++;
-		if (!control) {
-			if (round % 50 == 1)
-				debug_printf("orphan1282 iobusy round %d: truncating\n", round);
-			if (ftruncate(fd, 0) != 0)
-				die("ftruncate");
-		}
+		if (!control && round % 50 == 1)
+			debug_printf("orphan1282 iobusy round %d: truncating\n", round);
+		if (ftruncate(fd, 0) != 0)
+			die("ftruncate");
 
 		msleep(5);
 		sStop = 1;
-		void* result;
-		pthread_join(waitThread, &result);
-		pthread_join(wireThread, NULL);
+		void* result = NULL;
+		if (!control) {
+			pthread_join(waitThread, &result);
+			pthread_join(wireThread, NULL);
+		}
 		pthread_join(ioThread, NULL);
 		if (!control) {
 			counts->waits += (long)(intptr_t)result;
@@ -602,8 +611,9 @@ iobusy_phase(int rounds, int control, struct iobusy_counts* counts)
 }
 
 
-/* As for leak: the growth is compared with control phases without the
- * truncate, before and after (half as many rounds each). */
+/* As for leak: the growth is compared with control phases that do the I/O
+ * and the truncate but wire nothing, before and after (half as many rounds
+ * each). */
 static int
 run_iobusy(int rounds)
 {
