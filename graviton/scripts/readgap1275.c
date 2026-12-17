@@ -13,13 +13,46 @@
  *                    below <size> must be zero.
  *   mode 1 (extend): pwrite() of <size> bytes of data at offset 0, with no
  *                    gap. Every word a reader sees must be the written
- *                    pattern.
+ *                    pattern: a read() that returned zeros there would be
+ *                    returning data that is not there yet, so zeros count as
+ *                    a failure too (reported apart from stale words).
  *   mode 2 (mmap):   as mode 0, but the readers map the file once it has a
  *                    size and touch its pages through the mapping.
  *   mode 3 (ftrunc): ftruncate() to <size>; BFS zero-fills the new range in
  *                    bfs_write_stat(). Every byte must be zero.
+ *   mode 4 (regrow): the file starts at <size>, all zeros. <readers> threads
+ *                    each read() all of it in one call, again and again, and
+ *                    a scanner thread per reader checks that reader's buffer
+ *                    while the read() is still in flight. The file is
+ *                    truncated to 0 and grown back to <size> with ftruncate()
+ *                    while they do: a read() that checked the file before the
+ *                    shrink must not copy the regrown blocks' old contents
+ *                    into the buffer, not even for a moment (the PR #1277
+ *                    review's hole). Every byte must be zero.
+ *   mode 5 (mmap-ftrunc): as mode 3, but the readers map the file (#1279
+ *                    case 1 for bfs_write_stat()).
+ *   mode 6 (pwrite-map): the file starts with <size>/8 bytes of zeros; then a
+ *                    1-byte pwrite() at <size> opens a gap above them. The
+ *                    readers map the file and pwrite() 64 KiB from the
+ *                    mapping of the gap into the zeros at the start of the
+ *                    file, which does not wait for the fill (#1279 case 3).
+ *                    Afterwards the start of the file must still be all
+ *                    zeros: a stale block copied there stays in the file.
+ *   mode 7 (signal): one pwrite() of <size> bytes of data at offset 0, while
+ *                    another thread sends it SIGUSR1 (no SA_RESTART) every
+ *                    100 us. A write that the signal cuts short must leave
+ *                    the file at the size it wrote, with all of it data: a
+ *                    tail it never wrote would be stale blocks. A round in
+ *                    which no write came up short is counted, and if none
+ *                    did, the run is inconclusive (exit 3).
+ *   mode 8 (mmap-extend): as mode 1, but the readers map the file. Every
+ *                    word they see must be zero or the written pattern, and
+ *                    afterwards every word of the file must be the pattern:
+ *                    a page read as zeros while it was being written must not
+ *                    stay in the cache as zeros.
  *
- * Any word that is neither zero nor (mode 1) the written pattern is a leak;
+ * Any word that is neither zero nor (modes 1, 7 and 8) the written pattern is
+ * a leak;
  * a leaked word that decodes to the poison pattern is reported as such. On a
  * trunk kernel modes 0 and 2 can also panic it in VMCache::InsertPage() (see
  * graviton/evidence/1275/).
@@ -27,12 +60,14 @@
  * Usage: readgap1275 [dir] [rounds] [size-MiB] [readers] [mode] [poison-MiB]
  *        (defaults: /boot/home/t 20 512 2 0 <size-MiB>)
  * Build: cc -O2 -Wall -o readgap1275 readgap1275.c -lpthread
- * Exit:  0 iff no round leaked a single word.
+ * Exit:  0 iff no round leaked a single word (and, mode 7, a write was cut
+ *        short at least once; 3 if not).
  */
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -55,11 +90,18 @@ static volatile int sDone;
 static pthread_barrier_t sBarrier;
 
 static uint64_t sLeakedWords;
+static uint64_t sEarlyZeroWords;
 static uint64_t sPoisonWords;
 static uint64_t sReads;
 static off_t sFirstLeakOffset = -1;
 static uint64_t sFirstLeakWord;
 static pthread_mutex_t sStatsLock = PTHREAD_MUTEX_INITIALIZER;
+
+// mode 6: the zeros at the start of the file that the readers copy into
+static off_t sHead;
+// mode 7
+static volatile int sWriting;
+static pthread_t sWriterThread;
 
 
 static uint64_t
@@ -85,7 +127,8 @@ check_words(const uint64_t* words, size_t count, off_t offset, uint64_t* leaked,
 		off_t wordOffset = offset + (off_t)i * 8;
 		if (word == 0)
 			continue;
-		if (sMode == 1 && word == data_word(wordOffset))
+		if ((sMode == 1 || sMode == 7 || sMode == 8)
+			&& word == data_word(wordOffset))
 			continue;
 		(*leaked)++;
 		if (((word ^ POISON_MAGIC) & 0xffff000000000000ULL) == 0)
@@ -121,7 +164,7 @@ reader(void* arg)
 {
 	uint64_t rng = (uintptr_t)arg * 0x9e3779b97f4a7c15ULL + 1;
 	uint64_t* buffer = malloc(READ_SIZE);
-	uint64_t leaked = 0, poison = 0, reads = 0, firstWord = 0;
+	uint64_t leaked = 0, poison = 0, reads = 0, firstWord = 0, earlyZeros = 0;
 	off_t firstOffset = -1;
 	uint8_t* map = NULL;
 	size_t mapSize = 0;
@@ -144,7 +187,29 @@ reader(void* arg)
 		off_t offset = half + (off_t)(xorshift(&rng)
 			% (uint64_t)((limit - half) / READ_SIZE)) * READ_SIZE;
 
-		if (sMode == 2) {
+		if (sMode == 6) {
+			// copy 64 KiB of the gap, through a mapping, into the head
+			if (st.st_size < sSize + 1)
+				continue;
+			if (map == NULL) {
+				mapSize = (size_t)sSize;
+				map = mmap(NULL, mapSize, PROT_READ, MAP_SHARED, sFD, 0);
+				if (map == MAP_FAILED) {
+					fprintf(stderr, "mmap: %s\n", strerror(errno));
+					map = NULL;
+					break;
+				}
+			}
+			off_t from = sHead + (off_t)(xorshift(&rng)
+				% (uint64_t)((sSize - sHead) / READ_SIZE)) * READ_SIZE;
+			off_t to = (off_t)(xorshift(&rng)
+				% (uint64_t)(sHead / READ_SIZE)) * READ_SIZE;
+			pwrite(sFD, map + from, READ_SIZE, to);
+			reads++;
+			continue;
+		}
+
+		if (sMode == 2 || sMode == 5 || sMode == 8) {
 			if (map == NULL) {
 				mapSize = (size_t)limit;
 				map = mmap(NULL, mapSize, PROT_READ, MAP_SHARED, sFD, 0);
@@ -165,6 +230,12 @@ reader(void* arg)
 				continue;
 			check_words(buffer, (size_t)bytes / 8, offset, &leaked, &poison,
 				&firstOffset, &firstWord);
+			if (sMode == 1) {
+				for (size_t i = 0; i < (size_t)bytes / 8; i++) {
+					if (buffer[i] == 0)
+						earlyZeros++;
+				}
+			}
 		}
 		reads++;
 	}
@@ -175,6 +246,7 @@ reader(void* arg)
 
 	pthread_mutex_lock(&sStatsLock);
 	sLeakedWords += leaked;
+	sEarlyZeroWords += earlyZeros;
 	sPoisonWords += poison;
 	sReads += reads;
 	if (firstOffset >= 0 && sFirstLeakOffset < 0) {
@@ -183,6 +255,90 @@ reader(void* arg)
 	}
 	pthread_mutex_unlock(&sStatsLock);
 	return NULL;
+}
+
+
+/*	Mode 4: each reader read()s the whole file into its own buffer, again and
+	again, while its scanner checks the buffer during the read(). */
+struct regrow_reader {
+	pthread_t	thread;
+	pthread_t	scanner;
+	uint64_t*	buffer;
+	uint64_t	leaked;
+	uint64_t	poison;
+	uint64_t	reads;
+	off_t		firstOffset;
+	uint64_t	firstWord;
+};
+
+
+static void*
+regrow_read(void* arg)
+{
+	struct regrow_reader* reader = arg;
+	pthread_barrier_wait(&sBarrier);
+	while (!sDone) {
+		ssize_t bytes = pread(sFD, reader->buffer, (size_t)sSize, 0);
+		if (bytes > 0) {
+			check_words(reader->buffer, (size_t)bytes / 8, 0, &reader->leaked,
+				&reader->poison, &reader->firstOffset, &reader->firstWord);
+			memset(reader->buffer, 0, (size_t)bytes);
+		}
+		reader->reads++;
+	}
+	return NULL;
+}
+
+
+static void*
+regrow_scan(void* arg)
+{
+	struct regrow_reader* reader = arg;
+	pthread_barrier_wait(&sBarrier);
+	while (!sDone) {
+		// The buffer is all zeros between reads, and the file is all zeros,
+		// so whatever else shows up is a leak, even if the read() then
+		// returns zeros over it.
+		check_words(reader->buffer, (size_t)sSize / 8, 0, &reader->leaked,
+			&reader->poison, &reader->firstOffset, &reader->firstWord);
+	}
+	return NULL;
+}
+
+
+/*	Counts the words of [offset, offset + size) of the file that are not
+	\a expected (0: zero; 1: the data pattern) as leaked. */
+static void
+check_file(off_t offset, off_t size, int pattern)
+{
+	size_t chunk = 1024 * 1024;
+	uint64_t* buffer = malloc(chunk);
+	for (off_t done = 0; done < size; done += chunk) {
+		size_t length = size - done < (off_t)chunk ? (size_t)(size - done) : chunk;
+		ssize_t bytes = pread(sFD, buffer, length, offset + done);
+		if (bytes != (ssize_t)length) {
+			fprintf(stderr, "check: pread at %lld: %zd\n",
+				(long long)(offset + done), bytes);
+			sLeakedWords += (length + 7) / 8;
+			break;
+		}
+		for (size_t i = 0; i < length / 8; i++) {
+			off_t wordOffset = offset + done + (off_t)i * 8;
+			uint64_t want = pattern ? data_word(wordOffset) : 0;
+			if (buffer[i] == want)
+				continue;
+			sLeakedWords++;
+			if (((buffer[i] ^ POISON_MAGIC) & 0xffff000000000000ULL) == 0)
+				sPoisonWords++;
+			if (sFirstLeakOffset < 0) {
+				sFirstLeakOffset = wordOffset;
+				sFirstLeakWord = buffer[i];
+				fprintf(stderr, "BAD WORD in the file at %lld: 0x%016" PRIx64
+					"\n", (long long)wordOffset, buffer[i]);
+			}
+		}
+	}
+	free(buffer);
 }
 
 
@@ -214,10 +370,80 @@ write_poison(off_t size)
 }
 
 
+static void
+ignore_signal(int signal)
+{
+	(void)signal;
+}
+
+
+static void*
+signaller(void* arg)
+{
+	(void)arg;
+	while (sWriting) {
+		pthread_kill(sWriterThread, SIGUSR1);
+		usleep(100);
+	}
+	return NULL;
+}
+
+
+static uint64_t sShortWrites;
+static uint64_t sTailWords;
+
+
+/*!	Mode 7: a write that a signal cuts short must not leave the file grown
+	over a tail it never wrote. */
+static int
+grow_signalled(void)
+{
+	size_t chunk = (size_t)sSize;
+	uint64_t* buffer = malloc(chunk);
+	if (buffer == NULL)
+		return -1;
+	for (size_t i = 0; i < chunk / 8; i++)
+		buffer[i] = data_word(i * 8);
+
+	struct sigaction action;
+	memset(&action, 0, sizeof(action));
+	action.sa_handler = ignore_signal;
+	sigemptyset(&action.sa_mask);
+	action.sa_flags = 0;
+	sigaction(SIGUSR1, &action, NULL);
+
+	sWriterThread = pthread_self();
+	sWriting = 1;
+	pthread_t thread;
+	pthread_create(&thread, NULL, signaller, NULL);
+	ssize_t bytes = pwrite(sFD, buffer, chunk, 0);
+	int error = errno;
+	sWriting = 0;
+	pthread_join(thread, NULL);
+	free(buffer);
+
+	struct stat st;
+	fstat(sFD, &st);
+	off_t written = bytes > 0 ? bytes : 0;
+	if (bytes != (ssize_t)chunk) {
+		sShortWrites++;
+		printf("  pwrite(%zu) = %zd (%s), file size %lld\n", chunk, bytes,
+			bytes < 0 ? strerror(error) : "short", (long long)st.st_size);
+	}
+	if (st.st_size != written) {
+		// count the tail that was never written
+		printf("  file size %lld, but %lld bytes were written\n",
+			(long long)st.st_size, (long long)written);
+		sTailWords += (st.st_size - written + 7) / 8;
+	}
+	return 0;
+}
+
+
 static int
 grow(void)
 {
-	if (sMode == 1) {
+	if (sMode == 1 || sMode == 8) {
 		size_t chunk = (size_t)sSize;
 		uint64_t* buffer = malloc(chunk);
 		if (buffer == NULL)
@@ -228,8 +454,15 @@ grow(void)
 		free(buffer);
 		return bytes == (ssize_t)chunk ? 0 : -1;
 	}
-	if (sMode == 3)
+	if (sMode == 3 || sMode == 5)
 		return ftruncate(sFD, sSize);
+	if (sMode == 4) {
+		if (ftruncate(sFD, 0) != 0)
+			return -1;
+		return ftruncate(sFD, sSize);
+	}
+	if (sMode == 7)
+		return grow_signalled();
 
 	char byte = 'x';
 	return pwrite(sFD, &byte, 1, sSize) == 1 ? 0 : -1;
@@ -247,7 +480,7 @@ main(int argc, char** argv)
 	off_t poisonSize = argc > 6
 		? (off_t)atoll(argv[6]) * 1024 * 1024 : sSize;
 
-	if (readers < 1 || readers > MAX_READERS || sMode < 0 || sMode > 3
+	if (readers < 1 || readers > MAX_READERS || sMode < 0 || sMode > 8
 		|| rounds < 1 || sSize < 4 * READ_SIZE) {
 		fprintf(stderr, "bad arguments\n");
 		return 2;
@@ -271,15 +504,56 @@ main(int argc, char** argv)
 		}
 
 		sDone = 0;
-		sLeakedWords = sPoisonWords = sReads = 0;
+		sLeakedWords = sPoisonWords = sReads = sEarlyZeroWords = 0;
 		sFirstLeakOffset = -1;
-		pthread_barrier_init(&sBarrier, NULL, readers + 1);
+
+		// The starting state of the file. For mode 4 its zeros are left in
+		// the cache, not written: the blocks under them still hold the
+		// poison, and the regrow is likely to get the same blocks back.
+		if (sMode == 4 && ftruncate(sFD, sSize) != 0) {
+			perror("ftruncate");
+			return 2;
+		}
+		if (sMode == 6) {
+			sHead = sSize / 8;
+			sHead &= ~(off_t)(READ_SIZE - 1);
+			if (sHead < READ_SIZE)
+				sHead = READ_SIZE;
+			if (ftruncate(sFD, sHead) != 0 || fsync(sFD) != 0) {
+				perror("ftruncate");
+				return 2;
+			}
+		}
 
 		pthread_t threads[MAX_READERS];
-		for (int i = 0; i < readers; i++)
-			pthread_create(&threads[i], NULL, reader, (void*)(uintptr_t)(i + 1));
+		struct regrow_reader regrowReaders[MAX_READERS];
+		if (sMode == 4) {
+			pthread_barrier_init(&sBarrier, NULL, 2 * readers + 1);
+			for (int i = 0; i < readers; i++) {
+				struct regrow_reader* r = &regrowReaders[i];
+				memset(r, 0, sizeof(*r));
+				r->firstOffset = -1;
+				r->buffer = calloc(1, (size_t)sSize);
+				if (r->buffer == NULL) {
+					fprintf(stderr, "out of memory\n");
+					return 2;
+				}
+				pthread_create(&r->thread, NULL, regrow_read, r);
+				pthread_create(&r->scanner, NULL, regrow_scan, r);
+			}
+		} else {
+			pthread_barrier_init(&sBarrier, NULL, readers + 1);
+			for (int i = 0; i < readers; i++) {
+				pthread_create(&threads[i], NULL, reader,
+					(void*)(uintptr_t)(i + 1));
+			}
+		}
 		pthread_barrier_wait(&sBarrier);
 
+		if (sMode == 4) {
+			// let the read()s get going on the cached zeros first
+			usleep(2000);
+		}
 		if (grow() != 0) {
 			fprintf(stderr, "grow: %s\n", strerror(errno));
 			return 2;
@@ -288,9 +562,36 @@ main(int argc, char** argv)
 		// now must be correct too.
 		usleep(20000);
 		sDone = 1;
-		for (int i = 0; i < readers; i++)
-			pthread_join(threads[i], NULL);
+		if (sMode == 4) {
+			for (int i = 0; i < readers; i++) {
+				struct regrow_reader* r = &regrowReaders[i];
+				pthread_join(r->thread, NULL);
+				pthread_join(r->scanner, NULL);
+				sLeakedWords += r->leaked;
+				sPoisonWords += r->poison;
+				sReads += r->reads;
+				if (r->firstOffset >= 0 && sFirstLeakOffset < 0) {
+					sFirstLeakOffset = r->firstOffset;
+					sFirstLeakWord = r->firstWord;
+				}
+				free(r->buffer);
+			}
+		} else {
+			for (int i = 0; i < readers; i++)
+				pthread_join(threads[i], NULL);
+		}
 		pthread_barrier_destroy(&sBarrier);
+
+		// What stays in the file
+		if (sMode == 6)
+			check_file(0, sHead, 0);
+		if (sMode == 8)
+			check_file(0, sSize, 1);
+		if (sMode == 7) {
+			struct stat st;
+			fstat(sFD, &st);
+			check_file(0, st.st_size, 1);
+		}
 
 		close(sFD);
 		unlink(sPath);
@@ -304,13 +605,27 @@ main(int argc, char** argv)
 				PRIu64 " reads, first at %lld = 0x%016" PRIx64 "\n",
 				round, sLeakedWords, sPoisonWords, sReads,
 				(long long)sFirstLeakOffset, sFirstLeakWord);
+		} else if (sEarlyZeroWords > 0) {
+			leakedRounds++;
+			printf("round %d: EARLY ZEROS: read() returned %" PRIu64 " zero "
+				"words of data being written, in %" PRIu64 " reads\n", round,
+				sEarlyZeroWords, sReads);
 		} else {
 			printf("round %d: clean (%" PRIu64 " reads)\n", round, sReads);
 		}
 		fflush(stdout);
 	}
 
-	printf("readgap1275: %d of %d rounds leaked stale data (mode %d, size %lld"
+	if (sMode == 7) {
+		printf("readgap1275: %" PRIu64 " of %d writes came up short, %" PRIu64
+			" words of never-written tail\n", sShortWrites, rounds, sTailWords);
+		if (leakedRounds == 0 && sShortWrites == 0) {
+			printf("readgap1275: INCONCLUSIVE, no write was cut short\n");
+			return 3;
+		}
+	}
+	printf("readgap1275: %d of %d rounds leaked stale data or read zeros "
+		"early (mode %d, size %lld"
 		" MiB, readers %d, poison %lld MiB; %" PRIu64
 		" words leaked, %" PRIu64 " poison, %" PRIu64 " reads)\n",
 		leakedRounds, rounds, sMode, (long long)(sSize / (1024 * 1024)), readers,
