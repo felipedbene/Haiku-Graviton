@@ -10292,10 +10292,11 @@ _user_write_stat(int fd, const char* userPath, bool traverseLeafLink,
 
 	// B_STAT_SIZE_INSECURE lets a file system grow a file without clearing
 	// the new blocks, so they keep whatever deleted data was on the disk
-	// (bfs/ext2/fat write_stat). Only the kernel may ask for that (the swap
-	// file, VMAnonymousCache.cpp); a userland caller would read other users'
-	// data back (#1278). Strip it here, before both the path and the FD
-	// branch, so every file system is covered.
+	// (bfs, ext2 and fat honour it today). Only the kernel may ask for that
+	// (the swap file, VMAnonymousCache.cpp); a userland caller would read
+	// other users' data back (#1278). Strip it here, before both the path
+	// and the FD branch, so every file system, present or future, is
+	// covered.
 	statMask &= ~B_STAT_SIZE_INSECURE;
 
 	status_t status;
