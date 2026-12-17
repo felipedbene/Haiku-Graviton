@@ -248,7 +248,11 @@ The default form returns only the 64 KB following an instance *lifecycle event*
 instance has no such event, so the default form is empty.
 
 For Haiku this is permanent, not transient, because of two existing constraints:
-a Haiku node **must never be stopped** (it does not survive stop/start), and
+~~a Haiku node **must never be stopped** (it does not survive stop/start)~~ **Corrected
+2026-12-17: a stop/start is survivable** — on canonical `ami-0301c8dd88ca14cbf` with
+`amazon_ssm_agent` 3.3.3270.0 (hpkg `-11`) the node was SSM `Online` again about 7 s after
+the start, and about 14 s after an in-guest `shutdown -r`
+([amazon-ssm-agent#2](https://github.com/felipedbene/amazon-ssm-agent/issues/2)), and
 ~~Haiku's arm64 ACPI reboot is still a no-op inbound.~~ **Corrected 2026-08-24: an
 inbound path is now IMPLEMENTED and merged** — `e6c9102f8c` receives the platform
 power button through the **PL061 GPIO** (not the GED; a QEMU proxy misleadingly
