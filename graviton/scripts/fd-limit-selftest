@@ -28,6 +28,7 @@ Checks, from the source tree only (no AWS, no Haiku box):
                 filepanel-fixed FilePanel.cpp back to the fixed rlim_cur = 512
                 installer-fixed CopyEngine.cpp back to the fixed rlim_cur = 512
                 fdmanager-fixed FDManager::Init() back to the fixed 512
+                fdmanager-no-readback  Init() drops the read-back into fFDLimit
                 helper-lowers   the helper sets the minimum unconditionally
                 helper-hard     the helper resets the hard limit to the maximum
                 new-site        a new unreviewed setrlimit(RLIMIT_NOFILE) caller
@@ -153,6 +154,16 @@ def check_fdmanager(tree):
 	if "RaiseFDLimit.h" not in code:
 		errors.append("callers: %s does not include <RaiseFDLimit.h>"
 			% FDMANAGER)
+	# _IncreaseLimit() adds to fFDLimit, so Init() must read the limit back
+	# after the raise; without that a 1024 default would make the first
+	# increment set 640 (512 + 128) and LOWER the limit.
+	raise_at = re.search(r"\braise_fd_limit\s*\(", body)
+	tail = body[raise_at.end():] if raise_at else ""
+	if not (re.search(r"\bgetrlimit\s*\(\s*RLIMIT_NOFILE\b", tail)
+			and re.search(r"\bfFDLimit\s*=[^=][^;]*\brlim_cur\b", tail)):
+		errors.append("callers: %s FDManager::Init() does not read the "
+			"limit back into fFDLimit after raise_fd_limit(), so "
+			"_IncreaseLimit() can lower it" % FDMANAGER)
 	return errors
 
 
@@ -311,6 +322,9 @@ def mutations(tree):
 				"\trl0.rlim_max = RLIM_SAVED_MAX;\n"
 				"\tif (setrlimit(RLIMIT_NOFILE, &rl0) < 0)\n\t\treturn errno;\n"),
 			"FDManager::Init() does not call raise_fd_limit()"),
+		"fdmanager-no-readback": (sub(FDMANAGER,
+			r"\tif \(rl\.rlim_cur > \(rlim_t\)fFDLimit\)\n\t\tfFDLimit = [^\n]*\n",
+			""), "does not read the limit back"),
 		"helper-lowers": (sub(HELPER_H,
 			r"\tif \(rl\.rlim_cur == RLIM_INFINITY \|\| rl\.rlim_cur >= target\)"
 			r"\n\t\treturn 0;\n", ""), "case 1024/2048"),

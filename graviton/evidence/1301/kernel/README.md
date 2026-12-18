@@ -46,7 +46,7 @@ The trunk-arm run used an earlier `tests.sh`. Two of its lines failed (`uptime` 
 | `getdtablesize()` / `sysconf(_SC_OPEN_MAX)` | 256 / 256 | 1024 / 1024 | 256 / 256 | 1024 / 1024 |
 | aws_cli-2.44.0-5, 430 MB, default limit | not run | not run | **0/5 up** (`AWS_ERROR_SYS_CALL_FAILURE`) | **5/5 up, 5/5 down with sha256 match** |
 | `ssm-run` output upload through `aws` | ok | ok | **WARNING, upload failed** | no warning |
-| `checkfs -c /boot` | 0 not allocated, 0 already set (see note) | 0 / 0, 20099 could be freed | 0 / 0 (see note) | 0 / 0, 20099 could be freed |
+| `checkfs -c /boot` (not allocated / already set / could be freed) | only the last 6 lines (attr. dirs, indices, block-run counts) captured; the error counts were not | 0 / 0 / 20099 | only the last 6 lines (attr. dirs, indices, block-run counts) captured; the error counts were not | 0 / 0 / 20099 |
 
 ### Cost A/B (same instance; mean of 3 runs, raw values in the logs)
 
@@ -60,10 +60,10 @@ The trunk-arm run used an earlier `tests.sh`. Two of its lines failed (`uptime` 
 - **Fork+exec cost.** The per-slot walks in fork, exec and exit (`vfs.cpp:5162-5165`, `:5195`, `:5256`) now cover 1024 slots instead of 256. That adds about 100 us to each fork+exec. The cost is 7-9 % in a fork+exec loop. It is 2-5 % in Python `subprocess`, and within EICE noise for an ssh login.
   - The designer's optional follow-up still applies: take the context write lock once in `vfs_exec_io_context` instead of once per slot. I did not do it in this PR.
 - **Heap.** Each figure is a single boot reading of a whole-system number. The PR adds 12 KiB per team, which is about 0.4 MiB for 28-33 teams. That is smaller than the boot-to-boot noise: large moved -0.5 MiB and metal moved +7.7 MiB.
-- **checkfs note.** No arm reports corruption (`0 blocks not allocated, 0 already set`).
+- **checkfs note.** Both fix-arm runs report `0 blocks not allocated, 0 blocks already set`. The trunk-arm runs used `checkfs -c /boot | tail -n 6`, which captured only the attr. dirs, indices and block-run lines. Their error counts were not captured, so this README makes no claim about them.
   - Both fix-arm runs show `20099 blocks could be freed`. At 2 KiB per block that is 40.2 MB, almost exactly two copies of the 20.1 MB `haiku` hpkg.
   - Each box replaced that hpkg twice with `mv` while packagefs had it mounted, once per arm. The space appears to be the replaced packages' blocks, which were never released.
-  - The trunk-arm logs printed only the tail of the checkfs output, so the trunk count was not captured.
+  - For the same reason, the trunk-arm `could be freed` count was not captured.
   - The bake runs, which do not repack, show 1 block. This is an incidental observation about the test method. It is not caused by the kernel change.
 - **Tracker child.** Not checked. These boxes have no remote-desktop session. The selftest covers the raise-only conversion in Tracker and FilePanel, and the code paths are the same.
 
