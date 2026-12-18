@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""haiku-kdl-continue -- log the EC2 serial console and answer KDL.
+
+Usage: haiku-kdl-continue INSTANCE-ID OUT [SECONDS] [EXTRA-COMMANDS]
+
+Appends the serial console of INSTANCE-ID (port 0) to OUT, each line
+prefixed with its UTC arrival time, until SECONDS (default 3600). Whenever
+the kernel debugger is entered ("Welcome to Kernel Debugging Land") and the
+console then shows the "kdebug> " prompt and stays quiet for 3 s, it types
+each command of EXTRA-COMMANDS (separated by ';', optional), waiting
+for the prompt after each, and then "continue". A "vnodes" command is followed by "vnode <address>" for each vnode it
+lists (8 at most), and by "cache <address>" for its cache. "{BUSY}" in a command is replaced by the inode number of
+the last "vnode D:N is busy!" console line (the command is skipped if there
+was none), e.g. "vnodes 3 | grep {BUSY}". The word STACKS in
+EXTRA-COMMANDS adds "mutex"/"rwlock" for every lock a thread waits on,
+then a "bt" of each lock holder, of every non-idle running, ready or
+lock-waiting thread, and of the page writers, page daemon and vnode
+undertaker (60 at most). The final
+"continue" keeps a deliberate kernel_debugger() entry (pwjournal1303's
+KDL watchdog) from leaving the box frozen. A real panic is answered the same
+way; "continue" on a non-continuable panic just returns to the prompt.
+
+Same session handling as haiku-serial-capture (throwaway key, reconnect).
+"""
+import datetime
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+
+def now():
+	return datetime.datetime.now(datetime.timezone.utc)
+
+
+def main():
+	if len(sys.argv) not in (3, 4, 5):
+		sys.stderr.write(__doc__)
+		return 2
+	iid, out = sys.argv[1], sys.argv[2]
+	deadline = time.time() + (float(sys.argv[3]) if len(sys.argv) > 3 else 3600)
+	extra = [c.strip() for c in (sys.argv[4] if len(sys.argv) > 4 else "")
+		.split(";") if c.strip()]
+	# "STACKS" in EXTRA-COMMANDS: also bt every non-idle running, ready or
+	# lock/condition-waiting thread listed by "threads".
+	stacks = "STACKS" in extra
+	extra = [c for c in extra if c != "STACKS"]
+	env = dict(os.environ, AWS_REGION="us-east-2")
+	signal.signal(signal.SIGTERM, lambda s, f: sys.exit(143))
+	keydir = tempfile.mkdtemp(prefix="kdlc.")
+	key = os.path.join(keydir, "k")
+	subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key],
+		check=True)
+	try:
+		with open(out, "ab", buffering=0) as f:
+			while time.time() < deadline:
+				pushed = subprocess.run(["aws", "ec2-instance-connect",
+					"send-serial-console-ssh-public-key", "--instance-id", iid,
+					"--serial-port", "0", "--ssh-public-key",
+					"file://" + key + ".pub"], env=env, capture_output=True)
+				if pushed.returncode != 0:
+					time.sleep(5)
+					continue
+				f.write(b"# kdlc connect " + now().isoformat().encode() + b"\n")
+				p = subprocess.Popen(["ssh", "-tt", "-F", "/dev/null", "-i", key,
+					"-o", "StrictHostKeyChecking=no",
+					"-o", "UserKnownHostsFile=/dev/null",
+					"-o", "ServerAliveInterval=20", "-o", "LogLevel=ERROR",
+					f"{iid}.port0@serial-console.ec2-instance-connect."
+					"us-east-2.aws"],
+					stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+					stderr=subprocess.STDOUT, start_new_session=True)
+				state = {"inKdl": False, "last": time.time(), "prompt": False, "cap": b""}
+				lock = threading.Lock()
+
+				def converse(c, quiet=1.5, limit=60):
+					with lock:
+						state["prompt"] = False
+						state["cap"] = b""
+					f.write(b"# kdlc send " + c.encode() + b"\n")
+					p.stdin.write(c.encode() + b"\r")
+					p.stdin.flush()
+					t0 = time.time()
+					while time.time() - t0 < limit:
+						time.sleep(0.3)
+						with lock:
+							if state["prompt"] and time.time() - state["last"] > quiet:
+								return state["cap"].decode("latin-1")
+					return state["cap"].decode("latin-1")
+
+				def answer():
+					while p.poll() is None and time.time() < deadline:
+						time.sleep(1)
+						with lock:
+							ready = (state["inKdl"] and state["prompt"]
+								and time.time() - state["last"] > 3)
+							if ready:
+								state["inKdl"] = False
+						if not ready:
+							continue
+						for c in extra:
+							if "{BUSY}" in c:
+								if not state.get("busy"):
+									continue
+								c = c.replace("{BUSY}", state["busy"])
+							out = converse(c)
+							if c.startswith("vnodes"):
+								# dump every vnode it listed (a few at most)
+								for ln in out.splitlines()[:8]:
+									w = ln.split()
+									if len(w) >= 8 and w[0].startswith("0x"):
+										v = converse("vnode " + w[0])
+										m = re.search(r"cache:\s+(0x[0-9a-f]+)", v)
+										if m and int(m.group(1), 16) != 0:
+											converse("cache " + m.group(1))
+						if stacks:
+							# bt every thread that can matter: not idle, and
+							# running, ready, or waiting on a lock / condition
+							lst = converse("threads", limit=120)
+							first, second, third, locks = [], [], [], []
+							for ln in lst.splitlines():
+								w = ln.split()
+								if len(w) < 4 or not w[1].isdigit():
+									continue
+								if "idle thread" in ln:
+									continue
+								st, wf = w[2], w[3]
+								if wf in ("mutex", "rlock", "rwlock") and len(w) > 4:
+									second.append(w[1])
+									if (wf, w[4]) not in locks:
+										locks.append((wf, w[4]))
+								elif st in ("running", "ready"):
+									second.append(w[1])
+								elif ("page writer" in ln or "page daemon" in ln
+										or "vnode undertaker" in ln):
+									third.append(w[1])
+							# who holds each lock someone waits for: bt them first
+							for kind, addr in locks:
+								out = converse(("rwlock " if kind == "rwlock"
+									else "mutex ") + addr)
+								for ln in out.splitlines():
+									if "holder:" in ln:
+										h = ln.split("holder:")[1].split()
+										if h and h[0].isdigit() and int(h[0]) > 0 \
+												and h[0] not in first:
+											first.append(h[0])
+							seen = []
+							for i in first + second + third:
+								if i not in seen:
+									seen.append(i)
+							for i in seen[:60]:
+								converse("bt " + i)
+						converse("continue", quiet=0.1, limit=2)
+
+				t = threading.Thread(target=answer, daemon=True)
+				t.start()
+				timer = threading.Timer(max(0.0, deadline - time.time()),
+					lambda: os.killpg(p.pid, signal.SIGKILL))
+				timer.daemon = True
+				timer.start()
+				buf = b""
+				try:
+					while True:
+						chunk = os.read(p.stdout.fileno(), 4096)
+						if not chunk:
+							break
+						buf += chunk
+						with lock:
+							state["cap"] += chunk
+							m = re.findall(rb"vnode \d+:(\d+) is busy!", chunk)
+							if m:
+								state["busy"] = m[-1].decode()
+							state["last"] = time.time()
+							if b"Kernel Debugging Land" in buf:
+								state["inKdl"] = True
+							state["prompt"] = buf.rstrip().endswith(b"kdebug>")
+						while b"\n" in buf:
+							line, buf = buf.split(b"\n", 1)
+							f.write(now().strftime("%H:%M:%S.%f")[:-3].encode()
+								+ b" " + line.rstrip(b"\r") + b"\n")
+						if buf.rstrip().endswith(b"kdebug>"):
+							f.write(now().strftime("%H:%M:%S.%f")[:-3].encode()
+								+ b" " + buf + b"\n")
+							buf = b""
+							with lock:
+								state["prompt"] = True
+				finally:
+					timer.cancel()
+					try:
+						os.killpg(p.pid, signal.SIGKILL)
+					except ProcessLookupError:
+						pass
+					p.wait()
+					f.write(b"# kdlc ended " + now().isoformat().encode() + b"\n")
+				time.sleep(3)
+	finally:
+		shutil.rmtree(keydir, ignore_errors=True)
+	return 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())

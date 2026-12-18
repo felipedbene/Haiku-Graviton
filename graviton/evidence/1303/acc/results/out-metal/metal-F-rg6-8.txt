@@ -1,0 +1,6 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797579801 cmd: ./readgap1275 /boot/home/t1303/d 5 256 2 6 1024 2>&1 | tail -n 4
+round 3: clean (119 reads)
+BAD WORD in the file at 15073280: 0xb0150000a268a000
+round 4: LEAK 2560 words (2560 poison) in 13 reads, first at 15073280 = 0xb0150000a268a000
+readgap1275: 4 of 5 rounds leaked stale data or read zeros early (mode 6, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 70656 words leaked, 13312 poison, 408 reads, 0 mmap retries, 0 pages evicted)
+DONE rc=0 end 1797579887

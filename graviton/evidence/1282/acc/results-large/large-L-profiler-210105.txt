@@ -1,0 +1,17 @@
+arm L kernel 59fc0b85a5e7697c cmd: /boot/home/t1282/wiredtrunc1282 profiler /boot/home/t1282/d 10
+pages now: max 1014544 used 71376 cached 49382 free 893786 (block cache 1024, ignored 0)
+wiredtrunc1282 profiler, 10 rounds
+round 1 ok (profiler)
+round 2 ok (profiler)
+round 3 ok (profiler)
+round 4 ok (profiler)
+round 5 ok (profiler)
+round 6 ok (profiler)
+round 7 ok (profiler)
+round 8 ok (profiler)
+round 9 ok (profiler)
+round 10 ok (profiler)
+profiler: 10 rounds ok
+WDOG-EXIT 0
+RC 0
+pages now: max 1014544 used 71328 cached 49447 free 893769 (block cache 1024, ignored 0)

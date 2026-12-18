@@ -1,0 +1,62 @@
+[
+    {
+        "Key": "debeos-revision",
+        "Value": "debeos-r70972-g845495bf78"
+    },
+    {
+        "Key": "perf-gate-at",
+        "Value": "2026-12-17T22:26:49Z"
+    },
+    {
+        "Key": "Name",
+        "Value": "haiku-oven-1797545717"
+    },
+    {
+        "Key": "source-branch",
+        "Value": "unknown"
+    },
+    {
+        "Key": "perf-tx-mbps",
+        "Value": "4945.1"
+    },
+    {
+        "Key": "perf-mtu",
+        "Value": "9001"
+    },
+    {
+        "Key": "oven",
+        "Value": "true"
+    },
+    {
+        "Key": "perf-gate",
+        "Value": "pass"
+    },
+    {
+        "Key": "haiku-revision",
+        "Value": "hrev59996"
+    },
+    {
+        "Key": "perf-rx-mbps",
+        "Value": "4856.2"
+    },
+    {
+        "Key": "project",
+        "Value": "haiku-graviton"
+    },
+    {
+        "Key": "bake-path",
+        "Value": "native"
+    },
+    {
+        "Key": "baked-by",
+        "Value": "cdk-pipeline"
+    },
+    {
+        "Key": "source-commit",
+        "Value": "845495bf7885ac71e31f86f2a1cdfe00dc94f0e0"
+    },
+    {
+        "Key": "candidate",
+        "Value": "true"
+    }
+]

@@ -1,0 +1,113 @@
+diff --git a/headers/private/kernel/vm/VMCache.h b/headers/private/kernel/vm/VMCache.h
+index 83a58490ab..1b05e85ad7 100644
+--- a/headers/private/kernel/vm/VMCache.h
++++ b/headers/private/kernel/vm/VMCache.h
+@@ -406,6 +406,12 @@ vm_page::IncrementWiredCount()
+ 	// wired again from 0: its last unwire came while an I/O still owned it
+ 	// (VMCache::FreeOrphanedPage() left it to that I/O), and it is still
+ 	// mapped until it is freed.
++	if (fWiredCount == 0 && orphaned) {
++		static int32 sRewired;
++		int32 n = atomic_add(&sRewired, 1) + 1;
++		if (n <= 20 || n % 100 == 0)
++			dprintf("1282log: orphan wired again from 0 (busy %d) %" B_PRId32 "\n", busy, n);
++	}
+ 	if (fWiredCount++ == 0 && !orphaned)
+ 		cache_ref->cache->IncrementWiredPagesCount();
+ }
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index 02b8b6fcfb..25179c06c8 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -1034,6 +1034,12 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
+ 					DEBUG_PAGE_ACCESS_START(page);
+ 					cache->FreeRemovedPage(page);
+ 					page = NULL;
++					{
++						static int32 sRemoved;
++						int32 n = atomic_add(&sRemoved, 1) + 1;
++						if (n <= 50 || n % 100 == 0)
++							dprintf("1287log: do_cache_io copy page removed by truncate %" B_PRId32 "\n", n);
++					}
+ 				} else {
+ 					page->busy_io = false;
+ 
+diff --git a/src/system/kernel/vm/VMCache.cpp b/src/system/kernel/vm/VMCache.cpp
+index 0bd5d0ee6e..b1d69418fa 100644
+--- a/src/system/kernel/vm/VMCache.cpp
++++ b/src/system/kernel/vm/VMCache.cpp
+@@ -846,6 +846,17 @@ VMCache::FreeRemovedPage(vm_page* page, vm_page_reservation* reservation)
+ 		// holds -- this I/O or the last wiring -- frees it.
+ 		page->busy = false;
+ 		DEBUG_PAGE_ACCESS_END(page);
++		{
++			static int32 sIoDone, sIoFrees;
++			int32 n = atomic_add(&sIoDone, 1) + 1;
++			if (n <= 20 || n % 100 == 0)
++				dprintf("1282log: I/O done on orphan %" B_PRId32 " (wired %u)\n", n, page->WiredCount());
++			if (page->WiredCount() == 0) {
++				n = atomic_add(&sIoFrees, 1) + 1;
++				if (n <= 20 || n % 100 == 0)
++					dprintf("1282log: orphan freed by its I/O owner %" B_PRId32 "\n", n);
++			}
++		}
+ 		if (page->WiredCount() == 0)
+ 			FreeOrphanedPage(page, reservation);
+ 		return;
+@@ -1163,6 +1174,12 @@ VMCache::FreeOrphanedPage(vm_page* page, vm_page_reservation* reservation)
+ 		return;
+ 	}
+ 
++	{
++		static int32 sFreed;
++		int32 n = atomic_add(&sFreed, 1) + 1;
++		if (n <= 3 || n % 1000 == 0)
++			dprintf("1282log: orphans freed %" B_PRId32 "\n", n);
++	}
+ 	DEBUG_PAGE_ACCESS_START(page);
+ 	vm_remove_all_page_mappings(page);
+ 
+@@ -1269,6 +1286,17 @@ VMCache::_FreePageRange(VMCachePagesTree::Iterator it,
+ 			_OrphanWiredPage(page);
+ 				// Note: When iterating through a IteratableSplayTree
+ 				// removing the current node is safe.
++			{
++				static int32 sMade, sBusy;
++				int32 n = atomic_add(&sMade, 1) + 1;
++				if (n <= 3 || n % 1000 == 0)
++					dprintf("1282log: orphans made %" B_PRId32 "\n", n);
++				if (page->busy) {
++					n = atomic_add(&sBusy, 1) + 1;
++					if (n <= 20 || n % 100 == 0)
++						dprintf("1282log: orphan made while busy_io (I/O in flight) %" B_PRId32 "\n", n);
++				}
++			}
+ 
+ 			if (page->busy) {
+ 				// The I/O owner frees it via FreeRemovedPage() if it is
+diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
+index 179d8a5f3e..8a87122758 100644
+--- a/src/system/kernel/vm/vm.cpp
++++ b/src/system/kernel/vm/vm.cpp
+@@ -3885,6 +3885,7 @@ struct PageFaultContext {
+ 	vm_page*				page;
+ 	bool					restart;
+ 	bool					pageAllocated;
++	int32					removedRestarts = 0;
+ 
+ 
+ 	PageFaultContext(VMAddressSpace* addressSpace, bool isWrite)
+@@ -4002,6 +4003,13 @@ fault_get_page(PageFaultContext& context)
+ 				// for all restarts, so it goes back into it: a fault that
+ 				// keeps losing its page-in to truncates must not run it dry.
+ 				cache->FreeRemovedPage(page, &context.reservation);
++				{
++					static int32 sRemoved;
++					int32 n = atomic_add(&sRemoved, 1) + 1;
++					context.removedRestarts++;
++					if (n <= 50 || n % 100 == 0 || context.removedRestarts > 1)
++						dprintf("1287log: fault page-in removed by truncate %" B_PRId32 ", %" B_PRId32 " in a row, reservation %" B_PRIu32 "\n", n, context.removedRestarts, context.reservation.count);
++				}
+ 				cache->ReleaseRefAndUnlock();
+ 				context.restart = true;
+ 				return B_OK;

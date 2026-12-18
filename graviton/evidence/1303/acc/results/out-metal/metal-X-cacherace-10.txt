@@ -1,0 +1,5 @@
+arm X kernel a17ab69a0be61d07 bfs b61fb1ea3c6f9748 start 1797582078 cmd: ./cacherace1279 unmapped /boot/home/t1303/d 256 2>&1 | tail -n 4
+  pwrite(unmapped, 262144, 0) = -1 (Bad address); file size 0; 0 RAM-poison words, 0 other non-zero words
+  pwrite(unmapped, 262144, 100) = -1 (Bad address); file size 0; 0 RAM-poison words, 0 other non-zero words
+cacherace1279 unmapped: PASS, 256 KiB, 0 writes reported full success, 0 RAM-poison words, 0 other non-zero words
+DONE rc=0 end 1797582078

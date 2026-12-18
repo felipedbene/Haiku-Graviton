@@ -464,13 +464,19 @@ increment_page_wired_count(vm_page* page)
 
 
 /*!	The page's cache must be locked.
+	\return \c true, if this was the last wiring of a page that was orphaned
+		meanwhile (see VMCache::_FreePageRange()). The caller must then free it
+		with VMCache::FreeOrphanedPage() while the cache is still locked, but
+		without a translation map locked.
 */
-static inline void
+static inline bool
 decrement_page_wired_count(vm_page* page)
 {
 	page->DecrementWiredCount();
 	if (!page->IsMapped())
 		atomic_add(&gMappedPagesCount, -1);
+
+	return page->orphaned && page->WiredCount() == 0;
 }
 
 
@@ -3962,6 +3968,14 @@ fault_get_page(PageFaultContext& context)
 			page = vm_page_allocate_page(&context.reservation,
 				PAGE_STATE_ACTIVE | VM_PAGE_ALLOC_BUSY);
 			cache->InsertPage(page, context.cacheOffset);
+
+			// A file's page-in can block on the file system's locks (bfs_io()
+			// takes the inode lock), and a truncate holding them must not
+			// wait for this page in VMCache::_FreePageRange(), or the two
+			// deadlock (issue 1287). busy_io lets the truncate remove the
+			// page instead; we free it below.
+			const bool removable = cache->type == CACHE_TYPE_VNODE;
+			page->busy_io = removable;
 			DEBUG_PAGE_ACCESS_END(page);
 
 			// We need to unlock all caches and the address space while reading
@@ -3979,6 +3993,20 @@ fault_get_page(PageFaultContext& context)
 
 			cache->Lock();
 			DEBUG_PAGE_ACCESS_START(page);
+
+			if (removable && !page->busy_io) {
+				// The cache was shrunk past the page while we read it in, and
+				// the page removed (VMCache::_FreePageRange()). Free it and
+				// look again; the restarted fault sees the new size.
+				// The page came out of our reservation, which is made once
+				// for all restarts, so it goes back into it: a fault that
+				// keeps losing its page-in to truncates must not run it dry.
+				cache->FreeRemovedPage(page, &context.reservation);
+				cache->ReleaseRefAndUnlock();
+				context.restart = true;
+				return B_OK;
+			}
+			page->busy_io = false;
 
 			if (status < B_OK) {
 				// on error remove and free the page
@@ -5073,7 +5101,8 @@ vm_unwire_page(VMPageWiringInfo* info)
 		cacheChainLocker.LockAllSourceCaches();
 	}
 
-	decrement_page_wired_count(info->page);
+	if (decrement_page_wired_count(info->page))
+		info->page->Cache()->FreeOrphanedPage(info->page);
 
 	// remove the wired range from the range
 	area->Unwire(&info->range);
@@ -5359,9 +5388,19 @@ unlock_memory_etc(team_id team, void* address, size_t numBytes, uint32 flags)
 				&& (flags & PAGE_PRESENT) != 0
 				&& (page = vm_lookup_page(physicalAddress / B_PAGE_SIZE))
 					!= NULL) {
-				// Already mapped with the correct permissions -- just increment
+				// Already mapped with the correct permissions -- just decrement
 				// the page's wired count.
-				decrement_page_wired_count(page);
+				if (decrement_page_wired_count(page)) {
+					// Its last wiring is gone and it was orphaned meanwhile.
+					// Freeing it unmaps it from every translation map,
+					// including ours. Our map lock is recursive, so keeping
+					// it would work too, but nothing needs it held across
+					// that: nothing can wire or map the page while we hold
+					// its cache's lock.
+					map->Unlock();
+					page->Cache()->FreeOrphanedPage(page);
+					map->Lock();
+				}
 			} else {
 				panic("unlock_memory_etc(): Failed to unwire page: address "
 					"space %p, address: %#" B_PRIxADDR, addressSpace,

@@ -1,0 +1,2 @@
+arm M3r kernel e2e01cfaddb3575b cmd: /boot/home/t1282/faulttrunc1287 /boot/home/t1282/d 2000
+pages now: max 1014544 used 72136 cached 49822 free 892586 (block cache 1536, ignored 0)

@@ -1,0 +1,3 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797582429 cmd: ./rmvnode1303 openunlink /boot/home/t1303/d 1024
+PASS openunlink 1024 MiB before and 1024 MiB after the unlink
+DONE rc=0 end 1797582456

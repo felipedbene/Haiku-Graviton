@@ -1,0 +1,13 @@
+arm B kernel 487d70ae5c9994fb cmd: /boot/home/t1282/orphan1282 iobusy /boot/home/t1282/d 300
+pages now: max 100658240 used 2071982 cached 67956 free 98518302 (block cache 896, ignored 0)
+round 50 ok (write+fsync 624, mlock 545549, sem waits 105, waiter wired at truncate 50)
+round 100 ok (write+fsync 1265, mlock 1117113, sem waits 216, waiter wired at truncate 100)
+round 150 ok (write+fsync 1871, mlock 1657957, sem waits 318, waiter wired at truncate 150)
+round 200 ok (write+fsync 2500, mlock 2213655, sem waits 428, waiter wired at truncate 200)
+round 250 ok (write+fsync 3092, mlock 2729521, sem waits 525, waiter wired at truncate 250)
+round 300 ok (write+fsync 3686, mlock 3296018, sem waits 632, waiter wired at truncate 300)
+iobusy: 300 rounds, used pages growth 599
+iobusy: FAIL (used pages grew)
+WDOG-EXIT 1
+RC 1
+pages now: max 100658240 used 2072562 cached 67960 free 98517718 (block cache 896, ignored 0)

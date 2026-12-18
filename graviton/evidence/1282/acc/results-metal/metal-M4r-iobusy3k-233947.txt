@@ -1,0 +1,2 @@
+arm M4r kernel 59af3944d5a26b48 cmd: /boot/home/t1282/orphan1282 iobusy /boot/home/t1282/d 3000
+pages now: max 100658240 used 2070850 cached 67572 free 98519818 (block cache 128, ignored 0)

@@ -1,0 +1,13 @@
+diff --git a/src/system/kernel/fs/vfs.cpp b/src/system/kernel/fs/vfs.cpp
+index 0c8354900b..46b9d3b37c 100644
+--- a/src/system/kernel/fs/vfs.cpp
++++ b/src/system/kernel/fs/vfs.cpp
+@@ -1195,7 +1195,7 @@ dec_vnode_ref_count(struct vnode* vnode, bool alwaysFree, bool reenter)
+ 		// lose its pages right away, before free_vnode() gets to call into
+ 		// the file system. File systems unremove a node only while they hold
+ 		// a reference to it, so the flag cannot change on a busy node at 0.
+-		if (removed)
++		if (removed && false)
+ 			discard_removed_vnode_pages(vnode);
+ 
+ 		if (alwaysFree || reenter) {

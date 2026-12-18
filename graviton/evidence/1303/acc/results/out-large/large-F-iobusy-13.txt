@@ -1,0 +1,10 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797582832 cmd: ./orphan1282 iobusy /boot/home/t1303/d 300
+round 50 ok (write+fsync 412, mlock 461429, sem waits 52, waiter wired at truncate 36)
+round 100 ok (write+fsync 835, mlock 915682, sem waits 111, waiter wired at truncate 73)
+round 150 ok (write+fsync 1263, mlock 1370437, sem waits 172, waiter wired at truncate 110)
+round 200 ok (write+fsync 1682, mlock 1856927, sem waits 231, waiter wired at truncate 146)
+round 250 ok (write+fsync 2125, mlock 2394797, sem waits 303, waiter wired at truncate 183)
+round 300 ok (write+fsync 2529, mlock 2863192, sem waits 356, waiter wired at truncate 219)
+iobusy: used page growth over 300 rounds: -4842 (information only); waiter wired at truncate 219 of 300 rounds
+iobusy: PASS
+DONE rc=0 end 1797582837

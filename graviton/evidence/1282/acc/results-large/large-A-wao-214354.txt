@@ -1,0 +1,5 @@
+arm A kernel 7dad651b5ed4cb3a cmd: /boot/home/t1282/orphan1282 wao /boot/home/t1282/d 50
+pages now: max 1014544 used 72300 cached 52040 free 890204 (block cache 1152, ignored 0)
+WDOG-SIGNAL 11
+RC 139
+pages now: max 1014544 used 72304 cached 52040 free 890200 (block cache 1152, ignored 0)

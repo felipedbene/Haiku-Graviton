@@ -1,0 +1,2 @@
+arm T kernel 94f5c716201a4721 cmd: /boot/home/t1282/orphan1282 dirty /boot/home/t1282/d 5
+pages now: max 1014544 used 72879 cached 50249 free 891416 (block cache 1792, ignored 0)

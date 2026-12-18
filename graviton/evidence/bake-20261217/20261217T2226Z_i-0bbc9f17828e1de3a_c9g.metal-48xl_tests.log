@@ -1,0 +1,65 @@
+== checkfs -c /boot (before)
+        524 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+== pkgman install aws_cli
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-17_22:37:05"
+[system] Cleaning up ...
+[system] Done.
+== aws
+/boot/system/bin/aws
+aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64
+== s3 cp (default CRT client) x5 of rust_bin-1.100.0~nightly_787af2b8c-2-arm64.hpkg (2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc)
+copy 1 rc=255  bytes 2s  DIFF
+copy 2 rc=255  bytes 1s  DIFF
+copy 3 rc=255  bytes 2s  DIFF
+copy 4 rc=255  bytes 2s  DIFF
+copy 5 rc=255  bytes 1s  DIFF
+s3cp: 5 of 5 copies damaged
+== transfer client in effect
+AWS_CONFIG_FILE=unset
+ls: cannot access '/boot/home/.aws/config': No such file or directory
+[default]
+s3 =
+    preferred_transfer_client = crt
+3faf51aab5d58dc2c9e4ad264f5fe6a0b757aeff714ce2fdb30af4508f796296  fatmkdir1283.sh
+== setsize1278 /boot/home/t 5 64 0 (mode 0, BFile::SetSize, system libbe)
+rc=127
+== fatmkdir1283.sh minimal
+22:37:24 case=minimal/fatauto/512MiB (FAT16) raw=/dev/disk/virtual/files/3/raw
+22:37:25 case=minimal/fatauto/512MiB mkdir /fat1283/t (exists)
+RESULT minimal/fatauto/512MiB: ok (mkdir /fat1283/t -> EEXIST, no panic)
+INTEGRITY minimal/fatauto/512MiB remount: ./t listed exactly once
+INTEGRITY minimal/fatauto/512MiB checkfs: skipped (fat has no checker)
+INTEGRITY minimal/fatauto/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+22:37:26 case=minimal/fatauto/512MiB done
+SUMMARY: PASS
+rc=0
+== checkfs -c /boot (after)
+        564 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+TESTS-DONE
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+sha256sum: big.hpkg: No such file or directory
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+sha256sum: big.hpkg: No such file or directory
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+sha256sum: big.hpkg: No such file or directory
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+sha256sum: big.hpkg: No such file or directory
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+sha256sum: big.hpkg: No such file or directory
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+chmod: cannot access './setsize1278': No such file or directory
+sha256sum: ./setsize1278: No such file or directory
+/tmp/run-3700852-c849cd.sh: line 15: ./setsize1278: No such file or directory

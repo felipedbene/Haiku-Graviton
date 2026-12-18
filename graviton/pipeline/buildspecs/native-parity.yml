@@ -5,8 +5,11 @@ version: 0.2
 #
 # Inputs:
 #   primary   = source artifact (this tree: the driver and haiku-image-parity)
-#   RawImage  = the CodeBuild cross-build's haiku-ec2.raw ($CODEBUILD_SRC_DIR_RawImage)
-#   RAW_S3_KEY (action variable) = the native raw's import/ key, from NativeBake
+#   RawImage  = the CodeBuild cross-build's haiku-ec2.raw ($CODEBUILD_SRC_DIR_RawImage),
+#               with that bake's pool.etags and revendored.sha256 beside it
+#   RAW_S3_KEY (action variable) = the native raw's import/ key, from NativeBake;
+#               the native bake's pool.etags / revendored.sha256 sit next to it
+#               (<key without .raw>.pool.etags, .revendored.sha256; #1274 items 7, 8)
 #
 # graviton/scripts/haiku-native-bake-driver parity writes both raws into
 # throwaway snapshots with the EBS direct APIs (graviton/scripts/

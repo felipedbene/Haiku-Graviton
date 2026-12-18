@@ -1,0 +1,34 @@
+diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
+index 179d8a5f3e..e6847c8f45 100644
+--- a/src/system/kernel/vm/vm.cpp
++++ b/src/system/kernel/vm/vm.cpp
+@@ -3974,7 +3974,7 @@ fault_get_page(PageFaultContext& context)
+ 			// wait for this page in VMCache::_FreePageRange(), or the two
+ 			// deadlock (issue 1287). busy_io lets the truncate remove the
+ 			// page instead; we free it below.
+-			const bool removable = cache->type == CACHE_TYPE_VNODE;
++			const bool removable = false;
+ 			page->busy_io = removable;
+ 			DEBUG_PAGE_ACCESS_END(page);
+ 
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index 02b8b6fcfb..c0f6c8236f 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -999,7 +999,6 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
+ 				// meanwhile (issue 1287), so mark it busy_io: the truncate
+ 				// then removes it and leaves freeing it to us.
+ 				page->busy = true;
+-				page->busy_io = true;
+ 				locker.Unlock();
+ 
+ 				// copy the contents of the page already in memory
+@@ -1024,7 +1023,7 @@ do_cache_io(void* _cacheRef, void* cookie, off_t offset, addr_t buffer,
+ 
+ 				locker.Lock();
+ 
+-				if (!page->busy_io) {
++				if (false) {
+ 					// A truncate removed the page while we copied: to anyone
+ 					// looking, the copy happened just before it. If the cache
+ 					// is still shrunk, the check below ends the request

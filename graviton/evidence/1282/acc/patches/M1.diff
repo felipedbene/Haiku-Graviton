@@ -1,0 +1,21 @@
+diff --git a/src/system/kernel/vm/VMCache.cpp b/src/system/kernel/vm/VMCache.cpp
+index 0bd5d0ee6e..1ffff35e06 100644
+--- a/src/system/kernel/vm/VMCache.cpp
++++ b/src/system/kernel/vm/VMCache.cpp
+@@ -1251,7 +1251,7 @@ VMCache::_FreePageRange(VMCachePagesTree::Iterator it,
+ 
+ 		DEBUG_PAGE_ACCESS_START(page);
+ 
+-		if (page->WiredCount() > 0) {
++		if (false && page->WiredCount() > 0) {
+ 			// The page is wired (lock_memory(), vm_wire_page(), e.g. by a
+ 			// shared user_mutex or a driver's DMA), and the wirer holds it by
+ 			// its physical address and relies on its mapping: we must neither
+@@ -1283,6 +1283,7 @@ VMCache::_FreePageRange(VMCachePagesTree::Iterator it,
+ 		}
+ 
+ 		// remove the page and put it into the free queue
++		ASSERT(page->WiredCount() == 0);
+ 		vm_remove_all_page_mappings(page);
+ 
+ 		if (page->State() == PAGE_STATE_MODIFIED) {

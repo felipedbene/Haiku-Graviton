@@ -1,0 +1,33 @@
+01:24:01 == arm L: cold
+01:25:53 L reboot: up after 9 s
+01:26:10 arm L: deploy DEPLOY-OK 974e52f6 5015495b ffe655f9 c6e90efe ad3d9888 
+01:26:19 arm L: kernel 59fc0b85a5e7697c ok; tools a440ba761c67 d1ffb6584730 ba2af22470c4 7b5065c72a93 5a46595d931f 
+01:28:33 r4large-L-cold-012619: during the run: -rw-r--r-- 1 baron root 0 Dec 18 01:28 /boot/home/t1282/touch.during TOUCH-OK 
+01:30:23 r4large-L-cold-012619: finished after 244 s; WDOG-EXIT 0 RC 0 
+01:30:23 == arm B: cold
+01:32:21 B reboot: up after 9 s
+01:32:38 arm B: deploy DEPLOY-OK 974e52f6 5015495b ffe655f9 c6e90efe ad3d9888 
+01:32:47 arm B: kernel 487d70ae5c9994fb ok; tools a440ba761c67 d1ffb6584730 ba2af22470c4 7b5065c72a93 5a46595d931f 
+01:35:01 r4large-B-cold-013247: during the run: -rw-r--r-- 1 baron root 0 Dec 18 01:34 /boot/home/t1282/touch.during TOUCH-OK 
+01:36:41 r4large-B-cold-013247: finished after 234 s; WDOG-EXIT 0 RC 0 
+01:36:41 == arm A: cold
+01:38:39 A reboot: up after 9 s
+01:38:56 arm A: deploy DEPLOY-OK 974e52f6 5015495b ffe655f9 c6e90efe ad3d9888 
+01:39:05 arm A: kernel 7dad651b5ed4cb3a ok; tools a440ba761c67 d1ffb6584730 ba2af22470c4 7b5065c72a93 5a46595d931f 
+01:44:40 r4large-A-cold-013905: during the run: ssm-run: WARNING: no S3 copy of the output and no inline output either (status Pending) 
+01:47:23 r4large-A-cold-013905: watchdog KDL, threads 457 536 537 538 539
+01:47:48 r4large-A-cold-013905: test threads  457 536 537 538 539
+01:48:09 r4large-A-cold-013905: waited-on objects 0xffff0000066f5180
+01:48:58 r4large-A-cold-013905: up after 9 s
+01:49:07 r4large-A-cold-013905: kdl after 602 s; 
+01:49:07 == arm M2: cold
+01:51:04 M2 reboot: up after 9 s
+01:51:22 arm M2: deploy DEPLOY-OK 974e52f6 5015495b ffe655f9 c6e90efe ad3d9888 
+01:51:31 arm M2: kernel 6149e4f90cfc0763 ok; tools a440ba761c67 d1ffb6584730 ba2af22470c4 7b5065c72a93 5a46595d931f 
+01:57:16 r4large-M2-cold-015131: during the run: ssm-run: WARNING: no S3 copy of the output and no inline output either (status Pending) 
+01:57:24 r4large-M2-cold-015131: watchdog KDL, threads 460 539 540 541 542
+01:57:49 r4large-M2-cold-015131: test threads  460 539 540 541 542
+01:58:10 r4large-M2-cold-015131: waited-on objects 0xffff0000066dfdd0
+01:58:59 r4large-M2-cold-015131: up after 9 s
+01:59:08 r4large-M2-cold-015131: kdl after 457 s; 
+01:59:08 DONE

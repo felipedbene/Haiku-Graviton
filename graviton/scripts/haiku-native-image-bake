@@ -45,6 +45,10 @@
 #   bake.log  everything, with `=== <UTC> <step>` markers (stdout of the caller).
 #   timings   `<step> <seconds>` per finished step.
 #   result    `raw_s3_key=` and `raw_bytes=` once the upload succeeded.
+#   pool.etags, revendored.sha256  the pool versions this bake synced and the
+#             hpkgs revendor re-stamped; uploaded next to the raw as
+#             <raw key without .raw>.pool.etags / .revendored.sha256 for the
+#             parity gate (#1274 items 7, 8).
 #   log_s3_key  on a failure or a MAKE-RETRY only, the s3:// URL of the gzipped bake.log once
 #             it is uploaded (see on_exit).
 set -euo pipefail
@@ -198,10 +202,22 @@ for pat in "${POOL_INCLUDES[@]}"; do include_args+=(--include "$pat"); done
 # download client on DeBeOS (graviton/evidence/1203/ab-download/). The builder
 # runs whatever kernel its AMI carries, so this holds until that AMI has the
 # #1146 fix; the parity gate's --pool-sha256 check backs it either way.
+# The pool's ETags right before and right after the sync (#1274 item 8): equal
+# lists mean no pool object was replaced while it ran, so POOL_ETAGS names the
+# version of every pool hpkg this bake saw. It travels next to the raw to the
+# parity gate, which hashes exactly those versions.
+POOL_ETAGS="$WORK/pool.etags"
+bash "$HAIKU_TOP/graviton/scripts/haiku-pool-etags" "$WORK_BUCKET" "$REGION" "$POOL_ETAGS.before"
 POOL_AWS_CONFIG="$WORK/aws-config.pool-sync"
 printf '[default]\ns3 =\n    preferred_transfer_client = classic\n' > "$POOL_AWS_CONFIG"
 AWS_CONFIG_FILE="$POOL_AWS_CONFIG" aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/" "$HG_POOL_DIR/" --region "$REGION" \
 	--exclude "*" "${include_args[@]}"
+bash "$HAIKU_TOP/graviton/scripts/haiku-pool-etags" "$WORK_BUCKET" "$REGION" "$POOL_ETAGS"
+if ! cmp -s "$POOL_ETAGS.before" "$POOL_ETAGS"; then
+	echo "FATAL: s3://$WORK_BUCKET/hpkg-pool/ changed while it was being synced; rerun the bake:" >&2
+	diff "$POOL_ETAGS.before" "$POOL_ETAGS" >&2 || true
+	exit 1
+fi
 echo "  pool files: $(ls "$HG_POOL_DIR" | wc -l)"
 
 # ---- configure: the box's own gcc, no cross-tools ----------------------------
@@ -275,7 +291,8 @@ for f in launch-cloud-init remote-desktop.sh launch-remote-desktop UserSetupEnvi
 done
 
 step revendor
-bash "$HAIKU_TOP/graviton/scripts/haiku-bake-host-tools" revendor --top "$HAIKU_TOP" --gen "$GEN"
+bash "$HAIKU_TOP/graviton/scripts/haiku-bake-host-tools" revendor --top "$HAIKU_TOP" --gen "$GEN" \
+	--record "$WORK/revendored.sha256"
 
 step pass2
 cp "$HAIKU_TOP/graviton/ssh/UserBuildConfig" "$GEN/UserBuildConfig"
@@ -294,6 +311,9 @@ RAW_BYTES="$(stat -c %s "$RAW")"
 # ---- upload to the driver's import/ key --------------------------------------
 step upload
 aws s3 cp "$RAW" "s3://$WORK_BUCKET/$RAW_S3_KEY" --region "$REGION"
+# The parity gate's inputs from this bake (#1274 items 7 and 8), next to the raw.
+aws s3 cp "$POOL_ETAGS" "s3://$WORK_BUCKET/${RAW_S3_KEY%.raw}.pool.etags" --region "$REGION"
+aws s3 cp "$WORK/revendored.sha256" "s3://$WORK_BUCKET/${RAW_S3_KEY%.raw}.revendored.sha256" --region "$REGION"
 printf 'raw_s3_key=%s\nraw_bytes=%s\n' "$RAW_S3_KEY" "$RAW_BYTES" > "$RESULT"
 step finished
 echo "NATIVE-BAKE-DONE s3://$WORK_BUCKET/$RAW_S3_KEY ($RAW_BYTES bytes)"

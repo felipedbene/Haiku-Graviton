@@ -1,0 +1,15 @@
+arm M2 kernel 6149e4f90cfc0763 cmd: /boot/home/t1282/faulttrunc1287 cold /boot/home/t1282/d 3
+pages now: max 1014544 used 72430 cached 67898 free 874216 (block cache 896, ignored 0)
+faulttrunc1287 cold, 3 passes, 256 MiB, evictor 6144 MiB
+pass 1: evictor 512 MiB
+pass 1: evictor 1024 MiB
+pass 1: evictor 1536 MiB
+pass 1: evictor 2048 MiB
+pass 1: evictor 2560 MiB
+pass 1: evictor 3072 MiB
+pass 1: evictor 3584 MiB
+pass 1: evictor 4096 MiB
+pass 1: evictor 4608 MiB
+pass 1: evictor 5120 MiB
+pass 1: evictor 5632 MiB
+pass 1: evictor 6144 MiB

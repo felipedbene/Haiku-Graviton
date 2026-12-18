@@ -1,0 +1,3 @@
+arm T kernel 7c6397d89e057a62 bfs ad4b0872ec55eadf start 1797579823 cmd: ./rmvnode1303 openunlink /boot/home/t1303/d 1024
+PASS openunlink 1024 MiB before and 1024 MiB after the unlink
+DONE rc=0 end 1797579840
