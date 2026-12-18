@@ -5,9 +5,9 @@
 # /boot/system/bin/aws, so it is the `aws` on PATH. Unlike the SSM package's
 # launch-amazon_ssm_agent (a launch_daemon service), aws-cli is not a daemon:
 # this is a thin exec wrapper around the bundled AWS CLI v2 install tree, and
-# its only job beyond exec is to apply the Haiku packaged transfer-client
-# default -- preferred_transfer_client=crt (see package/aws-config and
-# README.md, issues #1190 and #1203).
+# beyond exec it raises the soft open-file limit (see below, #1301) and applies
+# the Haiku packaged transfer-client default -- preferred_transfer_client=crt
+# (see package/aws-config and README.md, issues #1190 and #1203).
 #
 # Install root resolution: bin/aws and data/aws_cli/ are siblings under the
 # package root (/boot/system). Resolve the root from this script's own location
@@ -58,6 +58,44 @@ if [ -z "${AWS_CONFIG_FILE:-}" ]; then
 		export AWS_CONFIG_FILE
 	fi
 fi
+
+# Raise the soft open-file limit to min(hard, 1024) before the CLI starts (#1301).
+# The CRT transfer client opens a wakeup pipe (2 fds) per event loop and one
+# socket per connection, and DeBeOS's default soft RLIMIT_NOFILE is 256 on the
+# images this package installs onto. On a 192-CPU c9g.metal-48xl an uncapped
+# CRT client needed ~441 fds and `aws s3 cp` died with
+# AWS_ERROR_SYS_CALL_FAILURE before sending a request. The aws-c-io loop cap
+# in SOURCE removes most of that; this covers the connections, which scale
+# with target_bandwidth / max_concurrent_requests, not with loops.
+#   * raise only: a caller that already runs at a higher soft limit keeps it;
+#   * never past the hard limit (a non-root caller may raise soft up to hard
+#     without privilege), and never past 1024: that is FD_SETSIZE, so no fd the
+#     CLI or a child gets is out of range for select() (Python's
+#     select.select() raises ValueError on fd >= 1024);
+#   * never fatal: if the limit cannot be read or set, run the CLI anyway.
+AWS_NOFILE_TARGET=1024
+_nofile_soft="$(ulimit -Sn 2>/dev/null)" || _nofile_soft=""
+_nofile_hard="$(ulimit -Hn 2>/dev/null)" || _nofile_hard=""
+case "$_nofile_soft" in
+''|*[!0-9]*)
+	: # unreadable or "unlimited": nothing to raise
+	;;
+*)
+	_nofile_want=$AWS_NOFILE_TARGET
+	case "$_nofile_hard" in
+	''|*[!0-9]*) ;;
+	*)
+		if [ "$_nofile_hard" -lt "$_nofile_want" ]; then
+			_nofile_want=$_nofile_hard
+		fi
+		;;
+	esac
+	if [ "$_nofile_soft" -lt "$_nofile_want" ]; then
+		ulimit -Sn "$_nofile_want" 2>/dev/null || :
+	fi
+	;;
+esac
+unset _nofile_soft _nofile_hard _nofile_want
 
 if [ ! -x "$AWS_DIST" ]; then
 	echo "aws: the AWS CLI v2 install tree is not present at $AWS_DIST." >&2

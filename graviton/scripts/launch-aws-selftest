@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+#
+# launch-aws-selftest -- offline test of the aws_cli hpkg's `aws` wrapper
+# (graviton/go-arm64/aws-cli/package/launch-aws), issue #1301.
+#
+# The wrapper raises the soft RLIMIT_NOFILE to min(hard, 1024) before it execs
+# the AWS CLI, because the CRT transfer client needs more fds than DeBeOS's 256
+# default on many-CPU boxes. A stub install tree stands in for the CLI: its
+# dist/aws prints the soft and hard limits it was started with. Each case runs
+# the wrapper under a shell whose limits were set first.
+#
+# What it proves:
+#   1. soft 256, hard >= 1024      -> the CLI starts at 1024 (the raise exists);
+#   2. soft 256, hard 4096         -> 1024, not the hard limit (capped at 1024,
+#                                     FD_SETSIZE);
+#   3. soft 256, hard 512          -> 512 (never past the hard limit), and the
+#                                     hard limit is unchanged;
+#   4. soft 2048, hard 4096        -> 2048 (raise only: never lowered);
+#   5. soft 1024                   -> 1024 (already there: untouched);
+#   6. setrlimit fails             -> the CLI still runs, with its arguments
+#                                     and exit code, and nothing on stderr;
+#   7. the limit cannot be read    -> the CLI still runs;
+#   8. arguments and the CLI's exit status pass through the raise.
+# Every case runs under bash (what /bin/sh is on DeBeOS) and, when the host has
+# it, under dash as a strict POSIX sh.
+#
+# Usage: launch-aws-selftest                       (tests the in-tree launch-aws)
+#        launch-aws-selftest --mutate              (each case must go red on a mutant)
+#        LAUNCH_AWS=/path/to/launch-aws launch-aws-selftest   (test another copy)
+# Exit 0 if every case passes. Needs a host hard limit of at least 4096 for
+# cases 2 and 4 (a non-root process can lower its hard limit but not raise it);
+# those cases are reported SKIP below that.
+set -uo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+LAUNCH_AWS="${LAUNCH_AWS:-$HERE/../go-arm64/aws-cli/package/launch-aws}"
+[ -f "$LAUNCH_AWS" ] || { echo "launch-aws-selftest: no launch-aws at $LAUNCH_AWS" >&2; exit 2; }
+
+# --mutate: prove the cases can go red. Each mutant is a copy of launch-aws
+# with one property taken out; the selftest is re-run on it and the named case
+# must FAIL. The tracked launch-aws is never touched.
+if [ "${1:-}" = --mutate ]; then
+	M="$(mktemp -d "${TMPDIR:-/tmp}/launch-aws-mutate.XXXXXX")"
+	mrc=0
+	mutant() {   # <label> <case> <old> <new>
+		python3 - "$LAUNCH_AWS" "$M/launch-aws" "$3" "$4" <<'PY' || { echo "MUTATE: $1: target not found -- update the selftest"; mrc=1; return; }
+import sys
+src = open(sys.argv[1]).read()
+if sys.argv[3] not in src:
+    sys.exit(1)
+open(sys.argv[2], "w").write(src.replace(sys.argv[3], sys.argv[4]))
+PY
+		LAUNCH_AWS="$M/launch-aws" bash "$0" > "$M/log" 2>&1
+		if grep -q "^FAIL  $2 " "$M/log"; then
+			echo "ok    mutation DETECTED: $1 -> case $2 fails"
+		else
+			echo "FAIL  mutation MISSED: $1 (case $2 still passes)"; mrc=1
+		fi
+	}
+	mutant "raise removed" 1 'ulimit -Sn "$_nofile_want" 2>/dev/null || :' ':'
+	mutant "raise to the hard limit, past 1024" 2 'AWS_NOFILE_TARGET=1024' 'AWS_NOFILE_TARGET=999999'
+	mutant "not capped at hard" 3 'if [ "$_nofile_hard" -lt "$_nofile_want" ]; then' 'if false; then'
+	mutant "lowers a higher limit" 4 'if [ "$_nofile_soft" -lt "$_nofile_want" ]; then' 'if true; then'
+	mutant "setrlimit failure is fatal" 6 'ulimit -Sn "$_nofile_want" 2>/dev/null || :' 'ulimit -Sn "$_nofile_want" || exit 1'
+	mutant "read failure is fatal" 7 '_nofile_soft="$(ulimit -Sn 2>/dev/null)" || _nofile_soft=""' '_nofile_soft="$(ulimit -Sn)" || exit 1'
+	rm -rf "$M"
+	exit "$mrc"
+fi
+
+T="$(mktemp -d "${TMPDIR:-/tmp}/launch-aws-selftest.XXXXXX")"
+trap 'rm -rf "$T"' EXIT
+
+# Stub package root: bin/aws is the wrapper, dist/aws reports its limits.
+mkdir -p "$T/root/bin" "$T/root/data/aws_cli/dist" "$T/home"
+cp "$LAUNCH_AWS" "$T/root/bin/aws"
+chmod +x "$T/root/bin/aws"
+cat > "$T/root/data/aws_cli/dist/aws" <<'STUB'
+#!/bin/sh
+unset -f ulimit 2>/dev/null || :   # cases 6/7 shadow it in the wrapper only
+echo "soft=$(ulimit -Sn) hard=$(ulimit -Hn) args=$*"
+exit "${STUB_RC:-0}"
+STUB
+chmod +x "$T/root/data/aws_cli/dist/aws"
+: > "$T/root/data/aws_cli/aws-config"
+
+HOST_HARD="$(ulimit -Hn)"
+case "$HOST_HARD" in unlimited) HOST_HARD=1048576 ;; esac
+
+fails=0
+pass() { echo "ok    $*"; }
+fail() { echo "FAIL  $*"; fails=$((fails + 1)); }
+skip() { echo "SKIP  $*"; }
+
+SHELLS="bash"
+command -v dash >/dev/null 2>&1 && SHELLS="bash dash"
+
+# run_case <shell> <soft> <hard> [env/prefix...] -- runs the wrapper under
+# <shell> after setting the limits, prints the stub's line, stderr to $T/err.
+run_case() {
+	local sh="$1" soft="$2" hard="$3"
+	shift 3
+	HOME="$T/home" env "$@" bash -c '
+		ulimit -Sn "$2" && ulimit -Hn "$1" || { echo "setup-failed"; exit 99; }
+		exec "$3" "$4" a1 "a 2"' _ "$hard" "$soft" "$sh" "$T/root/bin/aws" 2>"$T/err"
+}
+
+for sh in $SHELLS; do
+	# 1. the raise exists.
+	out="$(run_case "$sh" 256 1024)"
+	[ "$out" = "soft=1024 hard=1024 args=a1 a 2" ] \
+		&& pass "1 [$sh] 256/1024 -> 1024" || fail "1 [$sh] 256/1024 -> 1024: got '$out'"
+
+	# 2. capped at 1024, not raised to the hard limit.
+	if [ "$HOST_HARD" -ge 4096 ]; then
+		out="$(run_case "$sh" 256 4096)"
+		[ "$out" = "soft=1024 hard=4096 args=a1 a 2" ] \
+			&& pass "2 [$sh] 256/4096 -> 1024" || fail "2 [$sh] 256/4096 -> 1024: got '$out'"
+	else
+		skip "2 [$sh] host hard limit $HOST_HARD < 4096"
+	fi
+
+	# 3. never past the hard limit; the hard limit itself is not touched.
+	out="$(run_case "$sh" 256 512)"
+	[ "$out" = "soft=512 hard=512 args=a1 a 2" ] \
+		&& pass "3 [$sh] 256/512 -> 512" || fail "3 [$sh] 256/512 -> 512: got '$out'"
+
+	# 4. raise only: a higher soft limit is never lowered.
+	if [ "$HOST_HARD" -ge 4096 ]; then
+		out="$(run_case "$sh" 2048 4096)"
+		[ "$out" = "soft=2048 hard=4096 args=a1 a 2" ] \
+			&& pass "4 [$sh] 2048/4096 -> 2048" || fail "4 [$sh] 2048/4096 -> 2048: got '$out'"
+	else
+		skip "4 [$sh] host hard limit $HOST_HARD < 4096"
+	fi
+
+	# 5. already at 1024.
+	out="$(run_case "$sh" 1024 1024)"
+	[ "$out" = "soft=1024 hard=1024 args=a1 a 2" ] \
+		&& pass "5 [$sh] 1024/1024 -> 1024" || fail "5 [$sh] 1024/1024 -> 1024: got '$out'"
+
+	# 8. the CLI's exit status passes through.
+	run_case "$sh" 256 1024 STUB_RC=7 >/dev/null
+	rc=$?
+	[ "$rc" -eq 7 ] && pass "8 [$sh] exit status passes through" || fail "8 [$sh] exit status: got $rc"
+done
+
+# 6 and 7 need ulimit to fail, which a real kernel will not do inside the
+# hard limit. bash lets a function named ulimit shadow the builtin, and an
+# exported function reaches the wrapper when it runs under bash, so these two
+# cases are bash-only. The stub CLI unsets it so it reports the real limits.
+# Definitions handed to the inner bash. ulimit with a number fails (6), or a
+# read of the nofile limit fails (7); everything else goes to the builtin.
+FAKE_SET='ulimit() { case "$*" in *[0-9]*) echo "ulimit: Operation not permitted" >&2; return 1 ;; *) builtin ulimit "$@" ;; esac; }'
+FAKE_READ='ulimit() { case "$*" in -Sn|-Hn|-n) echo "ulimit: cannot read" >&2; return 1 ;; *) builtin ulimit "$@" ;; esac; }'
+
+# run_fake <definition> -- the wrapper under bash with ulimit shadowed.
+run_fake() {
+	HOME="$T/home" bash -c '
+		ulimit -Sn 256 && ulimit -Hn 1024 || exit 99
+		eval "$1"
+		export -f ulimit
+		exec bash "$2" a1 "a 2"' _ "$1" "$T/root/bin/aws" 2>"$T/err"
+}
+
+# 6. setrlimit fails: still execs, quietly, at the old limit.
+out="$(run_fake "$FAKE_SET")"
+rc=$?
+if [ "$rc" -eq 0 ] && [ "$out" = "soft=256 hard=1024 args=a1 a 2" ] && [ ! -s "$T/err" ]; then
+	pass "6 [bash] setrlimit fails -> CLI still runs at 256, stderr empty"
+else
+	fail "6 [bash] setrlimit fails: rc=$rc out='$out' err='$(cat "$T/err")'"
+fi
+
+# 7. the limit cannot be read: still execs, quietly.
+out="$(run_fake "$FAKE_READ")"
+rc=$?
+if [ "$rc" -eq 0 ] && [ "$out" = "soft=256 hard=1024 args=a1 a 2" ] && [ ! -s "$T/err" ]; then
+	pass "7 [bash] limit unreadable -> CLI still runs at 256, stderr empty"
+else
+	fail "7 [bash] limit unreadable: rc=$rc out='$out' err='$(cat "$T/err")'"
+fi
+
+if [ "$fails" -ne 0 ]; then
+	echo "launch-aws-selftest: $fails case(s) FAILED"
+	exit 1
+fi
+echo "launch-aws-selftest: all cases passed"
