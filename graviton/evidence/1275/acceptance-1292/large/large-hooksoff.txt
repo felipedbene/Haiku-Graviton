@@ -1,0 +1,61 @@
+== box large (i-00051fd62599f4bc8), arm hooksoff: kernel fix, bfs hooksoff
+hooksoff
+f02697eaf26bddbf
+5ce907f407d2ef10
+hrev59996 Dec 17 2026 21:45:13
+2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+3862986752 bytes free      (used/max  292585472 / 4155572224)
+== [rg0-gap] ./readgap1275 /boot/home/t1275 3 256 2 0 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 0: clean (1372 reads)
+round 1: clean (468 reads)
+round 2: clean (100 reads)
+readgap1275: 0 of 3 rounds leaked stale data or read zeros early (mode 0, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 1940 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 125 s)
+== [rg1-extend] ./readgap1275 /boot/home/t1275 3 256 2 1 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 0: clean (894 reads)
+round 1: clean (3024 reads)
+round 2: clean (3591 reads)
+readgap1275: 0 of 3 rounds leaked stale data or read zeros early (mode 1, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 7509 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 136 s)
+== [rg2-mmap] ./readgap1275 /boot/home/t1275 3 256 2 2 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 1: clean (22756 reads)
+LEAK at 137035776: 0xb0150000a2490100 (poison)
+round 2: LEAK 8192 words (8192 poison) in 241 reads, first at 137035776 = 0xb0150000a2490100
+readgap1275: 2 of 3 rounds leaked stale data or read zeros early (mode 2, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 182272 words leaked, 10752 poison, 23524 reads, 9 mmap retries, 0 pages evicted)
+failed to run commands: exit status 1   (ssm rc=1, 42 s)
+== [rg3-ftrunc] ./readgap1275 /boot/home/t1275 3 256 2 3 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 0: clean (102 reads)
+round 1: clean (1885 reads)
+round 2: clean (1933 reads)
+readgap1275: 0 of 3 rounds leaked stale data or read zeros early (mode 3, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 3920 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 125 s)
+== [rg4-regrow] ./readgap1275 /boot/home/t1275 3 256 2 4 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 0: clean (4 reads)
+round 1: clean (4 reads)
+round 2: clean (29 reads)
+readgap1275: 0 of 3 rounds leaked stale data or read zeros early (mode 4, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 37 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 48 s)
+== [rg5-mmap-ftrunc] ./readgap1275 /boot/home/t1275 3 256 2 5 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+LEAK at 137035776: 0xb0150000a2490100 (poison)
+round 1: LEAK 8192 words (8192 poison) in 290 reads, first at 137035776 = 0xb0150000a2490100
+round 2: clean (475 reads)
+readgap1275: 2 of 3 rounds leaked stale data or read zeros early (mode 5, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 16384 words leaked, 16384 poison, 1312 reads, 12 mmap retries, 0 pages evicted)
+failed to run commands: exit status 1   (ssm rc=1, 54 s)
+== [rg6-pwrite-map] ./readgap1275 /boot/home/t1275 3 256 2 6 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 1: LEAK 8192 words (8192 poison) in 131 reads, first at 21889024 = 0xb0150000a2568100
+BAD WORD in the file at 7340032: 0xb0150000a24d2100
+round 2: LEAK 24576 words (24576 poison) in 97 reads, first at 7340032 = 0xb0150000a24d2100
+readgap1275: 2 of 3 rounds leaked stale data or read zeros early (mode 6, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 32768 words leaked, 32768 poison, 324 reads, 0 mmap retries, 0 pages evicted)
+failed to run commands: exit status 1   (ssm rc=1, 54 s)
+== [rg7-signal] ./readgap1275 /boot/home/t1275 5 256 2 7 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+  pwrite(268435456) = 223408128 (short), file size 223408128
+round 4: clean (9302 reads)
+readgap1275: 4 of 5 writes came up short, 0 words of never-written tail
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 7, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 36117 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 81 s)
+== [rg8-mmap-extend] ./readgap1275 /boot/home/t1275 3 256 2 8 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+LEAK at 2031616: 0xb0150000a2a68000 (poison)
+LEAK at 1638400: 0xb0150000a2a7c000 (poison)
+round 2: LEAK 3401728 words (3401728 poison) in 5256 reads, first at 2031616 = 0xb0150000a2a68000
+readgap1275: 3 of 3 rounds leaked stale data or read zeros early (mode 8, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 10480617 words leaked, 10480616 poison, 222521 reads, 18 mmap retries, 0 pages evicted)
+failed to run commands: exit status 1   (ssm rc=1, 65 s)

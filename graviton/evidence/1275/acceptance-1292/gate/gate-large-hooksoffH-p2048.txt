@@ -1,0 +1,6 @@
+LEAK at 1179648: 0xb0150000a33d6000 (poison)
+round 1: LEAK 16384 words (16384 poison) in 73 reads, first at 1179648 = 0xb0150000a33d6000
+LEAK at 1179648: 0xb0150000a33d6000 (poison)
+LEAK at 1769472: 0xb0150000a33c8000 (poison)
+round 2: LEAK 16384 words (16384 poison) in 189 reads, first at 1179648 = 0xb0150000a33d6000
+readgap1275: 3 of 3 rounds leaked stale data or read zeros early (mode 8, size 256 MiB, readers 2, poison 2048 MiB, hog 0 MiB; 49152 words leaked, 49152 poison, 508 reads, 10 mmap retries, 2311 pages evicted)

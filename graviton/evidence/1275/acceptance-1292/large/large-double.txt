@@ -1,0 +1,35 @@
+== box large (i-00051fd62599f4bc8), arm double: kernel fix, bfs double
+double
+f02697eaf26bddbf
+85a20c4d1d9eb7d2
+hrev59996 Dec 17 2026 21:45:13
+2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+3862048768 bytes free      (used/max  293523456 / 4155572224)
+== [checkfs-before] checkfs -c /boot 2>&1 | tail -n 3
+	direct block runs		1025 (1.75 GiB)
+	indirect block runs		19 (in 1 array blocks, 2.37 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+   (ssm rc=0, 9 s)
+== [rg7-signal] ./readgap1275 /boot/home/t1275 10 256 2 7 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+  file size 268435456, but 267075584 bytes were written
+round 9: LEAK 512 words (0 poison) in 8432 reads, first at 268431360 = 0x0000000000000000
+readgap1275: 9 of 10 writes came up short, 63702528 words of never-written tail
+readgap1275: 9 of 10 rounds leaked stale data or read zeros early (mode 7, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 25211904 words leaked, 0 poison, 22381 reads, 0 mmap retries, 0 pages evicted)
+failed to run commands: exit status 1   (ssm rc=1, 137 s)
+== [abortgrow-run] rm -f /boot/home/t1275/abort-*.dat; ./abortgrow1275 run /boot/home/t1275 64 2>&1 | tail -n 6; echo rc=${PIPESTATUS[0]}
+pwrite(unmapped, 65536, 67108864) = -1 (Bad address); size 0
+pread(0, 1 MiB) = 0
+BAD: a mapping of the empty file read its first page; the file cache kept the aborted size
+abortgrow1275 run: FAIL; reboot, then run 'check' for /boot/home/t1275/abort-b.dat
+rc=1
+   (ssm rc=0, 80 s)
+== reboot
+== [abortgrow-check] ./abortgrow1275 check /boot/home/t1275 64 2>&1 | tail -n 4; echo rc=${PIPESTATUS[0]}
+abortgrow1275 check: PASS, 0 bad words (0 zero) in 64 MiB, first at -1
+rc=0
+   (ssm rc=0, 9 s)
+== [checkfs-after] checkfs -c /boot 2>&1 | tail -n 3
+	direct block runs		1068 (1.75 GiB)
+	indirect block runs		19 (in 1 array blocks, 2.37 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+   (ssm rc=0, 9 s)

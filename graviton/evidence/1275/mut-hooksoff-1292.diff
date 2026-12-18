@@ -1,0 +1,14 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index 7afdc11d09..df40788c9a 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1977,6 +1977,9 @@ Inode::TranslateForRead(off_t offset, size_t size, file_io_vec* vecs,
+ {
+ 	ASSERT_READ_LOCKED_INODE(this);
+ 
++	// MUTATION hooks-off: page-ins read the disk, as on trunk
++	return file_map_translate(Map(), offset, size, vecs, _count, align);
++
+ 	const size_t maxVecs = *_count;
+ 	const off_t end = offset + (off_t)size;
+ 	const off_t fileSize = Size();

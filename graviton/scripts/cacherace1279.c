@@ -73,8 +73,10 @@
  *                         up short, and no RAM_POISON word may show up in
  *                         either file. Non-zero words that are not RAM_POISON
  *                         are counted separately: they are the new blocks'
- *                         old disk contents, which BFS exposes because it
- *                         raises the size before the data is written (#1275).
+ *                         old disk contents, which BFS exposed because it
+ *                         raised the size before the data was written and
+ *                         kept it when the write failed (#1275). There must
+ *                         be none of either.
  *
  * Build: cc -O2 -Wall -o cacherace1279 cacherace1279.c -lpthread
  * Exit:  0 iff the mode's check passes; a panic, of course, never returns.
@@ -411,8 +413,10 @@ do_unmapped(const char* dir, size_t length)
 	fullWrites += unmapped_round(path, 100, length, &ramWords, &diskWords);
 
 	/* a write from an unmapped buffer that reports full success stored
-	   something that was never the caller's data */
-	int pass = ramWords == 0 && fullWrites == 0;
+	   something that was never the caller's data; and a file that keeps a
+	   size its failed write never filled shows its new blocks' old disk
+	   contents (#1275, fixed in BFS by PR C) */
+	int pass = ramWords == 0 && diskWords == 0 && fullWrites == 0;
 	printf("cacherace1279 unmapped: %s, %zu KiB, %d writes reported full "
 		"success, %lld RAM-poison words, %lld other non-zero words\n",
 		pass ? "PASS" : "FAIL", length / 1024, fullWrites, ramWords,

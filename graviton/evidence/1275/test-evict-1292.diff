@@ -1,0 +1,99 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+index 521c772f96..931878a2b1 100644
+--- a/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/kernel_interface.cpp
+@@ -29,6 +29,12 @@
+ 
+ #define BFS_IO_SIZE	65536
+ 
++#ifndef FS_SHELL
++// TEST ONLY, see the 14292 ioctl
++extern "C" int32 file_cache_test_evict(void* cacheRef, off_t offset,
++	off_t size);
++#endif
++
+ #if defined(BFS_LITTLE_ENDIAN_ONLY)
+ #define BFS_ENDIAN_SUFFIX ""
+ #define BFS_ENDIAN_PRETTY_SUFFIX ""
+@@ -703,6 +709,22 @@ bfs_ioctl(fs_volume* _volume, fs_vnode* _node, void* _cookie, uint32 cmd,
+ 
+ 	switch (cmd) {
+ #ifndef FS_SHELL
++		case 14292:
++		{
++			// TEST ONLY -- never shipped (graviton/evidence/1275/
++			// test-evict-1292.diff): write back and evict the clean cached
++			// pages of {offset, length}; the count is written back.
++			if (geteuid() != 0)
++				return B_NOT_ALLOWED;
++			Inode* inode = (Inode*)_node->private_node;
++			off_t range[2];
++			if (inode->FileCache() == NULL || buffer == NULL
++				|| user_memcpy(range, buffer, sizeof(range)) != B_OK)
++				return B_BAD_VALUE;
++			range[1] = file_cache_test_evict(inode->FileCache(), range[0],
++				range[1]);
++			return user_memcpy(buffer, range, sizeof(range));
++		}
+ 		case B_TRIM_DEVICE:
+ 		{
+ 			fs_trim_data* trimData;
+diff --git a/src/system/kernel/cache/file_cache.cpp b/src/system/kernel/cache/file_cache.cpp
+index 02b8b6fcfb..227159deff 100644
+--- a/src/system/kernel/cache/file_cache.cpp
++++ b/src/system/kernel/cache/file_cache.cpp
+@@ -1515,6 +1515,54 @@ file_cache_disable(void* _cacheRef)
+ }
+ 
+ 
++/*!	TEST ONLY -- never shipped. PR #1292 acceptance hook, kept as
++	graviton/evidence/1275/test-evict-1292.diff and applied only to test
++	kernels. Writes back the modified pages of [offset, offset + size) and
++	evicts the clean ones that are not busy or wired, unmapping them first,
++	as the page daemon would under memory pressure. Returns the number of
++	pages evicted.
++*/
++extern "C" int32
++file_cache_test_evict(void* _cacheRef, off_t offset, off_t size)
++{
++	file_cache_ref* ref = (file_cache_ref*)_cacheRef;
++	if (ref == NULL || offset < 0 || size <= 0)
++		return B_BAD_VALUE;
++
++	VMCache* cache = ref->cache;
++	const uint32 firstPage = offset >> PAGE_SHIFT;
++	const uint32 endPage = (offset + size + B_PAGE_SIZE - 1) >> PAGE_SHIFT;
++
++	AutoLocker<VMCache> locker(cache);
++	vm_page_write_modified_page_range(cache, firstPage, endPage);
++
++	int32 evicted = 0;
++	for (VMCachePagesTree::Iterator it
++			= cache->pages.GetIterator(firstPage, true, true);
++			vm_page* page = it.Next();) {
++		if (page->cache_offset >= endPage)
++			break;
++		if (page->busy || page->modified || page->WiredCount() > 0
++			|| page->State() == PAGE_STATE_MODIFIED) {
++			continue;
++		}
++
++		DEBUG_PAGE_ACCESS_START(page);
++		if (page->IsMapped())
++			vm_remove_all_page_mappings(page);
++		if (page->modified) {
++			vm_page_set_state(page, PAGE_STATE_MODIFIED);
++			DEBUG_PAGE_ACCESS_END(page);
++			continue;
++		}
++		cache->RemovePage(page);
++		vm_page_free(cache, page);
++		evicted++;
++	}
++	return evicted;
++}
++
++
+ extern "C" bool
+ file_cache_is_enabled(void* _cacheRef)
+ {

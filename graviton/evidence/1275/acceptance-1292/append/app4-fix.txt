@@ -1,0 +1,102 @@
+== box app4 (i-06d7b2f12509690ca), arm fix: kernel fix, bfs fix
+fix
+f02697eaf26bddbf
+b61fb1ea3c6f9748
+hrev59996 Dec 17 2026 21:45:13
+2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+3862159360 bytes free      (used/max  293412864 / 4155572224)
+== [checkfs-before] checkfs -c /boot 2>&1 | grep -E "nodes checked|blocks|runs"
+        1124 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	70311 blocks could be freed
+	direct block runs		968 (1.69 GiB)
+	indirect block runs		19 (in 1 array blocks, 2.37 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+   (ssm rc=0, 9 s)
+== [rg0-gap] ./readgap1275 /boot/home/t1275 5 256 2 0 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (87 reads)
+round 3: clean (918 reads)
+round 4: clean (86 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 0, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 2685 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 147 s)
+== [rg1-extend] ./readgap1275 /boot/home/t1275 5 256 2 1 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (3748 reads)
+round 3: clean (3845 reads)
+round 4: clean (3212 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 1, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 13301 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 241 s)
+== [rg2-mmap] ./readgap1275 /boot/home/t1275 5 256 2 2 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (182192 reads)
+round 3: clean (273134 reads)
+round 4: clean (261943 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 2, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 756249 reads, 18 mmap retries, 0 pages evicted)
+   (ssm rc=0, 69 s)
+== [rg3-ftrunc] ./readgap1275 /boot/home/t1275 5 256 2 3 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (341 reads)
+round 3: clean (249 reads)
+round 4: clean (84 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 3, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 1079 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 158 s)
+== [rg4-regrow] ./readgap1275 /boot/home/t1275 5 256 2 4 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (4 reads)
+round 3: clean (4 reads)
+round 4: clean (4 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 4, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 20 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 86 s)
+== [rg5-mmap-ftrunc] ./readgap1275 /boot/home/t1275 5 256 2 5 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (218419 reads)
+round 3: clean (163407 reads)
+round 4: clean (265878 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 5, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 883756 reads, 28 mmap retries, 0 pages evicted)
+   (ssm rc=0, 92 s)
+== [rg6-pwrite-map] ./readgap1275 /boot/home/t1275 5 256 2 6 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (268 reads)
+round 3: clean (261 reads)
+round 4: clean (266 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 6, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 1303 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 92 s)
+== [rg7-signal] ./readgap1275 /boot/home/t1275 10 256 2 7 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+  pwrite(268435456) = 166043648 (short), file size 166043648
+round 9: clean (8973 reads)
+readgap1275: 10 of 10 writes came up short, 0 words of never-written tail
+readgap1275: 0 of 10 rounds leaked stale data or read zeros early (mode 7, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 44034 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 174 s)
+== [rg8-mmap-extend] ./readgap1275 /boot/home/t1275 5 256 2 8 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (500939 reads)
+round 3: clean (493485 reads)
+round 4: clean (351158 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 8, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 2191292 reads, 22 mmap retries, 0 pages evicted)
+   (ssm rc=0, 97 s)
+== [cacherace-unmapped] ./cacherace1279 unmapped /boot/home/t1275 256 2>&1 | tail -n 4
+  pwrite(unmapped, 262144, 0) = -1 (Bad address); file size 0; 0 RAM-poison words, 0 other non-zero words
+  pwrite(unmapped, 262144, 100) = -1 (Bad address); file size 0; 0 RAM-poison words, 0 other non-zero words
+cacherace1279 unmapped: PASS, 256 KiB, 0 writes reported full success, 0 RAM-poison words, 0 other non-zero words
+   (ssm rc=0, 9 s)
+== [pwrite1146-16x] { time ./pwrite1146 /boot/home/t1275 30 16 64 256 | tail -n 1; } 2>&1
+pwrite1146: 0 of 30 rounds lost data (threads 16, parts 64, chunk 262144, prealloc 0)
+
+real	0m2.653s
+user	0m0.062s
+sys	0m0.793s
+   (ssm rc=0, 9 s)
+== [pwrite1146-10x8MiB] { time ./pwrite1146 /boot/home/t1275 5 10 8 8192 | tail -n 1; } 2>&1
+pwrite1146: 0 of 5 rounds lost data (threads 10, parts 8, chunk 8388608, prealloc 0)
+
+real	0m1.717s
+user	0m0.055s
+sys	0m1.572s
+   (ssm rc=0, 9 s)
+== [append-1MiB] for k in 1 2 3; do rm -f /boot/home/t1275/app.dat; dd if=/dev/zero of=/boot/home/t1275/app.dat bs=1M count=2048 2>&1 | tail -n 1; done; rm -f /boot/home/t1275/app.dat
+2147483648 bytes (2.1 GB, 2.0 GiB) copied, 21.0353 s, 102 MB/s
+2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.758 s, 74.7 MB/s
+2147483648 bytes (2.1 GB, 2.0 GiB) copied, 110.883 s, 19.4 MB/s
+   (ssm rc=0, 168 s)
+== [app8-nosync] NOSYNC=1 sh appdiag.sh 8M 256 3
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.1664 s, 76.2 MB/s | quota-timeout log lines 0 | last 
+   1797567759 free 3668 MiB cached 201 MiB | page daemon 8 wait 10 0 495 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 379759;dd 2814 run 10 0 14 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 2819;
+run 2 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 20.5457 s, 105 MB/s | quota-timeout log lines 0 | last 
+   1797567787 free 3666 MiB cached 2250 MiB | page daemon 8 wait 10 0 503 ;page writer: /dev/disk/nvme/0/r 21 rdy 11 0 380063;
+run 3 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.1899 s, 76.2 MB/s | quota-timeout log lines 0 | last 
+   1797567808 free 3665 MiB cached 2250 MiB | page daemon 8 wait 10 0 508 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 380443;dd 3015 wait 10 0 1 ;
+   (ssm rc=0, 86 s)

@@ -22,6 +22,7 @@
 // TODO: temporary solution as long as there is no public I/O requests API
 #ifndef FS_SHELL
 #	include <io_requests.h>
+#	include "IORequest.h"
 #	include <util/fs_trim_support.h>
 #endif
 
@@ -107,8 +108,33 @@ iterative_io_get_vecs_hook(void* cookie, io_request* request, off_t offset,
 {
 	Inode* inode = (Inode*)cookie;
 
+#ifndef FS_SHELL
+	// Reads must never get the stale blocks of a range the inode is still
+	// initializing (see Inode::TranslateForRead()).
+	if (!io_request_is_write(request)) {
+		return inode->TranslateForRead(offset, size, vecs, _count,
+			inode->GetVolume()->BlockSize());
+	}
+
+	status_t status = file_map_translate(inode->Map(), offset, size, vecs,
+		_count, inode->GetVolume()->BlockSize());
+
+	// Write-back of cache pages: record what it stores before it is issued,
+	// while the pages are busy (see Inode::NoteWrittenBack()). The request
+	// must not be used for that once it has completed (the finished hook runs
+	// after its waiter may have destroyed it).
+	if ((status == B_OK || status == B_BUFFER_OVERFLOW)
+		&& ((IORequest*)request)->Buffer()->IsPhysical()) {
+		off_t covered = 0;
+		for (size_t i = 0; i < *_count; i++)
+			covered += vecs[i].length;
+		inode->NoteWrittenBack(offset, min_c(covered, (off_t)size));
+	}
+	return status;
+#else
 	return file_map_translate(inode->Map(), offset, size, vecs, _count,
 		inode->GetVolume()->BlockSize());
+#endif
 }
 
 
@@ -435,7 +461,8 @@ bfs_read_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
 		file_io_vec fileVecs[8];
 		size_t fileVecCount = 8;
 
-		status = file_map_translate(inode->Map(), pos, bytesLeft, fileVecs,
+		// what is not on the disk yet reads as zeros (issue 1275)
+		status = inode->TranslateForRead(pos, bytesLeft, fileVecs,
 			&fileVecCount, 0);
 		if (status != B_OK && status != B_BUFFER_OVERFLOW)
 			break;
@@ -486,6 +513,22 @@ bfs_write_pages(fs_volume* _volume, fs_vnode* _node, void* _cookie,
 			break;
 
 		bool bufferOverflow = status == B_BUFFER_OVERFLOW;
+
+		// Only reached without bfs_io() (KDEBUG_RW_LOCK_DEBUG). The writes
+		// are the file cache's write-back of busy pages, its zero writes for
+		// a gap (see Inode::NoteWrittenBack()), or, with the cache disabled
+		// (O_NOCACHE), its direct writes from the caller's buffer, which must
+		// not be recorded before they land: nothing tells them apart here,
+		// so nothing is recorded while the cache is disabled.
+#ifndef FS_SHELL
+		if (file_cache_is_enabled(inode->FileCache()))
+#endif
+		{
+			off_t covered = 0;
+			for (size_t i = 0; i < fileVecCount; i++)
+				covered += fileVecs[i].length;
+			inode->NoteWrittenBack(pos, min_c(covered, (off_t)bytesLeft));
+		}
 
 		size_t bytes = bytesLeft;
 		status = write_file_io_vec_pages(volume->Device(), fileVecs,
@@ -929,12 +972,22 @@ bfs_write_stat(fs_volume* _volume, fs_vnode* _node, const struct stat* stat,
 			// or else we might deadlock. Writers into the new range wait
 			// until it is filled, or the fill would overwrite their data
 			// with zeros (issue 1146).
+			// Until then, page-ins read the range as zeros, and read()
+			// waits for it (issue 1275).
 			off_t newSize = inode->Size();
 			inode->BeginGapFill(oldSize, newSize);
 			rw_lock_write_unlock(&inode->Lock());
-			inode->FillGapWithZeros(oldSize, newSize);
+			status = inode->FillGapWithZeros(oldSize, newSize);
 			rw_lock_write_lock(&inode->Lock());
+			if (status != B_OK) {
+				// What the fill did not reach would keep the stale blocks
+				// for good: undo the grow, and fail, which aborts the
+				// transaction.
+				inode->SetFileSize(transaction, oldSize);
+			}
 			inode->EndGapFill();
+			if (status != B_OK)
+				RETURN_ERROR(status);
 		}
 
 		if (!inode->IsDeleted()) {

@@ -1,0 +1,23 @@
+== box app3 (i-06d7b2f12509690ca), arm trunk: kernel trunk, bfs trunk
+trunk
+c1f1292ec2f1fa2a
+ad4b0872ec55eadf
+hrev59996 Dec 17 2026 20:31:17
+2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+3860766720 bytes free      (used/max  294805504 / 4155572224)
+== [app8-nosync-a] NOSYNC=1 sh appdiag.sh 8M 256 3
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 12.4889 s, 172 MB/s | quota-timeout log lines 0 | last 
+   1797565487 free 3678 MiB cached 194 MiB | page daemon 8 wait 10 0 129 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 0;dd 389 run 10 0 12 ;
+run 2 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.6756 s, 74.9 MB/s | quota-timeout log lines 0 | last 
+   1797565499 free 3668 MiB cached 227 MiB | page daemon 8 wait 10 0 136 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 233;dd 456 wait 10 0 9 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 463;
+run 3 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 12.3544 s, 174 MB/s | quota-timeout log lines 0 | last 
+   1797565528 free 3676 MiB cached 2134 MiB | page daemon 8 wait 10 0 150 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 500;dd 571 wait 10 0 1 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 577;
+   (ssm rc=0, 58 s)
+== [app8-nosync-b] NOSYNC=1 sh appdiag.sh 8M 256 3
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.8344 s, 74.5 MB/s | quota-timeout log lines 0 | last 
+   1797565545 free 3678 MiB cached 196 MiB | page daemon 8 wait 10 0 156 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 754;dd 662 run 10 0 8 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 666;
+run 2 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 11.4777 s, 187 MB/s | quota-timeout log lines 0 | last 
+   1797565574 free 3676 MiB cached 2243 MiB | page daemon 8 wait 10 0 167 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 1024;dd 778 run 10 0 1 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 783;
+run 3 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.9054 s, 74.3 MB/s | quota-timeout log lines 0 | last 
+   1797565586 free 3667 MiB cached 253 MiB | page daemon 8 wait 10 0 171 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 1302;dd 839 run 10 0 13 ;
+   (ssm rc=0, 75 s)

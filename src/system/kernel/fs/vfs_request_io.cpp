@@ -327,7 +327,17 @@ do_synchronous_iterative_vnode_io(struct vnode* vnode, void* openCookie,
 				const file_io_vec& fileVec = fileVecs[i];
 				size_t toTransfer = min_c(fileVec.length, (off_t)length);
 				size_t transferred = toTransfer;
-				error = io.IO(fileVec.offset, vecBase, &transferred);
+				if (fileVec.offset == -1) {
+					// A sparse part of the file: it reads as zeros, as in
+					// do_iterative_fd_io_iterate().
+					if (request->IsWrite()) {
+						panic("do_synchronous_iterative_vnode_io(): write to "
+							"sparse file vector");
+						error = B_BAD_VALUE;
+					} else
+						error = request->ClearData(offset, toTransfer);
+				} else
+					error = io.IO(fileVec.offset, vecBase, &transferred);
 				if (error != B_OK)
 					break;
 

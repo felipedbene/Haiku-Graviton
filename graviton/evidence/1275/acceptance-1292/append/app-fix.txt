@@ -1,0 +1,28 @@
+== box app (i-06d7b2f12509690ca), arm fix: kernel fix, bfs fix
+fix
+f02697eaf26bddbf
+b61fb1ea3c6f9748
+hrev59996 Dec 17 2026 21:45:13
+2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+3862052864 bytes free      (used/max  293519360 / 4155572224)
+== [app8-1] sh appdiag.sh 8M 256 1
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 12.411 s, 173 MB/s | quota-timeout log lines 0 | last 
+   1797563369 free 3680 MiB cached 193 MiB | page daemon 8 wait 10 0 129 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 0;dd 399 run 10 0 13 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 406;
+   (ssm rc=0, 20 s)
+== [app8-2] sh appdiag.sh 8M 256 1
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.624 s, 75.0 MB/s | quota-timeout log lines 0 | last 
+   1797563390 free 3670 MiB cached 241 MiB | page daemon 8 wait 10 0 140 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 232;dd 496 run 10 0 20 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 501;
+   (ssm rc=0, 37 s)
+== [app8-3] sh appdiag.sh 8M 256 1
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 12.3972 s, 173 MB/s | quota-timeout log lines 0 | last 
+   1797563426 free 3679 MiB cached 195 MiB | page daemon 8 wait 10 0 155 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 493;dd 638 wait 10 0 1 ;
+   (ssm rc=0, 25 s)
+== [app8-4] sh appdiag.sh 8M 256 1
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.9003 s, 74.3 MB/s | quota-timeout log lines 0 | last 
+   1797563452 free 3669 MiB cached 281 MiB | page daemon 8 wait 10 0 162 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 899;dd 734 run 10 0 26 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 739;
+   (ssm rc=0, 36 s)
+== [pb-paced] for k in 1 2 3; do ./preadbench1275 /boot/home/t1275/pb.dat 1000000 4096 append 20000 2>&1 | tail -n 1; done; rm -f /boot/home/t1275/pb.dat
+preadbench1275: 1000000 x 4096-byte cached pread vs appender: 3375 ns/call (20000 appends, paced, 86734 ns/append)
+preadbench1275: 1000000 x 4096-byte cached pread vs appender: 4357 ns/call (20000 appends, paced, 123555 ns/append)
+preadbench1275: 1000000 x 4096-byte cached pread vs appender: 3296 ns/call (20000 appends, paced, 87176 ns/append)
+   (ssm rc=0, 20 s)

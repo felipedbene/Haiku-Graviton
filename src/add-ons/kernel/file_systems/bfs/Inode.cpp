@@ -347,7 +347,9 @@ Inode::Inode(Volume* volume, ino_t id)
 	fMap(NULL),
 	fHasAccessTime(false),
 	fGapFillStart(0),
-	fGapFillEnd(0)
+	fGapFillEnd(0),
+	fGapDataStart(0),
+	fGapData(NULL)
 {
 	PRINT(("Inode::Inode(volume = %p, id = %" B_PRIdINO ") @ %p\n",
 		volume, id, this));
@@ -385,7 +387,9 @@ Inode::Inode(Volume* volume, Transaction& transaction, ino_t id, mode_t mode,
 	fMap(NULL),
 	fHasAccessTime(false),
 	fGapFillStart(0),
-	fGapFillEnd(0)
+	fGapFillEnd(0),
+	fGapDataStart(0),
+	fGapData(NULL)
 {
 	PRINT(("Inode::Inode(volume = %p, transaction = %p, id = %" B_PRIdINO
 		") @ %p\n", volume, &transaction, id, this));
@@ -1580,10 +1584,125 @@ Inode::FindBlockRun(off_t pos, block_run& run, off_t& offset)
 }
 
 
+/*!	Progress of a write that grows the file, while its range is published
+	(see WriteAt()). The write copies its data in chunks of
+	kGapDataChunkSize. [fGapDataStart, done) has been copied. Of the chunk
+	being copied, [done, chunkEnd), writtenBack has a bit for each page that
+	write-back has stored, or is storing, on the disk since the chunk started;
+	the rest of the chunk, and everything above it, is not on the disk yet.
+
+	Each chunk is copied in pieces smaller than the file cache's bypass size
+	(BYPASS_IO_SIZE, 64 KiB, in file_cache.cpp). A larger write under low
+	memory goes straight to the disk from the caller's buffer
+	(write_to_file()), with no cache page to keep busy while it runs, so
+	NoteWrittenBack() could not record it safely: a page-in during that write
+	must read zeros, and one right after it must read the disk, and neither
+	the page-in nor the hook can tell the two apart.
+*/
+static const off_t kGapDataChunkSize = 1024 * 1024;
+static const int32 kGapDataChunkPages = kGapDataChunkSize / B_PAGE_SIZE;
+static const size_t kGapDataPieceSize = 15 * B_PAGE_SIZE;
+static_assert(kGapDataPieceSize < 64 * 1024,
+	"the growing copy's pieces must stay below BYPASS_IO_SIZE in "
+	"src/system/kernel/cache/file_cache.cpp");
+
+
+struct Inode::GapData {
+	GapData(off_t start)
+		:
+		done(start),
+		chunkBase(round_down(start, kGapDataChunkSize)),
+		chunkEnd(start)
+	{
+		mutex_init(&lock, "bfs inode gap data");
+		memset(writtenBack, 0, sizeof(writtenBack));
+	}
+
+	~GapData()
+	{
+		mutex_destroy(&lock);
+	}
+
+	bool IsWrittenBack(off_t page) const
+	{
+		int32 index = (page - chunkBase) / B_PAGE_SIZE;
+		ASSERT(page >= chunkBase && index < kGapDataChunkPages);
+		return (writtenBack[index / 32] & ((uint32)1 << (index % 32))) != 0;
+	}
+
+	void SetWrittenBack(off_t page)
+	{
+		int32 index = (page - chunkBase) / B_PAGE_SIZE;
+		ASSERT(page >= chunkBase && index < kGapDataChunkPages);
+		writtenBack[index / 32] |= (uint32)1 << (index % 32);
+	}
+
+	mutex	lock;
+	off_t	done;
+	off_t	chunkBase;
+	off_t	chunkEnd;
+	uint32	writtenBack[(kGapDataChunkPages + 31) / 32];
+};
+
+
+/*!	Reads \a _length bytes at \a pos into \a buffer.
+
+	A file that grows has its new blocks allocated, and its size raised, before
+	they are written: a write past the end zero-fills the gap and copies its
+	data afterwards, and a size increase in bfs_write_stat() zero-fills the new
+	range, both without fLock held (see WriteAt()). Until then the blocks hold
+	whatever was on the disk, which can be another file's deleted data (issue
+	1275). Page-ins never read that: TranslateForRead() serves the range as
+	zeros. A read() of the range would then return zeros that become data a
+	moment later, though, so it waits until the range is written.
+
+	The read itself cannot run under fLock (the file cache calls back into
+	bfs_read_pages()/bfs_io(), which read lock it), so the file can change
+	again once the lock is dropped. The read is limited to the size seen under
+	the lock, so a later grow does not show up in it half written. A shrink
+	and a regrow over the range while the read runs can still let it see
+	zeros there, but never stale blocks. It waits for one range at most: the
+	owner of a file must not be able to keep another user's read() waiting.
+*/
 status_t
 Inode::ReadAt(off_t pos, uint8* buffer, size_t* _length)
 {
-	return file_cache_read(FileCache(), NULL, pos, buffer, _length);
+	if (pos < 0) {
+		*_length = 0;
+		return B_BAD_VALUE;
+	}
+
+	size_t length = *_length;
+	bool waited = false;
+
+	while (true) {
+		rw_lock_read_lock(&fLock);
+
+		off_t size = Size();
+		off_t end = pos + (off_t)length;
+		if (end < pos || end > size)
+			end = size;
+
+		if (!waited && pos < end && GapFillOverlaps(pos, end - pos)) {
+			rw_lock_read_unlock(&fLock);
+			WaitForGapFill();
+			waited = true;
+			continue;
+		}
+
+		rw_lock_read_unlock(&fLock);
+
+		if (pos >= end) {
+			*_length = 0;
+			return B_OK;
+		}
+
+		size_t bytes = (size_t)(end - pos);
+		status_t status = file_cache_read(FileCache(), NULL, pos, buffer,
+			&bytes);
+		*_length = bytes;
+		return status;
+	}
 }
 
 
@@ -1653,13 +1772,14 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
 			continue;
 		}
 
-		// Another writer may be zero-filling the gap it opened by writing
-		// past the end of the file (see below). Data written into that gap
-		// before the fill reaches it would be overwritten with zeros, so wait
-		// for the fill to finish. A writer that would start a fill of its own
-		// waits as well, as only one fill can be tracked at a time.
+		// Another writer may be initializing the range it added by writing
+		// past the end of the file (see below). Data written into that range
+		// before it is done would be overwritten, so wait for it. A writer
+		// that would grow the file waits as well, as only one range can be
+		// tracked at a time.
 		if (GapFillOverlaps(pos, length)
-			|| (GapFillRunning() && pos > Size())) {
+			|| (GapFillRunning()
+				&& (uint64)pos + (uint64)length > (uint64)Size())) {
 			writeLocker.Unlock();
 			WaitForGapFill();
 			writeLocker.Lock();
@@ -1671,51 +1791,13 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
 	off_t oldSize = Size();
 
 	if ((uint64)pos + (uint64)length > (uint64)oldSize) {
-		// let's grow the data stream to the size needed
-		status_t status = SetFileSize(transaction, pos + length);
-		if (status != B_OK) {
-			*_length = 0;
-			WriteLockInTransaction(transaction);
-			RETURN_ERROR(status);
-		}
-		// TODO: In theory we would need to update the file size
-		// index here as part of the current transaction - this might just
-		// be a bit too expensive, but worth a try.
-
-		// we need to write back the inode here because it has to
-		// go into this transaction (we cannot wait until the file
-		// is closed)
-		status = WriteBack(transaction);
-		if (status != B_OK) {
-			WriteLockInTransaction(transaction);
-			return status;
-		}
+		return _WriteGrowing(transaction, writeLocker, oldSize, pos, buffer,
+			_length);
 	}
-
-	// The gap between the old end of the file and pos has to be zeroed. This
-	// cannot be done with fLock held, as the file cache calls back into
-	// bfs_read_pages()/bfs_io(), which read lock it, from this and from the
-	// page writer's thread (see bfs_write_stat()). Once fLock is dropped,
-	// though, another thread can write into the gap, which is already within
-	// the file size, and the fill would then destroy its data (issue 1146).
-	// So the gap is published as being filled before fLock is dropped, and
-	// writers into it wait above until the fill is done.
-	bool fillGap = oldSize < pos;
-	if (fillGap)
-		BeginGapFill(oldSize, pos);
 
 	writeLocker.Unlock();
 
-	if (fillGap) {
-		FillGapWithZeros(oldSize, pos);
-
-		writeLocker.Lock();
-		EndGapFill();
-		writeLocker.Unlock();
-	}
-
-	// If we don't want to write anything, we can now return (we may
-	// just have changed the file size using the position parameter)
+	// If we don't want to write anything, we can now return
 	if (length == 0)
 		return B_OK;
 
@@ -1728,8 +1810,347 @@ Inode::WriteAt(Transaction& transaction, off_t pos, const uint8* buffer,
 }
 
 
-/*!	Returns whether [pos, pos + length) intersects a gap that is being
-	zero-filled. The inode must be locked.
+/*!	The part of WriteAt() for a write that grows the file from \a oldSize to
+	\a pos + \a *_length. Called with a started transaction, and with fLock
+	write locked by \a writeLocker; returns with it write locked by the
+	transaction.
+*/
+status_t
+Inode::_WriteGrowing(Transaction& transaction, WriteLocker& writeLocker,
+	off_t oldSize, off_t pos, const uint8* buffer, size_t* _length)
+{
+	const size_t length = *_length;
+
+	// let's grow the data stream to the size needed
+	status_t status = SetFileSize(transaction, pos + length);
+	if (status != B_OK) {
+		*_length = 0;
+		WriteLockInTransaction(transaction);
+		RETURN_ERROR(status);
+	}
+	// TODO: In theory we would need to update the file size
+	// index here as part of the current transaction - this might just
+	// be a bit too expensive, but worth a try.
+
+	// we need to write back the inode here because it has to
+	// go into this transaction (we cannot wait until the file
+	// is closed)
+	status = WriteBack(transaction);
+	if (status != B_OK) {
+		// Nothing has been written; the aborted transaction lowers the size
+		// again (TransactionDone()).
+		*_length = 0;
+		WriteLockInTransaction(transaction);
+		return status;
+	}
+
+	// The new range [oldSize, pos + length) is on newly allocated blocks that
+	// hold whatever was on the disk. The gap below pos has to be zeroed, and
+	// the data copied above it, and neither can be done with fLock held, as
+	// the file cache calls back into bfs_read_pages()/bfs_io(), which read
+	// lock it, from this and from the page writer's thread (see
+	// bfs_write_stat()). Once fLock is dropped, though, others can get at the
+	// range: a writer into it would have its data destroyed by the fill
+	// (issue 1146), and a reader would see the stale blocks (issue 1275). So
+	// the whole range is published before fLock is dropped, and stays so until
+	// it is written: writers into it and read() wait for it, and page-ins,
+	// which cannot wait (the fill and the copy page in through them), read
+	// what is not on the disk yet as zeros (TranslateForRead()).
+	GapData data(pos);
+	BeginGapFill(oldSize, pos + length);
+	fGapDataStart = max_c(pos, oldSize);
+	if (length > 0)
+		fGapData = &data;
+
+	writeLocker.Unlock();
+
+	if (oldSize < pos)
+		status = FillGapWithZeros(oldSize, pos);
+
+	size_t written = 0;
+	if (status == B_OK && length > 0) {
+		written = length;
+		status = _WriteGrowingData(data, pos, buffer, &written);
+	}
+
+	// fLock stays write locked until the transaction is done.
+	WriteLockInTransaction(transaction);
+
+	if (status != B_OK || written < length) {
+		// The write failed, or came up short (a signal interrupts the file
+		// cache's wait for the page writer). The file must not keep a tail
+		// that was never written: its blocks hold stale data. A failed fill
+		// must not leave its unfilled part in the file either. Both go, in
+		// this transaction, back to the written end; a write that wrote
+		// nothing does not grow the file at all.
+		off_t end = written > 0 ? pos + (off_t)written : oldSize;
+		if (end < oldSize)
+			end = oldSize;
+		status_t shrinkStatus = SetFileSize(transaction, end);
+		if (shrinkStatus != B_OK) {
+			// The transaction is aborted then, which restores the old size
+			// (TransactionDone()).
+			written = 0;
+			if (status == B_OK)
+				status = shrinkStatus;
+		}
+	}
+
+	fGapData = NULL;
+	EndGapFill();
+
+	*_length = written;
+	return status;
+}
+
+
+/*!	Copies the data of a write that grows the file into the cache, for
+	WriteAt(), and publishes its progress for TranslateForRead(): it is done
+	in chunks, and after each one, the data is in the cache or on the disk.
+	Within a chunk, the data of a page can make it to the disk and the page
+	be evicted before the chunk is done (the file cache may wait for memory
+	in between); NoteWrittenBack() records those pages. Returns like
+	file_cache_write(): an error only if nothing was written.
+*/
+status_t
+Inode::_WriteGrowingData(GapData& data, off_t pos, const uint8* buffer,
+	size_t* _length)
+{
+	const off_t end = pos + (off_t)*_length;
+	off_t done = pos;
+	status_t status = B_OK;
+
+	while (done < end) {
+		off_t chunkBase = round_down(done, kGapDataChunkSize);
+		off_t chunkEnd = min_c(end, chunkBase + kGapDataChunkSize);
+
+		{
+			MutexLocker _(data.lock);
+			data.chunkBase = chunkBase;
+			data.chunkEnd = chunkEnd;
+			memset(data.writtenBack, 0, sizeof(data.writtenBack));
+		}
+
+		// in pieces the file cache does not write around itself (see
+		// kGapDataPieceSize)
+		while (done < chunkEnd) {
+			size_t piece = min_c((off_t)kGapDataPieceSize, chunkEnd - done);
+			size_t bytes = piece;
+			status = file_cache_write(FileCache(), NULL, done,
+				buffer + (done - pos), &bytes);
+			done += bytes;
+			if (status != B_OK || bytes < piece)
+				break;
+		}
+
+		{
+			MutexLocker _(data.lock);
+			data.done = done;
+			data.chunkEnd = done;
+		}
+
+		if (status != B_OK || done < chunkEnd)
+			break;
+	}
+
+	*_length = done - pos;
+	return done > pos ? B_OK : status;
+}
+
+
+/*!	Translates [offset, offset + size) of the file to disk vectors for a
+	page-in, as file_map_translate() does, except that what is not on the
+	disk yet becomes sparse (-1 offset) vectors, which the I/O layer fills with
+	zeros: the part of a range being initialized (see WriteAt()) that has not
+	been written, and anything at or above the file size. Page-ins cannot wait
+	for the range like ReadAt() does, because the fill and the copy page in
+	through here themselves, but they must never read the stale blocks.
+	Write vectors must never be sparse (do_iterative_fd_io_iterate() panics),
+	so this is for reads only.
+
+	The inode must be read locked. The range only changes under the write
+	lock, so it cannot change while the page-in runs.
+*/
+status_t
+Inode::TranslateForRead(off_t offset, size_t size, file_io_vec* vecs,
+	size_t* _count, size_t align)
+{
+	ASSERT_READ_LOCKED_INODE(this);
+
+	const size_t maxVecs = *_count;
+	const off_t end = offset + (off_t)size;
+	const off_t fileSize = Size();
+	size_t count = 0;
+
+	while (offset < end) {
+		bool zero;
+		off_t runEnd = _ReadableRun(offset, end, fileSize, zero);
+
+		if (zero && count > 0 && vecs[count - 1].offset == -1) {
+			vecs[count - 1].length += runEnd - offset;
+			offset = runEnd;
+			continue;
+		}
+		if (count == maxVecs) {
+			*_count = count;
+			return B_BUFFER_OVERFLOW;
+		}
+		if (zero) {
+			vecs[count].offset = -1;
+			vecs[count].length = runEnd - offset;
+			count++;
+			offset = runEnd;
+			continue;
+		}
+
+		// A run that ends the file is padded to the block size, as
+		// file_map_translate() pads the end of the file.
+		off_t limit = runEnd;
+		if (runEnd == fileSize && end > fileSize && align > 1) {
+			off_t aligned = round_up(fileSize, (off_t)align);
+			if (end >= aligned)
+				limit = aligned;
+		}
+
+		size_t vecCount = maxVecs - count;
+		status_t status = file_map_translate(Map(), offset, limit - offset,
+			vecs + count, &vecCount, align);
+		if (status != B_OK && status != B_BUFFER_OVERFLOW)
+			return status;
+		if (vecCount == 0)
+			break;
+
+		off_t translated = 0;
+		for (size_t i = 0; i < vecCount; i++)
+			translated += vecs[count + i].length;
+		count += vecCount;
+
+		if (status == B_BUFFER_OVERFLOW) {
+			*_count = count;
+			return B_BUFFER_OVERFLOW;
+		}
+		if (translated < limit - offset) {
+			// the file map ends early; leave the rest untranslated
+			break;
+		}
+		offset = limit;
+	}
+
+	*_count = count;
+	return B_OK;
+}
+
+
+/*!	Returns the end of the run that starts at \a offset and is either all on
+	the disk (\a _zero false) or all not (\a _zero true), up to \a end.
+	See TranslateForRead().
+*/
+off_t
+Inode::_ReadableRun(off_t offset, off_t end, off_t fileSize, bool& _zero)
+{
+	if (offset >= fileSize) {
+		_zero = true;
+		return end;
+	}
+	if (end > fileSize)
+		end = fileSize;
+
+	if (!GapFillRunning() || offset >= fGapFillEnd) {
+		_zero = false;
+		return end;
+	}
+	if (offset < fGapFillStart) {
+		_zero = false;
+		return min_c(end, fGapFillStart);
+	}
+	if (end > fGapFillEnd)
+		end = fGapFillEnd;
+
+	// the zero-filled gap
+	if (offset < fGapDataStart) {
+		_zero = true;
+		return min_c(end, fGapDataStart);
+	}
+	if (fGapData == NULL) {
+		_zero = true;
+		return end;
+	}
+
+	// the data of the write that grew the file
+	GapData& data = *fGapData;
+	MutexLocker _(data.lock);
+
+	if (offset < data.done) {
+		_zero = false;
+		return min_c(end, data.done);
+	}
+	if (offset >= data.chunkEnd) {
+		_zero = true;
+		return end;
+	}
+	if (end > data.chunkEnd)
+		end = data.chunkEnd;
+
+	off_t page = round_down(offset, (off_t)B_PAGE_SIZE);
+	bool writtenBack = data.IsWrittenBack(page);
+	off_t runEnd = page + B_PAGE_SIZE;
+	while (runEnd < end && data.IsWrittenBack(runEnd) == writtenBack)
+		runEnd += B_PAGE_SIZE;
+
+	_zero = !writtenBack;
+	return min_c(runEnd, end);
+}
+
+
+/*!	Called with the inode read locked for every write of cache pages to
+	[offset, offset + size), before the write is issued. Records the pages of
+	the chunk WriteAt() is copying that the write covers in full, so that a
+	page-in of them, once they are evicted, reads the disk rather than zeros
+	(see TranslateForRead()).
+
+	Recording them before the write is safe because the pages being written
+	are busy until the write is done: no page-in of them can run before their
+	data is on the disk. Recording them after the write would not be, because
+	synchronous write-back (vm_page_write_modified_page_range(), from the
+	file cache's reserve_pages(), msync() and fsync()) unbusies the pages
+	before an I/O request's finished hook runs. If the write fails, the pages
+	stay modified in the cache, so nothing pages them in either.
+
+	Writes that do not come from cache pages must not be recorded. The only
+	ones into the range are the file cache's zero writes for the gap, which
+	this ignores (the gap always reads as zeros), and its direct writes from
+	the caller's buffer, which the copy avoids (see kGapDataPieceSize) except
+	on a file whose cache is disabled (O_NOCACHE): there every write is
+	direct, and a page-in during the copy can leave a zero page cached over
+	the data, as a page-in during such a write could on trunk leave stale
+	blocks.
+*/
+void
+Inode::NoteWrittenBack(off_t offset, off_t size)
+{
+	ASSERT_READ_LOCKED_INODE(this);
+
+	if (fGapData == NULL || !GapFillRunning())
+		return;
+
+	GapData& data = *fGapData;
+	MutexLocker _(data.lock);
+
+	off_t end = min_c(offset + size, data.chunkEnd);
+	off_t start = max_c(max_c(offset, data.done), fGapDataStart);
+	for (off_t page = round_down(start, (off_t)B_PAGE_SIZE); page < end;
+			page += B_PAGE_SIZE) {
+		off_t pageStart = max_c(max_c(page, fGapDataStart), data.done);
+		off_t pageEnd = min_c(min_c(page + (off_t)B_PAGE_SIZE, fGapFillEnd),
+			data.chunkEnd);
+		if (offset <= pageStart && offset + size >= pageEnd)
+			data.SetWrittenBack(page);
+	}
+}
+
+
+/*!	Returns whether [pos, pos + length) intersects a range that is being
+	initialized (see WriteAt()). The inode must be locked.
 */
 bool
 Inode::GapFillOverlaps(off_t pos, off_t length) const
@@ -1750,8 +2171,10 @@ Inode::WaitForGapFill()
 }
 
 
-/*!	Publishes [start, end) as being zero-filled. Must be called with fLock
-	write locked, and with no other fill running. Only threads that saw a fill
+/*!	Publishes [start, end) as being initialized: as a whole as being
+	zero-filled, until the caller says which part, if any, is the data of a
+	write (fGapDataStart, fGapData). Must be called with fLock write locked,
+	and with no other fill running. Only threads that saw a fill
 	running wait on fGapFillLock, and they do not hold any other lock of this
 	inode while doing so, so acquiring it here cannot deadlock.
 
@@ -1775,6 +2198,8 @@ Inode::BeginGapFill(off_t start, off_t end)
 	rw_lock_write_lock(&fGapFillLock);
 	fGapFillStart = start;
 	fGapFillEnd = end;
+	fGapDataStart = end;
+	fGapData = NULL;
 }
 
 
@@ -1786,7 +2211,8 @@ Inode::EndGapFill()
 {
 	ASSERT_WRITE_LOCKED_INODE(this);
 
-	fGapFillStart = fGapFillEnd = 0;
+	fGapFillStart = fGapFillEnd = fGapDataStart = 0;
+	fGapData = NULL;
 	rw_lock_write_unlock(&fGapFillLock);
 }
 
@@ -2675,6 +3101,17 @@ Inode::TransactionDone(bool success)
 		// Revert any changes made to the cached bfs_inode
 		// TODO: return code gets eaten
 		UpdateNodeFromDisk();
+
+		// A grow in the aborted transaction raised the file cache's and the
+		// file map's size along with the inode's (SetFileSize()), and the
+		// blocks behind them are free again. Left as they were, the page
+		// writer would write this file's pages into blocks that another file
+		// can own by now, and page-ins would read those blocks. The inode is
+		// still write locked (RemovedFromTransaction() comes next).
+		if (FileCache() != NULL) {
+			file_cache_set_size(FileCache(), Size());
+			file_map_set_size(Map(), Size());
+		}
 	}
 }
 

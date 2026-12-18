@@ -1,0 +1,128 @@
+== box metal (i-0ec1c6466eee2922b), arm trunk: kernel trunk, bfs trunk
+trunk
+c1f1292ec2f1fa2a
+ad4b0872ec55eadf
+hrev59996 Dec 17 2026 20:31:17
+192 ARM Neoverse-V3, revision 410fd841 running at 3300MHz
+403856883712 bytes free      (used/max 8439263232 / 412296146944)
+== [checkfs-before] checkfs -c /boot 2>&1 | tail -n 3
+	direct block runs		495 (1.68 GiB)
+	indirect block runs		108 (in 1 array blocks, 13.42 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+   (ssm rc=0, 9 s)
+== [rg0-gap] ./readgap1275 /boot/home/t1275 5 256 2 0 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (573 reads)
+round 3: clean (23531 reads)
+round 4: clean (25379 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 0, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 87931 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 64 s)
+== [rg1-extend] ./readgap1275 /boot/home/t1275 5 256 2 1 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: EARLY ZEROS: read() returned 25108480 zero words of data being written, in 17669 reads
+round 3: EARLY ZEROS: read() returned 991232 zero words of data being written, in 8828 reads
+round 4: EARLY ZEROS: read() returned 819200 zero words of data being written, in 8488 reads
+readgap1275: 5 of 5 rounds leaked stale data or read zeros early (mode 1, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 88783 reads, 0 mmap retries, 0 pages evicted)
+failed to run commands: exit status 1   (ssm rc=1, 65 s)
+== [rg2-mmap] ./readgap1275 /boot/home/t1275 5 256 2 2 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (493 reads)
+round 3: clean (407 reads)
+round 4: clean (543 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 2, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 2129 reads, 30 mmap retries, 0 pages evicted)
+   (ssm rc=0, 70 s)
+== [rg3-ftrunc] ./readgap1275 /boot/home/t1275 5 256 2 3 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (2474 reads)
+round 3: clean (1796 reads)
+round 4: clean (1663 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 3, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 15346 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 59 s)
+== [rg4-regrow] ./readgap1275 /boot/home/t1275 5 256 2 4 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (3270 reads)
+round 3: clean (4278 reads)
+round 4: clean (4553 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 4, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 19414 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 97 s)
+== [rg5-mmap-ftrunc] ./readgap1275 /boot/home/t1275 5 256 2 5 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (596 reads)
+round 3: clean (50539 reads)
+round 4: clean (359 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 5, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 87602 reads, 30 mmap retries, 0 pages evicted)
+   (ssm rc=0, 91 s)
+== [rg6-pwrite-map] ./readgap1275 /boot/home/t1275 5 256 2 6 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (151 reads)
+round 3: clean (185 reads)
+round 4: clean (167 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 6, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 820 reads, 0 mmap retries, 0 pages evicted)
+   (ssm rc=0, 98 s)
+== [rg7-signal] ./readgap1275 /boot/home/t1275 10 256 2 7 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+  file size 268435456, but 173015040 bytes were written
+round 9: LEAK 7561217 words (0 poison) in 1397 reads, first at 232783872 = 0x0000000000000078
+readgap1275: 10 of 10 writes came up short, 100466688 words of never-written tail
+readgap1275: 10 of 10 rounds leaked stale data or read zeros early (mode 7, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 85360653 words leaked, 0 poison, 16169 reads, 0 mmap retries, 0 pages evicted)
+failed to run commands: exit status 1   (ssm rc=1, 186 s)
+== [rg8-mmap-extend] ./readgap1275 /boot/home/t1275 5 256 2 8 1024 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (8168 reads)
+round 3: clean (51095 reads)
+round 4: clean (8262 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 8, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 167216 reads, 30 mmap retries, 0 pages evicted)
+   (ssm rc=0, 97 s)
+== [cacherace-unmapped] ./cacherace1279 unmapped /boot/home/t1275 256 2>&1 | tail -n 4
+  pwrite(unmapped, 262144, 0) = -1 (Bad address); file size 0; 0 RAM-poison words, 0 other non-zero words
+  pwrite(unmapped, 262144, 100) = -1 (Bad address); file size 0; 0 RAM-poison words, 0 other non-zero words
+cacherace1279 unmapped: PASS, 256 KiB, 0 writes reported full success, 0 RAM-poison words, 0 other non-zero words
+   (ssm rc=0, 9 s)
+== [pwrite1146-16x] { time ./pwrite1146 /boot/home/t1275 30 16 64 256 | tail -n 1; } 2>&1
+pwrite1146: 0 of 30 rounds lost data (threads 16, parts 64, chunk 262144, prealloc 0)
+
+real	0m0.676s
+user	0m0.063s
+sys	0m0.579s
+   (ssm rc=0, 9 s)
+== [pwrite1146-10x8MiB] { time ./pwrite1146 /boot/home/t1275 5 10 8 8192 | tail -n 1; } 2>&1
+pwrite1146: 0 of 5 rounds lost data (threads 10, parts 8, chunk 8388608, prealloc 0)
+
+real	0m1.120s
+user	0m0.056s
+sys	0m1.199s
+   (ssm rc=0, 9 s)
+== [append-1MiB] for k in 1 2 3; do rm -f /boot/home/t1275/app.dat; dd if=/dev/zero of=/boot/home/t1275/app.dat bs=1M count=2048 2>&1 | tail -n 1; done; rm -f /boot/home/t1275/app.dat
+2147483648 bytes (2.1 GB, 2.0 GiB) copied, 20.2304 s, 106 MB/s
+2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.6237 s, 75.0 MB/s
+2147483648 bytes (2.1 GB, 2.0 GiB) copied, 20.3385 s, 106 MB/s
+   (ssm rc=0, 75 s)
+== [append-8MiB] for k in 1 2 3; do rm -f /boot/home/t1275/app.dat; dd if=/dev/zero of=/boot/home/t1275/app.dat bs=8M count=256 2>&1 | tail -n 1; done; rm -f /boot/home/t1275/app.dat
+2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.6633 s, 74.9 MB/s
+2147483648 bytes (2.1 GB, 2.0 GiB) copied, 262.253 s, 8.2 MB/s
+2147483648 bytes (2.1 GB, 2.0 GiB) copied, 263.742 s, 8.1 MB/s
+   (ssm rc=0, 561 s)
+== [append-4KiB] for k in 1 2 3; do rm -f /boot/home/t1275/app.dat; dd if=/dev/zero of=/boot/home/t1275/app.dat bs=4k count=131072 2>&1 | tail -n 1; done; rm -f /boot/home/t1275/app.dat
+536870912 bytes (537 MB, 512 MiB) copied, 6.9047 s, 77.8 MB/s
+536870912 bytes (537 MB, 512 MiB) copied, 7.49092 s, 71.7 MB/s
+536870912 bytes (537 MB, 512 MiB) copied, 8.12439 s, 66.1 MB/s
+   (ssm rc=0, 31 s)
+== [preadbench-alone] for k in 1 2 3; do ./preadbench1275 /boot/home/t1275/pb.dat 1000000 4096 2>&1 | tail -n 1; done; rm -f /boot/home/t1275/pb.dat
+preadbench1275: 1000000 x 4096-byte cached pread: 2357 ns/call (0 appends)
+preadbench1275: 1000000 x 4096-byte cached pread: 1065 ns/call (0 appends)
+preadbench1275: 1000000 x 4096-byte cached pread: 916 ns/call (0 appends)
+   (ssm rc=0, 15 s)
+== [preadbench-append] for k in 1 2 3; do ./preadbench1275 /boot/home/t1275/pb.dat 1000000 4096 append 2>&1 | tail -n 1; done; rm -f /boot/home/t1275/pb.dat
+preadbench1275: 1000000 x 4096-byte cached pread vs appender: 2968 ns/call (26770 appends)
+preadbench1275: 1000000 x 4096-byte cached pread vs appender: 3351 ns/call (55824 appends)
+preadbench1275: 1000000 x 4096-byte cached pread vs appender: 2489 ns/call (46775 appends)
+   (ssm rc=0, 20 s)
+== [abortgrow-run] rm -f /boot/home/t1275/abort-*.dat; ./abortgrow1275 run /boot/home/t1275 64 2>&1 | tail -n 6; echo rc=${PIPESTATUS[0]}
+pwrite(unmapped, 65536, 67108864) = -1 (Bad address); size 0
+pread(0, 1 MiB) = 1048576
+BAD: read() of the empty file returned 1048576 bytes
+BAD: a mapping of the empty file read its first page; the file cache kept the aborted size
+abortgrow1275 run: FAIL; reboot, then run 'check' for /boot/home/t1275/abort-b.dat
+rc=1
+   (ssm rc=0, 42 s)
+== reboot
+== [abortgrow-check] ./abortgrow1275 check /boot/home/t1275 64 2>&1 | tail -n 4; echo rc=${PIPESTATUS[0]}
+abortgrow1275 check: PASS, 0 bad words (0 zero) in 64 MiB, first at -1
+rc=0
+   (ssm rc=0, 15 s)
+== [checkfs-after] checkfs -c /boot 2>&1 | tail -n 3
+	direct block runs		672 (1.75 GiB)
+	indirect block runs		108 (in 1 array blocks, 13.41 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+   (ssm rc=0, 8 s)

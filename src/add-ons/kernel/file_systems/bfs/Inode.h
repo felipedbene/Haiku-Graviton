@@ -159,6 +159,13 @@ public:
 			void				BeginGapFill(off_t start, off_t end);
 			void				EndGapFill();
 
+			// page-in and write-back support for a range being initialized
+			// (issue 1275), called with fLock read locked
+			status_t			TranslateForRead(off_t offset, size_t size,
+									struct file_io_vec* vecs, size_t* _count,
+									size_t align);
+			void				NoteWrittenBack(off_t offset, off_t size);
+
 			status_t			SetFileSize(Transaction& transaction,
 									off_t size);
 			status_t			Append(Transaction& transaction, off_t bytes);
@@ -230,6 +237,17 @@ private:
 	friend class AttributeIterator;
 	friend class InodeAllocator;
 
+			struct GapData;
+
+			status_t			_WriteGrowing(Transaction& transaction,
+									WriteLocker& writeLocker, off_t oldSize,
+									off_t pos, const uint8* buffer,
+									size_t* _length);
+			off_t				_ReadableRun(off_t offset, off_t end,
+									off_t fileSize, bool& _zero);
+			status_t			_WriteGrowingData(GapData& data, off_t pos,
+									const uint8* buffer, size_t* _length);
+
 			// small_data access methods
 			status_t			_MakeSpaceForSmallData(Transaction& transaction,
 									bfs_inode* node, const char* name,
@@ -296,11 +314,19 @@ private:
 			rw_lock				fGapFillLock;
 			off_t				fGapFillStart;
 			off_t				fGapFillEnd;
-				// The range [fGapFillStart, fGapFillEnd) is being zero-filled
-				// by FillGapWithZeros() without fLock held (issue 1146); it is
-				// empty when no fill is running. Both fields are protected by
-				// fLock. fGapFillLock is write locked for the duration of the
-				// fill, so that a writer into the range can wait for it.
+				// The range [fGapFillStart, fGapFillEnd) has been added to the
+				// file and is still being initialized without fLock held: it
+				// is empty when nothing is. Both fields are protected by
+				// fLock. fGapFillLock is write locked for as long as the range
+				// is published, so that writers into it (issue 1146) and
+				// readers of it (issue 1275) can wait for it.
+			off_t				fGapDataStart;
+				// [fGapFillStart, fGapDataStart) is zero-filled by
+				// FillGapWithZeros(); the rest of the range, if any, is the
+				// data of the write that grew the file. Protected by fLock.
+			GapData*			fGapData;
+				// how far that write has got, see _WriteGrowingData(); NULL if
+				// the range has no data part. Protected by fLock.
 			SinglyLinkedList<AttributeIterator> fIterators;
 };
 

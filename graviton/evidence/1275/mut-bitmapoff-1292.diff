@@ -1,0 +1,14 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index 7afdc11d09..c1abc45b84 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -2130,6 +2130,9 @@ Inode::NoteWrittenBack(off_t offset, off_t size)
+ {
+ 	ASSERT_READ_LOCKED_INODE(this);
+ 
++	// MUTATION bitmap-off: write-back is never recorded
++	return;
++
+ 	if (fGapData == NULL || !GapFillRunning())
+ 		return;
+ 

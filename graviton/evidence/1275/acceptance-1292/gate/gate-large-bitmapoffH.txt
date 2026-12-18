@@ -1,0 +1,10 @@
+bitmapoffH
+rc=1
+round 1: LEAK 5399040 words (0 poison) in 7008410 reads, first at 10612736 = 0x0000000000000000
+BAD WORD in the file at 31510528: 0x0000000000000000
+round 2: LEAK 10240 words (0 poison) in 250945 reads, first at 31510528 = 0x0000000000000000
+BAD WORD in the file at 81395712: 0x0000000000000000
+round 3: LEAK 67072 words (0 poison) in 268679 reads, first at 81395712 = 0x0000000000000000
+BAD WORD in the file at 40173568: 0x0000000000000000
+round 4: LEAK 207872 words (0 poison) in 267946 reads, first at 40173568 = 0x0000000000000000
+readgap1275: 5 of 5 rounds leaked stale data or read zeros early (mode 8, size 256 MiB, readers 2, poison 256 MiB, hog 0 MiB; 5693952 words leaked, 0 poison, 8054076 reads, 11 mmap retries, 4380425 pages evicted)

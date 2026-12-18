@@ -1,0 +1,41 @@
+== box app (i-06d7b2f12509690ca), arm trunk: kernel trunk, bfs trunk
+trunk
+c1f1292ec2f1fa2a
+ad4b0872ec55eadf
+hrev59996 Dec 17 2026 20:31:17
+2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+3862163456 bytes free      (used/max  293408768 / 4155572224)
+== [app8-1] sh appdiag.sh 8M 256 1
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 12.2973 s, 175 MB/s | quota-timeout log lines 0 | last 
+   1797562968 free 3679 MiB cached 192 MiB | page daemon 8 wait 10 0 127 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 1;dd 395 wait 10 0 6 ;
+   (ssm rc=0, 26 s)
+== [app8-2] sh appdiag.sh 8M 256 1
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.7522 s, 74.7 MB/s | quota-timeout log lines 0 | last 
+   1797562993 free 3678 MiB cached 194 MiB | page daemon 8 wait 10 0 137 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 218;dd 490 run 10 0 12 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 495;
+   (ssm rc=0, 36 s)
+== [app8-3] sh appdiag.sh 8M 256 1
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 12.3476 s, 174 MB/s | quota-timeout log lines 0 | last 
+   1797563030 free 3674 MiB cached 194 MiB | page daemon 8 wait 10 0 152 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 481;dd 631 wait 10 0 5 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 638;
+   (ssm rc=0, 25 s)
+== [app8-4] sh appdiag.sh 8M 256 1
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.856 s, 74.4 MB/s | quota-timeout log lines 0 | last 
+   1797563055 free 3669 MiB cached 220 MiB | page daemon 8 wait 10 0 159 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 724;dd 728 run 10 0 10 ;
+   (ssm rc=0, 37 s)
+== [pb-paced] for k in 1 2 3; do ./preadbench1275 /boot/home/t1275/pb.dat 1000000 4096 append 20000 2>&1 | tail -n 1; done; rm -f /boot/home/t1275/pb.dat
+preadbench1275: 1000000 x 4096-byte cached pread vs appender: 3679 ns/call (20000 appends, paced, 121036 ns/append)
+preadbench1275: 1000000 x 4096-byte cached pread vs appender: 2233 ns/call (20000 appends, paced, 184264 ns/append)
+preadbench1275: 1000000 x 4096-byte cached pread vs appender: 2650 ns/call (20000 appends, paced, 75975 ns/append)
+   (ssm rc=0, 20 s)
+== [app60k-1] sh appdiag.sh 61440 34953 1
+run 1 bs=61440: 2147512320 bytes (2.1 GB, 2.0 GiB) copied, 16.0194 s, 134 MB/s | quota-timeout log lines 0 | last 
+   1797563112 free 3677 MiB cached 246 MiB | page daemon 8 wait 10 0 173 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 1350;dd 915 run 10 0 14 ;
+   (ssm rc=0, 25 s)
+== [app60k-2] sh appdiag.sh 61440 34953 1
+run 1 bs=61440: 2147512320 bytes (2.1 GB, 2.0 GiB) copied, 31.4111 s, 68.4 MB/s | quota-timeout log lines 0 | last 
+   1797563137 free 3676 MiB cached 268 MiB | page daemon 8 wait 10 0 179 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 2810;dd 1023 run 10 0 15 ;
+   1797563167 free 3675 MiB cached 2178 MiB | page daemon 8 wait 10 0 186 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 3965;dd 1023 wait 10 12 1157 ;
+   (ssm rc=0, 42 s)
+== [app60k-3] sh appdiag.sh 61440 34953 1
+run 1 bs=61440: 2147512320 bytes (2.1 GB, 2.0 GiB) copied, 13.662 s, 157 MB/s | quota-timeout log lines 0 | last 
+   1797563179 free 3675 MiB cached 262 MiB | page daemon 8 wait 10 0 188 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 4006;dd 1183 run 10 0 17 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 1188;
+   (ssm rc=0, 25 s)

@@ -1,0 +1,25 @@
+diff --git a/src/add-ons/kernel/file_systems/bfs/Inode.cpp b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+index 7afdc11d09..3918034165 100644
+--- a/src/add-ons/kernel/file_systems/bfs/Inode.cpp
++++ b/src/add-ons/kernel/file_systems/bfs/Inode.cpp
+@@ -1886,7 +1886,9 @@ Inode::_WriteGrowing(Transaction& transaction, WriteLocker& writeLocker,
+ 		off_t end = written > 0 ? pos + (off_t)written : oldSize;
+ 		if (end < oldSize)
+ 			end = oldSize;
+-		status_t shrinkStatus = SetFileSize(transaction, end);
++		// MUTATION no-shrink: the short or failed write keeps the grown size
++		(void)end;
++		status_t shrinkStatus = B_OK;
+ 		if (shrinkStatus != B_OK) {
+ 			// The transaction is aborted then, which restores the old size
+ 			// (TransactionDone()).
+@@ -3108,7 +3110,8 @@ Inode::TransactionDone(bool success)
+ 		// writer would write this file's pages into blocks that another file
+ 		// can own by now, and page-ins would read those blocks. The inode is
+ 		// still write locked (RemovedFromTransaction() comes next).
+-		if (FileCache() != NULL) {
++		// MUTATION no-abort-reset: the cache and map keep the grown size
++		if (false && FileCache() != NULL) {
+ 			file_cache_set_size(FileCache(), Size());
+ 			file_map_set_size(Map(), Size());
+ 		}
