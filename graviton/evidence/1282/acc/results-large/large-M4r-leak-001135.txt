@@ -1,0 +1,8 @@
+arm M4r kernel 59af3944d5a26b48 cmd: /boot/home/t1282/orphan1282 leak /boot/home/t1282/d 100
+pages now: max 1014544 used 71155 cached 49934 free 893455 (block cache 1664, ignored 0)
+leak: 1600 orphans made, 1600 waiters woken by sem_post
+leak: used page growth over 100 rounds: control 33, orphans 1, control -9; excess -15 (a kernel that never frees orphans: +1600)
+leak: PASS
+WDOG-EXIT 0
+RC 0
+pages now: max 1014544 used 71345 cached 50004 free 893195 (block cache 1664, ignored 0)

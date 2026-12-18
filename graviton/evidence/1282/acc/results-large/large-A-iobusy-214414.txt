@@ -1,0 +1,5 @@
+arm A kernel 7dad651b5ed4cb3a cmd: /boot/home/t1282/orphan1282 iobusy /boot/home/t1282/d 300
+pages now: max 1014544 used 72363 cached 52053 free 890128 (block cache 1152, ignored 0)
+WDOG-SIGNAL 11
+RC 139
+pages now: max 1014544 used 72366 cached 52054 free 890124 (block cache 1152, ignored 0)

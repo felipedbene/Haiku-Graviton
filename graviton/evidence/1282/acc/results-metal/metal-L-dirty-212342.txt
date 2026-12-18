@@ -1,0 +1,12 @@
+arm L kernel 59fc0b85a5e7697c cmd: /boot/home/t1282/orphan1282 dirty /boot/home/t1282/d 5
+pages now: max 100658240 used 2067919 cached 49710 free 98540611 (block cache 1024, ignored 0)
+orphan1282 dirty, 5 rounds
+round 1 ok (mapping while wired: 0x5a)
+round 2 ok (mapping while wired: 0x5a)
+round 3 ok (mapping while wired: 0x5a)
+round 4 ok (mapping while wired: 0x5a)
+round 5 ok (mapping while wired: 0x5a)
+dirty: PASS, 5 rounds
+WDOG-EXIT 0
+RC 0
+pages now: max 100658240 used 2068280 cached 49713 free 98540247 (block cache 1024, ignored 0)

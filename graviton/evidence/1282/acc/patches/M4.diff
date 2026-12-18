@@ -1,0 +1,14 @@
+diff --git a/headers/private/kernel/vm/VMCache.h b/headers/private/kernel/vm/VMCache.h
+index 83a58490ab..2fdafc8ad9 100644
+--- a/headers/private/kernel/vm/VMCache.h
++++ b/headers/private/kernel/vm/VMCache.h
+@@ -406,7 +406,8 @@ vm_page::IncrementWiredCount()
+ 	// wired again from 0: its last unwire came while an I/O still owned it
+ 	// (VMCache::FreeOrphanedPage() left it to that I/O), and it is still
+ 	// mapped until it is freed.
+-	if (fWiredCount++ == 0 && !orphaned)
++	ASSERT(!orphaned || fWiredCount > 0);
++	if (fWiredCount++ == 0)
+ 		cache_ref->cache->IncrementWiredPagesCount();
+ }
+ 

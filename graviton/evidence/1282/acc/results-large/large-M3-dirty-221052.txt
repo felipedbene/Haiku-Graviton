@@ -1,0 +1,12 @@
+arm M3 kernel d1b391efbc75b849 cmd: /boot/home/t1282/orphan1282 dirty /boot/home/t1282/d 5
+pages now: max 1014544 used 73462 cached 67955 free 873127 (block cache 1280, ignored 0)
+orphan1282 dirty, 5 rounds
+round 1 ok (mapping while wired: 0x5a)
+round 2 ok (mapping while wired: 0x5a)
+round 3 ok (mapping while wired: 0x5a)
+round 4 ok (mapping while wired: 0x5a)
+round 5 ok (mapping while wired: 0x5a)
+dirty: PASS, 5 rounds
+WDOG-EXIT 0
+RC 0
+pages now: max 1014544 used 76310 cached 67725 free 870509 (block cache 1280, ignored 0)

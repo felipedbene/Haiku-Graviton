@@ -1,0 +1,2 @@
+arm M1 kernel cf729204f567a2d0 cmd: /boot/home/t1282/wiredtrunc1282 sem /boot/home/t1282/d 20
+pages now: max 1014544 used 71939 cached 49508 free 893097 (block cache 1280, ignored 0)

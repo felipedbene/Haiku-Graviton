@@ -1,0 +1,2 @@
+arm T kernel 94f5c716201a4721 cmd: /boot/home/t1282/wiredtrunc1282 sem /boot/home/t1282/d 20
+pages now: max 100658240 used 2065577 cached 68460 free 98524203 (block cache 1408, ignored 0)

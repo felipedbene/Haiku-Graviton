@@ -149,7 +149,11 @@ public:
 	bool					busy_io : 1;
 	bool					accessed : 1;
 	bool					modified : 1;
-	uint8					_unused : 1;
+	bool					orphaned : 1;
+		// Removed from its cache (by a truncate) while wired; still
+		// mapped, and still pointing at the cache it was removed from,
+		// which owns it until the last unwire frees it. See
+		// VMCache::_FreePageRange().
 
 	uint8					usage_count;
 
@@ -210,7 +214,7 @@ vm_page::vm_page(page_num_t pageNumber)
 	InitState(PAGE_STATE_FREE);
 	busy = busy_io = false;
 	accessed = modified = false;
-	_unused = 0;
+	orphaned = false;
 	usage_count = 0;
 
 	fWiredCount = 0;

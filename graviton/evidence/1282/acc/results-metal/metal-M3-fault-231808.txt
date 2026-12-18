@@ -1,0 +1,27 @@
+arm M3 kernel d1b391efbc75b849 cmd: /boot/home/t1282/faulttrunc1287 /boot/home/t1282/d 2000
+pages now: max 100658240 used 2067576 cached 68185 free 98522479 (block cache 1280, ignored 0)
+faulttrunc1287, 2000 rounds, 16 MiB
+round 100 ok (touches 159926, faults past EOF 67696)
+round 200 ok (touches 277105, faults past EOF 127498)
+round 300 ok (touches 388779, faults past EOF 172288)
+round 400 ok (touches 498981, faults past EOF 219901)
+round 500 ok (touches 607837, faults past EOF 274324)
+round 600 ok (touches 734052, faults past EOF 320974)
+round 700 ok (touches 847681, faults past EOF 367801)
+round 800 ok (touches 958834, faults past EOF 413404)
+round 900 ok (touches 1066602, faults past EOF 445142)
+round 1000 ok (touches 1159374, faults past EOF 478242)
+round 1100 ok (touches 1265383, faults past EOF 511512)
+round 1200 ok (touches 1364840, faults past EOF 546127)
+round 1300 ok (touches 1463855, faults past EOF 574931)
+round 1400 ok (touches 1552832, faults past EOF 604317)
+round 1500 ok (touches 1644078, faults past EOF 632134)
+round 1600 ok (touches 1738478, faults past EOF 657918)
+round 1700 ok (touches 1828975, faults past EOF 683401)
+round 1800 ok (touches 1921811, faults past EOF 712079)
+round 1900 ok (touches 2020453, faults past EOF 746392)
+round 2000 ok (touches 2121577, faults past EOF 774256)
+faulttrunc1287: 2000 rounds ok
+WDOG-EXIT 0
+RC 0
+pages now: max 100658240 used 2071099 cached 72206 free 98514935 (block cache 1280, ignored 0)

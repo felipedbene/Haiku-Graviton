@@ -1,0 +1,2 @@
+arm T kernel 94f5c716201a4721 cmd: /boot/home/t1282/orphan1282 wao /boot/home/t1282/d 50
+pages now: max 1014544 used 71202 cached 50292 free 893050 (block cache 1792, ignored 0)

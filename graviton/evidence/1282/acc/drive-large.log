@@ -1,0 +1,245 @@
+20:45:09 == arm B: anon,sem,iobusy
+20:47:01 B reboot: up after 9 s
+20:47:10 arm B: kernel 487d70ae5c9994fb ok
+20:47:20 large-B-anon-204710: finished after 10 s; anon: 10 rounds ok WDOG-EXIT 0 RC 0 
+20:47:35 large-B-sem-204720: finished after 15 s; sem: 20 rounds ok WDOG-EXIT 0 RC 0 
+20:47:50 large-B-iobusy-204735: finished after 15 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+20:47:50 DONE
+20:49:04 == arm B: sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon L:sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon A:sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon M2:pwrite,iobusy M3:pwrite,iobusy,dirty M4:iobusy,leak,sem M1:sem,mlock,leak,iobusy T:sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon
+20:50:20 == arm B: sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon,pwrite3k
+20:52:07 B reboot: up after 9 s
+20:52:16 arm B: kernel 487d70ae5c9994fb ok
+20:52:31 large-B-sem-205216: finished after 15 s; sem: 20 rounds ok WDOG-EXIT 0 RC 0 
+20:52:46 large-B-mutex-205231: finished after 15 s; mutex: 20 rounds ok WDOG-EXIT 0 RC 0 
+20:52:59 large-B-pwrite-205246: panic KDL
+20:53:46 large-B-pwrite-205246: up after 9 s
+20:53:56 large-B-pwrite-205246: kdl after 70 s; 
+20:54:06 large-B-mlock-205356: finished after 10 s; mlock: 300 rounds ok WDOG-EXIT 0 RC 0 
+20:54:16 large-B-profiler-205406: finished after 10 s; profiler: 10 rounds ok WDOG-EXIT 0 RC 0 
+20:54:26 large-B-rawread-205416: finished after 10 s; rawread: 100 rounds ok WDOG-EXIT 0 RC 0 
+20:54:36 large-B-leak-205426: finished after 10 s; leak: PASS WDOG-EXIT 0 RC 0 
+20:54:46 large-B-wao-205436: finished after 10 s; round 1: FAIL (first Interrupted system call, second Operation timed out, child status 0) wao: FAIL WDOG-EXIT 1 RC 1 
+20:55:11 large-B-dirty-205446: finished after 25 s; dirty: PASS, 5 rounds WDOG-EXIT 0 RC 0 
+20:55:26 large-B-iobusy-205511: finished after 15 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+20:55:36 large-B-anon-205526: finished after 10 s; anon: 10 rounds ok WDOG-EXIT 0 RC 0 
+20:55:49 large-B-pwrite3k-205536: panic KDL
+20:56:36 large-B-pwrite3k-205536: up after 9 s
+20:56:57 large-B-pwrite3k-205536: kdl after 81 s; 
+20:56:57 == arm L: sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon,pwrite3k
+20:59:06 L reboot: up after 9 s
+20:59:15 arm L: kernel 59fc0b85a5e7697c ok
+20:59:30 large-L-sem-205915: finished after 15 s; sem: 20 rounds ok WDOG-EXIT 0 RC 0 
+20:59:45 large-L-mutex-205930: finished after 15 s; mutex: 20 rounds ok WDOG-EXIT 0 RC 0 
+20:59:58 large-L-pwrite-205945: panic KDL
+21:00:45 large-L-pwrite-205945: up after 9 s
+21:00:55 large-L-pwrite-205945: kdl after 70 s; 
+21:01:05 large-L-mlock-210055: finished after 10 s; mlock: 300 rounds ok WDOG-EXIT 0 RC 0 
+21:01:15 large-L-profiler-210105: finished after 10 s; profiler: 10 rounds ok WDOG-EXIT 0 RC 0 
+21:01:25 large-L-rawread-210115: finished after 10 s; rawread: 100 rounds ok WDOG-EXIT 0 RC 0 
+21:01:35 large-L-leak-210125: finished after 10 s; leak: PASS WDOG-EXIT 0 RC 0 
+21:01:45 large-L-wao-210135: finished after 10 s; round 1: FAIL (first Interrupted system call, second Operation timed out, child status 0) wao: FAIL WDOG-EXIT 1 RC 1 
+21:02:15 large-L-dirty-210145: finished after 30 s; dirty: PASS, 5 rounds WDOG-EXIT 0 RC 0 
+21:02:30 large-L-iobusy-210215: finished after 15 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+21:02:40 large-L-anon-210230: finished after 10 s; anon: 10 rounds ok WDOG-EXIT 0 RC 0 
+21:03:40 large-L-pwrite3k-210240: during the run: -rw-r--r-- 1 baron root 0 Dec 17 21:03 /boot/home/t1282/touch.during TOUCH-OK 
+21:08:18 large-L-pwrite3k-210240: panic KDL
+21:18:02 large: boot after the L-pwrite3k KDL hung (SetupEnvironment timed out, #1288); stop/start by hand
+21:18:21 large-L-pwrite3k-210240: up after 565 s
+21:18:30 large-L-pwrite3k-210240: kdl after 950 s; 
+21:18:30 == arm A: sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon
+21:20:40 A reboot: up after 9 s
+21:20:49 arm A: kernel 7dad651b5ed4cb3a ok
+21:21:04 large-A-sem-212049: finished after 15 s; sem: 20 rounds ok WDOG-EXIT 0 RC 0 
+21:21:19 large-A-mutex-212104: finished after 15 s; mutex: 20 rounds ok WDOG-EXIT 0 RC 0 
+21:42:18 large-A-pwrite-212119: panic KDL
+21:43:05 large-A-pwrite-212119: up after 9 s
+21:43:14 large-A-pwrite-212119: kdl after 1315 s; 
+21:43:24 large-A-mlock-214314: finished after 10 s; mlock: 300 rounds ok WDOG-EXIT 0 RC 0 
+21:43:34 large-A-profiler-214324: finished after 10 s; profiler: 10 rounds ok WDOG-EXIT 0 RC 0 
+21:43:44 large-A-rawread-214334: finished after 10 s; rawread: 100 rounds ok WDOG-EXIT 0 RC 0 
+21:43:54 large-A-leak-214344: finished after 10 s; WDOG-SIGNAL 11 RC 139 
+21:44:04 large-A-wao-214354: finished after 10 s; WDOG-SIGNAL 11 RC 139 
+21:44:14 large-A-dirty-214404: finished after 10 s; WDOG-SIGNAL 11 RC 139 
+21:44:24 large-A-iobusy-214414: finished after 10 s; WDOG-SIGNAL 11 RC 139 
+21:44:34 large-A-anon-214424: finished after 10 s; anon: 10 rounds ok WDOG-EXIT 0 RC 0 
+21:44:34 == arm M2: pwrite,iobusy
+21:47:59 == arm M2: pwrite,iobusy
+21:49:46 M2 reboot: up after 9 s
+21:50:04 arm M2: kernel 6149e4f90cfc0763 ok; tools a440ba761c67 95fe93e00fa5 5681f37f8bae 7b5065c72a93 
+21:50:59 large-M2-pwrite-215004: finished after 55 s; pwrite: 300 rounds ok, writes 676 WDOG-EXIT 0 RC 0 
+21:51:14 large-M2-iobusy-215059: finished after 15 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+21:51:14 == arm M3: pwrite,iobusy,dirty
+21:53:12 M3 reboot: up after 9 s
+21:53:30 arm M3: kernel d1b391efbc75b849 ok; tools a440ba761c67 95fe93e00fa5 5681f37f8bae 7b5065c72a93 
+22:08:31 large-M3-pwrite-215330: no result after 900 s and no KDL: diagnostic interrupt
+22:08:50 large-M3-pwrite-215330: panic KDL
+22:09:23 large-M3-pwrite-215330: test threads 382 384 385 
+22:10:17 large-M3-pwrite-215330: up after 9 s
+22:10:37 large-M3-pwrite-215330: kdl after 1027 s; 
+22:10:52 large-M3-iobusy-221037: finished after 15 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+22:11:18 large-M3-dirty-221052: finished after 26 s; dirty: PASS, 5 rounds WDOG-EXIT 0 RC 0 
+22:11:18 == arm M4: iobusy,leak,sem
+22:13:15 M4 reboot: up after 9 s
+22:13:34 arm M4: kernel a68a3741d1a9a316 ok; tools a440ba761c67 95fe93e00fa5 ba2af22470c4 7b5065c72a93 
+22:13:49 large-M4-iobusy-221334: finished after 15 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+22:13:59 large-M4-leak-221349: finished after 10 s; leak: PASS WDOG-EXIT 0 RC 0 
+22:14:14 large-M4-sem-221359: finished after 15 s; sem: 20 rounds ok WDOG-EXIT 0 RC 0 
+22:14:14 == arm M1: sem,mlock,leak,iobusy
+22:16:12 M1 reboot: up after 9 s
+22:16:31 arm M1: kernel cf729204f567a2d0 ok; tools a440ba761c67 95fe93e00fa5 ba2af22470c4 7b5065c72a93 
+22:16:39 large-M1-sem-221631: panic KDL
+22:17:12 large-M1-sem-221631: test threads 380 382 
+22:18:03 large-M1-sem-221631: up after 9 s
+22:18:12 large-M1-sem-221631: kdl after 101 s; 
+22:18:20 large-M1-mlock-221812: panic KDL
+22:18:53 large-M1-mlock-221812: test threads 352 356 
+22:19:44 large-M1-mlock-221812: up after 9 s
+22:19:53 large-M1-mlock-221812: kdl after 101 s; 
+22:20:01 large-M1-leak-221953: panic KDL
+22:20:34 large-M1-leak-221953: test threads 351 353 354 355 356 357 358 359 
+22:21:43 large-M1-leak-221953: up after 9 s
+22:21:52 large-M1-leak-221953: kdl after 119 s; 
+22:22:00 large-M1-iobusy-222152: panic KDL
+22:22:33 large-M1-iobusy-222152: test threads 355 357 358 359 
+22:23:30 large-M1-iobusy-222152: up after 9 s
+22:23:39 large-M1-iobusy-222152: kdl after 107 s; 
+22:23:39 == arm B: leak,leakctl,wao,iobusy,pwrite,pwrite3k
+22:25:37 B reboot: up after 9 s
+22:25:55 arm B: kernel 487d70ae5c9994fb ok; tools a440ba761c67 95fe93e00fa5 ba2af22470c4 7b5065c72a93 
+22:26:05 large-B-leak-222555: finished after 10 s; leak: PASS WDOG-EXIT 0 RC 0 
+22:26:15 large-B-leakctl-222605: finished after 10 s; leakctl: PASS WDOG-EXIT 0 RC 0 
+22:26:40 large-B-wao-222615: finished after 25 s; wao: PASS, 50 rounds WDOG-EXIT 0 RC 0 
+22:27:05 large-B-iobusy-222640: finished after 25 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+22:28:05 large-B-pwrite-222705: finished after 60 s; pwrite: 300 rounds ok, writes 770 WDOG-EXIT 0 RC 0 
+22:29:00 large-B-pwrite3k-222805: during the run: -rw-r--r-- 1 baron root 0 Dec 17 22:28 /boot/home/t1282/touch.during TOUCH-OK 
+22:35:10 large-B-pwrite3k-222805: finished after 425 s; pwrite: 3000 rounds ok, writes 6332 WDOG-EXIT 0 RC 0 
+22:35:10 == arm L: leak,leakctl,wao,iobusy,pwrite,pwrite3k
+22:37:09 L reboot: up after 10 s
+22:37:27 arm L: kernel 59fc0b85a5e7697c ok; tools a440ba761c67 192a48ef3de1 ba2af22470c4 7b5065c72a93 
+22:37:42 large-L-leak-223727: finished after 15 s; leak: FAIL WDOG-EXIT 1 RC 1 
+22:37:52 large-L-leakctl-223742: finished after 10 s; WDOG-EXIT 2 RC 2 
+22:38:22 large-L-wao-223752: finished after 30 s; wao: PASS, 50 rounds WDOG-EXIT 0 RC 0 
+22:38:47 large-L-iobusy-223822: finished after 25 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+22:53:49 large-L-pwrite-223847: panic KDL (#1300, driver was stopped; reboot by hand)
+22:54:04 == arm L: pwrite,pwrite3k,leak,fault3k
+22:54:15 repack L failed
+22:59:18 == arm L: pwrite,pwrite3k,leak,fault3k
+23:01:16 L reboot: up after 9 s
+23:01:34 arm L: deploy DEPLOY-OK 974e52f6 5af1aaf3 187a1a23 c6e90efe ad3d9888 
+23:01:43 arm L: kernel 59fc0b85a5e7697c ok; tools a440ba761c67 83bc39100eff ba2af22470c4 7b5065c72a93 7dfa909548fd 
+23:02:28 large-L-pwrite-230143: finished after 45 s; pwrite: 300 rounds ok, writes 514 WDOG-EXIT 0 RC 0 
+23:03:28 large-L-pwrite3k-230228: during the run: -rw-r--r-- 1 baron root 0 Dec 17 23:03 /boot/home/t1282/touch.during TOUCH-OK 
+23:09:28 large-L-pwrite3k-230228: finished after 420 s; pwrite: 3000 rounds ok, writes 6146 WDOG-EXIT 0 RC 0 
+23:09:43 large-L-leak-230928: finished after 15 s; leak: PASS WDOG-EXIT 0 RC 0 
+23:34:00 large-L-fault3k-230943: finished after 1457 s; faulttrunc1287: 3000 rounds ok WDOG-EXIT 0 RC 0 
+23:34:00 == arm B: leak,iobusy,fault3k
+23:35:58 B reboot: up after 9 s
+23:36:16 arm B: deploy DEPLOY-OK 974e52f6 5af1aaf3 87c57d06 c6e90efe ad3d9888 
+23:36:21 == arm B: leak,iobusy
+23:36:30 B (no repack): up after 9 s
+23:36:48 arm B: deploy DEPLOY-OK 974e52f6 5af1aaf3 87c57d06 c6e90efe ad3d9888 
+23:36:57 arm B: kernel 487d70ae5c9994fb ok; tools a440ba761c67 81c385d8d13f ba2af22470c4 7b5065c72a93 7dfa909548fd 
+23:37:12 large-B-leak-233657: finished after 15 s; leak: PASS WDOG-EXIT 0 RC 0 
+23:37:37 large-B-iobusy-233712: finished after 25 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+23:37:37 == arm M3r: pwrite,pwrite3k,fault
+23:39:35 M3r reboot: up after 9 s
+23:39:53 arm M3r: deploy DEPLOY-OK 974e52f6 5af1aaf3 87c57d06 c6e90efe ad3d9888 
+23:40:02 arm M3r: kernel e2e01cfaddb3575b ok; tools a440ba761c67 81c385d8d13f ba2af22470c4 7b5065c72a93 7dfa909548fd 
+23:41:22 large-M3r-pwrite-234002: finished after 80 s; pwrite: 300 rounds ok, writes 918 WDOG-EXIT 0 RC 0 
+23:42:21 large-M3r-pwrite3k-234122: during the run: -rw-r--r-- 1 baron root 0 Dec 17 23:42 /boot/home/t1282/touch.during TOUCH-OK 
+23:47:00 large-M3r-pwrite3k-234122: panic KDL
+23:47:33 large-M3r-pwrite3k-234122: test threads 578 580 581 
+23:48:27 large-M3r-pwrite3k-234122: up after 9 s
+23:48:36 large-M3r-pwrite3k-234122: kdl after 434 s; 
+00:03:37 large-M3r-fault-234836: no result after 900 s and no KDL: diagnostic interrupt
+00:03:56 large-M3r-fault-234836: panic KDL
+00:04:29 large-M3r-fault-234836: test threads 352 354 355 
+00:04:44 large-M3r-fault-234836: waited-on objects 0xffff000003e1bde0
+00:05:33 large-M3r-fault-234836: up after 9 s
+00:05:41 large-M3r-fault-234836: kdl after 1025 s; 
+00:05:41 == arm M4r: iobusy3k,leak
+00:07:39 M4r reboot: up after 9 s
+00:08:55 == arm M4r: iobusy3k,leak
+00:09:04 M4r (no repack): up after 9 s
+00:09:22 arm M4r: deploy DEPLOY-OK 974e52f6 5af1aaf3 ee85ae02 c6e90efe ad3d9888 
+00:09:31 arm M4r: kernel 59af3944d5a26b48 ok; tools a440ba761c67 c18e8059c771 ba2af22470c4 7b5065c72a93 7dfa909548fd 
+00:09:59 large-M4r-iobusy3k-000931: panic KDL
+00:10:32 large-M4r-iobusy3k-000931: test threads 507 2492 2493 
+00:11:26 large-M4r-iobusy3k-000931: up after 9 s
+00:11:35 large-M4r-iobusy3k-000931: kdl after 124 s; 
+00:11:50 large-M4r-leak-001135: finished after 15 s; leak: PASS WDOG-EXIT 0 RC 0 
+00:11:50 == arm A: leak,wao,iobusy
+00:11:54 == arm B: iobusy3k
+00:11:59 repack A failed
+00:13:51 B reboot: up after 9 s
+00:14:09 arm B: deploy DEPLOY-OK 974e52f6 5af1aaf3 ee85ae02 c6e90efe ad3d9888 
+00:14:17 arm B: kernel 487d70ae5c9994fb ok; tools a440ba761c67 c18e8059c771 ba2af22470c4 7b5065c72a93 7dfa909548fd 
+00:15:48 large-B-iobusy3k-001417: finished after 91 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+00:15:48 DONE
+00:15:49 == arm A: leak,wao,iobusy
+00:17:46 A reboot: up after 9 s
+00:18:04 arm A: deploy DEPLOY-OK 974e52f6 5af1aaf3 ee85ae02 c6e90efe ad3d9888 
+00:18:13 arm A: kernel 7dad651b5ed4cb3a ok; tools a440ba761c67 c18e8059c771 ba2af22470c4 7b5065c72a93 7dfa909548fd 
+00:18:28 large-A-leak-001813: finished after 15 s; leak: PASS WDOG-EXIT 0 RC 0 
+00:18:58 large-A-wao-001828: finished after 30 s; wao: PASS, 50 rounds WDOG-EXIT 0 RC 0 
+00:19:18 large-A-iobusy-001858: finished after 20 s; iobusy: FAIL (used pages grew) WDOG-EXIT 1 RC 1 
+00:19:18 == arm M2: pwrite3k
+00:21:15 M2 reboot: up after 9 s
+00:21:33 arm M2: deploy DEPLOY-OK 974e52f6 5af1aaf3 ee85ae02 c6e90efe ad3d9888 
+00:21:42 arm M2: kernel 6149e4f90cfc0763 ok; tools a440ba761c67 c18e8059c771 ba2af22470c4 7b5065c72a93 7dfa909548fd 
+00:22:41 large-M2-pwrite3k-002142: during the run: -rw-r--r-- 1 baron root 0 Dec 18 00:22 /boot/home/t1282/touch.during TOUCH-OK 
+00:28:31 large-M2-pwrite3k-002142: finished after 409 s; pwrite: 3000 rounds ok, writes 6040 WDOG-EXIT 0 RC 0 
+00:28:31 == arm T: sem,mutex,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon,pwrite
+00:30:29 T reboot: up after 9 s
+00:30:47 arm T: deploy DEPLOY-OK 974e52f6 5af1aaf3 ee85ae02 c6e90efe ad3d9888 
+00:30:56 arm T: kernel 94f5c716201a4721 ok; tools a440ba761c67 c18e8059c771 ba2af22470c4 7b5065c72a93 7dfa909548fd 
+00:31:04 large-T-sem-003056: panic KDL
+00:31:37 large-T-sem-003056: test threads 464 466 
+00:32:28 large-T-sem-003056: up after 9 s
+00:32:37 large-T-sem-003056: kdl after 101 s; 
+00:32:45 large-T-mutex-003237: panic KDL
+00:33:18 large-T-mutex-003237: test threads 350 352 
+00:34:09 large-T-mutex-003237: up after 9 s
+00:34:18 large-T-mutex-003237: kdl after 101 s; 
+00:34:26 large-T-mlock-003418: panic KDL
+00:34:59 large-T-mlock-003418: test threads 403 405 
+00:35:50 large-T-mlock-003418: up after 9 s
+00:35:59 large-T-mlock-003418: kdl after 101 s; 
+00:37:22 large-T-profiler-003559: panic KDL
+00:37:55 large-T-profiler-003559: test threads 374 
+00:38:43 large-T-profiler-003559: up after 9 s
+00:38:52 large-T-profiler-003559: kdl after 173 s; 
+00:39:00 large-T-rawread-003852: panic KDL
+00:39:33 large-T-rawread-003852: test threads 351 353 
+00:40:24 large-T-rawread-003852: up after 9 s
+00:40:44 large-T-rawread-003852: kdl after 112 s; 
+00:40:57 large-T-leak-004044: panic KDL
+00:41:30 large-T-leak-004044: test threads 358 2122 2123 2124 2125 2126 2127 2128 
+00:42:40 large-T-leak-004044: up after 10 s
+00:42:50 large-T-leak-004044: kdl after 126 s; 
+00:42:58 large-T-wao-004250: panic KDL
+00:43:31 large-T-wao-004250: test threads 354 356 357 
+00:43:46 large-T-wao-004250: waited-on objects -
+00:44:35 large-T-wao-004250: up after 9 s
+00:44:55 large-T-wao-004250: kdl after 125 s; 
+00:45:03 large-T-dirty-004455: panic KDL
+00:45:36 large-T-dirty-004455: test threads 359 361 
+00:47:16 large-T-dirty-004455: up after 58 s
+00:47:25 large-T-dirty-004455: kdl after 150 s; 
+00:47:38 large-T-iobusy-004725: panic KDL
+00:48:11 large-T-iobusy-004725: test threads 368 529 530 
+00:49:05 large-T-iobusy-004725: up after 9 s
+00:49:14 large-T-iobusy-004725: kdl after 109 s; 
+00:49:24 large-T-anon-004914: finished after 10 s; anon: 10 rounds ok WDOG-EXIT 0 RC 0 
+00:49:32 large-T-pwrite-004924: panic KDL
+00:50:05 large-T-pwrite-004924: test threads 405 407 408 
+00:50:59 large-T-pwrite-004924: up after 9 s
+00:51:08 large-T-pwrite-004924: kdl after 104 s; 
+00:51:08 DONE
+00:51:18 == arm A: iobusy,iobusy3k
+00:53:15 A reboot: up after 9 s
+00:53:33 arm A: deploy DEPLOY-OK 974e52f6 5af1aaf3 ee85ae02 c6e90efe ad3d9888 
+00:53:42 arm A: kernel 7dad651b5ed4cb3a ok; tools a440ba761c67 c18e8059c771 ba2af22470c4 7b5065c72a93 7dfa909548fd 
+00:54:07 large-A-iobusy-005342: finished after 25 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+00:55:37 large-A-iobusy3k-005407: finished after 90 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+00:55:37 DONE

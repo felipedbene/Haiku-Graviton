@@ -1,0 +1,8 @@
+arm B kernel 487d70ae5c9994fb cmd: /boot/home/t1282/orphan1282 leak /boot/home/t1282/d 100
+pages now: max 100658240 used 2068542 cached 68999 free 98520699 (block cache 1408, ignored 0)
+leak: 1600 orphans made, 1600 waiters woken by sem_post
+leak: used page growth over 100 rounds: control 857, orphans 617, control 147; excess 115 (a kernel that never frees orphans: +1600)
+leak: PASS
+WDOG-EXIT 0
+RC 0
+pages now: max 100658240 used 2070492 cached 69003 free 98518745 (block cache 1408, ignored 0)

@@ -1,0 +1,57 @@
+arm A kernel 7dad651b5ed4cb3a cmd: /boot/home/t1282/orphan1282 wao /boot/home/t1282/d 50
+pages now: max 100658240 used 2076571 cached 67622 free 98514047 (block cache 1152, ignored 0)
+orphan1282 wao, 50 rounds
+round 1 ok
+round 2 ok
+round 3 ok
+round 4 ok
+round 5 ok
+round 6 ok
+round 7 ok
+round 8 ok
+round 9 ok
+round 10 ok
+round 11 ok
+round 12 ok
+round 13 ok
+round 14 ok
+round 15 ok
+round 16 ok
+round 17 ok
+round 18 ok
+round 19 ok
+round 20 ok
+round 21 ok
+round 22 ok
+round 23 ok
+round 24 ok
+round 25 ok
+round 26 ok
+round 27 ok
+round 28 ok
+round 29 ok
+round 30 ok
+round 31 ok
+round 32 ok
+round 33 ok
+round 34 ok
+round 35 ok
+round 36 ok
+round 37 ok
+round 38 ok
+round 39 ok
+round 40 ok
+round 41 ok
+round 42 ok
+round 43 ok
+round 44 ok
+round 45 ok
+round 46 ok
+round 47 ok
+round 48 ok
+round 49 ok
+round 50 ok
+wao: PASS, 50 rounds
+WDOG-EXIT 0
+RC 0
+pages now: max 100658240 used 2076834 cached 67626 free 98513780 (block cache 1152, ignored 0)

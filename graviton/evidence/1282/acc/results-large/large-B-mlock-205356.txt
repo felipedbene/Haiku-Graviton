@@ -1,0 +1,13 @@
+arm B kernel 487d70ae5c9994fb cmd: /boot/home/t1282/wiredtrunc1282 mlock /boot/home/t1282/d 300
+pages now: max 1014544 used 71516 cached 49185 free 893843 (block cache 896, ignored 0)
+wiredtrunc1282 mlock, 300 rounds
+round 50 ok (mlock calls 55482, failures 55482)
+round 100 ok (mlock calls 111008, failures 111008)
+round 150 ok (mlock calls 166411, failures 166411)
+round 200 ok (mlock calls 221891, failures 221891)
+round 250 ok (mlock calls 277324, failures 277324)
+round 300 ok (mlock calls 332796, failures 332796)
+mlock: 300 rounds ok
+WDOG-EXIT 0
+RC 0
+pages now: max 1014544 used 71482 cached 49313 free 893749 (block cache 896, ignored 0)

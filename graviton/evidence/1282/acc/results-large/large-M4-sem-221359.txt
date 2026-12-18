@@ -1,0 +1,27 @@
+arm M4 kernel a68a3741d1a9a316 cmd: /boot/home/t1282/wiredtrunc1282 sem /boot/home/t1282/d 20
+pages now: max 1014544 used 72352 cached 49478 free 892714 (block cache 1280, ignored 0)
+wiredtrunc1282 sem, 20 rounds
+round 1 ok (sem_timedwait: Operation timed out)
+round 2 ok (sem_timedwait: Operation timed out)
+round 3 ok (sem_timedwait: Operation timed out)
+round 4 ok (sem_timedwait: Operation timed out)
+round 5 ok (sem_timedwait: Operation timed out)
+round 6 ok (sem_timedwait: Operation timed out)
+round 7 ok (sem_timedwait: Operation timed out)
+round 8 ok (sem_timedwait: Operation timed out)
+round 9 ok (sem_timedwait: Operation timed out)
+round 10 ok (sem_timedwait: Operation timed out)
+round 11 ok (sem_timedwait: Operation timed out)
+round 12 ok (sem_timedwait: Operation timed out)
+round 13 ok (sem_timedwait: Operation timed out)
+round 14 ok (sem_timedwait: Operation timed out)
+round 15 ok (sem_timedwait: Operation timed out)
+round 16 ok (sem_timedwait: Operation timed out)
+round 17 ok (sem_timedwait: Operation timed out)
+round 18 ok (sem_timedwait: Operation timed out)
+round 19 ok (sem_timedwait: Operation timed out)
+round 20 ok (sem_timedwait: Operation timed out)
+sem: 20 rounds ok
+WDOG-EXIT 0
+RC 0
+pages now: max 1014544 used 72536 cached 49485 free 892523 (block cache 1280, ignored 0)
