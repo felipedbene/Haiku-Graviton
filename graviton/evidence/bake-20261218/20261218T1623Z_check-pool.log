@@ -1,0 +1,25 @@
+425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b  amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+b7795a204c27df5869cd72876a1bd05eb5ca7e28279b96c1bc6b890b29d9cad7  debeos_cloudwatch-0.1.0-2-arm64.hpkg
+== haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw --package amazon_ssm_agent (trunk 96ffad01a1) 2026-12-18T16:24:25Z
+ok: amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg was built from this tree's source (sha256:065d4a6ee8263f0a6229e39adaf6f876e164acba65fb48c02b3a9385c53b8491)
+rc=0
+== haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw --package debeos_cloudwatch (trunk 96ffad01a1) 2026-12-18T16:24:25Z
+ok: debeos_cloudwatch-0.1.0-2-arm64.hpkg was built from this tree's source (sha256:7531ee729e8efde51918d78a0a509cc5591a8184d76f3c0ffee27b99c815b486)
+rc=0
+== haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw --package aws_cli (trunk 96ffad01a1) 2026-12-18T16:24:25Z
+FATAL: pool /home/benfelip/.kiro/crew/scratch/6c6b9d61/pools1218/haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw holds no aws_cli-*.hpkg
+rc=0
+425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b  amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+9f9124ae8ebedeff66ec9c18aeefb7cde2a03b217ff5183ed3307c3e61f143b6  aws_cli-2.44.0-3-arm64.hpkg
+b7795a204c27df5869cd72876a1bd05eb5ca7e28279b96c1bc6b890b29d9cad7  debeos_cloudwatch-0.1.0-2-arm64.hpkg
+== haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw --package amazon_ssm_agent (trunk 96ffad01a1) 2026-12-18T16:24:29Z
+ok: amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg was built from this tree's source (sha256:065d4a6ee8263f0a6229e39adaf6f876e164acba65fb48c02b3a9385c53b8491)
+rc=0
+== haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw --package debeos_cloudwatch (trunk 96ffad01a1) 2026-12-18T16:24:29Z
+ok: debeos_cloudwatch-0.1.0-2-arm64.hpkg was built from this tree's source (sha256:7531ee729e8efde51918d78a0a509cc5591a8184d76f3c0ffee27b99c815b486)
+rc=0
+== haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw --package aws_cli (trunk 96ffad01a1) 2026-12-18T16:24:29Z
+     (it stamps the source digest into the package)
+  4. REPLACE (not add) the file in s3://<work-bucket>/hpkg-pool/ of every bake
+     pool, then rerun check-pool against the merged tree.
+rc=0

@@ -1,0 +1,884 @@
+/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/disk/usb_disk/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+slab memory manager: created area 0xffffc00026801000 (29299)
+slab memory manager: created area 0xffffc00027001000 (29385)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000096cc00, 9, unix)
+unregister_domain(0xffff00000096cf00, 1, internet)
+unregister_domain(0xffff00000096ce80, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000096d000, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000096d080, 1, internet)
+slab memory manager: created area 0xffffc00027801000 (29663)
+REG: Failed to open shadow passwd DB file "/etc/shadow": No such file or directory
+package_daemon: [7630050080:   230] root at "/boot" (device: 3, node: 524288) registered
+package_daemon: [7630050650:   230] volume at "/boot/system" registered
+package_daemon: [7630051188:   230] volume at "/boot/home/config" registered
+devfs: scanned "power": mode 2 -> 2, latched 2, probe No error, legacy No error
+slab memory manager: created area 0xffffc00028001000 (29880)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000096ed80, 9, unix)
+unregister_domain(0xffff00000096ee80, 1, internet)
+unregister_domain(0xffff00000096ee00, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000096ef80, 5, internet6)
+register_domain(4, link)
+unregister_domain(0xffff00000096f000, 4, link)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000096f200, 9, unix)
+unregister_domain(0xffff00000096f300, 1, internet)
+unregister_domain(0xffff00000096f280, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000096f480, 5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000096f580, 1, internet)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000096f680, 9, unix)
+unregister_domain(0xffff00000096f980, 1, internet)
+unregister_domain(0xffff00000096f880, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000096fa80, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000096fc80, 5, internet6)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+Test: and [file_exists [/system/bin/FirstBootPrompt], or [not [file_exists [/boot/home/config/settings/Locale settings]], readonly ]] -> 0
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000096fe00, 9, unix)
+unregister_domain(0xffffc00027860000, 1, internet)
+unregister_domain(0xffff00000096fe80, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffffc00027860200, 5, internet6)
+register_domain(1, internet)
+devfs: scanned "power/button": mode 2 -> 2, latched 2, probe No error, legacy No error
+register_domain(5, internet6)
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+ena: found an ENA device
+publish device: node 0xffffc00025f0c810, path net/ena/0, module drivers/network/ena/device_v1
+slab memory manager: created area 0xffffc00028801000 (30279)
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+loading dependent module bus_managers/usb/v3.1 of drivers/network/usb_ecm/driver_v1 failed!
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+Launching x-vnd.haiku-media_server failed: No such file or directory
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+etherpci: init_driver init_driver: etherpci not found
+register_domain(9, unix)
+devfs: scanned "net": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+ena: driver build rxbuf-1920, compiled Dec 18 2026 16:29:28 (hrev59996)
+vm_page_allocate_page_run(): Failed to allocate run of length 1 (0 1048576) in second iteration (align: 8 boundary: 0)!
+ena: no DMA memory below 0x100000000 before the device reported its width; retrying below 2^48
+ena: ena_com_validate_version(): ENA device version: 0.10
+ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+ena: device drives 48 physical address bits
+ena: pre-query DMA buffers end at 0x40013e38000, inside the device's 48 bits
+ena: queue counts (ext v1): tx_sq 32 tx_cq 32 rx_sq 32 rx_cq 32, per-packet tx 17 rx 12, max_tx_header 96
+ena: supported_features 0xd4205df6, capabilities 0x1f
+ena: device reports AENQ supported_groups 0xff
+ena: configuring AENQ groups 0x9f
+ena: MAC 02:ff:ea:ba:97:0d, device MTU limit 9216
+ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+ena: LLQ negotiation: max_llq_num 32, max_llq_depth 1024, max_wide_llq_depth 1024, entry_size_recommended 1, entry_size_supported 0x5, accel_mode supported 0x3
+ena: LLQ configured: 128 byte entries, 8 descriptors per entry, max 8 per burst, transmit header limit 96
+ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+ena: transmit checksum offload: advertising 0x1
+ena: ring sizes: 512 tx, 1024 rx (device limits: 1024 tx, 8192 rx, queue-ext feature yes)
+ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+PCI: IORT: segment 2 rid 0x400 -> ITS DeviceID 0x400 on ITS id 4 (ITS group node 0x60)
+gicv3-its: ITS id 4: mapped DeviceID 0x400, doorbell 0xafc090040
+gicv3-its: ITS id 4: allocated 2 vector(s) from 1021 for DeviceID 0x400 in 747 us
+msix configured for 2 vectors
+msi-x enabled: 0x8083
+ena: using MSI-X, management irq 1021, io irq 1022
+io-interrupt: vector 1021 assigned to CPU 4
+io-interrupt: vector 1022 assigned to CPU 5
+ena: interrupt moderation feature not advertised
+ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+ena: first management interrupt delivered
+ena: link is up
+ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+ena: attached [build Dec 18 2026 16:29:28]; interrupts so far: 13 management, 0 io
+/dev/net/ena/0: transmit checksum offload 0x1
+register_domain(4, link)
+ena: first io interrupt delivered
+package_daemon: [7630193906:   246] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+package_daemon: [7630194994:   246] The latest volume state is also the currently active one
+package_daemon: [7630196158:   246] Volume::InitPackages Requesting delayed first boot processing for packages dir /boot/system/packages.
+package_daemon: [7630197470:   246] Volume::InitialVerify((nil), (nil))
+slab memory manager: created area 0xffffc0002b001000 (30862)
+package_daemon: [7630208900:   246] Volume::InitialVerify(): volume at "/boot/system" is consistent
+package_daemon: [7630209625:   246] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+package_daemon: [7630210710:   246] The latest volume state is also the currently active one
+package_daemon: [7630212051:   246] Volume::InitPackages Requesting delayed first boot processing for packages dir /boot/home/config/packages.
+package_daemon: [7630212947:   246] Volume::InitialVerify(0x4d94f81200, (nil))
+package_daemon: [7630213787:   246] Volume::InitialVerify(): volume at "/boot/home/config" is consistent
+package_daemon: [7630214563:   246] Starting First Boot Processing for 27 packages in /boot/system/packages/administrative/transaction-1.
+package_daemon: [7630215422:   246] Doing first boot processing #0 for package noto-20170202_bootstrap-7-any.hpkg.
+package_daemon: [7630216285:   246] Doing first boot processing #1 for package debeos_cloudwatch-0.1.0-2-arm64.hpkg.
+package_daemon: [7630217126:   246] Doing first boot processing #2 for package haiku-r1~beta6_hrev59996-1-arm64.hpkg.
+package_daemon: [7630217958:   246] Doing first boot processing #3 for package grep-3.11_bootstrap-1-arm64.hpkg.
+package_daemon: [7630218767:   246] Doing first boot processing #4 for package ca_root_certificates-2026_07_16-1-any.hpkg.
+package_daemon: [7630219624:   246] Doing first boot processing #5 for package zstd-1.5.7-1-arm64.hpkg.
+package_daemon: [7630220391:   246] Doing first boot processing #6 for package bash-5.3_bootstrap-1-arm64.hpkg.
+package_daemon: [7630221182:   246] Doing first boot processing #7 for package libpng16-1.6.53-1-arm64.hpkg.
+package_daemon: [7630221950:   246] Doing first boot processing #8 for package gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg.
+package_daemon: [7630222890:   246] Doing first boot processing #9 for package ncurses6-6.6-1-arm64.hpkg.
+package_daemon: [7630223643:   246] Doing first boot processing #10 for package less-668_bootstrap-1-arm64.hpkg.
+package_daemon: [7630224450:   246] Doing first boot processing #11 for package gawk-3.1.8_bootstrap-2-arm64.hpkg.
+package_daemon: [7630226773:   246] Doing first boot processing #12 for package freetype-2.6.3_bootstrap-1-arm64.hpkg.
+package_daemon: [7630227617:   246] Doing first boot processing #13 for package tiff-4.7.0-1-arm64.hpkg.
+package_daemon: [7630228375:   246] Doing first boot processing #14 for package openssh_debeos-10.4p1-1-arm64.hpkg.
+package_daemon: [7630229208:   246] Doing first boot processing #15 for package icu74-74.1-6-arm64.hpkg.
+package_daemon: [7630229951:   246] Doing first boot processing #16 for package haiku_datatranslators-r1~beta6_hrev59996-1-arm64.hpkg.
+package_daemon: [7630230895:   246] Doing first boot processing #17 for package sed-4.9_bootstrap-1-arm64.hpkg.
+package_daemon: [7630231708:   246] Doing first boot processing #18 for package openssl3-3.5.9-3-arm64.hpkg.
+package_daemon: [7630232701:   246] Doing first boot processing #19 for package zlib-1.3.2-1-arm64.hpkg.
+package_daemon: [7630233448:   246] Doing first boot processing #20 for package jasper-2.0.33-2-arm64.hpkg.
+package_daemon: [7630234221:   246] Doing first boot processing #21 for package amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg.
+package_daemon: [7630235385:   246] Doing first boot processing #22 for package findutils-4.9.0_bootstrap-1-arm64.hpkg.
+package_daemon: [7630236454:   246] Doing first boot processing #23 for package openssl3_man-3.5.9-3-any.hpkg.
+package_daemon: [7630237227:   246] Doing first boot processing #24 for package libjpeg_turbo-3.1.4.1-1-arm64.hpkg.
+package_daemon: [7630238066:   246] Doing first boot processing #25 for package coreutils-9.9_bootstrap-1-arm64.hpkg.
+package_daemon: [7630238891:   246] Doing first boot processing #26 for package haiku_loader-r1~beta6_hrev59996-1-arm64.hpkg.
+slab memory manager: created area 0xffffc0002b801000 (31683)
+slab memory manager: created area 0xffffc0002c001000 (32132)
+slab memory manager: created area 0xffffc0002c801000 (33154)
+Running first login script /boot/system/boot/first-login/default_deskbar_items.sh ...
+framebuffer: init_hardware()
+devfs: scanned "graphics": mode 2 -> 2, latched 2, probe No error, legacy No error
+RemoteHWInterface: session cookie for port 10900 published in /boot/system/settings/remote_desktop/session_cookie.10900
+slab memory manager: created area 0xffffc0002d001000 (33715)
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+wacom: cannot get module "bus_managers/usb/v3.1"
+vm_page_allocate_page_run(): Failed to allocate run of length 2050 (0 1048576) in second iteration (align: 0 boundary: 0)!
+PMA: failed to create memory area
+usb error stack 0: failed to allocate the allocator
+ps2_hid: init_hardware
+ps2_hid: init_driver
+module: Search for bus_managers/ps2/v1 failed.
+devfs: scanned "input": mode 2 -> 2, latched 2, probe No error, legacy No error
+AddOnManager::_RegisterAddOn(): InitCheck() in "/boot/system/add-ons/input_server/devices/virtio" returned No such file or directory
+runtime_loader: Cannot open file libscreensaver.so (needed by /boot/system/add-ons/input_server/filters/screen_saver): No such file or directory
+load addon /boot/system/add-ons/input_server/filters/screen_saver failed
+slab memory manager: created area 0xffffc0002d801000 (34331)
+slab memory manager: created area 0xffffc0002e001000 (34406)
+slab memory manager: created area 0xffffc0002f001000 (35172)
+slab memory manager: created area 0xffffc0002f801000 (38578)
+slab memory manager: created area 0xffffc00030001000 (43648)
+slab memory manager: created area 0xffffc00030801000 (44532)
+ena: rx offload observed after 1000 frames: l4_csum_checked 710, l4_csum_err 0, l3_proto==ipv4 995, l3_csum_err 0 (rx_supported 0x7, rx_enabled 0x0)
+ena: rx offload observed after 50000 frames: l4_csum_checked 49710, l4_csum_err 0, l3_proto==ipv4 49995, l3_csum_err 0 (rx_supported 0x7, rx_enabled 0x0)
+package_daemon: [7848312540:   246] CommitTransactionHandler::_ChangePackageActivation(): activating 15, deactivating 0 packages
+unknown: [7848313448:   246] Volume::_ChangeActivation(): 15 new packages, 0 old packages
+slab memory manager: created area 0xffffc00031001000 (46195)
+unknown: [7848673270:   246] package "sqlite-3.50.4.0-1-arm64.hpkg" activated
+unknown: [7848673764:   246] package "file-5.43-2-arm64.hpkg" activated
+unknown: [7848678482:   246] package "python3.14-3.14.7-1-arm64.hpkg" activated
+unknown: [7848696154:   246] package "aws_cli-2.44.0-5-arm64.hpkg" activated
+unknown: [7848696683:   246] package "mandoc-1.14.6-1-arm64.hpkg" activated
+unknown: [7848697155:   246] package "libiconv-1.18-1-arm64.hpkg" activated
+unknown: [7848698437:   246] package "bzip2-1.0.8-3-arm64.hpkg" activated
+unknown: [7848698897:   246] package "expat-2.8.2-1-arm64.hpkg" activated
+unknown: [7848699407:   246] package "libedit-20230828_3.1-1-arm64.hpkg" activated
+unknown: [7848699991:   246] package "libffi-3.4.6-1-arm64.hpkg" activated
+unknown: [7848700611:   246] package "xz_utils-5.8.3-1-arm64.hpkg" activated
+unknown: [7848701079:   246] package "file_data-5.43-2-any.hpkg" activated
+unknown: [7848701606:   246] package "readline-8.3.003-1-arm64.hpkg" activated
+unknown: [7848702578:   246] package "gettext_libintl-1.0-1-arm64.hpkg" activated
+unknown: [7848704213:   246] package "groff-1.23.0-2-arm64.hpkg" activated
+package_daemon: [7848812613:   246] Volume::_PackagesEntryCreated("mandoc-1.14.6-1-arm64.hpkg")
+package_daemon: [7848813192:   246] Volume::_PackagesEntryCreated("libiconv-1.18-1-arm64.hpkg")
+package_daemon: [7848813875:   246] Volume::_PackagesEntryCreated("bzip2-1.0.8-3-arm64.hpkg")
+package_daemon: [7848814533:   246] Volume::_PackagesEntryCreated("expat-2.8.2-1-arm64.hpkg")
+package_daemon: [7848815202:   246] Volume::_PackagesEntryCreated("libedit-20230828_3.1-1-arm64.hpkg")
+package_daemon: [7848815923:   246] Volume::_PackagesEntryCreated("libffi-3.4.6-1-arm64.hpkg")
+package_daemon: [7848816600:   246] Volume::_PackagesEntryCreated("xz_utils-5.8.3-1-arm64.hpkg")
+package_daemon: [7848817308:   246] Volume::_PackagesEntryCreated("file_data-5.43-2-any.hpkg")
+package_daemon: [7848817970:   246] Volume::_PackagesEntryCreated("readline-8.3.003-1-arm64.hpkg")
+package_daemon: [7848818672:   246] Volume::_PackagesEntryCreated("gettext_libintl-1.0-1-arm64.hpkg")
+package_daemon: [7848819405:   246] Volume::_PackagesEntryCreated("groff-1.23.0-2-arm64.hpkg")
+package_daemon: [7848820074:   246] Volume::_PackagesEntryCreated("file-5.43-2-arm64.hpkg")
+package_daemon: [7848820749:   246] Volume::_PackagesEntryCreated("sqlite-3.50.4.0-1-arm64.hpkg")
+package_daemon: [7848821433:   246] Volume::_PackagesEntryCreated("python3.14-3.14.7-1-arm64.hpkg")
+package_daemon: [7848822157:   246] Volume::_PackagesEntryCreated("aws_cli-2.44.0-5-arm64.hpkg")
+slab memory manager: created area 0xffffc00031801000 (46878)
+slab memory manager: created area 0xffffc00032001000 (48840)
+slab memory manager: created area 0xffffc00032801000 (54028)
+slab memory manager: created area 0xffffc00033001000 (56324)
+slab memory manager: created area 0xffffc00033801000 (61203)
+slab memory manager: created area 0xffffc00034801000 (61373)
+slab memory manager: created area 0xffffc00035001000 (61374)
+slab memory manager: created area 0xffffc00035801000 (61375)
+slab memory manager: created area 0xffffc00036001000 (61376)
+slab memory manager: created area 0xffffc00036801000 (61395)
+slab memory manager: created area 0xffffc00037001000 (62918)
+slab memory manager: created area 0xffffc00037801000 (63611)
+ena: tx: 100000 frames, 100000 doorbells (+0 forced per frame), burst left min 6, exhausted 0, csum offloaded 99816 rejected 0 (8 entries per burst, 2 descs before header, 8 descs per entry; this frame 54 bytes in 1 descriptors)
+slab memory manager: created area 0xffffc00038001000 (67528)
+slab memory manager: created area 0xffffc00038801000 (67563)
+ena: tx: 200000 frames, 200000 doorbells (+0 forced per frame), burst left min 6, exhausted 0, csum offloaded 199669 rejected 0 (8 entries per burst, 2 descs before header, 8 descs per entry; this frame 54 bytes in 1 descriptors)
+ena: rx offload observed after 500000 frames: l4_csum_checked 499392, l4_csum_err 0, l3_proto==ipv4 499995, l3_csum_err 0 (rx_supported 0x7, rx_enabled 0x0)
+devfs: scanned "disk/virtual/files": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/virtual/files/3": mode 2 -> 2, latched 2, probe No error, legacy No error
+identify(36, 0xffffc00031c6fe70)
+dosfs_initialize(36, , 'fat1283', '<NULL>', 536870912)
+dosfs: bios geometry: 1 heads, 1048576 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs: device geometry: 1 heads, 1048576 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 536870912 bytes (1048576 sectors), 524288 KB, 512 MB, 0 GB
+dosfs: sector size = 512 bytes
+dosfs: bios drive id: 0xf8
+dosfs: fatbits = 16, clustersize = 8192
+dosfs: FAT size is 256 sectors
+dosfs: disk label: FAT1283    
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing root directory
+identify(38, 0xffffc000310f37c8)
+slab memory manager: created area 0xffffc00039001000 (76033)
+Launching x-vnd.haiku-cddb_lookup failed: No such file or directory
+HUNT1283: case=minimal/fatauto/512MiB (FAT16) raw=/dev/disk/virtual/files/3/raw
+Launching x-vnd.haiku-cddb_lookup failed: No such file or directory
+HUNT1283: case=minimal/fatauto/512MiB mkdir /fat1283/t (exists)
+Launching x-vnd.haiku-cddb_lookup failed: No such file or directory
+HUNT1283: case=minimal/fatauto/512MiB done
+page writer: quota wait timed out after 5000003 us, proceeding over quota (waits 264, timeouts 1, longest 5000003 us, per-page estimate 61 us, queue 67568 pages)
+slab memory manager: created area 0xffffc00039801000 (81700)
+page writer: quota wait timed out after 5000003 us, proceeding over quota (waits 5712, timeouts 2, longest 5000003 us, per-page estimate 58 us, queue 131584 pages)
+slab memory manager: created area 0xffffc0003a001000 (95440)
+slab memory manager: created area 0xffffc0003a801000 (97837)
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0x40e7d6c000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 4281
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0x40e6f11000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 4281
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0x40eaadf000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 4281
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0x41015f2000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 4284
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0x40cf7d9000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 4290
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0x40ea84b000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 4289
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0x40d8177000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 4290
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0x40e0987000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 4295
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0x40faf03000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 4296
+slab memory manager: created area 0xffffc0003b001000 (104922)
+vm_soft_fault: va 0x7763115000 not covered by area in address space
+vm_page_fault: vm_soft_fault returned error 'Bad address' on fault at 0x7763115000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 4739
+vm_soft_fault: va 0x7a242ea000 not covered by area in address space
+vm_page_fault: vm_soft_fault returned error 'Bad address' on fault at 0x7a242ea000, ip 0xffff0000001a7bd0, write 0, kernel, exec 0, thread 4739
+wiredtrunc1282 sem round 1: truncating
+wiredtrunc1282 sem round 2: truncating
+wiredtrunc1282 sem round 3: truncating
+wiredtrunc1282 sem round 4: truncating
+wiredtrunc1282 sem round 5: truncating
+wiredtrunc1282 sem round 6: truncating
+wiredtrunc1282 sem round 7: truncating
+wiredtrunc1282 sem round 8: truncating
+wiredtrunc1282 sem round 9: truncating
+wiredtrunc1282 sem round 10: truncating
+wiredtrunc1282 sem round 11: truncating
+wiredtrunc1282 sem round 12: truncating
+wiredtrunc1282 sem round 13: truncating
+wiredtrunc1282 sem round 14: truncating
+wiredtrunc1282 sem round 15: truncating
+wiredtrunc1282 sem round 16: truncating
+wiredtrunc1282 sem round 17: truncating
+wiredtrunc1282 sem round 18: truncating
+wiredtrunc1282 sem round 19: truncating
+wiredtrunc1282 sem round 20: truncating
+wiredtrunc1282 mlock round 1
+wiredtrunc1282 mlock round 11
+wiredtrunc1282 mlock round 21
+wiredtrunc1282 mlock round 31
+wiredtrunc1282 mlock round 41
+wiredtrunc1282 mlock round 51
+wiredtrunc1282 mlock round 61
+wiredtrunc1282 mlock round 71
+wiredtrunc1282 mlock round 81
+wiredtrunc1282 mlock round 91
+wiredtrunc1282 mlock round 101
+wiredtrunc1282 mlock round 111
+wiredtrunc1282 mlock round 121
+wiredtrunc1282 mlock round 131
+wiredtrunc1282 mlock round 141
+wiredtrunc1282 mlock round 151
+wiredtrunc1282 mlock round 161
+wiredtrunc1282 mlock round 171
+wiredtrunc1282 mlock round 181
+wiredtrunc1282 mlock round 191
+wiredtrunc1282 mlock round 201
+wiredtrunc1282 mlock round 211
+wiredtrunc1282 mlock round 221
+wiredtrunc1282 mlock round 231
+wiredtrunc1282 mlock round 241
+wiredtrunc1282 mlock round 251
+wiredtrunc1282 mlock round 261
+wiredtrunc1282 mlock round 271
+wiredtrunc1282 mlock round 281
+wiredtrunc1282 mlock round 291
+slab memory manager: created area 0xffffc0003b801000 (110485)
+
