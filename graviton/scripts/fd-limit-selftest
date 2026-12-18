@@ -12,7 +12,9 @@ Checks, from the source tree only (no AWS, no Haiku box):
               or a reviewed site listed in KNOWN_SITES. Tracker, FilePanel and
               the Installer CopyEngine must call raise_fd_limit(): with a 1024
               default their old fixed "rlim_cur = 512" LOWERED the limit, and
-              every child inherited 512.
+              every child inherited 512. netfs_server's FDManager::Init() must
+              call raise_fd_limit() and not set the limit itself (its
+              _IncreaseLimit() is the one reviewed setrlimit site there).
   helper      compiles RaiseFDLimit.h with the host c++ and runs it in a child
               process per case: it raises a low soft limit to the minimum,
               clamps to the hard limit, never lowers the soft limit and never
@@ -25,6 +27,7 @@ Checks, from the source tree only (no AWS, no Haiku box):
                 tracker-fixed   Tracker.cpp back to the fixed rlim_cur = 512
                 filepanel-fixed FilePanel.cpp back to the fixed rlim_cur = 512
                 installer-fixed CopyEngine.cpp back to the fixed rlim_cur = 512
+                fdmanager-fixed FDManager::Init() back to the fixed 512
                 helper-lowers   the helper sets the minimum unconditionally
                 helper-hard     the helper resets the hard limit to the maximum
                 new-site        a new unreviewed setrlimit(RLIMIT_NOFILE) caller
@@ -48,6 +51,7 @@ HELPER_H = "headers/private/shared/RaiseFDLimit.h"
 TRACKER = "src/kits/tracker/Tracker.cpp"
 FILEPANEL = "src/kits/tracker/FilePanel.cpp"
 INSTALLER = "src/apps/installer/CopyEngine.cpp"
+FDMANAGER = "src/add-ons/kernel/file_systems/netfs/server/FDManager.cpp"
 
 # Callers that must go through the raise-only helper.
 HELPER_CALLERS = (TRACKER, FILEPANEL, INSTALLER)
@@ -55,9 +59,10 @@ HELPER_CALLERS = (TRACKER, FILEPANEL, INSTALLER)
 # Reviewed setrlimit(RLIMIT_NOFILE) call sites that do not use the helper,
 # with the number of call sites in each file.
 KNOWN_SITES = {
-	# Init() reads the limit first and keeps a higher one; _IncreaseLimit()
-	# only ever adds kFDLimitIncrement to the tracked limit.
-	"src/add-ons/kernel/file_systems/netfs/server/FDManager.cpp": 2,
+	# _IncreaseLimit() only ever adds kFDLimitIncrement to the tracked limit,
+	# which Init() starts from the limit the server already has (checked by
+	# check_fdmanager()).
+	FDMANAGER: 1,
 	# _kset_fd_limit_(): the legacy BeOS API, the caller passes the value.
 	"src/system/libroot/os/arch/x86/compatibility.c": 1,
 }
@@ -132,6 +137,25 @@ def check_default(tree):
 	return errors
 
 
+def check_fdmanager(tree):
+	code = strip_comments(tree.read(FDMANAGER))
+	m = re.search(r"\bFDManager::Init\s*\(\s*\)\s*\{(.*?)\n\}", code, re.S)
+	if m is None:
+		return ["callers: %s: FDManager::Init() not found" % FDMANAGER]
+	body = m.group(1)
+	errors = []
+	if not re.search(r"\braise_fd_limit\s*\(", body):
+		errors.append("callers: %s FDManager::Init() does not call "
+			"raise_fd_limit()" % FDMANAGER)
+	if SETRLIMIT_RE.search(body):
+		errors.append("callers: %s FDManager::Init() sets RLIMIT_NOFILE "
+			"itself instead of through the raise-only helper" % FDMANAGER)
+	if "RaiseFDLimit.h" not in code:
+		errors.append("callers: %s does not include <RaiseFDLimit.h>"
+			% FDMANAGER)
+	return errors
+
+
 def check_callers(tree):
 	errors = []
 	for rel in HELPER_CALLERS:
@@ -143,6 +167,8 @@ def check_callers(tree):
 		if SETRLIMIT_RE.search(code):
 			errors.append("callers: %s sets RLIMIT_NOFILE itself instead of "
 				"through the raise-only helper" % rel)
+
+	errors += check_fdmanager(tree)
 
 	for rel in tree.source_files():
 		code = strip_comments(tree.read(rel))
@@ -279,6 +305,12 @@ def mutations(tree):
 		"tracker-fixed": (back_to_fixed(TRACKER), TRACKER),
 		"filepanel-fixed": (back_to_fixed(FILEPANEL), FILEPANEL),
 		"installer-fixed": (back_to_fixed(INSTALLER), INSTALLER),
+		"fdmanager-fixed": (sub(FDMANAGER,
+			r"\tif \(raise_fd_limit\(fFDLimit\) != 0\)\n\t\treturn errno;\n",
+			lambda m: "\tstruct rlimit rl0;\n\trl0.rlim_cur = fFDLimit;\n"
+				"\trl0.rlim_max = RLIM_SAVED_MAX;\n"
+				"\tif (setrlimit(RLIMIT_NOFILE, &rl0) < 0)\n\t\treturn errno;\n"),
+			"FDManager::Init() does not call raise_fd_limit()"),
 		"helper-lowers": (sub(HELPER_H,
 			r"\tif \(rl\.rlim_cur == RLIM_INFINITY \|\| rl\.rlim_cur >= target\)"
 			r"\n\t\treturn 0;\n", ""), "case 1024/2048"),
