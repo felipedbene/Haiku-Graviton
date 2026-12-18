@@ -1104,6 +1104,44 @@ free_vnode(struct vnode* vnode, bool reenter)
 }
 
 
+/*!	Drops the cached pages of a removed vnode whose last reference is gone.
+
+	Nothing can read or write them any more: the node is busy, so get_vnode()
+	refuses it; it has no mappings and no consumer caches (each area and each
+	consumer holds a store reference, that is a vnode reference); no page
+	writer run is in flight on it (the page writer holds a store reference
+	per page until its pages are unbusy again); and free_vnode() skips the
+	write-back for removed nodes. Their teardown is only a matter of time --
+	but until free_vnode() gets to it, the modified ones stay on their
+	device's modified queue, keep it over quota, and make the page writer
+	skip them one by one, since it can no longer get the node. free_vnode()
+	runs the file system's remove_vnode() hook first, and that can wait for a
+	lock (BFS: the journal) held by a writer that itself waits in
+	WaitIfOverQuota() for that very queue to drain (issue 1303). Freeing the
+	pages here breaks that cycle, and gives the memory back earlier besides.
+
+	Wired pages keep their data and are orphaned (VMCache::Discard() is
+	advisory for them, cf. _FreePageRange()).
+
+	The caller must hold neither the sVnodeLock nor the vnode's lock: the
+	page writer locks a page's cache first and then the vnode (in
+	AcquireUnreferencedStoreRef()).
+*/
+static void
+discard_removed_vnode_pages(struct vnode* vnode)
+{
+	VMCache* cache = vnode->cache;
+	if (cache == NULL || cache->type != CACHE_TYPE_VNODE)
+		return;
+
+	// The vnode's own cache reference keeps the cache alive: free_vnode(),
+	// which releases it, cannot run for this node before we return.
+	AutoLocker<VMCache> cacheLocker(cache);
+	if (cache->page_count != 0)
+		cache->Discard(0, cache->virtual_end);
+}
+
+
 /*!	\brief Decrements the reference counter of the given vnode and deletes it,
 	if the counter dropped to 0.
 
@@ -1138,8 +1176,9 @@ dec_vnode_ref_count(struct vnode* vnode, bool alwaysFree, bool reenter)
 
 	bool freeNode = false;
 	bool freeUnusedNodes = false;
+	const bool removed = vnode->IsRemoved();
 
-	if (vnode->IsRemoved() || alwaysFree || vnode->mount->unmounting) {
+	if (removed || alwaysFree || vnode->mount->unmounting) {
 		vnode_to_be_freed(vnode);
 		vnode->SetBusy(true);
 		freeNode = true;
@@ -1151,6 +1190,14 @@ dec_vnode_ref_count(struct vnode* vnode, bool alwaysFree, bool reenter)
 	locker.Unlock();
 
 	if (freeNode) {
+		// A node going away because it was removed (not one that is merely
+		// evicted or unmounted, whose pages must still be written back) can
+		// lose its pages right away, before free_vnode() gets to call into
+		// the file system. File systems unremove a node only while they hold
+		// a reference to it, so the flag cannot change on a busy node at 0.
+		if (removed)
+			discard_removed_vnode_pages(vnode);
+
 		if (alwaysFree || reenter) {
 			free_vnode(vnode, reenter);
 		} else {
