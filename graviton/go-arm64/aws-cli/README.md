@@ -35,8 +35,20 @@ poll()-count, verb and publish evidence is in
   (16 per group on Haiku, so at most 40 loops; tag `v1.1.4-haiku.1`, through
   aws-crt-python tag `v0.38.3-haiku.1`), and the `aws` wrapper raises the
   soft fd limit to `min(hard, 1024)` before it runs the CLI, raise-only and
-  never fatal (see "The `aws` wrapper" below). Boxes with fewer than 32 CPUs
-  run the same loop count as before.
+  never fatal (see "The `aws` wrapper" below). Boxes with 33 CPUs or fewer
+  run the same loop count as before (half the CPUs is at most 16 there).
+  - The cap applies only to groups created with the *default* count
+    (`loop_count == 0`). The CLI's bootstrap group is one (`EventLoopGroup(None)`);
+    the S3 body-streaming and file-I/O groups are not: aws-c-s3 passes them an
+    explicit count copied from the bootstrap group (`s3_client.c`, same size
+    and `min(8, n)`), so they follow the cap only through the bootstrap. A
+    caller that passed an explicit bootstrap count would bypass the cap.
+  - On a builder with 33 CPUs or fewer, the aws-c-io test that fails without
+    the cap is `event_loop_group_static_default_loop_count` (it checks the
+    default count for 34, 64, 192 and 448 CPUs directly).
+    `event_loop_group_default_loop_count` builds a real group, so it only
+    tells the fix apart on a box with 34 or more CPUs; the metal acceptance
+    (40 `Starting event-loop thread` in `--debug`) covers that end to end.
 - **`-5` adds the `aws help` dependencies.** `-4` declared only `haiku` and
   `python3.14`, so a fresh install had no roff formatter and `aws help` exited
   silently with no output. The command renders a generated man page rather than

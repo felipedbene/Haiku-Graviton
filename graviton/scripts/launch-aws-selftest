@@ -20,7 +20,13 @@
 #   6. setrlimit fails             -> the CLI still runs, with its arguments
 #                                     and exit code, and nothing on stderr;
 #   7. the limit cannot be read    -> the CLI still runs;
-#   8. arguments and the CLI's exit status pass through the raise.
+#   8. arguments and the CLI's exit status pass through the raise;
+#   9. hard limit `unlimited`      -> 1024 (the usual Linux setting, and the
+#                                     non-numeric branch of the hard-limit
+#                                     parse). Run for real when this host can
+#                                     set an unlimited hard limit, else with
+#                                     `ulimit -Hn` shadowed to print
+#                                     `unlimited` (bash).
 # Every case runs under bash (what /bin/sh is on DeBeOS) and, when the host has
 # it, under dash as a strict POSIX sh.
 #
@@ -62,6 +68,7 @@ PY
 	mutant "not capped at hard" 3 'if [ "$_nofile_hard" -lt "$_nofile_want" ]; then' 'if false; then'
 	mutant "lowers a higher limit" 4 'if [ "$_nofile_soft" -lt "$_nofile_want" ]; then' 'if true; then'
 	mutant "setrlimit failure is fatal" 6 'ulimit -Sn "$_nofile_want" 2>/dev/null || :' 'ulimit -Sn "$_nofile_want" || exit 1'
+	mutant "unlimited hard limit skips the raise" 9 "	''|*[!0-9]*) ;;" "	''|*[!0-9]*) _nofile_want=\$_nofile_soft ;;"
 	mutant "read failure is fatal" 7 '_nofile_soft="$(ulimit -Sn 2>/dev/null)" || _nofile_soft=""' '_nofile_soft="$(ulimit -Sn)" || exit 1'
 	rm -rf "$M"
 	exit "$mrc"
@@ -178,6 +185,27 @@ if [ "$rc" -eq 0 ] && [ "$out" = "soft=256 hard=1024 args=a1 a 2" ] && [ ! -s "$
 	pass "7 [bash] limit unreadable -> CLI still runs at 256, stderr empty"
 else
 	fail "7 [bash] limit unreadable: rc=$rc out='$out' err='$(cat "$T/err")'"
+fi
+
+# 9. an `unlimited` hard limit still targets 1024. Real when the host allows
+# an unlimited hard limit (root, or a host whose hard limit already is);
+# otherwise `ulimit -Hn` is shadowed to answer `unlimited` while the real
+# hard limit is 1024, so the stub's soft value is what the wrapper chose.
+if out="$(HOME="$T/home" bash -c '
+	ulimit -Hn unlimited 2>/dev/null && ulimit -Sn 256 || exit 98
+	exec bash "$1" a1 "a 2"' _ "$T/root/bin/aws" 2>"$T/err")"; then
+	[ "$out" = "soft=1024 hard=unlimited args=a1 a 2" ] \
+		&& pass "9 [bash] 256/unlimited -> 1024 (real)" \
+		|| fail "9 [bash] 256/unlimited -> 1024 (real): got '$out'"
+else
+	FAKE_HARD_UNLIMITED='ulimit() { case "$*" in -Hn) echo unlimited ;; *) builtin ulimit "$@" ;; esac; }'
+	out="$(run_fake "$FAKE_HARD_UNLIMITED")"
+	rc=$?
+	if [ "$rc" -eq 0 ] && [ "$out" = "soft=1024 hard=1024 args=a1 a 2" ] && [ ! -s "$T/err" ]; then
+		pass "9 [bash] 256/unlimited -> 1024 (shadowed ulimit -Hn)"
+	else
+		fail "9 [bash] 256/unlimited -> 1024: rc=$rc out='$out' err='$(cat "$T/err")'"
+	fi
 fi
 
 if [ "$fails" -ne 0 ]; then
