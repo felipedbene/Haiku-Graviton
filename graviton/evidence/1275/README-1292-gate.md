@@ -122,7 +122,29 @@ The stalls in the full plan (8 MiB run 2: about 260 s on trunk, 600-740 s on the
 | c9g.metal-48xl | trunk, runs 2 and 3 (00:24:30-00:33:16) | 00:25-00:30 | 18,429 | 2.5 GB |
 | c9g.metal-48xl | fix, run 2 (01:08:27-01:18:30) | 01:10-01:15 | **60** | **3.5 MB** |
 
-Trunk's slow run keeps the disk writing. The fix's slow run leaves it idle for whole 5-minute windows on both boxes, while `dd` still advances at 3 MB/s. EBS byte and IO balances stayed at 99%, so it is not EBS throttling. On the 384 GiB metal box it is not low memory either. **So on the fix the stall is a wait, not slow I/O.** What it waits on is not identified: it did not reproduce on a box running the same steps with the sampler and syslog counters. This stays a known limit of this PR until a run catches it with the sampler. [appdiag.sh](acceptance-1292/driver/appdiag.sh) is ready for that run, and the next step is to put it in place of the full plan's append steps on a long-lived box.
+The 5-minute sums cannot say whether trunk's slow run kept writing: both trunk windows also hold fast runs (run 3 on large; the end of run 2 and run 3 on metal, which also stalled). The fix's windows are idle, while `dd` still advances at 3 MB/s, and EBS byte and IO balances stayed at 99%, so the fix's stall is a wait, not slow I/O or EBS throttling.
+
+### Cause: #1303, fixed on trunk by PR #1304
+The stall is [#1303](https://github.com/felipedbene/Haiku-Graviton/issues/1303), a trunk bug that this PR makes longer. `rm -f app.dat` drops the last reference while the page writer still has the old file's pages queued, so the vnode goes to the vnode undertaker, whose `bfs_remove_vnode()` blocks on the journal. The next `dd` already holds the journal across its `write()`. The old file's dirty pages keep the device queue over quota, the page writer skips them (the vnode is busy) and writes nothing, and every quota wait point in `dd`'s `write()` runs out its 5 s timeout. The KDL captures and the reproducer are on #1303.
+
+This PR's growing copy calls `file_cache_write()` once per 60 KiB piece, so it has more wait points per write than trunk's single call:
+
+| Write | Wait points | Worst case | Measured extra |
+|---|---|---|---|
+| fix, 1 MiB | 18 | 90 s | about 90 s (111.1 s against about 21 s) |
+| fix, 8 MiB | 144 | 720 s | 713, 577, 574 s (the last two started partway into a write) |
+| trunk, 8 MiB | 64 | 320 s | about 232 s, all three |
+
+PR #1304 (`20ee382898`) discards a removed vnode's pages at its last put, which breaks the cycle. Its acceptance ran this PR's 8 MiB append after the full plan's steps (`NOSYNC=1 appdiag.sh 8M 256 3`) on c9g.metal-48xl ([graviton/evidence/1303/acc/](../1303/acc/README.md)):
+
+| Arm | run 1 | run 2 | run 3 | quota timeouts |
+|---|---|---|---|---|
+| trunk + #1304 | 17.1 s | 28.0 s | 16.9 s | 0 |
+| trunk + #1304 + this PR (`01b61518f1`) | 17.2 s | 28.9 s | 17.4 s | 0 |
+
+The arm with this PR has the same `bfs` (`b61fb1ea…`) as this branch after merging trunk `20ee382898`, and the same kernel source.
+
+Every append step of the plan ([steps.sh](acceptance-1292/driver/steps.sh)) now runs through [appdiag.sh](acceptance-1292/driver/appdiag.sh) with `NOSYNC=1`, so any later stall comes with its samples and the quota-timeout count.
 
 ## Earlier attempt: memory pressure without the hook (2026-12-17, readgap1275 `618aa6c0` and `8991d935`)
 With a memory hog instead of the hook, bitmap-off did not fail on either box: 0 of 3-6 rounds on c9g.large with hogs of 2560-3450 MiB (down to 24 MB free), and 0 of 4 on c9g.medium with hogs of 1100-1500 MiB. A hooks-off control did fail (1 of 2 rounds, 299,201 stale words), so the test could see page-ins from the disk. Two things put the window out of reach of memory pressure:
