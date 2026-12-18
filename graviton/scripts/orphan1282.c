@@ -269,6 +269,13 @@ leak_phase(int rounds, int control, long* _orphans, long* _posted,
  * a round with this thread churn alone, no truncate (seen on hardware). So
  * the orphan phase is compared with control phases of the same rounds that
  * truncate only after the unwire, one before and one after it. */
+static long long
+nonneg(long long value)
+{
+	return value > 0 ? value : 0;
+}
+
+
 static int
 run_leak(int rounds)
 {
@@ -281,7 +288,9 @@ run_leak(int rounds)
 		printf("leak: FAIL\n");
 		return 1;
 	}
-	long long excess = growth - (control1 + control2) / 2;
+	/* A control phase whose used pages went down (other activity freed
+	 * pages meanwhile) counts as 0: it must not raise the test's margin. */
+	long long excess = growth - (nonneg(control1) + nonneg(control2)) / 2;
 	long long leakIfBroken = (long long)rounds * WAITERS;
 	printf("leak: %ld orphans made, %ld waiters woken by sem_post\n",
 		orphans, posted);
@@ -622,8 +631,9 @@ run_iobusy(int rounds)
 	long long control1 = iobusy_phase(half, 1, &unused);
 	long long growth = iobusy_phase(rounds, 0, &counts);
 	long long control2 = iobusy_phase(half, 1, &unused);
-	long long excess = growth - (control1 + control2);
-		/* the two controls together have as many rounds as the test */
+	long long excess = growth - (nonneg(control1) + nonneg(control2));
+		/* the two controls together have as many rounds as the test; a
+		 * control that went down counts as 0 */
 	printf("iobusy: used page growth: control %lld (%d rounds), test %lld "
 		"(%d rounds), control %lld (%d rounds); excess %lld\n", control1,
 		half, growth, rounds, control2, half, excess);
