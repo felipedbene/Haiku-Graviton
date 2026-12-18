@@ -36,8 +36,16 @@ FDManager::~FDManager()
 status_t
 FDManager::Init()
 {
-	// ask for a bunch more file descriptors
+	// ask for a bunch more file descriptors, but never lower the limit we
+	// already have (the default can be above kDefaultFDLimit, #1301)
 	struct rlimit rl;
+	if (getrlimit(RLIMIT_NOFILE, &rl) < 0)
+		return errno;
+	if (rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur >= (rlim_t)fFDLimit) {
+		fFDLimit = rl.rlim_cur;
+		return B_OK;
+	}
+
 	rl.rlim_cur = fFDLimit;
 	rl.rlim_max = RLIM_SAVED_MAX;
 	if (setrlimit(RLIMIT_NOFILE, &rl) < 0)
