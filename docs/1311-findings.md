@@ -83,3 +83,47 @@ hard cap, in `_RepairIfOwed()` and the event-thread wait:
 This leaves correctness intact: during the burst the actively-scrolled viewport is
 continuously repainted by the incremental stream; only out-of-viewport discarded
 content waits, bounded by `kMaxRepairDefer`. Connect/resync full frames are untouched.
+
+## Build and on-box verification status
+
+**Build: PASS.** `app_server` was built natively for arm64 on a Graviton Haiku
+builder (`c9g.8xlarge`, from the builder AMI `ami-08d98825dd913c94c`, us-east-2) with
+this change: `./configure` (native) then `jam -q -j32 app_server` → `EXIT=0`, binary
+`generated/objects/haiku/arm64/release/servers/app/app_server` (1,986,012 bytes,
+sha256 `7826c391…5864e5`, differs from the stock packaged `627723…24ed`). The native
+build needed the zlib/zstd build-feature packages staged into `generated/download`
+from `s3://haiku-graviton-668984504585-us-east-2/{download-pool,hpkg-pool}/`, and the
+`zstd_source` requirement (kernel/boot only) dropped locally from `build/jam/BuildFeatures`
+— build-environment fixes only, not part of this change.
+
+**Baseline measurement (stock app_server, same box): captured.** ladybird
+`2026.51.1-2` installed from the live repo; a remote-desktop session brought up on
+`TARGET_SCREEN=10900`; `rdcapture.py` (zstd) connected and confirmed ladybird drawing.
+Per the #622 census method (plain `RP_DRAW_BITMAP` bytes, idle-subtracted over a local
+tall test page — absolute numbers are not comparable to the gate because the test page
+and window chrome differ from `622-gate.md`):
+
+| workload | wire (zstd) | plain | RP_DRAW_BITMAP plain | bitmap ops | elapsed |
+|---|---:|---:|---:|---:|---:|
+| idle   |  53,249 |  2,471,713 |  2,350,838 |    9 | 12.0 s |
+| scroll | 190,749 | 16,961,177 | 16,685,544 |  598 | 12.1 s |
+| text   | 397,943 | 41,079,730 | 40,620,066 | 1109 | 15.1 s |
+
+Stock scroll ≈ (16,685,544 − 2,350,838)/30 ≈ **477,800 plain B/notch** of
+`RP_DRAW_BITMAP` on this box/page — dominated by full-frame refreshes, consistent with
+the #1311 diagnosis.
+
+**Patched measurement: NOT COMPLETED within the box/time budget.** The packaged
+`app_server` lives on read-only packagefs; the supported swap is a launch override
+(`/boot/system/non-packaged/data/launch/` → `/boot/system/non-packaged/servers/app_server`,
+staged and verified present). launch_daemon only reads that override at boot, and the
+box would not reboot via `shutdown -r` / `reboot` over the EICE SSH session before the
+150-minute box limit. The build box was terminated.
+
+Remaining to finish the A/B (one reboot away): boot with the override active, confirm
+`listimage` shows the running `app_server` at the non-packaged path, re-run the idle +
+scroll captures above (same page/window), and additionally run the text workload against
+`typing.html` (not `danluu.html`, so keys land in a focused textarea) to confirm typing
+is not regressed, plus a mid-scroll `rdcapture` connect to confirm it still receives a
+correct full frame. Expected: scroll `RP_DRAW_BITMAP` plain B/notch drops materially
+(the coalesced repairs removed), text and connect-correctness unchanged.
