@@ -79,11 +79,11 @@ enter_kdl(double inWrite)
 				(int)info.thread);
 	}
 	snprintf(msg + len, sizeof(msg) - len, " writer %d", sWriterTid);
-	fprintf(stderr, "KDL %s\n", msg);
-	fflush(stderr);
+	/* No stdio before entering KDL: stdout/stderr are usually files on the
+	   same BFS volume, and a write() there blocks on the very journal the
+	   stall is about -- the KDL entry would then land after the stall. */
 	status_t err = _kern_kernel_debugger(msg);
-	if (err != B_OK)
-		fprintf(stderr, "kernel_debugger failed: %s\n", strerror(err));
+	fprintf(stderr, "KDL %s (%s)\n", msg, strerror(err));
 #else
 	(void)inWrite;
 #endif
