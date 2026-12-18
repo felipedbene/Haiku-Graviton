@@ -1,0 +1,9 @@
+arm B kernel 487d70ae5c9994fb cmd: /boot/home/t1282/wiredtrunc1282 rawread /boot/home/t1282/d 100 /dev/disk/nvme/0/raw
+pages now: max 1014544 used 71528 cached 49281 free 893735 (block cache 896, ignored 0)
+wiredtrunc1282 rawread, 100 rounds
+round 50 ok (reads 136, failures 0)
+round 100 ok (reads 214, failures 0)
+rawread: 100 rounds ok
+WDOG-EXIT 0
+RC 0
+pages now: max 1014544 used 71280 cached 49537 free 893727 (block cache 896, ignored 0)

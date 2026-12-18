@@ -1,0 +1,130 @@
+20:49:19 == arm B: sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon L:sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon A:sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon M2:pwrite,iobusy M3:pwrite,iobusy,dirty M4:iobusy,leak,sem M1:sem,mlock,leak,iobusy T:sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon
+20:50:20 == arm B: sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon,pwrite3k
+21:00:41 B reboot: up after 523 s
+21:00:50 arm B: kernel 487d70ae5c9994fb ok
+21:01:05 metal-B-sem-210050: finished after 15 s; sem: 20 rounds ok WDOG-EXIT 0 RC 0 
+21:01:20 metal-B-mutex-210105: finished after 15 s; mutex: 20 rounds ok WDOG-EXIT 0 RC 0 
+21:02:10 metal-B-pwrite-210120: finished after 50 s; pwrite: 300 rounds ok, writes 644 WDOG-EXIT 0 RC 0 
+21:02:20 metal-B-mlock-210210: finished after 10 s; mlock: 300 rounds ok WDOG-EXIT 0 RC 0 
+21:02:30 metal-B-profiler-210220: finished after 10 s; profiler: 10 rounds ok WDOG-EXIT 0 RC 0 
+21:02:40 metal-B-rawread-210230: finished after 10 s; rawread: 100 rounds ok WDOG-EXIT 0 RC 0 
+21:02:50 metal-B-leak-210240: finished after 10 s; leak: FAIL WDOG-EXIT 1 RC 1 
+21:03:00 metal-B-wao-210250: finished after 10 s; round 1: FAIL (first Interrupted system call, second Operation timed out, child status 0) wao: FAIL WDOG-EXIT 1 RC 1 
+21:03:25 metal-B-dirty-210300: finished after 25 s; dirty: PASS, 5 rounds WDOG-EXIT 0 RC 0 
+21:03:40 metal-B-iobusy-210325: finished after 15 s; iobusy: FAIL (used pages grew) WDOG-EXIT 1 RC 1 
+21:03:50 metal-B-anon-210340: finished after 10 s; anon: 10 rounds ok WDOG-EXIT 0 RC 0 
+21:04:50 metal-B-pwrite3k-210350: during the run: -rw-r--r-- 1 baron root 0 Dec 17 21:04 /boot/home/t1282/touch.during TOUCH-OK 
+21:10:35 metal-B-pwrite3k-210350: finished after 405 s; pwrite: 3000 rounds ok, writes 6438 WDOG-EXIT 0 RC 0 
+21:10:35 == arm L: sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon,pwrite3k
+21:21:07 L reboot: up after 523 s
+21:21:17 arm L: kernel 59fc0b85a5e7697c ok
+21:21:32 metal-L-sem-212117: finished after 15 s; sem: 20 rounds ok WDOG-EXIT 0 RC 0 
+21:21:47 metal-L-mutex-212132: finished after 15 s; mutex: 20 rounds ok WDOG-EXIT 0 RC 0 
+21:22:37 metal-L-pwrite-212147: finished after 50 s; pwrite: 300 rounds ok, writes 538 WDOG-EXIT 0 RC 0 
+21:22:47 metal-L-mlock-212237: finished after 10 s; mlock: 300 rounds ok WDOG-EXIT 0 RC 0 
+21:22:57 metal-L-profiler-212247: finished after 10 s; profiler: 10 rounds ok WDOG-EXIT 0 RC 0 
+21:23:07 metal-L-rawread-212257: finished after 10 s; rawread: 100 rounds ok WDOG-EXIT 0 RC 0 
+21:23:17 metal-L-leak-212307: finished after 10 s; leak: FAIL WDOG-EXIT 1 RC 1 
+21:23:42 metal-L-wao-212317: finished after 25 s; wao: PASS, 50 rounds WDOG-EXIT 0 RC 0 
+21:24:12 metal-L-dirty-212342: finished after 30 s; dirty: PASS, 5 rounds WDOG-EXIT 0 RC 0 
+21:24:27 metal-L-iobusy-212412: finished after 15 s; iobusy: FAIL (used pages grew) WDOG-EXIT 1 RC 1 
+21:24:37 metal-L-anon-212427: finished after 10 s; anon: 10 rounds ok WDOG-EXIT 0 RC 0 
+21:25:31 metal-L-pwrite3k-212437: during the run: -rw-r--r-- 1 baron root 0 Dec 17 21:25 /boot/home/t1282/touch.during TOUCH-OK 
+21:27:59 metal-L-pwrite3k-212437: panic KDL
+21:37:16 metal-L-pwrite3k-212437: up after 519 s
+21:37:25 metal-L-pwrite3k-212437: kdl after 768 s; 
+21:37:25 == arm A: sem,mutex,pwrite,mlock,profiler,rawread,leak,wao,dirty,iobusy,anon
+21:47:59 == arm A: sem,mutex,pwrite,mlock,profiler,rawread,leak,leakctl,wao,dirty,iobusy,anon
+21:58:21 A reboot: up after 519 s
+21:58:39 arm A: kernel 7dad651b5ed4cb3a ok; tools a440ba761c67 95fe93e00fa5 5681f37f8bae 7b5065c72a93 
+21:58:54 metal-A-sem-215839: finished after 15 s; sem: 20 rounds ok WDOG-EXIT 0 RC 0 
+21:59:09 metal-A-mutex-215854: finished after 15 s; mutex: 20 rounds ok WDOG-EXIT 0 RC 0 
+22:14:10 metal-A-pwrite-215909: no result after 900 s and no KDL: diagnostic interrupt
+22:14:29 metal-A-pwrite-215909: panic KDL
+22:15:02 metal-A-pwrite-215909: test threads 1125 1127 1128 
+22:23:39 metal-A-pwrite-215909: up after 472 s
+22:23:48 metal-A-pwrite-215909: kdl after 1479 s; 
+22:23:58 metal-A-mlock-222348: finished after 10 s; mlock: 300 rounds ok WDOG-EXIT 0 RC 0 
+22:24:08 metal-A-profiler-222358: finished after 10 s; profiler: 10 rounds ok WDOG-EXIT 0 RC 0 
+22:24:18 metal-A-rawread-222408: finished after 10 s; rawread: 100 rounds ok WDOG-EXIT 0 RC 0 
+22:24:28 metal-A-leak-222418: finished after 10 s; leak: FAIL WDOG-EXIT 1 RC 1 
+22:24:38 metal-A-leakctl-222428: finished after 10 s; leakctl: FAIL WDOG-EXIT 1 RC 1 
+22:25:08 metal-A-wao-222438: finished after 30 s; wao: PASS, 50 rounds WDOG-EXIT 0 RC 0 
+22:25:38 metal-A-dirty-222508: finished after 30 s; dirty: PASS, 5 rounds WDOG-EXIT 0 RC 0 
+22:25:53 metal-A-iobusy-222538: finished after 15 s; iobusy: FAIL (used pages grew) WDOG-EXIT 1 RC 1 
+22:26:03 metal-A-anon-222553: finished after 10 s; anon: 10 rounds ok WDOG-EXIT 0 RC 0 
+22:26:03 == arm M2: pwrite,iobusy
+22:36:24 M2 reboot: up after 517 s
+22:36:42 arm M2: kernel 6149e4f90cfc0763 ok; tools a440ba761c67 192a48ef3de1 ba2af22470c4 7b5065c72a93 
+22:37:25 metal-M2-pwrite-223642: panic KDL
+22:37:58 metal-M2-pwrite-223642: test threads 1174 1176 1177 
+22:54:04 == arm M2: pwrite,iobusy,fault
+23:04:27 M2 reboot: up after 519 s
+23:04:45 arm M2: deploy DEPLOY-OK 974e52f6 5af1aaf3 187a1a23 c6e90efe ad3d9888 
+23:04:54 arm M2: kernel 6149e4f90cfc0763 ok; tools a440ba761c67 83bc39100eff ba2af22470c4 7b5065c72a93 7dfa909548fd 
+23:05:44 metal-M2-pwrite-230454: finished after 50 s; pwrite: 300 rounds ok, writes 578 WDOG-EXIT 0 RC 0 
+23:06:09 metal-M2-iobusy-230544: finished after 25 s; iobusy: FAIL (used pages grew) WDOG-EXIT 1 RC 1 
+23:06:59 metal-M2-fault-230609: finished after 50 s; faulttrunc1287: 2000 rounds ok WDOG-EXIT 0 RC 0 
+23:06:59 == arm M3: pwrite,fault
+23:15:41 == arm M3: pwrite,fault
+23:16:51 M3 (no repack): up after 70 s
+23:17:09 arm M3: deploy DEPLOY-OK 974e52f6 5af1aaf3 87c57d06 c6e90efe ad3d9888 
+23:17:18 arm M3: kernel d1b391efbc75b849 ok; tools a440ba761c67 81c385d8d13f ba2af22470c4 7b5065c72a93 7dfa909548fd 
+23:18:08 metal-M3-pwrite-231718: finished after 50 s; pwrite: 300 rounds ok, writes 676 WDOG-EXIT 0 RC 0 
+23:18:58 metal-M3-fault-231808: finished after 50 s; faulttrunc1287: 2000 rounds ok WDOG-EXIT 0 RC 0 
+23:18:58 == arm M4: iobusy3k,leak,sem
+23:28:35 metal kernels: sha256sum: kernel_arm64.M3r: No such file or directory
+sha256sum: kernel_arm64.M4r: No such file or directory
+failed to run commands: exit status 1
+e2e01cfaddb3575b
+59af3944d5a26b48
+23:28:44 == arm M4r: iobusy3k,leak
+23:39:19 M4r reboot: up after 532 s
+23:39:38 arm M4r: deploy DEPLOY-OK 974e52f6 5af1aaf3 87c57d06 c6e90efe ad3d9888 
+23:39:47 arm M4r: kernel 59af3944d5a26b48 ok; tools a440ba761c67 81c385d8d13f ba2af22470c4 7b5065c72a93 7dfa909548fd 
+23:40:15 metal-M4r-iobusy3k-233947: panic KDL
+23:40:48 metal-M4r-iobusy3k-233947: test threads 1060 2865 2866 
+23:50:18 metal-M4r-iobusy3k-233947: up after 525 s
+23:50:27 metal-M4r-iobusy3k-233947: kdl after 640 s; 
+23:50:42 metal-M4r-leak-235027: finished after 15 s; leak: PASS WDOG-EXIT 0 RC 0 
+23:50:42 == arm B: leak,wao,iobusy,anon
+00:01:22 B reboot: up after 531 s
+00:01:39 arm B: deploy DEPLOY-OK 974e52f6 5af1aaf3 87c57d06 c6e90efe ad3d9888 
+00:01:48 arm B: kernel 487d70ae5c9994fb ok; tools a440ba761c67 81c385d8d13f ba2af22470c4 7b5065c72a93 7dfa909548fd 
+00:02:03 metal-B-leak-000148: finished after 15 s; leak: PASS WDOG-EXIT 0 RC 0 
+00:02:33 metal-B-wao-000203: finished after 30 s; wao: PASS, 50 rounds WDOG-EXIT 0 RC 0 
+00:02:53 metal-B-iobusy-000233: finished after 20 s; iobusy: FAIL (used pages grew) WDOG-EXIT 1 RC 1 
+00:03:03 metal-B-anon-000253: finished after 10 s; anon: 10 rounds ok WDOG-EXIT 0 RC 0 
+00:03:03 == arm M3r: pwrite,fault
+00:13:37 M3r reboot: up after 525 s
+00:13:55 arm M3r: deploy DEPLOY-OK 974e52f6 5af1aaf3 ee85ae02 c6e90efe ad3d9888 
+00:14:04 arm M3r: kernel e2e01cfaddb3575b ok; tools a440ba761c67 c18e8059c771 ba2af22470c4 7b5065c72a93 7dfa909548fd 
+00:14:49 metal-M3r-pwrite-001404: finished after 45 s; pwrite: 300 rounds ok, writes 578 WDOG-EXIT 0 RC 0 
+00:15:29 metal-M3r-fault-001449: finished after 40 s; faulttrunc1287: 2000 rounds ok WDOG-EXIT 0 RC 0 
+00:15:29 == arm T: sem,pwrite
+00:26:08 T reboot: up after 531 s
+00:26:26 arm T: deploy DEPLOY-OK 974e52f6 5af1aaf3 ee85ae02 c6e90efe ad3d9888 
+00:26:35 arm T: kernel 94f5c716201a4721 ok; tools a440ba761c67 c18e8059c771 ba2af22470c4 7b5065c72a93 7dfa909548fd 
+00:26:43 metal-T-sem-002635: panic KDL
+00:27:16 metal-T-sem-002635: test threads 964 966 
+00:36:51 metal-T-sem-002635: up after 533 s
+00:37:00 metal-T-sem-002635: kdl after 625 s; 
+00:37:14 metal-T-pwrite-003700: panic KDL
+00:37:47 metal-T-pwrite-003700: test threads 772 774 775 
+00:47:18 metal-T-pwrite-003700: up after 526 s
+00:47:26 metal-T-pwrite-003700: kdl after 626 s; 
+00:47:26 DONE
+00:47:32 == arm B: iobusy3k,iobusy
+00:58:06 B reboot: up after 525 s
+00:58:24 arm B: deploy DEPLOY-OK 974e52f6 5af1aaf3 ee85ae02 c6e90efe ad3d9888 
+00:58:33 arm B: kernel 487d70ae5c9994fb ok; tools a440ba761c67 c18e8059c771 ba2af22470c4 7b5065c72a93 7dfa909548fd 
+00:59:58 metal-B-iobusy3k-005833: finished after 85 s; iobusy: FAIL (used pages grew) WDOG-EXIT 1 RC 1 
+01:00:18 metal-B-iobusy-005958: finished after 20 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+01:00:18 DONE
+01:00:41 == arm B: iobusy3k,iobusy3k
+01:00:51 B (no repack): up after 10 s
+01:01:09 arm B: deploy DEPLOY-OK 974e52f6 5af1aaf3 ee85ae02 c6e90efe ad3d9888 
+01:01:18 arm B: kernel 487d70ae5c9994fb ok; tools a440ba761c67 c18e8059c771 ba2af22470c4 7b5065c72a93 7dfa909548fd 
+01:02:43 metal-B-iobusy3k-010118: finished after 85 s; iobusy: FAIL (used pages grew) WDOG-EXIT 1 RC 1 
+01:04:08 metal-B-iobusy3k-010243: finished after 85 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+01:04:08 DONE

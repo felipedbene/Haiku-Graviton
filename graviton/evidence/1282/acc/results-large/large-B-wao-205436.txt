@@ -1,0 +1,8 @@
+arm B kernel 487d70ae5c9994fb cmd: /boot/home/t1282/orphan1282 wao /boot/home/t1282/d 50
+pages now: max 1014544 used 71957 cached 49136 free 893451 (block cache 896, ignored 0)
+orphan1282 wao, 50 rounds
+round 1: FAIL (first Interrupted system call, second Operation timed out, child status 0)
+wao: FAIL
+WDOG-EXIT 1
+RC 1
+pages now: max 1014544 used 71957 cached 49136 free 893451 (block cache 896, ignored 0)

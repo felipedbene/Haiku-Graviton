@@ -1,0 +1,27 @@
+arm B kernel 487d70ae5c9994fb cmd: /boot/home/t1282/wiredtrunc1282 mutex /boot/home/t1282/d 20
+pages now: max 100658240 used 2061041 cached 49262 free 98547937 (block cache 768, ignored 0)
+wiredtrunc1282 mutex, 20 rounds
+round 1 ok (pthread_mutex_timedlock: Operation timed out)
+round 2 ok (pthread_mutex_timedlock: Operation timed out)
+round 3 ok (pthread_mutex_timedlock: Operation timed out)
+round 4 ok (pthread_mutex_timedlock: Operation timed out)
+round 5 ok (pthread_mutex_timedlock: Operation timed out)
+round 6 ok (pthread_mutex_timedlock: Operation timed out)
+round 7 ok (pthread_mutex_timedlock: Operation timed out)
+round 8 ok (pthread_mutex_timedlock: Operation timed out)
+round 9 ok (pthread_mutex_timedlock: Operation timed out)
+round 10 ok (pthread_mutex_timedlock: Operation timed out)
+round 11 ok (pthread_mutex_timedlock: Operation timed out)
+round 12 ok (pthread_mutex_timedlock: Operation timed out)
+round 13 ok (pthread_mutex_timedlock: Operation timed out)
+round 14 ok (pthread_mutex_timedlock: Operation timed out)
+round 15 ok (pthread_mutex_timedlock: Operation timed out)
+round 16 ok (pthread_mutex_timedlock: Operation timed out)
+round 17 ok (pthread_mutex_timedlock: Operation timed out)
+round 18 ok (pthread_mutex_timedlock: Operation timed out)
+round 19 ok (pthread_mutex_timedlock: Operation timed out)
+round 20 ok (pthread_mutex_timedlock: Operation timed out)
+mutex: 20 rounds ok
+WDOG-EXIT 0
+RC 0
+pages now: max 100658240 used 2061331 cached 49269 free 98547640 (block cache 768, ignored 0)

@@ -1,0 +1,2 @@
+arm T kernel 94f5c716201a4721 cmd: /boot/home/t1282/wiredtrunc1282 profiler /boot/home/t1282/d 10
+pages now: max 1014544 used 71875 cached 50162 free 892507 (block cache 1792, ignored 0)

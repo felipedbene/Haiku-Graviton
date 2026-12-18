@@ -1,0 +1,9 @@
+arm A kernel 7dad651b5ed4cb3a cmd: /boot/home/t1282/wiredtrunc1282 rawread /boot/home/t1282/d 100 /dev/disk/nvme/0/raw
+pages now: max 100658240 used 2073735 cached 67667 free 98516838 (block cache 1152, ignored 0)
+wiredtrunc1282 rawread, 100 rounds
+round 50 ok (reads 145, failures 1)
+round 100 ok (reads 218, failures 1)
+rawread: 100 rounds ok
+WDOG-EXIT 0
+RC 0
+pages now: max 100658240 used 2073670 cached 67922 free 98516648 (block cache 1152, ignored 0)

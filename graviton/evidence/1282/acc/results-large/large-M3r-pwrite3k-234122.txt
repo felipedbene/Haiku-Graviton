@@ -1,0 +1,2 @@
+arm M3r kernel e2e01cfaddb3575b cmd: /boot/home/t1282/wiredtrunc1282 pwrite /boot/home/t1282/d 3000 16
+pages now: max 1014544 used 73290 cached 68714 free 872540 (block cache 1536, ignored 0)

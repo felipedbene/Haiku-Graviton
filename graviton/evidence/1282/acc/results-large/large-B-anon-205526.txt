@@ -1,0 +1,19 @@
+arm B kernel 487d70ae5c9994fb cmd: /boot/home/t1282/anonsan1282 anon 10
+pages now: max 1014544 used 72079 cached 49164 free 893301 (block cache 896, ignored 0)
+pages before: max 1014544 used 72195 cached 49161 free 893188 (block cache 896, ignored 0)
+round 1 ok
+round 2 ok
+round 3 ok
+round 4 ok
+round 5 ok
+round 6 ok
+round 7 ok
+round 8 ok
+round 9 ok
+round 10 ok
+pages after: max 1014544 used 72300 cached 49160 free 893084 (block cache 896, ignored 0)
+used pages delta 105
+anon: 10 rounds ok
+WDOG-EXIT 0
+RC 0
+pages now: max 1014544 used 72184 cached 49163 free 893197 (block cache 896, ignored 0)

@@ -1,0 +1,10 @@
+arm M2 kernel 6149e4f90cfc0763 cmd: /boot/home/t1282/wiredtrunc1282 pwrite /boot/home/t1282/d 300
+pages now: max 100658240 used 2063465 cached 68634 free 98526141 (block cache 1280, ignored 0)
+wiredtrunc1282 pwrite, 300 rounds
+round 100 ok (writes 140, short 23, errors 16)
+round 200 ok (writes 288, short 45, errors 35)
+round 300 ok (writes 576, short 94, errors 70)
+pwrite: 300 rounds ok, writes 578
+WDOG-EXIT 0
+RC 0
+pages now: max 100658240 used 2060873 cached 72826 free 98524541 (block cache 1280, ignored 0)

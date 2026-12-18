@@ -1,0 +1,6 @@
+arm L kernel 59fc0b85a5e7697c cmd: /boot/home/t1282/orphan1282 leakctl /boot/home/t1282/d 100
+pages now: max 1014544 used 72245 cached 49669 free 892630 (block cache 1408, ignored 0)
+unknown test leakctl
+WDOG-EXIT 2
+RC 2
+pages now: max 1014544 used 72288 cached 49669 free 892587 (block cache 1408, ignored 0)

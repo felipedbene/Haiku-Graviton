@@ -1,0 +1,16 @@
+arm L kernel 59fc0b85a5e7697c cmd: /boot/home/t1282/wiredtrunc1282 pwrite /boot/home/t1282/d 3000 16
+pages now: max 100658240 used 2071514 cached 49650 free 98537076 (block cache 1024, ignored 0)
+wiredtrunc1282 pwrite, 3000 rounds
+round 100 ok (writes 224, short 39, errors 24)
+round 200 ok (writes 416, short 70, errors 48)
+round 300 ok (writes 640, short 103, errors 74)
+round 400 ok (writes 834, short 135, errors 99)
+round 500 ok (writes 1126, short 186, errors 133)
+round 600 ok (writes 1258, short 209, errors 147)
+round 700 ok (writes 1538, short 254, errors 178)
+round 800 ok (writes 1714, short 282, errors 199)
+round 900 ok (writes 1952, short 324, errors 230)
+round 1000 ok (writes 2200, short 366, errors 262)
+round 1100 ok (writes 2468, short 413, errors 292)
+round 1200 ok (writes 2720, short 455, errors 321)
+round 1300 ok (writes 2888, short 482, errors 339)

@@ -1,0 +1,9 @@
+arm A kernel 7dad651b5ed4cb3a cmd: /boot/home/t1282/orphan1282 leakctl /boot/home/t1282/d 100
+pages now: max 100658240 used 2075282 cached 67619 free 98515339 (block cache 1152, ignored 0)
+round 100: used pages +621
+leakctl: 1600 pages checked (no truncate), 1600 waiters woken by sem_post
+leak: used pages before 2075475, at round 50 2075896, after 2076145: growth 670, over the second half 249 (a kernel that never frees orphans: +800)
+leakctl: FAIL
+WDOG-EXIT 1
+RC 1
+pages now: max 100658240 used 2075968 cached 67615 free 98514657 (block cache 1152, ignored 0)

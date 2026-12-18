@@ -1,0 +1,2 @@
+arm A kernel 7dad651b5ed4cb3a cmd: /boot/home/t1282/wiredtrunc1282 pwrite /boot/home/t1282/d 300
+pages now: max 100658240 used 2063418 cached 49279 free 98545543 (block cache 1024, ignored 0)
