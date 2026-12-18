@@ -26,6 +26,17 @@ poll()-count, verb and publish evidence is in
   `packages.debene.dev`.
 - Installed `aws --version`:
   `aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64`.
+- **`-6` fixes the CRT client on many-CPU boxes (#1301).** Through `-5`, every
+  `aws s3 cp`/`sync` on a 192-CPU c9g.metal-48xl failed with
+  `AWS_ERROR_SYS_CALL_FAILURE` before sending a request: the CRT client sized
+  its event-loop groups at half the CPUs (96 + 96 + 8 = 200 loops), each
+  Haiku `poll()` loop holds a 2-fd wakeup pipe, and the default soft
+  `RLIMIT_NOFILE` is 256. `-6` pins the aws-c-io fork's default-loop cap
+  (16 per group on Haiku, so at most 40 loops; tag `v1.1.4-haiku.1`, through
+  aws-crt-python tag `v0.38.3-haiku.1`), and the `aws` wrapper raises the
+  soft fd limit to `min(hard, 1024)` before it runs the CLI, raise-only and
+  never fatal (see "The `aws` wrapper" below). Boxes with fewer than 32 CPUs
+  run the same loop count as before.
 - **`-5` adds the `aws help` dependencies.** `-4` declared only `haiku` and
   `python3.14`, so a fresh install had no roff formatter and `aws help` exited
   silently with no output. The command renders a generated man page rather than
@@ -46,9 +57,11 @@ poll()-count, verb and publish evidence is in
   `/boot/system/bin/aws`, where logical and physical resolution agree, so the
   verb list and the S3 round trip must be re-run through a bare `aws` from a
   login shell as well.
-- Pins (`SOURCE`): aws-cli fork `haiku/2.44.0` (3c84704), aws-crt-python fork
-  `haiku/build-poll-wakeups` (7560d35), aws-c-io sub-fork
-  `haiku/poll-reduce-wakeups` (be485e4), upstream aws/aws-cli 2.44.0. The `-3`
+- Pins: see `SOURCE` (aws-cli fork, aws-crt-python fork, aws-c-io sub-fork,
+  upstream aws/aws-cli 2.44.0). `-6` moved the aws-crt-python and aws-c-io
+  pins for the loop cap (#1301). Through `-5` the pins were aws-cli fork
+  `haiku/2.44.0` (3c84704), aws-crt-python fork `haiku/build-poll-wakeups`
+  (7560d35), aws-c-io sub-fork `haiku/poll-reduce-wakeups` (be485e4). The `-3`
   revision advances the aws-c-io pin from `haiku/poll-event-loop` (c7ad2fe) to
   `haiku/poll-reduce-wakeups` (be485e4): the posix socket drops idle
   `POLLOUT`/`WRITABLE` interest on the level-triggered poll() backend, so a 2 GiB
@@ -109,7 +122,19 @@ Unlike the SSM package's launch job (a `launch_daemon` service), aws-cli is not
 a daemon. `bin/aws` is a thin POSIX-sh exec wrapper around
 `data/aws_cli/dist/aws`. Its only job beyond `exec` is to apply the Haiku
 CRT-transfer-client default as a **fallback**, never overriding a config the
-caller already chose.
+caller already chose, and (from `-6`, #1301) to raise the soft open-file limit:
+
+- to `min(hard, 1024)`, only if the current soft limit is lower; a caller
+  already above it keeps its limit;
+- 1024 is `FD_SETSIZE`, so no fd the CLI or a child gets is out of range for
+  `select()`; a non-root caller can do this, since raising soft up to hard
+  needs no privilege;
+- never fatal: if the limit cannot be read or set, the CLI runs anyway.
+
+The CRT client needs one socket per connection on top of its event-loop pipes,
+and connections scale with `target_bandwidth`/`max_concurrent_requests`, so the
+loop cap alone does not bound it under the 256 default. Offline test:
+`graviton/scripts/launch-aws-selftest` (`--mutate` proves each case can fail).
 
 ## CRT vs classic transfer client
 
