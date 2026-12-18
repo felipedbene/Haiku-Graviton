@@ -68,9 +68,20 @@
  * data, so that the copy faults its source in from the disk as it goes and
  * each chunk of it takes long enough for the page daemon to act.
  *
+ * With [evict] = 1 (mode 8, root, TEST KERNELS ONLY), a thread keeps asking
+ * the kernel to write back and evict the clean cached pages of the copy's
+ * current 1 MiB chunk below its position, through BFS ioctl 14292. That
+ * ioctl exists only in kernels built with
+ * graviton/evidence/1275/test-evict-1292.diff, which is never committed to
+ * src/; on any other kernel the run fails with "evict ioctl failed". It reaches deterministically what memory pressure reaches
+ * only by chance: a page of the chunk being copied that is written back and
+ * evicted before the chunk is done. The write then copies from a mapping of a
+ * separate source file whose pages just ahead of the copy are evicted too,
+ * so that the copy faults them in from the disk and each chunk takes a while.
+ *
  * Usage: readgap1275 [dir] [rounds] [size-MiB] [readers] [mode] [poison-MiB]
- *        [hog-MiB]
- *        (defaults: /boot/home/t 20 512 2 0 <size-MiB> 0)
+ *        [hog-MiB] [evict]
+ *        (defaults: /boot/home/t 20 512 2 0 <size-MiB> 0 0)
  * Build: cc -O2 -Wall -o readgap1275 readgap1275.c -lpthread
  * Exit:  0 iff no round leaked a single word or, mode 7, left a tail it never
  *        wrote (and, mode 7, a write was cut short at least once; 3 if not).
@@ -86,6 +97,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -98,6 +110,8 @@ static char sPath[512];
 static char sPoisonPath[512];
 static char sSourcePath[512];
 static size_t sHogSize;
+static int sEvict;
+static volatile int sSourceFD = -1;
 static int sFD;
 static off_t sSize;
 static int sMode;
@@ -107,6 +121,9 @@ static pthread_barrier_t sBarrier;
 static uint64_t sLeakedWords;
 static uint64_t sEarlyZeroWords;
 static volatile uint64_t sMapFailures;
+static volatile off_t sFront;
+static volatile uint64_t sEvicted;
+static volatile int sEvictError;
 static uint64_t sPoisonWords;
 static uint64_t sReads;
 static off_t sFirstLeakOffset = -1;
@@ -261,6 +278,8 @@ reader(void* arg)
 			if (sMode == 8 && buffer[READ_SIZE / 8 - 1] != 0
 				&& offset + READ_SIZE > front)
 				front = offset + READ_SIZE;
+			if (sMode == 8 && front > sFront)
+				sFront = front;
 		} else {
 			ssize_t bytes = pread(sFD, buffer, READ_SIZE, offset);
 			if (bytes <= 0)
@@ -518,17 +537,21 @@ remove_source(void)
 static int
 grow(void)
 {
-	if (sMode == 8 && sHogSize > 0) {
+	if (sMode == 8 && (sHogSize > 0 || sEvict)) {
 		int fd = open(sSourcePath, O_RDONLY);
 		if (fd < 0)
 			return -1;
 		void* source = mmap(NULL, (size_t)sSize, PROT_READ, MAP_SHARED, fd,
 			0);
-		close(fd);
-		if (source == MAP_FAILED)
+		if (source == MAP_FAILED) {
+			close(fd);
 			return -1;
+		}
+		sSourceFD = fd;
 		ssize_t bytes = pwrite(sFD, source, (size_t)sSize, 0);
+		sSourceFD = -1;
 		munmap(source, (size_t)sSize);
+		close(fd);
 		return bytes == (ssize_t)sSize ? 0 : -1;
 	}
 	if (sMode == 1 || sMode == 8) {
@@ -593,6 +616,47 @@ start_hog(size_t size)
 }
 
 
+#define BFS_TEST_EVICT_IOCTL 14292
+
+
+/*!	Mode 8 with [evict]: writes back and evicts the clean cached pages of the
+	copy's current chunk below its position, again and again (test kernels
+	only). */
+static void*
+evictor(void* arg)
+{
+	(void)arg;
+	while (!sDone) {
+		// Only the part of BFS's current 1 MiB copy chunk below the copy
+		// (chunks are 1 MiB aligned, and mode 8 writes from offset 0): a page
+		// read as zeros there must stay cached for the final check to see
+		// it, so the pages of chunks that are done are left alone.
+		off_t front = sFront;
+		off_t range[2];
+		range[0] = front & ~(off_t)(1024 * 1024 - 1);
+		range[1] = (front - range[0]) & ~(off_t)4095;
+		if (range[1] > 0) {
+			if (ioctl(sFD, BFS_TEST_EVICT_IOCTL, range, sizeof(range)) != 0) {
+				sEvictError = errno;
+				break;
+			}
+			sEvicted += (uint64_t)range[1];
+		}
+
+		// Keep the copy's source out of the cache just ahead of it, so that
+		// the copy faults it in from the disk and each chunk takes a while.
+		int sourceFD = sSourceFD;
+		if (sourceFD >= 0) {
+			range[0] = front & ~(off_t)4095;
+			range[1] = 8 * 1024 * 1024;
+			ioctl(sourceFD, BFS_TEST_EVICT_IOCTL, range, sizeof(range));
+		}
+		usleep(200);
+	}
+	return NULL;
+}
+
+
 int
 main(int argc, char** argv)
 {
@@ -605,6 +669,8 @@ main(int argc, char** argv)
 		? (off_t)atoll(argv[6]) * 1024 * 1024 : sSize;
 	size_t hogSize = argc > 7 ? (size_t)atoll(argv[7]) * 1024 * 1024 : 0;
 	sHogSize = hogSize;
+	int evict = argc > 8 ? atoi(argv[8]) : 0;
+	sEvict = evict;
 
 	if (readers < 1 || readers > MAX_READERS || sMode < 0 || sMode > 8
 		|| rounds < 1 || sSize < 4 * READ_SIZE) {
@@ -621,7 +687,7 @@ main(int argc, char** argv)
 
 	snprintf(sSourcePath, sizeof(sSourcePath), "%s/readgap1275-source.%d",
 		dir, (int)getpid());
-	if (sMode == 8 && hogSize > 0) {
+	if (sMode == 8 && (hogSize > 0 || evict)) {
 		if (write_source() != 0)
 			return 2;
 		atexit(remove_source);
@@ -700,6 +766,10 @@ main(int argc, char** argv)
 			// let the read()s get going on the cached zeros first
 			usleep(2000);
 		}
+		pthread_t evictThread;
+		sFront = 0;
+		if (evict && sMode == 8)
+			pthread_create(&evictThread, NULL, evictor, NULL);
 		if (grow() != 0) {
 			fprintf(stderr, "grow: %s\n", strerror(errno));
 			return 2;
@@ -708,6 +778,14 @@ main(int argc, char** argv)
 		// now must be correct too.
 		usleep(20000);
 		sDone = 1;
+		if (evict && sMode == 8) {
+			pthread_join(evictThread, NULL);
+			if (sEvictError != 0) {
+				fprintf(stderr, "evict ioctl failed: %s (a kernel without "
+					"test-evict-1292.diff?)\n", strerror(sEvictError));
+				return 2;
+			}
+		}
 		if (sMode == 4) {
 			for (int i = 0; i < readers; i++) {
 				struct regrow_reader* r = &regrowReaders[i];
@@ -780,10 +858,10 @@ main(int argc, char** argv)
 		"early (mode %d, size %lld"
 		" MiB, readers %d, poison %lld MiB, hog %lld MiB; %" PRIu64
 		" words leaked, %" PRIu64 " poison, %" PRIu64 " reads, %" PRIu64
-		" mmap retries)\n",
+		" mmap retries, %" PRIu64 " pages evicted)\n",
 		leakedRounds, rounds, sMode, (long long)(sSize / (1024 * 1024)), readers,
 		(long long)(poisonSize / (1024 * 1024)),
 		(long long)(hogSize / (1024 * 1024)), totalLeaked, totalPoison, totalReads,
-		(uint64_t)sMapFailures);
+		(uint64_t)sMapFailures, (uint64_t)sEvicted);
 	return leakedRounds == 0 ? 0 : 1;
 }
