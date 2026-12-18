@@ -1,0 +1,28 @@
+## 2026-12-18T17:09:27Z image hpkg sha256 (i-02fa6646de1128b4c c9g.metal-48xl, from _box.log) vs oven pool (hpkg-pool/ of haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw); revendored packages vs the native bake's revendored.sha256 record (before after name)
+425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg MATCH
+b37c19390e67f57455493a3b71d17b309398a6cbc4330f76f9fd08a6fec8a1fa bash-5.3_bootstrap-1-arm64.hpkg not-in-pool (built by the bake)
+f76146057d84b43f81b429981e709d3a7870dda2ae60b4272da23226b4cc2967 ca_root_certificates-2026_07_16-1-any.hpkg MATCH
+d4d13974f03bbc10b97013e648eecbf89e052ac46302eadf3bb390269c3acf67 coreutils-9.9_bootstrap-1-arm64.hpkg not-in-pool (built by the bake)
+b7795a204c27df5869cd72876a1bd05eb5ca7e28279b96c1bc6b890b29d9cad7 debeos_cloudwatch-0.1.0-2-arm64.hpkg MATCH
+c42f35b3757497354f7e87914bfc6aa667af5ac7f5467a7dd4f531f434a8bca5 findutils-4.9.0_bootstrap-1-arm64.hpkg not-in-pool (built by the bake)
+466bd3704fbea7e825c85529b52f017fb997c4940b116e5bda1b35fea7d49d89 freetype-2.6.3_bootstrap-1-arm64.hpkg not-in-pool (built by the bake)
+9d6aa35248d78985ba3659ad7f3195a4e3f23345678d3c14f95250042011bb95 gawk-3.1.8_bootstrap-2-arm64.hpkg not-in-pool (built by the bake)
+3181c177e3db15be135e6368141b67ab53ae9e8bcb1a418f848528bc170386e3 gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg REVENDORED (pool=d8aad73b29b4c1a588923254be62aa09652cdd76bb03d9e1585c778f6a5d77fc = record before; image = record after)
+78041d8faf31527407af1a0d504f8ed733d0ed5eef145ce1c88c92cb8f21b165 grep-3.11_bootstrap-1-arm64.hpkg not-in-pool (built by the bake)
+58f9de402d974027710ef8aa93a988a62e0baa78de88a825dce787302fc1c0f1 haiku-r1~beta6_hrev59996-1-arm64.hpkg not-in-pool (built by the bake)
+709e1f16a6183cb5d35437d9b10a21e9015838c216b1f7b0b31bb8ca51fca59a haiku_datatranslators-r1~beta6_hrev59996-1-arm64.hpkg not-in-pool (built by the bake)
+8d44fa58d1b3ce2e2907b0a0d99960283c09ca0e0840eb7aee99a76655e9f99a haiku_loader-r1~beta6_hrev59996-1-arm64.hpkg not-in-pool (built by the bake)
+fbab28735fa73d12ce157f5a6886a53e6ed20ee1cc1d13bf609e57f8b2fb2211 icu74-74.1-6-arm64.hpkg MATCH
+e422e997b5e91263c70525eb409a7db5597b1d97b95a9c462b186a7c879dcc5e jasper-2.0.33-2-arm64.hpkg MATCH
+84f34fef8a2b3f87ad7271d084c50394519aaec3f25271a91f322930b50d638d less-668_bootstrap-1-arm64.hpkg not-in-pool (built by the bake)
+283f5b376f8ab2c0426e5510247b6c5ee337822f5da34f0fc2ef9943d15375c6 libjpeg_turbo-3.1.4.1-1-arm64.hpkg MATCH
+1d28c063a439181a5a12d599bd3f36fdf978ff4ca144e7ae26efb72ae23549e7 libpng16-1.6.53-1-arm64.hpkg MATCH
+e7f79d1e1f60cc76be1dcf0369303eb0df881d32ed0694f1a4a49db3234de6d5 ncurses6-6.6-1-arm64.hpkg MATCH
+5cd04de0d341578030ba46d864ae1806c27635efa4e3eb45264c1bdf13401cf1 noto-20170202_bootstrap-7-any.hpkg not-in-pool (built by the bake)
+0feb002321fff9072b2aa39c0fe9d12a74978c42484f108e5a5574d9f899ca70 openssh_debeos-10.4p1-1-arm64.hpkg not-in-pool (built by the bake)
+31505ec5b93ab676c5ab38f6308523df88b6afa790f35d2c8b813fb1433922ee openssl3-3.5.9-3-arm64.hpkg MATCH
+f55a2618dc47187c3e16a32277956b52385136e38d89c8e4d8c7d4c0cb91b932 openssl3_man-3.5.9-3-any.hpkg MATCH
+a32a62e79d94f8bfd9eb8d92d0ae4492313e15b9646a94ee7482f3f3808d89a4 sed-4.9_bootstrap-1-arm64.hpkg not-in-pool (built by the bake)
+8bbd205bf3fe5db5cf284d915d4369725172ccf173460f1de6998a7733b994e9 tiff-4.7.0-1-arm64.hpkg MATCH
+b768af0929ec214aa6bf8998bc130b22b56aa4836ab9e3af77f71dd64c93d6a6 zlib-1.3.2-1-arm64.hpkg MATCH
+38233cb9ca16eda2b92f9025df4b126993282c60dc525c8f2e81491b372dcafb zstd-1.5.7-1-arm64.hpkg MATCH

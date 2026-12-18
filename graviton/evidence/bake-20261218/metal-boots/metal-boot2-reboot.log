@@ -1,0 +1,18 @@
+## metal-boot2-reboot i-02fa6646de1128b4c t0=2026-12-18T17:23:44Z
+17:23:52 +1s ec2=[running	ok	ok] ssm=[Online	2026-12-18T17:20:50.700000+00:00] cmd=[Success devmtime=1797613337 now=1797614626 ]
+17:24:04 +14s ec2=[running	ok	ok] ssm=[Online	2026-12-18T17:20:50.700000+00:00] cmd=[Success devmtime=1797613337 now=1797614638 ]
+17:24:40 +26s ec2=[running	ok	ok] ssm=[Online	2026-12-18T17:20:50.700000+00:00] cmd=[ ]
+17:25:15 +62s ec2=[running	ok	ok] ssm=[Online	2026-12-18T17:20:50.700000+00:00] cmd=[ ]
+17:25:51 +97s ec2=[running	ok	ok] ssm=[Online	2026-12-18T17:20:50.700000+00:00] cmd=[ ]
+17:26:27 +133s ec2=[running	ok	ok] ssm=[Online	2026-12-18T17:20:50.700000+00:00] cmd=[ ]
+17:27:03 +169s ec2=[running	ok	ok] ssm=[Online	2026-12-18T17:20:50.700000+00:00] cmd=[ ]
+17:27:38 +205s ec2=[running	ok	ok] ssm=[Online	2026-12-18T17:20:50.700000+00:00] cmd=[ ]
+17:28:14 +240s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T17:20:50.700000+00:00] cmd=[ ]
+17:28:27 +276s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T17:28:17.333000+00:00] cmd=[Success devmtime=1797614886 now=1797614901 ]
+SSM-ANSWER +276s (fresh boot: /dev created +262s)
+SetupEnvironment-lines: 0
+805:page writer: quota wait timed out after 5000003 us, proceeding over quota (waits 264, timeouts 1, longest 5000003 us, per-page estimate 61 us, queue 67568 pages)
+807:page writer: quota wait timed out after 5000003 us, proceeding over quota (waits 5712, timeouts 2, longest 5000003 us, per-page estimate 58 us, queue 131584 pages)
+875:page writer: quota wait timed out after 5000003 us, proceeding over quota (waits 25937, timeouts 3, longest 5000003 us, per-page estimate 58 us, queue 228791 pages)
+876:page writer: quota wait timed out after 5000003 us, proceeding over quota (waits 25938, timeouts 4, longest 5000003 us, per-page estimate 58 us, queue 145862 pages)
+877:page writer: quota wait timed out after 5000003 us, proceeding over quota (waits 25939, timeouts 5, longest 5000003 us, per-page estimate 61 us, queue 62421 pages)

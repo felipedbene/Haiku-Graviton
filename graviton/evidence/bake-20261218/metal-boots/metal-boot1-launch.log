@@ -1,0 +1,4 @@
+## metal-boot1-launch i-02fa6646de1128b4c t0=2026-12-18T17:01:58Z
+17:04:04 +119s ec2=[running	initializing	initializing] ssm=[Online	2026-12-18T17:02:29.677000+00:00] cmd=[Success devmtime=1797613337 now=1797613438 ]
+SSM-ANSWER +119s (fresh boot: /dev created +19s)
+SetupEnvironment-lines: 0

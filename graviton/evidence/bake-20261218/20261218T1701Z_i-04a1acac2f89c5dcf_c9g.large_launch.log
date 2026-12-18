@@ -1,0 +1,11 @@
+haiku-launch: using AMI ami-0fed2eac2fa3876b4
+haiku-launch: subnet subnet-01a0fd2b6d6a78cd9 in vpc vpc-0470f42b90f4f19d1 (c9g.large); candidates in order: subnet-01a0fd2b6d6a78cd9 subnet-0f6d62f98eda8c2e8 subnet-0df64575553052055
+haiku-launch: sg sg-005169c338d6cb51b
+i-04a1acac2f89c5dcf
+haiku-launch: launched i-04a1acac2f89c5dcf (c9g.large, ami ami-0fed2eac2fa3876b4) in subnet-01a0fd2b6d6a78cd9
+  ssh:      haiku-ssh -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-04a1acac2f89c5dcf --instance-connect-endpoint-id eice-07a0621be2821f6eb' baron@i-04a1acac2f89c5dcf
+  or:       aws ec2-instance-connect open-tunnel --region us-east-2 \
+              --instance-connect-endpoint-id eice-07a0621be2821f6eb --instance-id i-04a1acac2f89c5dcf \
+              --remote-port 22 --local-port 2222 &
+            haiku-ssh -p 2222 baron@127.0.0.1
+  cleanup:  aws ec2 terminate-instances --region us-east-2 --instance-ids i-04a1acac2f89c5dcf

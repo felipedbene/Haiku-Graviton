@@ -1,0 +1,34 @@
+{
+    "Tags": [
+        {
+            "Key": "Name",
+            "ResourceId": "i-04a1acac2f89c5dcf",
+            "ResourceType": "instance",
+            "Value": "bake1218-large"
+        },
+        {
+            "Key": "Patch Group",
+            "ResourceId": "i-04a1acac2f89c5dcf",
+            "ResourceType": "instance",
+            "Value": "AccountGuardian-PatchGroup-DO-NOT-DELETE"
+        },
+        {
+            "Key": "Project",
+            "ResourceId": "i-04a1acac2f89c5dcf",
+            "ResourceType": "instance",
+            "Value": "haiku-graviton"
+        },
+        {
+            "Key": "auto-stop",
+            "ResourceId": "i-04a1acac2f89c5dcf",
+            "ResourceType": "instance",
+            "Value": "no"
+        },
+        {
+            "Key": "ephemeral",
+            "ResourceId": "i-04a1acac2f89c5dcf",
+            "ResourceType": "instance",
+            "Value": "true"
+        }
+    ]
+}
