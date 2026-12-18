@@ -1,0 +1,14 @@
+haiku-launch: using AMI ami-0381cb49cd875bb5c
+haiku-launch: subnet subnet-0df64575553052055 in vpc vpc-0470f42b90f4f19d1 (c9g.metal-48xl); candidates in order: subnet-0df64575553052055 subnet-0f6d62f98eda8c2e8 subnet-01a0fd2b6d6a78cd9
+haiku-launch: sg sg-005169c338d6cb51b
+haiku-launch: subnet-0df64575553052055 cannot place c9g.metal-48xl now; trying the next AZ
+haiku-launch:   
+haiku-launch:   aws: [ERROR]: An error occurred (InsufficientInstanceCapacity) when calling the RunInstances operation (reached max retries: 2): We currently do not have sufficient c9g.metal-48xl capacity in the Availability Zone you requested (us-east-2b). Our system will be working on provisioning additional capacity. You can currently get c9g.metal-48xl capacity by not specifying an Availability Zone in your request or choosing us-east-2a, us-east-2c.
+i-0bbc9f17828e1de3a
+haiku-launch: launched i-0bbc9f17828e1de3a (c9g.metal-48xl, ami ami-0381cb49cd875bb5c) in subnet-0f6d62f98eda8c2e8
+  ssh:      haiku-ssh -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-0bbc9f17828e1de3a --instance-connect-endpoint-id eice-07a0621be2821f6eb' baron@i-0bbc9f17828e1de3a
+  or:       aws ec2-instance-connect open-tunnel --region us-east-2 \
+              --instance-connect-endpoint-id eice-07a0621be2821f6eb --instance-id i-0bbc9f17828e1de3a \
+              --remote-port 22 --local-port 2222 &
+            haiku-ssh -p 2222 baron@127.0.0.1
+  cleanup:  aws ec2 terminate-instances --region us-east-2 --instance-ids i-0bbc9f17828e1de3a

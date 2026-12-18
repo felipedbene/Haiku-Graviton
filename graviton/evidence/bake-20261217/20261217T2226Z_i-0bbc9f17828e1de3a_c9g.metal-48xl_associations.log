@@ -1,0 +1,27 @@
+## 2026-12-17T22:32:02Z describe-instance-associations-status
+{
+    "InstanceAssociationStatusInfos": [
+        {
+            "AssociationId": "bdd14515-575f-463a-b45a-aa74ce828157",
+            "Name": "AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE",
+            "DocumentVersion": "1",
+            "AssociationVersion": "1",
+            "InstanceId": "i-0bbc9f17828e1de3a",
+            "ExecutionDate": "2026-12-17T22:29:00.229000+00:00",
+            "Status": "Success",
+            "ExecutionSummary": "2 out of 2 plugins processed, 2 success, 0 failed, 0 timedout, 0 skipped. ",
+            "AssociationName": "AccountGuardian-PVREInventoryCollection-DO-NOT-DELETE"
+        },
+        {
+            "AssociationId": "16d79f59-3367-4c02-b920-45405a8608d7",
+            "Name": "EpoxyChronicleInstallationDocument",
+            "DocumentVersion": "3",
+            "AssociationVersion": "3",
+            "InstanceId": "i-0bbc9f17828e1de3a",
+            "ExecutionDate": "2026-12-17T22:31:48.352000+00:00",
+            "Status": "Success",
+            "DetailedStatus": "Success",
+            "AssociationName": "EpoxyChronicleInstallationAssociation"
+        }
+    ]
+}

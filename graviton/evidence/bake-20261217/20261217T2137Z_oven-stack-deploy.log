@@ -1,0 +1,78 @@
+## 2026-12-17T21:37:42Z oven stack deploy from 845495bf7885ac71e31f86f2a1cdfe00dc94f0e0 (PR #1299 aa12406310)
+### cdk diff HaikuGravitonOvenPipeline
+Stack HaikuGravitonOvenPipeline
+IAM Statement Changes
+┌───┬───────────────────────────────┬────────┬──────────────┬──────────────────────────┬───────────┐
+│   │ Resource                      │ Effect │ Action       │ Principal                │ Condition │
+├───┼───────────────────────────────┼────────┼──────────────┼──────────────────────────┼───────────┤
+│ + │ ${WorkBucket.Arn}/hpkg-pool/* │ Allow  │ s3:GetObject │ AWS:${NativeParity/Role} │           │
+└───┴───────────────────────────────┴────────┴──────────────┴──────────────────────────┴───────────┘
+(NOTE: There may be security-related changes not in this list. See https://github.com/aws/aws-cdk/issues/1299)
+
+Resources
+[~] AWS::IAM::Policy NativeParity/Role/DefaultPolicy NativeParityRoleDefaultPolicy9A5E1C01
+ └─ [~] PolicyDocument
+     └─ [~] .Statement:
+         └─ @@ -301,6 +301,25 @@
+            [ ]   ]
+            [ ] },
+            [ ] {
+            [+]   "Action": "s3:GetObject",
+            [+]   "Effect": "Allow",
+            [+]   "Resource": {
+            [+]     "Fn::Join": [
+            [+]       "",
+            [+]       [
+            [+]         {
+            [+]           "Fn::GetAtt": [
+            [+]             "WorkBucketF885502B",
+            [+]             "Arn"
+            [+]           ]
+            [+]         },
+            [+]         "/hpkg-pool/*"
+            [+]       ]
+            [+]     ]
+            [+]   },
+            [+]   "Sid": "ParityReadHpkgPool"
+            [+] },
+            [+] {
+            [ ]   "Action": "ebs:StartSnapshot",
+            [ ]   "Condition": {
+            [ ]     "StringEquals": {
+
+
+
+✨  Number of stacks with differences: 1
+
+### cdk diff HaikuGravitonBakePipeline
+Stack HaikuGravitonBakePipeline
+There were no differences (CDK metadata changes were hidden, run cdk diff --strict to show)
+
+
+✨  Number of stacks with differences: 0
+
+### cdk deploy
+HaikuGravitonOvenPipeline | 1/4 | 9:36:58 PM | UPDATE_IN_PROGRESS      | AWS::IAM::Policy               | NativeParity/Role/DefaultPolicy (NativeParityRoleDefaultPolicy9A5E1C01) 
+HaikuGravitonOvenPipeline | 2/4 | 9:37:14 PM | UPDATE_COMPLETE         | AWS::IAM::Policy               | NativeParity/Role/DefaultPolicy (NativeParityRoleDefaultPolicy9A5E1C01) 
+HaikuGravitonOvenPipeline | 3/4 | 9:37:16 PM | UPDATE_COMPLETE_CLEANUP | AWS::CloudFormation::Stack     | HaikuGravitonOvenPipeline 
+HaikuGravitonOvenPipeline | 4/4 | 9:37:17 PM | UPDATE_COMPLETE         | AWS::CloudFormation::Stack     | HaikuGravitonOvenPipeline 
+✅  HaikuGravitonOvenPipeline
+✨  Deployment time: 26.14s
+Outputs:
+HaikuGravitonOvenPipeline.NativeBakeSecurityGroupId = sg-08c4982d344311bea
+HaikuGravitonOvenPipeline.PerfGateTestSecurityGroupId = sg-0ee54405de7cefecb
+HaikuGravitonOvenPipeline.PerfGateTestSubnetId = subnet-0f6d62f98eda8c2e8
+HaikuGravitonOvenPipeline.WorkBucketName = haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw
+Stack ARN:
+arn:aws:cloudformation:us-east-2:668984504585:stack/HaikuGravitonOvenPipeline/58acc010-d930-11f1-962d-0278384cb5f3
+✨  Total time: 45.05s
+### simulate-principal-policy NativeParityRole
+s3:GetObject	allowed
+s3:PutObject	implicitDeny
+s3:DeleteObject	implicitDeny
+s3:PutObject	arn:aws:s3:::haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/hpkg-pool/*	implicitDeny
+s3:DeleteObject	arn:aws:s3:::haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/hpkg-pool/*	implicitDeny
+### jest
+  ✕ prune is still dry-run by default and still protects the canonical (31 ms)
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 187 passed, 188 total
