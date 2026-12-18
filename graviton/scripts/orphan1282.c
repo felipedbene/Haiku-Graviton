@@ -45,10 +45,16 @@
  *         loop (wire, unwire, wire again through the mapping), and the file is
  *         truncated while a sem waiter holds it wired. Exercises the orphan
  *         freed by its I/O owner, by its last unwirer, and wired again from 0
- *         while its I/O is still in flight. FAIL if the used pages grow
- *         by more than rounds/4 + 64 beyond two control phases of rounds/2
- *         each with the I/O and the truncate but no wiring, one before and
- *         one after.
+ *         while its I/O is still in flight. FAIL if no round had the waiter
+ *         wired when the truncate came (nothing was orphaned). The used page
+ *         growth is printed for information only: on c9g.metal-48xl it moves
+ *         by thousands of pages between runs of a correct kernel, far more
+ *         than the at most one page per round an orphan could leak. The real
+ *         check for an orphan that is never freed is structural: it stays on
+ *         its cache's fOrphanedWiredPages list, and every round unmaps,
+ *         closes and unlinks its file, so VMCache::Delete() panics ("still
+ *         has orphaned wired pages") when the cache goes. A run that
+ *         finishes without a panic has freed every orphan it made.
  *
  * Exit status 0 = PASS, 1 = FAIL, 2 = setup error.
  * Builds on Haiku: gcc -O2 -Wall -o orphan1282 orphan1282.c
@@ -620,25 +626,18 @@ iobusy_phase(int rounds, int control, struct iobusy_counts* counts)
 }
 
 
-/* As for leak: the growth is compared with control phases that do the I/O
- * and the truncate but wire nothing, before and after (half as many rounds
- * each). */
+/* The page count is information only (see the header); the gate is that
+ * orphans were made and that the kernel did not panic in VMCache::Delete(). */
 static int
 run_iobusy(int rounds)
 {
-	struct iobusy_counts counts = { 0, 0, 0, 0 }, unused = { 0, 0, 0, 0 };
-	int half = rounds / 2 > 0 ? rounds / 2 : 1;
-	long long control1 = iobusy_phase(half, 1, &unused);
+	struct iobusy_counts counts = { 0, 0, 0, 0 };
 	long long growth = iobusy_phase(rounds, 0, &counts);
-	long long control2 = iobusy_phase(half, 1, &unused);
-	long long excess = growth - (nonneg(control1) + nonneg(control2));
-		/* the two controls together have as many rounds as the test; a
-		 * control that went down counts as 0 */
-	printf("iobusy: used page growth: control %lld (%d rounds), test %lld "
-		"(%d rounds), control %lld (%d rounds); excess %lld\n", control1,
-		half, growth, rounds, control2, half, excess);
-	if (excess > rounds / 4 + 64) {
-		printf("iobusy: FAIL (used pages grew)\n");
+	printf("iobusy: used page growth over %d rounds: %lld (information "
+		"only); waiter wired at truncate %ld of %d rounds\n", rounds, growth,
+		counts.wiredAtTruncate, rounds);
+	if (counts.wiredAtTruncate == 0) {
+		printf("iobusy: FAIL (no round truncated a wired page)\n");
 		return 1;
 	}
 	printf("iobusy: PASS\n");
