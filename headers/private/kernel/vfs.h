@@ -25,7 +25,12 @@
 #include <vfs_defs.h>
 
 
-#define DEFAULT_FD_TABLE_SIZE	256
+// The default soft RLIMIT_NOFILE. It equals FD_SETSIZE, so a process that
+// keeps the default never gets an fd select() cannot hold, and it matches the
+// Linux default soft limit that ported software is sized for (#1301: aws-cli's
+// CRT needs about 440 fds on a 192-CPU host). graviton/scripts/fd-limit-selftest
+// guards the value.
+#define DEFAULT_FD_TABLE_SIZE	1024
 #define MAX_FD_TABLE_SIZE		8192
 #define DEFAULT_NODE_MONITORS	4096
 #define MAX_NODE_MONITORS		65536
