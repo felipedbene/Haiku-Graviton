@@ -19,10 +19,11 @@
 W=${1:-/boot/home}
 IMG=$W/unmount1303.img
 MNT=/unmount1303
+unmount $MNT 2>/dev/null; diskimage unregister "$IMG" >/dev/null 2>&1
 rm -f "$IMG"
 dd if=/dev/zero of="$IMG" bs=1048576 count=0 seek=1024 2>/dev/null || {
 	echo "FAIL unmount: cannot create $IMG"; exit 1; }
-DEV=$(diskimage register "$IMG" | sed -n 's/.*\(\/dev\/[^ ]*\).*/\1/p' | head -1)
+DEV=$(diskimage register "$IMG" | sed -n 's/.*\(\/dev\/[^ "]*\).*/\1/p' | head -1)
 [ -n "$DEV" ] || { echo "FAIL unmount: diskimage register gave no device"; exit 1; }
 echo "device $DEV"
 mkfs -t bfs -q "$DEV" um1303 >/dev/null 2>&1 || mkfs -t bfs "$DEV" um1303 </dev/null
@@ -38,8 +39,15 @@ while [ $i -lt 8 ]; do
 done
 dd if=/dev/urandom of=$MNT/gone bs=1048576 count=64 2>/dev/null
 rm $MNT/gone
-# no sync: the pages are still dirty in the cache
-unmount $MNT || { echo "FAIL unmount: unmount"; exit 1; }
+# no sync: the pages are still dirty in the cache. The removed file's node
+# may still be on its way out (vnode undertaker), which keeps the volume busy
+# for a moment, so retry a few times.
+n=0
+until unmount $MNT; do
+	n=$((n + 1)); [ $n -ge 10 ] && { echo "FAIL unmount: unmount"; exit 1; }
+	sleep 1
+done
+[ $n -gt 0 ] && echo "unmount needed $n retries"
 mount -t bfs "$DEV" $MNT || { echo "FAIL unmount: remount"; exit 1; }
 
 fail=0
@@ -51,9 +59,8 @@ while read name sum; do
 	fi
 done < $W/unmount1303.md5
 [ -e $MNT/gone ] && { echo "FAIL unmount: removed file came back"; fail=1; }
+checkfs -c $MNT 2>&1 | grep -v "nodes processed" | tail -n 8
 unmount $MNT
-checkfs_out=$(checkfs -c "$DEV" 2>&1)
-echo "$checkfs_out" | tail -n 5
 diskimage unregister "$IMG" >/dev/null 2>&1
 rm -f "$IMG" $W/unmount1303.md5
 [ $fail -eq 0 ] && echo "PASS unmount 8 x 64 MiB dirty at unmount, all md5 match after remount"
