@@ -32,9 +32,11 @@
 #       HG_SUDO, HG_TARGET_PREFIX (cross-tools bin dir, empty natively),
 #       HG_TARGET_HOST (target triplet), HG_LOADER_PATH (the value to export
 #       as $HG_LIBPATH_VAR when running a host tool).
-#   haiku-bake-host-tools revendor  --top TOP --gen GEN
+#   haiku-bake-host-tools revendor  --top TOP --gen GEN [--record FILE]
 #       re-stamp the baked system packages in GEN/download to vendor DeBeOS
 #       (issue #39), excluding the HaikuPortsLocal set. Fatal on failure.
+#       --record FILE: the list of re-stamped hpkgs with their digests before
+#       and after (haiku-repo-publish revendor --record), for the parity gate.
 #   haiku-bake-host-tools bank      --top TOP --gen GEN --bucket B --prefix P
 #                                   [--region R]
 #       bank the LINUX host tools (`package`, `package_repo`, *_build.so,
@@ -53,11 +55,12 @@ set -euo pipefail
 die() { echo "haiku-bake-host-tools: $*" >&2; exit 1; }
 
 CMD="${1:-}"; [ $# -gt 0 ] && shift
-TOP=""; GEN=""; BUCKET=""; PREFIX=""; REGION="${AWS_DEFAULT_REGION:-${AWS_REGION:-}}"
+TOP=""; GEN=""; RECORD=""; BUCKET=""; PREFIX=""; REGION="${AWS_DEFAULT_REGION:-${AWS_REGION:-}}"
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--top) TOP="$2"; shift 2 ;;
 		--gen) GEN="$2"; shift 2 ;;
+		--record) RECORD="$2"; shift 2 ;;
 		--bucket) BUCKET="$2"; shift 2 ;;
 		--prefix) PREFIX="$2"; shift 2 ;;
 		--region) REGION="$2"; shift 2 ;;
@@ -169,8 +172,10 @@ do_revendor() {
 		done
 	fi
 	echo "revendor excludes: ${excl[*]:-}"
+	local rec=()
+	[ -z "$RECORD" ] || rec=(--record "$RECORD")
 	"${HG_REPO_PUBLISH:-$TOP/graviton/scripts/haiku-repo-publish}" revendor \
-		--dir "$GEN/download" --package-tool "$PACKAGE_TOOL" "${excl[@]}"
+		--dir "$GEN/download" --package-tool "$PACKAGE_TOOL" "${excl[@]}" "${rec[@]}"
 }
 
 do_bank() {

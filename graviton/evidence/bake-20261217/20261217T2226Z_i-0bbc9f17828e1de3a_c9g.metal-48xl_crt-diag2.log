@@ -1,0 +1,25 @@
+== event loops created
+124
+== first ERROR/WARN lines
+836:aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+== lines before first error
+        retry_config.fast_fail_if_no_token,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        connect_timeout_ms)
+        ^^^^^^^^^^^^^^^^^^^
+RuntimeError: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+[DEBUG] [2026-12-17T22:38:16Z] [00000059d9b7a0e8] [channel-bootstrap] - id=0x142fe042bd0: releasing bootstrap reference
+[DEBUG] [2026-12-17T22:38:16Z] [00000059d9b7a0e8] [channel-bootstrap] - id=0x142fe042bd0: bootstrap destroying
+== retry CRT with ulimit -n 4096
+4096
+crt(nofile 4096) copy 1 rc=0 158087846 bytes 2s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+crt(nofile 4096) copy 2 rc=0 158087846 bytes 4s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+crt(nofile 4096) copy 3 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+crt(nofile 4096) copy 4 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+crt(nofile 4096) copy 5 rc=0 158087846 bytes 3s 2c31104c947863b09565cb43c3bf99072dc2d59119031cf7e470ca7c645c53fc MATCH
+crt nofile=4096: 0 of 5 bad
+ssm-run: WARNING: could not upload the output through /boot/system/bin/aws:
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.

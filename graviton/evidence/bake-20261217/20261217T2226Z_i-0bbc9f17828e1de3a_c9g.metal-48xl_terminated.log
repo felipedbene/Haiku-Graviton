@@ -1,0 +1,4 @@
+## 2026-12-17T23:13:42Z terminate-instances
+TERMINATINGINSTANCES	i-0bbc9f17828e1de3a
+CURRENTSTATE	32	shutting-down
+PREVIOUSSTATE	16	running

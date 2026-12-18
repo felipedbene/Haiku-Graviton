@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+#
+# haiku-pool-etags -- record which version of every hpkg in the bake pool a
+# bake synced (#1274 item 8).
+#
+#   haiku-pool-etags BUCKET REGION OUT
+#
+# Writes OUT as one line per s3://BUCKET/hpkg-pool/*.hpkg, sorted by name:
+#   <etag>  <file name>
+# (the ETag without its quotes). Both bakes run it right before AND right after
+# their `aws s3 sync` of hpkg-pool/ and compare the two: equal lists mean no
+# pool object was replaced while the sync ran, so OUT names exactly the
+# objects the bake copied. The parity gate then hashes each pool hpkg with
+# `get-object --if-match <etag>`, so its digests are those of the pool as the
+# bakes synced it, and a pool file replaced after the bakes fails the gate
+# closed instead of giving it a false result.
+#
+# Only an API listing, no object is read, so this is safe on a DeBeOS box
+# (the #1146 race is in BFS writes, not in a list call).
+#
+# Exit: 0 written; 1 the listing failed or holds no hpkg; 2 usage.
+set -euo pipefail
+
+[ $# -eq 3 ] || { echo "usage: haiku-pool-etags BUCKET REGION OUT" >&2; exit 2; }
+bucket="$1" region="$2" out="$3"
+
+listing=$(aws s3api list-objects-v2 --bucket "$bucket" --prefix hpkg-pool/ --region "$region" \
+	--query 'Contents[].[Key,ETag]' --output text) \
+	|| { echo "haiku-pool-etags: cannot list s3://$bucket/hpkg-pool/" >&2; exit 1; }
+tmp="$out.tmp.$$"
+printf '%s\n' "$listing" | awk -F '\t' '
+	$1 ~ /^hpkg-pool\/[^\/]+\.hpkg$/ {
+		name = substr($1, length("hpkg-pool/") + 1)
+		etag = $2
+		gsub(/"/, "", etag)
+		if (etag == "") { exit 3 }
+		print etag "  " name
+	}' | LC_ALL=C sort -k2 > "$tmp" \
+	|| { rm -f "$tmp"; echo "haiku-pool-etags: an hpkg under s3://$bucket/hpkg-pool/ has no ETag" >&2; exit 1; }
+if [ ! -s "$tmp" ]; then
+	rm -f "$tmp"
+	echo "haiku-pool-etags: no hpkg under s3://$bucket/hpkg-pool/" >&2
+	exit 1
+fi
+mv -f "$tmp" "$out"
+echo "pool etags: $(wc -l < "$out" | tr -d ' ') hpkg(s) under s3://$bucket/hpkg-pool/ -> $out"

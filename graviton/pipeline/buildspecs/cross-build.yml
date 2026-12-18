@@ -183,7 +183,19 @@ phases:
       # nothing on its own: the file sat in the bucket and never reached
       # $HG_POOL_DIR. Adding a package to a pool is two steps, the upload and
       # the include, and the sync is silent about the half that is missing.
+      # The pool's ETags right before and right after the sync (#1274 item 8):
+      # equal lists mean nothing in hpkg-pool/ was replaced while it ran. The
+      # list rides in the RawImage artifact to the parity gate, which hashes
+      # exactly those versions (haiku-pool-etags).
+      - bash "$HAIKU_TOP/graviton/scripts/haiku-pool-etags" "$WORK_BUCKET" "$AWS_DEFAULT_REGION" "$HAIKU_TOP/pool.etags.before"
       - aws s3 sync "s3://$WORK_BUCKET/hpkg-pool/" "$HG_POOL_DIR/" --region "$AWS_DEFAULT_REGION" --exclude "*" --include "ncurses6-*" --include "icu74-*" --include "openssl3-*" --include "openssl3_devel-*" --include "openssl3_man-*" --include "zstd-*" --include "zstd_devel-*" --include "zstd_source-*" --include "zlib-*" --include "zlib_devel-*" --include "ca_root_certificates-*" --include "amazon_ssm_agent-*" --include "debeos_cloudwatch-*" --include "fluidlite-*" --include "fluidlite_devel-*" --include "libvorbis-*" --include "libvorbis_devel-*" --include "libpng16-*" --include "libpng16_devel-*" --include "libjpeg_turbo-*" --include "libjpeg_turbo_devel-*" --include "jasper-*" --include "jasper_devel-*" --include "tiff-*" --include "tiff_devel-*"
+      - |
+        bash "$HAIKU_TOP/graviton/scripts/haiku-pool-etags" "$WORK_BUCKET" "$AWS_DEFAULT_REGION" "$HAIKU_TOP/pool.etags"
+        if ! cmp -s "$HAIKU_TOP/pool.etags.before" "$HAIKU_TOP/pool.etags"; then
+          echo "FATAL: s3://$WORK_BUCKET/hpkg-pool/ changed while it was being synced; rerun the bake:" >&2
+          diff "$HAIKU_TOP/pool.etags.before" "$HAIKU_TOP/pool.etags" >&2 || true
+          exit 1
+        fi
       - |
         # Must-have packages: the image is WRONG without these, so their
         # absence fails the bake loudly instead of shipping a quiet regression.
@@ -386,7 +398,9 @@ phases:
       # The revendor step itself (host `package` tool lookup under
       # objects/$HOST_PLATFORM, loader path, HaikuPortsLocal exclusions) lives in
       # haiku-bake-host-tools so a native DeBeOS builder runs the same code (#1136).
-      - bash "$HAIKU_TOP/graviton/scripts/haiku-bake-host-tools" revendor --top "$HAIKU_TOP" --gen "$GEN"
+      # --record: what revendor re-stamped, with its digests before and after,
+      # for the parity gate (#1274 item 7); it rides in the RawImage artifact.
+      - bash "$HAIKU_TOP/graviton/scripts/haiku-bake-host-tools" revendor --top "$HAIKU_TOP" --gen "$GEN" --record "$HAIKU_TOP/revendored.sha256"
       # ---- inject the UserBuildConfig hook + second jam pass -------------
       # HAIKU_IMAGE_SIZE (MiB) is the baked BFS root size. The root now auto-grows
       # to a larger root disk: the arm64 image is formatted with grow-headroom
@@ -463,4 +477,7 @@ phases:
 artifacts:
   files:
     - haiku-ec2.raw
+    # The parity gate's inputs from this bake (#1274 items 7, 8).
+    - pool.etags
+    - revendored.sha256
   name: raw-image

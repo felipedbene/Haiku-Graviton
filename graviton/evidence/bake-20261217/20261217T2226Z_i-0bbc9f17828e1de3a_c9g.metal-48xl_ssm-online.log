@@ -1,0 +1,28 @@
+{
+    "InstanceInformationList": [
+        {
+            "InstanceId": "i-0bbc9f17828e1de3a",
+            "PingStatus": "Online",
+            "LastPingDateTime": "2026-12-17T22:28:02.558000+00:00",
+            "AgentVersion": "3.3.3270.0",
+            "IsLatestVersion": false,
+            "PlatformType": "Linux",
+            "PlatformName": "Haiku",
+            "PlatformVersion": "R1~beta6+development",
+            "ResourceType": "EC2Instance",
+            "IPAddress": "10.129.5.47",
+            "ComputerName": "ip-10-129-5-47.us-east-2.compute.internal",
+            "AssociationStatus": "Success",
+            "LastAssociationExecutionDate": "2026-12-17T22:29:00.229000+00:00",
+            "LastSuccessfulAssociationExecutionDate": "2026-12-17T22:29:00.229000+00:00",
+            "AssociationOverview": {
+                "DetailedStatus": "Success",
+                "InstanceAssociationStatusAggregatedCount": {
+                    "Success": 2
+                }
+            },
+            "SourceId": "i-0bbc9f17828e1de3a",
+            "SourceType": "AWS::EC2::Instance"
+        }
+    ]
+}

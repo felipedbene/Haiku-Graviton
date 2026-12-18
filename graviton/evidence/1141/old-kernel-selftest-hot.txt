@@ -1,0 +1,135 @@
+# c9g.large i-040ef93639f1c79d3, 2026-09 builder ami-04f851071708c0c9f (kernel before 74408357d8), us-east-2, 2026-12-17
+# diskimage1141.sh at PR #1297 (sha256 f2df150e...), one boot: prep and read back to back (image still in the file cache)
+# diskimage1141.sh sha256 f2df150ef800745f32b75c4dbcb3f4a84f7f97a856b28a85725304f8081236bb
+# hrev59996 Sep 18 2026 15:24:51; 
+== sh diskimage1141.sh selftest /boot/home/d1141   (prep + read, no reboot)
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f1
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f1
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f1
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f1
+  MISMATCH dd bs=8192: /boot/home/d1141/mnt/f1
+  MISMATCH dd bs=16384: /boot/home/d1141/mnt/f1
+  MISMATCH dd bs=65536: /boot/home/d1141/mnt/f1
+  MISMATCH dd bs=131072: /boot/home/d1141/mnt/f1
+  MISMATCH dd bs=1048576: /boot/home/d1141/mnt/f1
+  MISMATCH dd bs=4194304: /boot/home/d1141/mnt/f1
+  FAIL cp: /boot/home/d1141/mnt/f1: cp: error reading '/boot/home/d1141/mnt/f1': Bad address
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f1048579
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f1048579
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f1048579
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f1048579
+  MISMATCH dd bs=8192: /boot/home/d1141/mnt/f1048579
+  MISMATCH dd bs=16384: /boot/home/d1141/mnt/f1048579
+  MISMATCH dd bs=65536: /boot/home/d1141/mnt/f1048579
+  MISMATCH dd bs=131072: /boot/home/d1141/mnt/f1048579
+  MISMATCH dd bs=1048576: /boot/home/d1141/mnt/f1048579
+  MISMATCH dd bs=4194304: /boot/home/d1141/mnt/f1048579
+  FAIL cp: /boot/home/d1141/mnt/f1048579: cp: error reading '/boot/home/d1141/mnt/f1048579': Bad address
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f120495
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f120495
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f120495
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f120495
+  MISMATCH dd bs=8192: /boot/home/d1141/mnt/f120495
+  MISMATCH dd bs=16384: /boot/home/d1141/mnt/f120495
+  MISMATCH dd bs=65536: /boot/home/d1141/mnt/f120495
+  MISMATCH dd bs=131072: /boot/home/d1141/mnt/f120495
+  MISMATCH dd bs=1048576: /boot/home/d1141/mnt/f120495
+  MISMATCH dd bs=4194304: /boot/home/d1141/mnt/f120495
+  FAIL cp: /boot/home/d1141/mnt/f120495: cp: error reading '/boot/home/d1141/mnt/f120495': Bad address
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f12289
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f12289
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f12289
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f12289
+  MISMATCH dd bs=8192: /boot/home/d1141/mnt/f12289
+  MISMATCH dd bs=16384: /boot/home/d1141/mnt/f12289
+  MISMATCH dd bs=65536: /boot/home/d1141/mnt/f12289
+  MISMATCH dd bs=131072: /boot/home/d1141/mnt/f12289
+  MISMATCH dd bs=1048576: /boot/home/d1141/mnt/f12289
+  MISMATCH dd bs=4194304: /boot/home/d1141/mnt/f12289
+  FAIL cp: /boot/home/d1141/mnt/f12289: cp: error reading '/boot/home/d1141/mnt/f12289': Bad address
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f4095
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f4095
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f4095
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f4095
+  MISMATCH dd bs=8192: /boot/home/d1141/mnt/f4095
+  MISMATCH dd bs=16384: /boot/home/d1141/mnt/f4095
+  MISMATCH dd bs=65536: /boot/home/d1141/mnt/f4095
+  MISMATCH dd bs=131072: /boot/home/d1141/mnt/f4095
+  MISMATCH dd bs=1048576: /boot/home/d1141/mnt/f4095
+  MISMATCH dd bs=4194304: /boot/home/d1141/mnt/f4095
+  FAIL cp: /boot/home/d1141/mnt/f4095: cp: error reading '/boot/home/d1141/mnt/f4095': Bad address
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f4096
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f4096
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f4096
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f4096
+  MISMATCH dd bs=8192: /boot/home/d1141/mnt/f4096
+  MISMATCH dd bs=16384: /boot/home/d1141/mnt/f4096
+  MISMATCH dd bs=65536: /boot/home/d1141/mnt/f4096
+  MISMATCH dd bs=131072: /boot/home/d1141/mnt/f4096
+  MISMATCH dd bs=1048576: /boot/home/d1141/mnt/f4096
+  MISMATCH dd bs=4194304: /boot/home/d1141/mnt/f4096
+  FAIL cp: /boot/home/d1141/mnt/f4096: cp: error reading '/boot/home/d1141/mnt/f4096': Bad address
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f4097
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f4097
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f4097
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f4097
+  MISMATCH dd bs=8192: /boot/home/d1141/mnt/f4097
+  MISMATCH dd bs=16384: /boot/home/d1141/mnt/f4097
+  MISMATCH dd bs=65536: /boot/home/d1141/mnt/f4097
+  MISMATCH dd bs=131072: /boot/home/d1141/mnt/f4097
+  MISMATCH dd bs=1048576: /boot/home/d1141/mnt/f4097
+  MISMATCH dd bs=4194304: /boot/home/d1141/mnt/f4097
+  FAIL cp: /boot/home/d1141/mnt/f4097: cp: error reading '/boot/home/d1141/mnt/f4097': Bad address
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f511
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f511
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f511
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f511
+  MISMATCH dd bs=8192: /boot/home/d1141/mnt/f511
+  MISMATCH dd bs=16384: /boot/home/d1141/mnt/f511
+  MISMATCH dd bs=65536: /boot/home/d1141/mnt/f511
+  MISMATCH dd bs=131072: /boot/home/d1141/mnt/f511
+  MISMATCH dd bs=1048576: /boot/home/d1141/mnt/f511
+  MISMATCH dd bs=4194304: /boot/home/d1141/mnt/f511
+  FAIL cp: /boot/home/d1141/mnt/f511: cp: error reading '/boot/home/d1141/mnt/f511': Bad address
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f5242883
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f5242883
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f5242883
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f5242883
+  MISMATCH dd bs=8192: /boot/home/d1141/mnt/f5242883
+  MISMATCH dd bs=16384: /boot/home/d1141/mnt/f5242883
+  MISMATCH dd bs=65536: /boot/home/d1141/mnt/f5242883
+  MISMATCH dd bs=131072: /boot/home/d1141/mnt/f5242883
+  MISMATCH dd bs=1048576: /boot/home/d1141/mnt/f5242883
+  MISMATCH dd bs=4194304: /boot/home/d1141/mnt/f5242883
+  FAIL cp: /boot/home/d1141/mnt/f5242883: cp: error reading '/boot/home/d1141/mnt/f5242883': Bad address
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f65535
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f65535
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f65535
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f65535
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f65537
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f65537
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f65537
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f65537
+  MISMATCH dd bs=8192: /boot/home/d1141/mnt/f65537
+  MISMATCH dd bs=16384: /boot/home/d1141/mnt/f65537
+  MISMATCH dd bs=65536: /boot/home/d1141/mnt/f65537
+  MISMATCH dd bs=131072: /boot/home/d1141/mnt/f65537
+  MISMATCH dd bs=1048576: /boot/home/d1141/mnt/f65537
+  MISMATCH dd bs=4194304: /boot/home/d1141/mnt/f65537
+  FAIL cp: /boot/home/d1141/mnt/f65537: cp: error reading '/boot/home/d1141/mnt/f65537': Bad address
+  MISMATCH dd bs=512: /boot/home/d1141/mnt/f8191
+  MISMATCH dd bs=1024: /boot/home/d1141/mnt/f8191
+  MISMATCH dd bs=2048: /boot/home/d1141/mnt/f8191
+  MISMATCH dd bs=4096: /boot/home/d1141/mnt/f8191
+lock-memory failures logged: 118
+files: 12, block sizes: 10 + cp, failed reads: 118
+FAIL
+rc=1
+== leftovers
+No RAM disks.
+bfs.image
+cp.err
+dd.err
+mnt
+src
+sums

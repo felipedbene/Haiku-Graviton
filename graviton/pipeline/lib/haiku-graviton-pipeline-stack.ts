@@ -1267,6 +1267,15 @@ export class HaikuGravitonPipelineStack extends cdk.Stack {
     // free-standing CreateTags on snapshot/* -- which can claim, then delete,
     // ANY snapshot), no vmimport PassRole, no free-standing snapshot CreateTags.
     workBucket.grantRead(parity, `${importPrefix}/haiku-ec2-native-*`);
+    // ...and hash the pool hpkgs for the content check (#1254, #1291): the
+    // driver reads each one by the name and ETag the bakes recorded
+    // (get-object --if-match), so GetObject alone, read-only, hpkg-pool/ only.
+    // Without it the first parity run after #1272 died on its first pool read.
+    parity.addToRolePolicy(new iam.PolicyStatement({
+      sid: 'ParityReadHpkgPool',
+      actions: ['s3:GetObject'],
+      resources: [workBucket.arnForObjects('hpkg-pool/*')],
+    }));
     const parityTags = {
       'aws:RequestTag/parity-reference': 'true',
       'aws:RequestTag/debeos-pipeline': pipelineTag,
