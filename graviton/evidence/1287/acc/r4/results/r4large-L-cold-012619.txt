@@ -1,0 +1,70 @@
+arm L kernel 59fc0b85a5e7697c cmd: /boot/home/t1282/faulttrunc1287 cold /boot/home/t1282/d 3
+pages now: max 1014544 used 73614 cached 67949 free 872981 (block cache 896, ignored 0)
+faulttrunc1287 cold, 3 passes, 256 MiB, evictor 6144 MiB
+pass 1: evictor 512 MiB
+pass 1: evictor 1024 MiB
+pass 1: evictor 1536 MiB
+pass 1: evictor 2048 MiB
+pass 1: evictor 2560 MiB
+pass 1: evictor 3072 MiB
+pass 1: evictor 3584 MiB
+pass 1: evictor 4096 MiB
+pass 1: evictor 4608 MiB
+pass 1: evictor 5120 MiB
+pass 1: evictor 5632 MiB
+pass 1: evictor 6144 MiB
+pass 1 step 200 cut 229752 KiB (touches 1025, slow 1025)
+pass 1 step 400 cut 197272 KiB (touches 1933, slow 1933)
+pass 1 step 600 cut 165624 KiB (touches 2943, slow 2943)
+pass 1 step 800 cut 134728 KiB (touches 4015, slow 4015)
+pass 1 step 1000 cut 102988 KiB (touches 5058, slow 5058)
+pass 1 step 1200 cut 72152 KiB (touches 6271, slow 6271)
+pass 1 step 1400 cut 39856 KiB (touches 7414, slow 7414)
+pass 1 step 1600 cut 8264 KiB (touches 9224, slow 8807)
+pass 1 done: 1643 shrinks, touches 10435, slow touches 8847, faults past EOF 30826
+pass 2: evictor 512 MiB
+pass 2: evictor 1024 MiB
+pass 2: evictor 1536 MiB
+pass 2: evictor 2048 MiB
+pass 2: evictor 2560 MiB
+pass 2: evictor 3072 MiB
+pass 2: evictor 3584 MiB
+pass 2: evictor 4096 MiB
+pass 2: evictor 4608 MiB
+pass 2: evictor 5120 MiB
+pass 2: evictor 5632 MiB
+pass 2: evictor 6144 MiB
+pass 2 step 200 cut 229856 KiB (touches 1529, slow 1529)
+pass 2 step 400 cut 197044 KiB (touches 2834, slow 2834)
+pass 2 step 600 cut 164640 KiB (touches 4113, slow 4113)
+pass 2 step 800 cut 133208 KiB (touches 5504, slow 5504)
+pass 2 step 1000 cut 101720 KiB (touches 6595, slow 6595)
+pass 2 step 1200 cut 70552 KiB (touches 7763, slow 7763)
+pass 2 step 1400 cut 39184 KiB (touches 9073, slow 9073)
+pass 2 step 1600 cut 6348 KiB (touches 10765, slow 10029)
+pass 2 done: 1633 shrinks, touches 11788, slow touches 10044, faults past EOF 34308
+pass 3: evictor 512 MiB
+pass 3: evictor 1024 MiB
+pass 3: evictor 1536 MiB
+pass 3: evictor 2048 MiB
+pass 3: evictor 2560 MiB
+pass 3: evictor 3072 MiB
+pass 3: evictor 3584 MiB
+pass 3: evictor 4096 MiB
+pass 3: evictor 4608 MiB
+pass 3: evictor 5120 MiB
+pass 3: evictor 5632 MiB
+pass 3: evictor 6144 MiB
+pass 3 step 200 cut 229372 KiB (touches 1165, slow 1165)
+pass 3 step 400 cut 197772 KiB (touches 2132, slow 2132)
+pass 3 step 600 cut 166668 KiB (touches 3260, slow 3260)
+pass 3 step 800 cut 133996 KiB (touches 4534, slow 4534)
+pass 3 step 1000 cut 101640 KiB (touches 5642, slow 5642)
+pass 3 step 1200 cut 68804 KiB (touches 6983, slow 6983)
+pass 3 step 1400 cut 37112 KiB (touches 8101, slow 8101)
+pass 3 step 1600 cut 4964 KiB (touches 9998, slow 9051)
+pass 3 done: 1624 shrinks, touches 10822, slow touches 9068, faults past EOF 37791
+faulttrunc1287 cold: 3 passes ok, 4900 shrinks
+WDOG-EXIT 0
+RC 0
+pages now: max 1014544 used 74959 cached 2123 free 937462 (block cache 1280, ignored 0)
