@@ -158,6 +158,8 @@ RemoteHWInterface::RemoteHWInterface(const char* target)
 	fFrameAckLocker("frame ack locker"),
 	fRepaintOwed(0),
 	fLastRepair(0),
+	fRepaintOwedSince(0),
+	fLastFrameActivity(0),
 	fConnectionSpeed(0),
 	fListenPort(10901),
 	fSessionCookieLength(0),
@@ -685,6 +687,22 @@ RemoteHWInterface::_CallbackCompare(const uint32* key,
 // Floor between two repairs of flow-control collapses; see _RepairIfOwed().
 static const bigtime_t kMinRepairInterval = 100000;
 
+// #1311: how long the collapse-repair is held off while composed frames keep
+// arriving. A repair owed during an active scroll/animation burst is redundant
+// -- the ongoing incremental stream is already repainting the moving region --
+// so it is deferred until the stream has been quiet for this long, coalescing a
+// burst into one full-desktop frame at its tail instead of one every
+// kMinRepairInterval. Chosen just above kMinRepairInterval and wider than the
+// inter-notch gap of a wheel scroll, so a multi-notch scroll holds a single
+// debt to its end.
+static const bigtime_t kRepairQuiescence = 120000;
+
+// #1311: hard cap on that hold. If frames never stop (a continuous animation),
+// the repair runs anyway once the debt is this old, so out-of-viewport content
+// the collapse discarded cannot stay stale indefinitely. The actively-drawn
+// region does not depend on this -- the incremental stream keeps repainting it.
+static const bigtime_t kMaxRepairDefer = 1000000;
+
 
 int32
 RemoteHWInterface::_EventThreadEntry(void* data)
@@ -724,7 +742,20 @@ RemoteHWInterface::_EventThread()
 		// a cancel armed by _ConnectionClosed() is left for NextMessage().
 		bigtime_t wait = B_INFINITE_TIMEOUT;
 		if (atomic_get(&fRepaintOwed) != 0 && fIsConnected) {
-			wait = fLastRepair + kMinRepairInterval - system_time();
+			bigtime_t now = system_time();
+			wait = fLastRepair + kMinRepairInterval - now;
+			// #1311: while composed frames are still arriving, hold the repair
+			// until the stream quiesces (bounded by kMaxRepairDefer), and wake
+			// no sooner than that hold deadline so this loop does not spin
+			// re-deferring at the rate-limit floor. _RepairIfOwed() applies the
+			// same test, so an input-driven wake before then defers too.
+			bigtime_t deferDeadline = fRepaintOwedSince + kMaxRepairDefer;
+			if (now < deferDeadline) {
+				bigtime_t holdUntil = min_c(
+					fLastFrameActivity + kRepairQuiescence, deferDeadline);
+				if (holdUntil - now > wait)
+					wait = holdUntil - now;
+			}
 			if (wait < 0)
 				wait = 0;
 		}
@@ -1752,12 +1783,28 @@ RemoteHWInterface::_RepairIfOwed()
 {
 	if (atomic_get(&fRepaintOwed) == 0 || !fIsConnected)
 		return false;
-	if (system_time() - fLastRepair < kMinRepairInterval)
+	bigtime_t now = system_time();
+	if (now - fLastRepair < kMinRepairInterval)
 		return false;
+
+	// #1311: coalesce. While composed frames are still arriving, a full-desktop
+	// repair is redundant with the incremental stream already repainting the
+	// moving region, so hold the debt (it stays latched) until the stream has
+	// been quiet for kRepairQuiescence -- unless it has been owed longer than
+	// kMaxRepairDefer, which forces the repair so discarded out-of-viewport
+	// content cannot stay stale. Connect/resync full frames do not come through
+	// here (RP_HELLO / RP_RESYNC / RP_UPDATE_DISPLAY_MODE call
+	// _NotifyScreenChanged() directly), so a client that joins mid-scroll still
+	// gets its full frame at once.
+	if (now - fLastFrameActivity < kRepairQuiescence
+		&& now - fRepaintOwedSince < kMaxRepairDefer) {
+		return false;
+	}
+
 	if (atomic_and(&fRepaintOwed, 0) == 0)
 		return false;
 
-	fLastRepair = system_time();
+	fLastRepair = now;
 	TRACE_ERROR("repairing after a flow-control collapse\n");
 
 	// The same three steps, in the same order, as the client-requested
@@ -1798,11 +1845,21 @@ RemoteHWInterface::_RepairIfOwed()
 void
 RemoteHWInterface::_CheckResyncOwed()
 {
+	// #1311: this runs once per composed frame (both Invalidate paths end with
+	// it), so it is where "a frame just went out" is recorded. _RepairIfOwed()
+	// reads it to hold a collapse-repair off until the stream quiesces.
+	bigtime_t now = system_time();
+	fLastFrameActivity = now;
+
 	if (!fWireWriter->TakeResyncOwed())
 		return;
 
 	TRACE_ERROR("flow control had to discard; a resync is owed\n");
-	atomic_or(&fRepaintOwed, 1);
+	// Stamp the start of the debt only on the 0->1 transition, so a burst that
+	// collapses repeatedly keeps one deadline (kMaxRepairDefer) from its first
+	// discard rather than resetting the cap on every collapse (#1311).
+	if (atomic_or(&fRepaintOwed, 1) == 0)
+		fRepaintOwedSince = now;
 
 	// Wake the event thread so the repair does not wait for client input
 	// (#621). WakeReader() takes only the receive ring's data lock, a leaf

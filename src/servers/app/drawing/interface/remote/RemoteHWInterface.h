@@ -215,6 +215,15 @@ static	void						_ConnectionClosedCallback(void *cookie);
 		int32						fRepaintOwed;
 		bigtime_t					fLastRepair;
 
+		// #1311: coalesce the collapse-repair while incremental damage is still
+		// flowing. fRepaintOwedSince is stamped when a debt is first latched
+		// (0->1); fLastFrameActivity is stamped once per composed frame in
+		// _CheckResyncOwed(). Both are written by a drawing thread and read by
+		// the event thread; a torn bigtime_t read only mis-times one repair by
+		// one frame and self-corrects, so they are volatile rather than locked.
+		volatile bigtime_t			fRepaintOwedSince;
+		volatile bigtime_t			fLastFrameActivity;
+
 		uint32						fConnectionSpeed;
 		display_mode				fFallbackMode;
 		display_mode				fCurrentMode;
