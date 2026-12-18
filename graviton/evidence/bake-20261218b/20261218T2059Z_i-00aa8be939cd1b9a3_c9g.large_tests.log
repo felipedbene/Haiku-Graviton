@@ -1,0 +1,74 @@
+== 2026-12-18T21:00:24Z c9g.large kernel dfa5d4e9a2d0fb73 bfs 8e09be082d8beeff
+== fd limits in this SSM shell (before anything raises them)
+ulimit -Sn 1024 ulimit -Hn 8192
+== checkfs -c /boot (before, full output)
+       50 nodes processed[1A
+      100 nodes processed[1A
+      150 nodes processed[1A
+      200 nodes processed[1A
+      250 nodes processed[1A
+      300 nodes processed[1A
+      350 nodes processed[1A
+      400 nodes processed[1A
+      450 nodes processed[1A
+      500 nodes processed[1A
+        527 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+
+	files		186
+	directories	175
+	attributes	81
+	attr. dirs	39
+	indices		46
+
+	direct block runs		459 (1.60 GiB)
+	indirect block runs		19 (in 1 array blocks, 2.37 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+== image aws_cli before install
+none in the image
+== pkgman install -y aws_cli
+[system] Applying changes ...
+[system] Changes applied. Old activation state backed up in "state_2026-12-18_21:00:28"
+[system] Cleaning up ...
+[system] Done.
+== installed
+aws_cli-2.44.0-6-arm64.hpkg
+<system>    aws_cli  2.44.0-6  arm64
+== aws
+/boot/system/bin/aws
+aws-cli/2.44.0 Python/3.14.7 Haiku/R1~beta6+development source/arm64
+AWS_CONFIG_FILE=unset
+ls: cannot access '/boot/home/.aws/config': No such file or directory
+[default]
+s3 =
+    preferred_transfer_client = crt
+ulimit -n 1024 (unchanged)
+== fetch test binaries
+4f997e0fe121acca457a61050ceac97d0fce34f36d387fe7bb8cc33146ea21cb  pwjournal1303
+d7f53a3fcd08d840f4d71701489fc42c9711a5c753f923990b42a380983e4239  readgap1275
+f8a0491f201f3613d3476b4a27f89f1f64b417aa5c2ad9a6e573daf113508656  cacherace1279
+a440ba761c67612a1de0e7f5c626fe5d4052b91445bd0cadb259ba38e9f66f1a  wiredtrunc1282
+5a46595d931fa20c2fb54734685a3210feaef04da5b40b9bbce3a85c3223ddb0  faulttrunc1287
+5e0ab9ccc1e4e323297e0cc33618f08bbf3ff79777829d6bc36b4e7baa787d8c  setsize1278
+3faf51aab5d58dc2c9e4ad264f5fe6a0b757aeff714ce2fdb30af4508f796296  fatmkdir1283.sh
+== s3 cp x5 of obj430.bin (450887680 bytes, b48118b401b9da3111b0fb5b28ff6db2abca64fcc8545f660c913cbdbbd4f660), default client, no ulimit change
+default copy 1 rc=0 450887680 bytes 5s b48118b401b9da3111b0fb5b28ff6db2abca64fcc8545f660c913cbdbbd4f660 MATCH 
+default copy 2 rc=0 450887680 bytes 8s b48118b401b9da3111b0fb5b28ff6db2abca64fcc8545f660c913cbdbbd4f660 MATCH 
+default copy 3 rc=0 450887680 bytes 4s b48118b401b9da3111b0fb5b28ff6db2abca64fcc8545f660c913cbdbbd4f660 MATCH 
+default copy 4 rc=0 450887680 bytes 10s b48118b401b9da3111b0fb5b28ff6db2abca64fcc8545f660c913cbdbbd4f660 MATCH 
+default copy 5 rc=0 450887680 bytes 5s b48118b401b9da3111b0fb5b28ff6db2abca64fcc8545f660c913cbdbbd4f660 MATCH 
+default: 0 of 5 copies bad
+== setsize1278 /boot/home/t 5 64 0
+bfile round 3: 0 bad words, 0 poison (of 8388608)
+bfile round 4: 0 bad words, 0 poison (of 8388608)
+bfile: 0/5 rounds leaked
+RESULT: clean
+rc=0
+== fatmkdir1283.sh minimal
+INTEGRITY minimal/fatauto/512MiB fsck.fat -n: not on this box (KEEP_IMG=1, check on Linux)
+21:01:30 case=minimal/fatauto/512MiB done
+SUMMARY: PASS
+rc=0
+PARTA-DONE

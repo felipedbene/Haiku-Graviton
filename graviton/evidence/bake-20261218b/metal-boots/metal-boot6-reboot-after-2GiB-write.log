@@ -1,0 +1,13 @@
+## metal-boot6-reboot-after-2GiB-write i-09c0c2d31ab5d3b6f t0=2026-12-18T21:58:13Z
+21:58:21 +1s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:57:53.894000+00:00] cmd=[Success devmtime=1797630932 now=1797631095 ]
+21:58:33 +14s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:57:53.894000+00:00] cmd=[Success devmtime=1797630932 now=1797631107 ]
+21:59:09 +26s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:57:53.894000+00:00] cmd=[ ]
+21:59:44 +62s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:57:53.894000+00:00] cmd=[ ]
+22:00:20 +97s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:57:53.894000+00:00] cmd=[ ]
+22:00:56 +133s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:57:53.894000+00:00] cmd=[ ]
+22:01:31 +169s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:57:53.894000+00:00] cmd=[ ]
+22:02:07 +205s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:57:53.894000+00:00] cmd=[ ]
+22:02:43 +240s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:57:53.894000+00:00] cmd=[ ]
+22:02:55 +276s ec2=[running	initializing	ok] ssm=[Online	2026-12-18T22:02:45.377000+00:00] cmd=[Success devmtime=1797631354 now=1797631369 ]
+SSM-ANSWER +276s (fresh boot: /dev created +261s)
+SetupEnvironment-lines: 0

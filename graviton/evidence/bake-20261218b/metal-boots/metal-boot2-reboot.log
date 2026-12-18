@@ -1,0 +1,13 @@
+## metal-boot2-reboot i-09c0c2d31ab5d3b6f t0=2026-12-18T21:26:37Z
+21:26:44 +1s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:23:45.312000+00:00] cmd=[Success devmtime=1797627556 now=1797629198 ]
+21:26:57 +13s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:23:45.312000+00:00] cmd=[Success devmtime=1797627556 now=1797629210 ]
+21:27:33 +26s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:23:45.312000+00:00] cmd=[ ]
+21:28:08 +62s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:23:45.312000+00:00] cmd=[ ]
+21:28:44 +97s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:23:45.312000+00:00] cmd=[ ]
+21:29:20 +133s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:23:45.312000+00:00] cmd=[ ]
+21:29:55 +169s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:23:45.312000+00:00] cmd=[ ]
+21:30:31 +204s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:23:45.312000+00:00] cmd=[ ]
+21:31:07 +240s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:23:45.312000+00:00] cmd=[ ]
+21:31:19 +276s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:31:06.328000+00:00] cmd=[Success devmtime=1797629454 now=1797629472 ]
+SSM-ANSWER +276s (fresh boot: /dev created +257s)
+SetupEnvironment-lines: 0

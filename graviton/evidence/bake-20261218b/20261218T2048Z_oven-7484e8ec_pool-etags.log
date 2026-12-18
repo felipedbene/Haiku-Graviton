@@ -1,0 +1,116 @@
+## 2026-12-18T20:48:51Z oven 7484e8ec pool ETags: native bake's sidecar (s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.pool.etags) vs a fresh haiku-pool-etags listing after Parity
+IDENTICAL (92 hpkgs)
+## vs the 2026-12-18 bake fdeb6662's sidecar
+IDENTICAL (92 hpkgs): the pool did not change between the two bakes
+## CodeBuild cross-build: haiku-pool-etags before and after its sync
+926:pool etags: 92 hpkg(s) under s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/hpkg-pool/ -> $HAIKU_TOP/pool.etags.before
+971:pool etags: 92 hpkg(s) under s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/hpkg-pool/ -> $HAIKU_TOP/pool.etags
+changed-while-synced FATAL printed: 0
+## native bake sidecar pool.etags
+c9093689c3102f333ca998a33b0a884f-5  amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+57d424168e80420b323d6c7ddb439e91  autoconf-2.72-1-arm64.hpkg
+d133bf1b2e4954ce0ac2f94511dc277f  automake-1.18.1-1-arm64.hpkg
+00f6f85456f4f270339e148ce29798d3-5  aws_cli-2.44.0-3-arm64.hpkg
+a472fb14864aa2c30845f35141e733d1  brotli-1.2.0-1-arm64.hpkg
+362e6830a69d38e4f7f6182df8fa5959  bzip2-1.0.8-3-arm64.hpkg
+ac4e163f459f28728cb07090b2bc18b2  ca_root_certificates-2026_07_16-1-any.hpkg
+a99af20e146874865c65ca23ce70d23d-4  cmake-4.1.6-1-arm64.hpkg
+8c2d1aa09fa8c00a5390863976f702d0  curl-8.21.0-1-arm64.hpkg
+74aabb17e051c6f9efb7cc0cedccf508  debeos_cloudwatch-0.1.0-2-arm64.hpkg
+978bcbdd3c18d66aee36b39440dd8c35  debeos_ssm_agent-0.4.0-1-arm64.hpkg
+20f6427529e4b5b05397aca0e9a4bf47  diffutils-3.12-1-arm64.hpkg
+dbd16728491c5e177b002b51ff7b2348  file-5.43-2-arm64.hpkg
+1db363bf03da070b538c4643fed4f72b  file_data-5.43-2-any.hpkg
+795258ee35e5d877f9db4b0b0ff69a64  fluidlite-1.0.9-3-arm64.hpkg
+0d180b5fd6119e70ca90e173eab083ab  fluidlite_devel-1.0.9-3-arm64.hpkg
+e2878b15e50ef5ddc05ea4a8e616f295-7  gcc-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
+7d8d7e1526a746a7fe2e50d353cd4987  gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
+77e8c410df96182ffc493d9af427eda5-2  gcc_syslibs_devel-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
+0cda552f8230a40504c2184f53415492  gdbm-1.26-1-arm64.hpkg
+2931c4e39527b93ea619bfa176da0d3a  gettext_libintl-1.0-1-arm64.hpkg
+5f1fe306f922034edf2f8ab87494332f  giflib-5.2.2-1-arm64.hpkg
+066116a6599807612033a7702b1063fa-3  git-2.54.0-1-arm64.hpkg
+e8b0e5866146013ad5bc3239e049e80c  gmp-6.3.0-1-arm64.hpkg
+3d9111ba2ec6b69c6ec016c3d40fd6ff  gzip-1.14-1-arm64.hpkg
+e57018eddf775f4bacef49d708d4393e  haiku_mgmt_agent-0.1.0-1-arm64.hpkg
+28d4a8e1a359704277c8cf90c7c4407d-5  haikuwebkit-1.10.0-2-arm64.hpkg
+e8125f7929679f6072bd634c470f9370  haikuwebkit_devel-1.10.0-2-arm64.hpkg
+48ffff15a3f7c2e18c075d1c727c48ba-2  icu74-74.1-6-arm64.hpkg
+79f34e832440a448717b52c5f2dadc36  jasper-2.0.33-2-arm64.hpkg
+b4e0ea8ccb2314cc68a1d02609eb357f  jasper_devel-2.0.33-2-arm64.hpkg
+1f7bdf54b08661eb1b5fc2e0843f91cc  lcms-2.19.1-1-arm64.hpkg
+2f452b2452c2ad62d6d52d612aa66f6c  libedit-20230828_3.1-1-arm64.hpkg
+21b8367a4e4312bd32b790d64b63a329  libexecinfo-1.1-6-arm64.hpkg
+6b9d707e69489e8d74f3a81d076e0aca  libffi-3.4.6-1-arm64.hpkg
+108e58359c49afca0b0eaa4f215a9a80  libglvnd-1.7.0-4-arm64.hpkg
+f4dd0a858d8779e16cd40409d8ef2f97  libgpg_error-1.61-2-arm64.hpkg
+5f697afb59331c24df0f46109c5036c5  libiconv-1.18-1-arm64.hpkg
+1fc184e3bfd94a1cffb9bb37fee75c4a  libjpeg_turbo-3.1.4.1-1-arm64.hpkg
+4f114dc340fcf020164054e097ece557  libjpeg_turbo_devel-3.1.4.1-1-arm64.hpkg
+f02afac97da400e9c41614d5c8312006  libpcre2-10.45-1-arm64.hpkg
+2a241c434baf49bccda9e8fceccc1e8b  libpng16-1.6.53-1-arm64.hpkg
+138325bc989a98644d34052290958fb7  libpng16_devel-1.6.53-1-arm64.hpkg
+fc09a4afc455120c1f4c1d7cf184592c  libpsl-0.21.5-2-arm64.hpkg
+491f8a727c79a20aa5c235f2f4160c2e  libssh2-1.11.1-1-arm64.hpkg
+1c09673c3501a974f5410a9d11cf1b67  libtool-2.5.4-1-arm64.hpkg
+0a12cc2a2784dd58148e904fdd33f70a  libtool_libltdl-2.5.4-1-arm64.hpkg
+94153028f57a297b0f659e80fa153f21  libunistring-1.3-1-arm64.hpkg
+ba38d50c504a2680464b4f842ddabe1d  libuv-1.52.1-1-arm64.hpkg
+67903650966e540e9f17c3de69906b6a  libvorbis-1.3.7-1-arm64.hpkg
+8cbbcce042920d8a3a984a144353b4fd  libvorbis_devel-1.3.7-1-arm64.hpkg
+a4b5edc99b6a0e8a4ce717eda73f7e2d  libwebp-1.6.0-3-arm64.hpkg
+d444fa6dcd6188e241cf041bbf5e6f67  libxml2-2.15.3-1-arm64.hpkg
+27074104f8b7baad27fa20c64e318472  libxslt-1.1.45-2-arm64.hpkg
+37fb564d14ebe2658ddc1b5ca3b59d44  libyaml-0.2.5-2-arm64.hpkg
+eed07f04293f39232422b6fd9987454a  mandoc-1.14.6-1-arm64.hpkg
+04c2c8c583e4cb7fa6c93b56ad56ed44  nano-9.1-1-arm64.hpkg
+ee5630952b58800ddf410ba1a3add95d  ncurses6-6.6-1-arm64.hpkg
+fcd745ab61ac7b09f1826cbbcb00ff17  ncurses6-6.6_bootstrap-1-arm64.hpkg
+0223320a85f260b9847f1aa04106807a  nghttp2-1.63.0-1-arm64.hpkg
+267db8905e8288292609a10df701d64b  ninja-1.13.2-3-arm64.hpkg
+9c7262509b35a024dcb7476dfae2e65e  openssl3-3.5.7-1-arm64.hpkg
+e4fcb7f3b46c944fcf02fabc45d17004  openssl3-3.5.9-2-arm64.hpkg
+4b543ad2f882e4919b6f2e1b59eee225  openssl3-3.5.9-3-arm64.hpkg
+88e2f0a399b32b789965986c89043164  openssl3_devel-3.5.7-1-arm64.hpkg
+9d0e174393a37660f5729cfba411de0e  openssl3_devel-3.5.9-2-arm64.hpkg
+79848d9abbc676dd392af1a8e1c725cc  openssl3_devel-3.5.9-3-arm64.hpkg
+df96cf5cef9a781467a6f7b11c1826c3  openssl3_man-3.5.7-1-any.hpkg
+de83b6f4a65a575c2c9f210f68128675  openssl3_man-3.5.9-2-any.hpkg
+0798d77ed3788bc410e1e01d9b89e4dc  openssl3_man-3.5.9-3-any.hpkg
+a696ba9f7c03cd68e13ef7ea5e469c2a-2  perl-5.42.2-1-arm64.hpkg
+9116e892d5f1844b38763ad99425b237-3  python3.14-3.14.7-1-arm64.hpkg
+fcf3c3e5fdf065547e966b02b4f4947d  readline-8.3.003-1-arm64.hpkg
+5280ba2c6c92aa365cfd694adc05d513  rhash-1.4.6-2-arm64.hpkg
+871e5dfee63534855ec41243e583e7df-2  ruby-3.2.9-1-arm64.hpkg
+23f1f0386cae3e910a08304b33a9ed76-19  rust_bin-1.100.0~nightly_787af2b8c-2-arm64.hpkg
+f306a27f7b07319c295c251e4861db95  sqlite-3.50.4.0-1-arm64.hpkg
+e44f20b643efccb55e3f5eadddccd56c  tar-1.35-2-arm64.hpkg
+122f42d5e0dbe0fca0c323856121a362  tiff-4.7.0-1-arm64.hpkg
+a42035606375af9d6a0196daa2db7a49  tiff_devel-4.7.0-1-arm64.hpkg
+e2bf2d43c833c38e2685f7e80067bb00-2  vim-9.1.1618-1-arm64.hpkg
+df6442e5e856060f5da48fd9164f1d30  which-2.21-6-arm64.hpkg
+e60a29f3421b07c9a176fc4a2be8270c  woff2-1.0.2-3-arm64.hpkg
+c30e0dfe104a8af4ac33e0bdbbad68d1  xz_utils-5.8.3-1-arm64.hpkg
+6d49d987fdeea7da78d9d76169d601d6  zip-3.0-4-arm64.hpkg
+22af641e1affbf4a6f410d8d35f99020  zlib-1.3.2-1-arm64.hpkg
+17611126ab7c101a71d10e1593e50ed3  zlib_devel-1.3.2-1-arm64.hpkg
+2350a7903f1f2586a478820fa54c4cf3  zstd-1.5.6-2-arm64.hpkg
+130cd8757dce8cdd73ce20b83cd9edb8  zstd-1.5.7-1-arm64.hpkg
+32e630de23df808d83c23314a4d333c1  zstd_devel-1.5.6-2-arm64.hpkg
+3de167d1e2f95b8b3caa9d687090345b  zstd_devel-1.5.7-1-arm64.hpkg
+aba3ca38d6cad64c3060ef1289cf92e1  zstd_source-1.5.6-2-arm64.hpkg
+## native revendored.sha256
+f53ceba40f36a09e27374953630ce83ea02a31ad99a52d57af6c502fb83fd6f8  eb08bdfb01044d67f4084e2bacb2d31b5db871903fbface18e53eeb89d373b13  bash-5.3_bootstrap-1-arm64.hpkg
+157c7d822fd6ef03a9fcb92143f4c8a25afc39499efc08c8f10fb356cbec0305  320e4fccab632d8a3a6fb6c0625352ace2ab7e94ba4ed9312b0ffc8a91de8375  coreutils-9.9_bootstrap-1-arm64.hpkg
+0765994bfac2bb4fb25149eb8f22c36165acc531de291ec38d4cf38c926807c5  71bab6f9232691df36544a5f5b9e15cf512f8ccee9ad2b635657c17ee2dad1dc  expat-2.5.0_bootstrap-1-arm64.hpkg
+5ff4d346eb23aa173fea39265fc81698310c3f7fd5321860a31adaa003989db2  95af86b4f040f509da460a87a78380187ba24cd34f73dfe648b70bf4a3632a8d  expat_devel-2.5.0_bootstrap-1-arm64.hpkg
+ef976356f809807879e78c8fa71e6e653de3db05188b069644f6a29b4f68a056  d22ec7676dae515d8cb6ad68ba13dc239b746cdb10c395a8c460233101c91909  freetype-2.6.3_bootstrap-1-arm64.hpkg
+0aee160dbfd3df6a9e49b65a9595bfb0206ecb739232d69185ad92e14f5b67b4  c7c8752a734b0a165197cebcbd62e587d965642b55add6000c940e37b043e850  freetype_devel-2.6.3_bootstrap-1-arm64.hpkg
+6d3a81362ea696ceb871cba0d7322b0807fcf589c2caa69c2e866ba3eab37e6b  c00780a1992be9e5e2836f6d0fe5d934348c0889fc5f2f57cc70b97465c91b32  gawk-3.1.8_bootstrap-2-arm64.hpkg
+d8aad73b29b4c1a588923254be62aa09652cdd76bb03d9e1585c778f6a5d77fc  7303c1e0a9e82b5e119813fe9c0a99790e2d7315368977e49c1786a3b6560e2a  gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
+559cff3b2eaedb67358e88fb2be88043969b172accb1b7acc796c51653ade9ed  252c952e446ee8a1c4ad1b2c1b26e442bc31c47961d6c977876628cc9a76f95e  gcc_syslibs_devel-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
+9b675313817a35e55c75c8351383ac2a21a757b90bbc18516bdb72a22ecae1c4  d83c872c9eb886783ed88ad964c6e678b215d825d0c4d6174f1aab87a5e85bc9  icu74-74.1_bootstrap-1-arm64.hpkg
+b2a69449860636dc0993645ee7ce0a8470d82844a26095910a4ed1b9d4aff72a  9a31c89dd2adb49cfe90a596ff9e3319b37257ffb9ea7a7b9ec1d8161273ab29  icu74_devel-74.1_bootstrap-1-arm64.hpkg
+e2f898e011cbd09919deddf044acb3309aae1bc477ebd7be6d7df3e0648f7f7d  304783c09c8b9562354c81aa7bca06071fbb03b9f1c959f594b602a01f8f2aa8  ncurses6-6.6_bootstrap-1-arm64.hpkg
+31677095a1ac64203196b3fa1d48a0a813e3672b79302563c6d205cbf79f5079  64821543c282b130c7baeb3585db4c8740ce90ad8d9d20e4774cefc410eb143f  ncurses6_devel-6.6_bootstrap-1-arm64.hpkg
+d06cb0fb11c3a81d4fe3508eff979c3557eab6f64edb11ae99d0a578f3cf94ea  2845150f1ac7b2d9bac526a4e54679fecd10a7279dfb2b7e6651c4bc773fe06d  noto-20170202_bootstrap-7-any.hpkg

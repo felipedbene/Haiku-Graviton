@@ -1,0 +1,30 @@
+       50 nodes processed[1A
+      100 nodes processed[1A
+      150 nodes processed[1A
+      200 nodes processed[1A
+      250 nodes processed[1A
+      300 nodes processed[1A
+      350 nodes processed[1A
+      400 nodes processed[1A
+      450 nodes processed[1A
+      500 nodes processed[1A
+      550 nodes processed[1A
+      600 nodes processed[1A
+      650 nodes processed[1A
+      700 nodes processed[1A
+      750 nodes processed[1A
+        794 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+
+	files		349
+	directories	296
+	attributes	72
+	attr. dirs	33
+	indices		44
+
+	direct block runs		694 (1.67 GiB)
+	indirect block runs		24 (in 1 array blocks, 2.93 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+ulimit -Sn 1024 -Hn 8192

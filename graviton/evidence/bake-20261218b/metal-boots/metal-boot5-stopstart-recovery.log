@@ -1,0 +1,7 @@
+## metal-boot5-stopstart-recovery i-09c0c2d31ab5d3b6f t0=2026-12-18T21:55:17Z
+21:55:20 +1s ec2=[pending	not-applicable	not-applicable] ssm=[None] cmd=[ ]
+21:55:28 +9s ec2=[running	initializing	initializing] ssm=[None] cmd=[ ]
+21:55:36 +17s ec2=[running	initializing	initializing] ssm=[None] cmd=[ ]
+21:55:48 +25s ec2=[running	initializing	initializing] ssm=[None] cmd=[Success devmtime=1797630932 now=1797630943 ]
+SSM-ANSWER +25s (fresh boot: /dev created +15s)
+SetupEnvironment-lines: 0

@@ -1,0 +1,21 @@
+## metal-boot4-reboot i-09c0c2d31ab5d3b6f t0=2026-12-18T21:36:05Z
+21:36:12 +1s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[Success devmtime=1797629738 now=1797629766 ]
+21:36:25 +13s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[Success devmtime=1797629738 now=1797629778 ]
+21:37:00 +26s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:37:36 +61s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:38:11 +97s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:38:47 +132s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:39:22 +168s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:39:58 +203s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:40:33 +239s ec2=[running	ok	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:41:09 +274s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:41:45 +310s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:42:20 +346s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:42:56 +381s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:43:32 +417s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:44:07 +453s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:44:43 +488s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:45:19 +524s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+21:45:54 +560s ec2=[running	impaired	ok] ssm=[Online	2026-12-18T21:35:49.463000+00:00] cmd=[ ]
+HANG: no SSM answer from the new boot by 21:46:41 (+636s); EC2 instance status impaired, SSM LastPing 21:35:49 (the old boot); last console line launch_daemon SetupEnvironment timed out (#1288). Watcher stopped by hand; recovered with stop/start (boot 5).
+21:54:10Z graceful stop not done after ~7 min (hung OS); issued stop-instances --force

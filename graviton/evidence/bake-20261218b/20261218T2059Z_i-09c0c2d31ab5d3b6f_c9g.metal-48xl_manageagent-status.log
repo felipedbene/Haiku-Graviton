@@ -1,0 +1,72 @@
+## 2026-12-18T21:03:14Z AmazonCloudWatch-ManageAgent action=status command 4a8764bb-8438-4e43-b10c-35708e5613d3
+{
+    "CommandInvocations": [
+        {
+            "CommandId": "4a8764bb-8438-4e43-b10c-35708e5613d3",
+            "InstanceId": "i-09c0c2d31ab5d3b6f",
+            "InstanceName": "ip-10-129-13-71.us-east-2.compute.internal",
+            "Comment": "",
+            "DocumentName": "AmazonCloudWatch-ManageAgent",
+            "DocumentVersion": "$DEFAULT",
+            "RequestedDateTime": "2026-12-18T21:02:29.503000+00:00",
+            "Status": "Failed",
+            "StatusDetails": "Failed",
+            "StandardOutputUrl": "",
+            "StandardErrorUrl": "",
+            "CommandPlugins": [
+                {
+                    "Name": "ControlCloudWatchAgentLinux",
+                    "Status": "Failed",
+                    "StatusDetails": "Failed",
+                    "ResponseCode": 1,
+                    "ResponseStartDateTime": "2026-12-18T21:02:27.254000+00:00",
+                    "ResponseFinishDateTime": "2026-12-18T21:02:27.279000+00:00",
+                    "Output": "CloudWatch Agent not installed.  Please install it using the AWS-ConfigureAWSPackage SSM Document.\n\n----------ERROR-------\nfailed to run commands: exit status 1",
+                    "StandardOutputUrl": "",
+                    "StandardErrorUrl": "",
+                    "OutputS3Region": "us-east-2",
+                    "OutputS3BucketName": "",
+                    "OutputS3KeyPrefix": ""
+                },
+                {
+                    "Name": "ControlCloudWatchAgentWindows",
+                    "Status": "Success",
+                    "StatusDetails": "Success",
+                    "ResponseCode": 0,
+                    "ResponseStartDateTime": "2026-12-18T21:02:27.254000+00:00",
+                    "ResponseFinishDateTime": "2026-12-18T21:02:27.254000+00:00",
+                    "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows",
+                    "StandardOutputUrl": "",
+                    "StandardErrorUrl": "",
+                    "OutputS3Region": "us-east-2",
+                    "OutputS3BucketName": "",
+                    "OutputS3KeyPrefix": ""
+                },
+                {
+                    "Name": "ControlCloudWatchAgentMacOS",
+                    "Status": "Success",
+                    "StatusDetails": "Success",
+                    "ResponseCode": 0,
+                    "ResponseStartDateTime": "2026-12-18T21:02:27.279000+00:00",
+                    "ResponseFinishDateTime": "2026-12-18T21:02:27.279000+00:00",
+                    "Output": "Step execution skipped due to unsatisfied preconditions: '\"StringEquals\": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS",
+                    "StandardOutputUrl": "",
+                    "StandardErrorUrl": "",
+                    "OutputS3Region": "us-east-2",
+                    "OutputS3BucketName": "",
+                    "OutputS3KeyPrefix": ""
+                }
+            ],
+            "ServiceRole": "",
+            "NotificationConfig": {
+                "NotificationArn": "",
+                "NotificationEvents": [],
+                "NotificationType": ""
+            },
+            "CloudWatchOutputConfig": {
+                "CloudWatchLogGroupName": "",
+                "CloudWatchOutputEnabled": false
+            }
+        }
+    ]
+}

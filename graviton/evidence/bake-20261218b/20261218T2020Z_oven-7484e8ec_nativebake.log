@@ -1,0 +1,165 @@
+[Container] 2026/12/18 20:20:24.924682 Running on CodeBuild On-demand
+[Container] 2026/12/18 20:20:24.924766 Waiting for agent ping
+[Container] 2026/12/18 20:20:25.058743 Waiting for DOWNLOAD_SOURCE
+[Container] 2026/12/18 20:20:54.048954 Phase is DOWNLOAD_SOURCE
+[Container] 2026/12/18 20:20:54.161776 CODEBUILD_SRC_DIR=/codebuild/output/src2009180631/src/codestar-connections.us-east-2.amazonaws.com/git-http/668984504585/us-east-2/3892c48a-3d86-47a7-ae4c-5563fa7b43aa/felipedbene/Haiku-Graviton
+[Container] 2026/12/18 20:20:54.162622 YAML location is /codebuild/output/src2009180631/src/codestar-connections.us-east-2.amazonaws.com/git-http/668984504585/us-east-2/3892c48a-3d86-47a7-ae4c-5563fa7b43aa/felipedbene/Haiku-Graviton/graviton/pipeline/buildspecs/native-bake.yml
+[Container] 2026/12/18 20:20:54.164855 Setting HTTP client timeout to higher timeout for S3 source
+[Container] 2026/12/18 20:20:54.164989 Processing environment variables
+[Container] 2026/12/18 20:20:54.230355 No runtime version selected in buildspec.
+[Container] 2026/12/18 20:20:54.294028 Moving to directory /codebuild/output/src2009180631/src/codestar-connections.us-east-2.amazonaws.com/git-http/668984504585/us-east-2/3892c48a-3d86-47a7-ae4c-5563fa7b43aa/felipedbene/Haiku-Graviton
+[Container] 2026/12/18 20:20:54.294054 Cache is not defined in the buildspec
+[Container] 2026/12/18 20:20:54.324239 Skip cache due to: no paths specified to be cached
+[Container] 2026/12/18 20:20:54.324458 Registering with agent
+[Container] 2026/12/18 20:20:54.351371 Phases found in YAML: 2
+[Container] 2026/12/18 20:20:54.351390  POST_BUILD: 1 commands
+[Container] 2026/12/18 20:20:54.351394  BUILD: 6 commands
+[Container] 2026/12/18 20:20:54.351608 Phase complete: DOWNLOAD_SOURCE State: SUCCEEDED
+[Container] 2026/12/18 20:20:54.351620 Phase context status code:  Message: 
+[Container] 2026/12/18 20:20:54.436400 Entering phase INSTALL
+[Container] 2026/12/18 20:20:54.480280 Phase complete: INSTALL State: SUCCEEDED
+[Container] 2026/12/18 20:20:54.480296 Phase context status code:  Message: 
+[Container] 2026/12/18 20:20:54.510947 Entering phase PRE_BUILD
+[Container] 2026/12/18 20:20:54.525954 Phase complete: PRE_BUILD State: SUCCEEDED
+[Container] 2026/12/18 20:20:54.525970 Phase context status code:  Message: 
+[Container] 2026/12/18 20:20:54.557314 Entering phase BUILD
+[Container] 2026/12/18 20:20:54.587330 Running command set -euo pipefail
+
+[Container] 2026/12/18 20:20:54.594726 Running command export AWS_REGION="${AWS_REGION:-$AWS_DEFAULT_REGION}"
+
+[Container] 2026/12/18 20:20:54.602064 Running command export HG_RESULT_FILE=/tmp/native-bake-result
+
+[Container] 2026/12/18 20:20:54.609347 Running command export HG_SOURCE_COMMIT="$CODEBUILD_RESOLVED_SOURCE_VERSION"
+
+[Container] 2026/12/18 20:20:54.616459 Running command bash "$CODEBUILD_SRC_DIR/graviton/scripts/haiku-native-bake-driver" bake
+native-bake: subnets: subnet-0df64575553052055 subnet-0f6d62f98eda8c2e8 subnet-01a0fd2b6d6a78cd9
+native-bake: builder AMI ami-08d98825dd913c94c (from /haiku-graviton/builder-ami-id); commit 75805cc9b27454d509892d65fbe4be8f59ccd56b; key s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.raw
+native-bake: launched haiku-native-bake i-0a21286bc97a3d277 (c9g.8xlarge in subnet-0df64575553052055, from ami-08d98825dd913c94c)
+native-bake: waiting for i-0a21286bc97a3d277 to register with SSM (budget 900s)
+native-bake: i-0a21286bc97a3d277 is Online after 24s
+native-bake: checking out 75805cc9b27454d509892d65fbe4be8f59ccd56b and starting the bake (detached)
+  USERDATA-WATCHDOG armed 1797625282 12600
+  watchdog (bootstrap) armed: power-off in 11700 s
+  BAKE-STARTED 75805cc9b27454d509892d65fbe4be8f59ccd56b
+native-bake: [0m] running 497 1797625361 | === 2026-12-18T20:23:21Z pass1
+native-bake: [1m] running 497 1797625361 | === 2026-12-18T20:23:21Z pass1
+native-bake: [2m] running 497 1797625361 | === 2026-12-18T20:23:21Z pass1
+native-bake: [3m] running 497 1797625361 | === 2026-12-18T20:26:58Z revendor
+native-bake: [4m] running 497 1797625361 | === 2026-12-18T20:27:40Z pass2
+native-bake: [5m] running 497 1797625361 | === 2026-12-18T20:27:40Z pass2
+native-bake: [7m] running 497 1797625361 | === 2026-12-18T20:31:09Z gpt
+native-bake: [8m] running 497 1797625361 | === 2026-12-18T20:31:09Z gpt
+native-bake: [9m] running 497 1797625361 | === 2026-12-18T20:31:09Z gpt
+native-bake: [10m] running 497 1797625361 | === 2026-12-18T20:31:09Z gpt
+native-bake: [12m] running 497 1797625361 | === 2026-12-18T20:31:09Z gpt
+native-bake: [13m] running 497 1797625361 | === 2026-12-18T20:36:22Z upload
+native-bake: [14m] running 497 1797625361 | === 2026-12-18T20:36:22Z upload
+native-bake: [15m] running 497 1797625361 | === 2026-12-18T20:36:22Z upload
+native-bake: [16m] done 0 1797626375 | === 2026-12-18T20:39:35Z finished
+native-bake: bake finished rc=0; step timings and the log tail:
+  --- timings (s)
+  tools 0
+  pool 6
+  configure 1
+  guards 0
+  pass0 33
+  pass1 171
+  openssh 46
+  revendor 42
+  pass2 209
+  gpt 313
+  upload 193
+  --- result
+  raw_s3_key=import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.raw
+  raw_bytes=21474836480
+  --- retried steps
+  none
+  --- log tail
+  dosfs: Writing FAT
+  dosfs: Writing boot block
+  dosfs: Writing first FAT sector
+  dosfs: Writing root directory
+  fssh:/> fssh:/> fssh:/> fssh:/> fssh:/> fssh:/> fssh:/> fssh:/> fssh:/> myfs:
+  drwxr-xr-x  0  0      16384 1980-01-01 00:00:00 .
+  drwxr-xr-x  0  0          0 2026-12-18 20:29:54 ..
+  drwxr-xr-x  0  0       2048 2026-12-18 20:29:54 EFI
+  -rw-r--r--  0  0         51 2026-12-18 20:29:54 uEnv.txt
+  drwxr-xr-x  0  0       2048 2026-12-18 20:29:54 fdt
+  fssh:/> ...updated 595 target(s)...
+  === 2026-12-18T20:31:09Z gpt
+    mmc image: /boot/home/native-bake/haiku/generated.arm64/haiku-mmc.image (19960692736 bytes)
+  ==> copying /boot/home/native-bake/haiku/generated.arm64/haiku-mmc.image -> /boot/home/native-bake/haiku-ec2.raw and growing to 21474836480 bytes
+  ==> converting MBR to GPT
+  ==> verifying boot partition type GUID
+  Total free space is 2965437 sectors (1.4 GiB)
+  
+  Number  Start (sector)    End (sector)  Size       Code  Name
+     1            8192           73727   32.0 MiB    EF00  EFI system partition
+     2           73728        38985727   18.6 GiB    EB00  Haiku BFS
+  ==> /boot/home/native-bake/haiku-ec2.raw ready
+  Disk /boot/home/native-bake/haiku-ec2.raw: 41943040 sectors, 20.0 GiB
+  Sector size (logical): 512 bytes
+  Disk identifier (GUID): 241B63EC-450E-4DE4-BBEC-611D25AB0DDE
+  Partition table holds up to 128 entries
+  Main partition table begins at sector 2 and ends at sector 33
+  First usable sector is 34, last usable sector is 41943006
+  Partitions will be aligned on 2048-sector boundaries
+  Total free space is 2965437 sectors (1.4 GiB)
+  
+  Number  Start (sector)    End (sector)  Size       Code  Name
+     1            8192           73727   32.0 MiB    EF00  EFI system partition
+     2           73728        38985727   18.6 GiB    EB00  Haiku BFS
+  === 2026-12-18T20:36:22Z upload
+  Completed 40.0 MiB/20.0 GiB (37.3 MiB/s) with 1 file(s) remainingCompleted 96.0 MiB/20.0 GiB (46.0 MiB/s) with 1 file(s) remainingCompleted 224.0 MiB/20.0 GiB (71.4 MiB/s) with 1 file(s) remainingCompleted 336.0 MiB/20.0 GiB (80.1 MiB/s) with 1 file(s) remainingCompleted 448.0 MiB/20.0 GiB (85.5 MiB/s) with 1 file(s) remainingCompleted 592.0 MiB/20.0 GiB (91.3 MiB/s) with 1 file(s) remainingCompleted 688.0 MiB/20.0 GiB (90.8 MiB/s) with 1 file(s) remainingCompleted 840.0 MiB/20.0 GiB (96.8 MiB/s) with 1 file(s) remainingCompleted 944.0 MiB/20.0 GiB (96.8 MiB/s) with 1 file(s) remainingCompleted 1.0 GiB/20.0 GiB (94.8 MiB/s) with 1 file(s) remaining  Completed 1.2 GiB/20.0 GiB (100.1 MiB/s) with 1 file(s) remaining Completed 1.2 GiB/20.0 GiB (98.0 MiB/s) with 1 file(s) remaining  Completed 1.4 GiB/20.0 GiB (100.2 MiB/s) with 1 file(s) remaining Completed 1.5 GiB/20.0 GiB (99.8 MiB/s) with 1 file(s) remaining  Completed 1.6 GiB/20.0 GiB (102.2 MiB/s) with 1 file(s) remaining Completed 1.7 GiB/20.0 GiB (102.3 MiB/s) with 1 file(s) remaining Completed 1.8 GiB/20.0 GiB (100.6 MiB/s) with 1 file(s) remaining Completed 2.0 GiB/20.0 GiB (103.8 MiB/s) with 1 file(s) remaining Completed 2.0 GiB/20.0 GiB (101.5 MiB/s) with 1 file(s) remaining Completed 2.2 GiB/20.0 GiB (103.2 MiB/s) with 1 file(s) remaining Completed 2.3 GiB/20.0 GiB (103.3 MiB/s) with 1 file(s) remaining Completed 2.4 GiB/20.0 GiB (103.5 MiB/s) with 1 file(s) remaining Completed 2.5 GiB/20.0 GiB (104.6 MiB/s) with 1 file(s) remaining Completed 2.6 GiB/20.0 GiB (103.0 MiB/s) with 1 file(s) remaining Completed 2.7 GiB/20.0 GiB (104.3 MiB/s) with 1 file(s) remaining Completed 2.9 GiB/20.0 GiB (104.0 MiB/s) with 1 file(s) remaining Completed 3.0 GiB/20.0 GiB (103.8 MiB/s) with 1 file(s) remaining Completed 3.1 GiB/20.0 GiB (105.5 MiB/s) with 1 file(s) remaining Completed 3.2 GiB/20.0 GiB (104.7 MiB/s) with 1 file(s) remaining Completed 3.3 GiB/20.0 GiB (104.9 MiB/s) with 1 file(s) remaining Completed 3.4 GiB/20.0 GiB (105.3 MiB/s) with 1 file(s) remaining Completed 3.5 GiB/20.0 GiB (104.6 MiB/s) with 1 file(s) remaining Completed 3.7 GiB/20.0 GiB (105.0 MiB/s) with 1 file(s) remaining Completed 3.8 GiB/20.0 GiB (105.7 MiB/s) with 1 file(s) remaining Completed 3.9 GiB/20.0 GiB (105.0 MiB/s) with 1 file(s) remaining Completed 4.1 GiB/20.0 GiB (105.8 MiB/s) with 1 file(s) remaining Completed 4.1 GiB/20.0 GiB (105.0 MiB/s) with 1 file(s) remaining Completed 4.3 GiB/20.0 GiB (105.9 MiB/s) with 1 file(s) remaining Completed 4.4 GiB/20.0 GiB (105.0 MiB/s) with 1 file(s) remaining Completed 4.5 GiB/20.0 GiB (105.2 MiB/s) with 1 file(s) remaining Completed 4.6 GiB/20.0 GiB (105.7 MiB/s) with 1 file(s) remaining Completed 4.7 GiB/20.0 GiB (105.2 MiB/s) with 1 file(s) remaining Completed 4.8 GiB/20.0 GiB (105.8 MiB/s) with 1 file(s) remaining Completed 4.9 GiB/20.0 GiB (105.1 MiB/s) with 1 file(s) remaining Completed 5.0 GiB/20.0 GiB (105.8 MiB/s) with 1 file(s) remaining Completed 5.1 GiB/20.0 GiB (105.3 MiB/s) with 1 file(s) remaining Completed 5.2 GiB/20.0 GiB (105.3 MiB/s) with 1 file(s) remaining Completed 5.4 GiB/20.0 GiB (106.1 MiB/s) with 1 file(s) remaining Completed 5.5 GiB/20.0 GiB (105.6 MiB/s) with 1 file(s) remaining Completed 5.6 GiB/20.0 GiB (105.6 MiB/s) with 1 file(s) remaining Completed 5.7 GiB/20.0 GiB (105.4 MiB/s) with 1 file(s) remaining Completed 5.8 GiB/20.0 GiB (105.6 MiB/s) with 1 file(s) remaining Completed 5.9 GiB/20.0 GiB (105.6 MiB/s) with 1 file(s) remaining Completed 6.0 GiB/20.0 GiB (105.7 MiB/s) with 1 file(s) remaining Completed 6.2 GiB/20.0 GiB (106.1 MiB/s) with 1 file(s) remaining Completed 6.2 GiB/20.0 GiB (105.5 MiB/s) with 1 file(s) remaining Completed 6.4 GiB/20.0 GiB (105.9 MiB/s) with 1 file(s) remaining Completed 6.5 GiB/20.0 GiB (105.8 MiB/s) with 1 file(s) remaining Completed 6.6 GiB/20.0 GiB (105.9 MiB/s) with 1 file(s) remaining Completed 6.7 GiB/20.0 GiB (105.8 MiB/s) with 1 file(s) remaining Completed 6.8 GiB/20.0 GiB (105.6 MiB/s) with 1 file(s) remaining Completed 6.9 GiB/20.0 GiB (105.6 MiB/s) with 1 file(s) remaining Completed 7.0 GiB/20.0 GiB (105.7 MiB/s) with 1 file(s) remaining Completed 7.1 GiB/20.0 GiB (105.4 MiB/s) with 1 file(s) remaining Completed 7.3 GiB/20.0 GiB (106.0 MiB/s) with 1 file(s) remaining Completed 7.4 GiB/20.0 GiB (106.1 MiB/s) with 1 file(s) remaining Completed 7.5 GiB/20.0 GiB (105.8 MiB/s) with 1 file(s) remaining Completed 7.6 GiB/20.0 GiB (105.7 MiB/s) with 1 file(s) remaining Completed 7.7 GiB/20.0 GiB (105.8 MiB/s) with 1 file(s) remaining Completed 7.8 GiB/20.0 GiB (105.5 MiB/s) with 1 file(s) remaining Completed 7.9 GiB/20.0 GiB (105.5 MiB/s) with 1 file(s) remaining Completed 8.1 GiB/20.0 GiB (106.0 MiB/s) with 1 file(s) remaining Completed 8.2 GiB/20.0 GiB (105.9 MiB/s) with 1 file(s) remaining Completed 8.3 GiB/20.0 GiB (105.8 MiB/s) with 1 file(s) remaining Completed 8.4 GiB/20.0 GiB (105.8 MiB/s) with 1 file(s) remaining Completed 8.5 GiB/20.0 GiB (105.7 MiB/s) with 1 file(s) remaining Completed 8.6 GiB/20.0 GiB (105.8 MiB/s) with 1 file(s) remaining Completed 8.7 GiB/20.0 GiB (105.7 MiB/s) with 1 file(s) remaining Completed 8.8 GiB/20.0 GiB (106.0 MiB/s) with 1 file(s) remaining Completed 9.0 GiB/20.0 GiB (105.9 MiB/s) with 1 file(s) remaining Completed 9.1 GiB/20.0 GiB (105.9 MiB/s) with 1 file(s) remaining Completed 9.2 GiB/20.0 GiB (106.3 MiB/s) with 1 file(s) remaining Completed 9.3 GiB/20.0 GiB (106.0 MiB/s) with 1 file(s) remaining Completed 9.4 GiB/20.0 GiB (105.9 MiB/s) with 1 file(s) remaining Completed 9.5 GiB/20.0 GiB (106.1 MiB/s) with 1 file(s) remaining Completed 9.6 GiB/20.0 GiB (106.0 MiB/s) with 1 file(s) remaining Completed 9.8 GiB/20.0 GiB (106.2 MiB/s) with 1 file(s) remaining Completed 9.9 GiB/20.0 GiB (106.1 MiB/s) with 1 file(s) remaining Completed 10.0 GiB/20.0 GiB (106.4 MiB/s) with 1 file(s) remainingCompleted 10.1 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 10.2 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 10.4 GiB/20.0 GiB (106.7 MiB/s) with 1 file(s) remainingCompleted 10.4 GiB/20.0 GiB (106.4 MiB/s) with 1 file(s) remainingCompleted 10.6 GiB/20.0 GiB (106.4 MiB/s) with 1 file(s) remainingCompleted 10.7 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 10.8 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 10.9 GiB/20.0 GiB (106.7 MiB/s) with 1 file(s) remainingCompleted 11.0 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 11.2 GiB/20.0 GiB (106.9 MiB/s) with 1 file(s) remainingCompleted 11.2 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 11.4 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 11.5 GiB/20.0 GiB (106.8 MiB/s) with 1 file(s) remainingCompleted 11.6 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 11.7 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 11.8 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 12.0 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 12.1 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 12.2 GiB/20.0 GiB (106.3 MiB/s) with 1 file(s) remainingCompleted 12.3 GiB/20.0 GiB (106.7 MiB/s) with 1 file(s) remainingCompleted 12.4 GiB/20.0 GiB (106.4 MiB/s) with 1 file(s) remainingCompleted 12.5 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 12.6 GiB/20.0 GiB (106.6 MiB/s) with 1 file(s) remainingCompleted 12.8 GiB/20.0 GiB (106.6 MiB/s) with 1 file(s) remainingCompleted 12.9 GiB/20.0 GiB (106.6 MiB/s) with 1 file(s) remainingCompleted 13.0 GiB/20.0 GiB (106.5 MiB/s) with 1 file(s) remainingCompleted 13.1 GiB/20.0 GiB (106.6 MiB/s) with 1 file(s) remainingCompleted 13.2 GiB/20.0 GiB (106.6 MiB/s) with 1 file(s) remainingCompleted 13.4 GiB/20.0 GiB (106.8 MiB/s) with 1 file(s) remainingCompleted 13.5 GiB/20.0 GiB (106.8 MiB/s) with 1 file(s) remainingCompleted 13.6 GiB/20.0 GiB (106.9 MiB/s) with 1 file(s) remainingCompleted 13.7 GiB/20.0 GiB (106.9 MiB/s) with 1 file(s) remainingCompleted 13.8 GiB/20.0 GiB (106.8 MiB/s) with 1 file(s) remainingCompleted 14.0 GiB/20.0 GiB (107.0 MiB/s) with 1 file(s) remainingCompleted 14.1 GiB/20.0 GiB (107.1 MiB/s) with 1 file(s) remainingCompleted 14.2 GiB/20.0 GiB (107.1 MiB/s) with 1 file(s) remainingCompleted 14.3 GiB/20.0 GiB (107.1 MiB/s) with 1 file(s) remainingCompleted 14.5 GiB/20.0 GiB (107.3 MiB/s) with 1 file(s) remainingCompleted 14.5 GiB/20.0 GiB (107.1 MiB/s) with 1 file(s) remainingCompleted 14.7 GiB/20.0 GiB (107.3 MiB/s) with 1 file(s) remainingCompleted 14.8 GiB/20.0 GiB (107.5 MiB/s) with 1 file(s) remainingCompleted 14.9 GiB/20.0 GiB (107.3 MiB/s) with 1 file(s) remainingCompleted 15.0 GiB/20.0 GiB (107.4 MiB/s) with 1 file(s) remainingCompleted 15.2 GiB/20.0 GiB (107.6 MiB/s) with 1 file(s) remainingCompleted 15.3 GiB/20.0 GiB (107.4 MiB/s) with 1 file(s) remainingCompleted 15.4 GiB/20.0 GiB (107.8 MiB/s) with 1 file(s) remainingCompleted 15.5 GiB/20.0 GiB (107.7 MiB/s) with 1 file(s) remainingCompleted 15.6 GiB/20.0 GiB (107.6 MiB/s) with 1 file(s) remainingCompleted 15.7 GiB/20.0 GiB (107.7 MiB/s) with 1 file(s) remainingCompleted 15.9 GiB/20.0 GiB (107.8 MiB/s) with 1 file(s) remainingCompleted 16.0 GiB/20.0 GiB (107.7 MiB/s) with 1 file(s) remainingCompleted 16.1 GiB/20.0 GiB (107.7 MiB/s) with 1 file(s) remainingCompleted 16.2 GiB/20.0 GiB (107.6 MiB/s) with 1 file(s) remainingCompleted 16.3 GiB/20.0 GiB (107.7 MiB/s) with 1 file(s) remainingCompleted 16.4 GiB/20.0 GiB (107.7 MiB/s) with 1 file(s) remainingCompleted 16.5 GiB/20.0 GiB (107.9 MiB/s) with 1 file(s) remainingCompleted 16.6 GiB/20.0 GiB (107.7 MiB/s) with 1 file(s) remainingCompleted 16.8 GiB/20.0 GiB (107.9 MiB/s) with 1 file(s) remainingCompleted 16.9 GiB/20.0 GiB (107.9 MiB/s) with 1 file(s) remainingCompleted 17.0 GiB/20.0 GiB (107.9 MiB/s) with 1 file(s) remainingCompleted 17.1 GiB/20.0 GiB (108.1 MiB/s) with 1 file(s) remainingCompleted 17.2 GiB/20.0 GiB (108.1 MiB/s) with 1 file(s) remainingCompleted 17.3 GiB/20.0 GiB (108.0 MiB/s) with 1 file(s) remainingCompleted 17.5 GiB/20.0 GiB (108.2 MiB/s) with 1 file(s) remainingCompleted 17.6 GiB/20.0 GiB (108.1 MiB/s) with 1 file(s) remainingCompleted 17.7 GiB/20.0 GiB (108.2 MiB/s) with 1 file(s) remainingCompleted 17.8 GiB/20.0 GiB (108.2 MiB/s) with 1 file(s) remainingCompleted 18.0 GiB/20.0 GiB (108.3 MiB/s) with 1 file(s) remainingCompleted 18.1 GiB/20.0 GiB (108.1 MiB/s) with 1 file(s) remainingCompleted 18.2 GiB/20.0 GiB (108.3 MiB/s) with 1 file(s) remainingCompleted 18.3 GiB/20.0 GiB (108.2 MiB/s) with 1 file(s) remainingCompleted 18.4 GiB/20.0 GiB (108.1 MiB/s) with 1 file(s) remainingCompleted 18.6 GiB/20.0 GiB (108.4 MiB/s) with 1 file(s) remainingCompleted 18.7 GiB/20.0 GiB (108.3 MiB/s) with 1 file(s) remainingCompleted 18.8 GiB/20.0 GiB (108.2 MiB/s) with 1 file(s) remainingCompleted 18.9 GiB/20.0 GiB (108.3 MiB/s) with 1 file(s) remainingCompleted 19.0 GiB/20.0 GiB (108.3 MiB/s) with 1 file(s) remainingCompleted 19.1 GiB/20.0 GiB (108.3 MiB/s) with 1 file(s) remainingCompleted 19.2 GiB/20.0 GiB (108.4 MiB/s) with 1 file(s) remainingCompleted 19.4 GiB/20.0 GiB (108.3 MiB/s) with 1 file(s) remainingCompleted 19.5 GiB/20.0 GiB (108.4 MiB/s) with 1 file(s) remainingCompleted 19.6 GiB/20.0 GiB (108.4 MiB/s) with 1 file(s) remainingCompleted 19.7 GiB/20.0 GiB (108.5 MiB/s) with 1 file(s) remainingCompleted 19.8 GiB/20.0 GiB (108.4 MiB/s) with 1 file(s) remainingCompleted 20.0 GiB/20.0 GiB (108.5 MiB/s) with 1 file(s) remainingupload: ../../haiku-ec2.raw to s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.raw
+  Completed 5.8 KiB/5.8 KiB (76.5 KiB/s) with 1 file(s) remainingupload: ../../pool.etags to s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.pool.etags
+  Completed 2.4 KiB/2.4 KiB (35.8 KiB/s) with 1 file(s) remainingupload: ../../revendored.sha256 to s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.revendored.sha256
+  === 2026-12-18T20:39:35Z finished
+  NATIVE-BAKE-DONE s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.raw (21474836480 bytes)
+native-bake: native raw verified: s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.raw (21474836480 bytes); total 1176s
+native-bake: terminating i-0a21286bc97a3d277
+  shutting-down
+native-bake: reaped: i-0a21286bc97a3d277 (terminated)
+
+[Container] 2026/12/18 20:41:07.556364 Running command get() { sed -n "s/^$1=//p" "$HG_RESULT_FILE" | tail -n 1; }
+export RAW_S3_KEY="$(get RAW_S3_KEY)"
+export NATIVE_INSTANCE_ID="$(get NATIVE_INSTANCE_ID)"
+export BUILDER_AMI_ID="$(get BUILDER_AMI_ID)"
+export NATIVE_BAKE_SECS="$(get NATIVE_BAKE_SECS)"
+export NATIVE_TOTAL_SECS="$(get NATIVE_TOTAL_SECS)"
+export USERDATA_WATCHDOG="$(get USERDATA_WATCHDOG)"
+test -n "$RAW_S3_KEY" || { echo "the driver reported no RAW_S3_KEY" >&2; exit 1; }
+echo "native raw: s3://$WORK_BUCKET/$RAW_S3_KEY (bake ${NATIVE_BAKE_SECS}s, total ${NATIVE_TOTAL_SECS}s, builder $NATIVE_INSTANCE_ID from $BUILDER_AMI_ID)"
+
+native raw: s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.raw (bake 1074s, total 1176s, builder i-0a21286bc97a3d277 from ami-08d98825dd913c94c)
+
+[Container] 2026/12/18 20:41:07.599557 Phase complete: BUILD State: SUCCEEDED
+[Container] 2026/12/18 20:41:07.599589 Phase context status code:  Message: 
+[Container] 2026/12/18 20:41:07.633038 Entering phase POST_BUILD
+[Container] 2026/12/18 20:41:07.634176 Running command set +e
+rid="$(printf '%s' "${CODEBUILD_BUILD_ID:-}" | tr -c 'A-Za-z0-9._:/=+@-' '-')"
+[ -n "$rid" ] || { echo "no CODEBUILD_BUILD_ID; skipping the straggler sweep"; exit 0; }
+left=$(aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 describe-instances \
+  --filters "Name=tag:Name,Values=haiku-native-bake" "Name=tag:ephemeral,Values=true" \
+            "Name=tag:run-id,Values=$rid" \
+            "Name=instance-state-name,Values=running,pending,stopping,stopped" \
+  --query 'Reservations[].Instances[].InstanceId' --output text 2>/dev/null)
+if [ -n "$left" ]; then
+  echo "sweeping leaked native builders: $left"
+  aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 terminate-instances --instance-ids $left >/dev/null 2>&1
+fi
+exit 0
+
+
+[Container] 2026/12/18 20:41:08.556070 Phase complete: POST_BUILD State: SUCCEEDED
+[Container] 2026/12/18 20:41:08.556092 Phase context status code:  Message: 
+[Container] 2026/12/18 20:41:08.600592 Set report auto-discover timeout to 5 seconds
+[Container] 2026/12/18 20:41:08.600632 Expanding base directory path:  .
+[Container] 2026/12/18 20:41:08.602652 Assembling file list
+[Container] 2026/12/18 20:41:08.602665 Expanding .
+[Container] 2026/12/18 20:41:08.604699 Expanding file paths for base directory .
+[Container] 2026/12/18 20:41:08.604710 Assembling file list
+[Container] 2026/12/18 20:41:08.604712 Expanding **/*
+[Container] 2026/12/18 20:41:08.683422 Found 2 file(s)
+[Container] 2026/12/18 20:41:08.683473 Report auto-discover file discovery took 0.082881 seconds
+[Container] 2026/12/18 20:41:08.684056 Phase complete: UPLOAD_ARTIFACTS State: SUCCEEDED
+[Container] 2026/12/18 20:41:08.684072 Phase context status code:  Message: 

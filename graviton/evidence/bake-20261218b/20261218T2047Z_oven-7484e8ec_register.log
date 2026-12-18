@@ -1,0 +1,105 @@
+[Container] 2026/12/18 20:47:32.067452 Running on CodeBuild On-demand
+[Container] 2026/12/18 20:47:32.067468 Waiting for agent ping
+[Container] 2026/12/18 20:47:32.195696 Waiting for DOWNLOAD_SOURCE
+[Container] 2026/12/18 20:47:55.666448 Phase is DOWNLOAD_SOURCE
+[Container] 2026/12/18 20:47:55.773339 CODEBUILD_SRC_DIR=/codebuild/output/src591232340/src/codestar-connections.us-east-2.amazonaws.com/git-http/668984504585/us-east-2/3892c48a-3d86-47a7-ae4c-5563fa7b43aa/felipedbene/Haiku-Graviton
+[Container] 2026/12/18 20:47:55.773982 YAML location is /codebuild/output/src591232340/src/codestar-connections.us-east-2.amazonaws.com/git-http/668984504585/us-east-2/3892c48a-3d86-47a7-ae4c-5563fa7b43aa/felipedbene/Haiku-Graviton/graviton/pipeline/buildspecs/register-image.yml
+[Container] 2026/12/18 20:47:55.775624 Setting HTTP client timeout to higher timeout for S3 source
+[Container] 2026/12/18 20:47:55.775696 Processing environment variables
+[Container] 2026/12/18 20:47:55.835503 No runtime version selected in buildspec.
+[Container] 2026/12/18 20:47:55.880528 Moving to directory /codebuild/output/src591232340/src/codestar-connections.us-east-2.amazonaws.com/git-http/668984504585/us-east-2/3892c48a-3d86-47a7-ae4c-5563fa7b43aa/felipedbene/Haiku-Graviton
+[Container] 2026/12/18 20:47:55.880555 Cache is not defined in the buildspec
+[Container] 2026/12/18 20:47:55.909037 Skip cache due to: no paths specified to be cached
+[Container] 2026/12/18 20:47:55.909297 Registering with agent
+[Container] 2026/12/18 20:47:55.936170 Phases found in YAML: 2
+[Container] 2026/12/18 20:47:55.936188  INSTALL: 1 commands
+[Container] 2026/12/18 20:47:55.936191  BUILD: 8 commands
+[Container] 2026/12/18 20:47:55.936397 Phase complete: DOWNLOAD_SOURCE State: SUCCEEDED
+[Container] 2026/12/18 20:47:55.936411 Phase context status code:  Message: 
+[Container] 2026/12/18 20:47:56.016140 Entering phase INSTALL
+[Container] 2026/12/18 20:47:56.042573 Running command S5_VER=2.2.2
+curl -sSLf "https://github.com/peak/s5cmd/releases/download/v${S5_VER}/s5cmd_${S5_VER}_Linux-arm64.tar.gz" \
+  -o /tmp/s5cmd.tgz \
+  && tar -xzf /tmp/s5cmd.tgz -C /usr/local/bin s5cmd \
+  && chmod +x /usr/local/bin/s5cmd \
+  && s5cmd version \
+  || echo "s5cmd install failed (non-fatal); haiku-s3 falls back to aws s3 cp"
+
+v2.2.2-48f7e59
+
+[Container] 2026/12/18 20:47:56.363084 Phase complete: INSTALL State: SUCCEEDED
+[Container] 2026/12/18 20:47:56.363106 Phase context status code:  Message: 
+[Container] 2026/12/18 20:47:56.394822 Entering phase PRE_BUILD
+[Container] 2026/12/18 20:47:56.399062 Phase complete: PRE_BUILD State: SUCCEEDED
+[Container] 2026/12/18 20:47:56.399075 Phase context status code:  Message: 
+[Container] 2026/12/18 20:47:56.434374 Entering phase BUILD
+[Container] 2026/12/18 20:47:56.435169 Running command set -euo pipefail
+
+[Container] 2026/12/18 20:47:56.442456 Running command RAW_DIR="${CODEBUILD_SRC_DIR_RawImage:-$CODEBUILD_SRC_DIR}"
+
+[Container] 2026/12/18 20:47:56.449396 Running command export RAW_IMAGE="$RAW_DIR/haiku-ec2.raw"
+
+[Container] 2026/12/18 20:47:56.456489 Running command if [ -n "${RAW_S3_KEY:-}" ]; then
+  echo "registering the native raw already at s3://$WORK_BUCKET/$RAW_S3_KEY"
+else
+  test -f "$RAW_IMAGE" || { echo "raw image not found at $RAW_IMAGE" >&2; ls -l "$RAW_DIR" || true; exit 1; }
+fi
+
+registering the native raw already at s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.raw
+
+[Container] 2026/12/18 20:47:56.463587 Running command export AMI_ID_OUT=/tmp/ami_id
+
+[Container] 2026/12/18 20:47:56.470648 Running command bash "$CODEBUILD_SRC_DIR/graviton/pipeline/scripts/import-and-register.sh"
+==> native raw already uploaded by the native bake: s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797625262-haiku-oven-native-bake-2949db4c-2ded-45d1-9729-596260c32ea1.raw (no upload)
+==> ec2 import-snapshot (Format=raw)
+    import task: import-snap-60e84b4304739a15t
+==> waiting for import to complete
+    status=active snapshot=None 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=active snapshot=downloading/converting 
+    status=completed snapshot=snap-02ce9019155ba6c6e None
+    snapshot: snap-02ce9019155ba6c6e
+==> register-image (arm64/uefi/ena/hvm, root /dev/xvda)
+    AMI: ami-0729f8df76bc364e0
+==> tagging as candidate (canonical NOT set here)
+    bake-lane:       oven
+    haiku-revision:  hrev59996 (pinned; package-version line)
+    debeos-revision: debeos-r70982-g75805cc9b2 (HEAD-tracking)
+    source-commit: 75805cc9b27454d509892d65fbe4be8f59ccd56b
+    source-branch: unknown
+==> wrote AMI id to /tmp/ami_id
+
+[Container] 2026/12/18 20:55:43.909087 Running command export AMI_ID="$(cat /tmp/ami_id)"
+
+[Container] 2026/12/18 20:55:43.917432 Running command echo "Registered candidate AMI: $AMI_ID"
+
+Registered candidate AMI: ami-0729f8df76bc364e0
+
+[Container] 2026/12/18 20:55:43.938684 Phase complete: BUILD State: SUCCEEDED
+[Container] 2026/12/18 20:55:43.938700 Phase context status code:  Message: 
+[Container] 2026/12/18 20:55:43.985113 Entering phase POST_BUILD
+[Container] 2026/12/18 20:55:44.001294 Phase complete: POST_BUILD State: SUCCEEDED
+[Container] 2026/12/18 20:55:44.001312 Phase context status code:  Message: 
+[Container] 2026/12/18 20:55:44.042222 Set report auto-discover timeout to 5 seconds
+[Container] 2026/12/18 20:55:44.042266 Expanding base directory path:  .
+[Container] 2026/12/18 20:55:44.044271 Assembling file list
+[Container] 2026/12/18 20:55:44.044282 Expanding .
+[Container] 2026/12/18 20:55:44.046392 Expanding file paths for base directory .
+[Container] 2026/12/18 20:55:44.046408 Assembling file list
+[Container] 2026/12/18 20:55:44.046411 Expanding **/*
+[Container] 2026/12/18 20:55:44.107935 Found 2 file(s)
+[Container] 2026/12/18 20:55:44.107988 Report auto-discover file discovery took 0.065766 seconds
+[Container] 2026/12/18 20:55:44.108624 Phase complete: UPLOAD_ARTIFACTS State: SUCCEEDED
+[Container] 2026/12/18 20:55:44.108642 Phase context status code:  Message: 
