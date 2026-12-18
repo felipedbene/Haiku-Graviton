@@ -1,0 +1,7 @@
+Source	GitHub_Source	Succeeded	2026-12-18T20:20:16.649000+00:00	2026-12-18T20:20:19.937000+00:00	75805cc9b27454d509892d65fbe4be8f59ccd56b
+Build	CrossBuild_minimum_mmc	Succeeded	2026-12-18T20:20:20.464000+00:00	2026-12-18T20:28:30.763000+00:00	haiku-oven-cross-build:0b0b96c0-9cfa-4c1b-98e8-355b2d434592
+Build	NativeBake_minimum_mmc	Succeeded	2026-12-18T20:20:20.772000+00:00	2026-12-18T20:41:16.801000+00:00	haiku-oven-native-bake:2949db4c-2ded-45d1-9729-596260c32ea1
+Parity	Native_vs_CodeBuild_Parity	Succeeded	2026-12-18T20:41:17.322000+00:00	2026-12-18T20:47:25.470000+00:00	haiku-oven-native-parity:7826605c-7498-4336-9388-4d299431dee4
+Register	Import_and_Register	Succeeded	2026-12-18T20:47:25.921000+00:00	2026-12-18T20:56:06.818000+00:00	haiku-oven-register:eef5b81a-0a75-4900-a12d-38de20e1f2dd
+Test	Hardware_Perf_Gate	Succeeded	2026-12-18T20:56:07.355000+00:00	2026-12-18T21:00:13.349000+00:00	haiku-oven-perf-test:df1c9999-a635-4d16-a1a5-0c5ecc310960
+Succeeded	75805cc9b27454d509892d65fbe4be8f59ccd56b
