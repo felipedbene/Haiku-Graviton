@@ -1,0 +1,8 @@
+fixH
+rc=0
+round 0: clean (27811 reads)
+round 1: clean (26684 reads)
+round 2: clean (28061 reads)
+round 3: clean (28497 reads)
+round 4: clean (26911 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 8, size 256 MiB, readers 2, poison 256 MiB, hog 0 MiB; 0 words leaked, 0 poison, 137964 reads, 41 mmap retries, 697480 pages evicted)

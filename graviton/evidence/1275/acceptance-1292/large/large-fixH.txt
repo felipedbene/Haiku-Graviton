@@ -1,0 +1,13 @@
+== box large (i-00051fd62599f4bc8), arm fixH: kernel fixH, bfs fixH
+fixH
+66ddc52e19ed3afd
+69eb792103adeb95
+hrev59996 Dec 17 2026 23:03:37
+2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+3863220224 bytes free      (used/max  292352000 / 4155572224)
+== [rg8-evict-p2048] ./readgap1275 /boot/home/t1275 5 256 2 8 2048 0 1 2>&1 | grep -v "^LEAK at|^BAD WORD" | tail -n 4
+round 2: clean (27403 reads)
+round 3: clean (26592 reads)
+round 4: clean (26714 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 8, size 256 MiB, readers 2, poison 2048 MiB, hog 0 MiB; 0 words leaked, 0 poison, 134448 reads, 10 mmap retries, 701985 pages evicted)
+   (ssm rc=0, 439 s)

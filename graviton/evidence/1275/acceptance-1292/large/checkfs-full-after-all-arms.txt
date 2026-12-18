@@ -1,0 +1,20 @@
+     1150 nodes processed
+     1200 nodes processed
+     1250 nodes processed
+     1300 nodes processed
+     1350 nodes processed
+     1400 nodes processed
+        1438 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	80378 blocks could be freed
+
+	files		758
+	directories	514
+	attributes	81
+	attr. dirs	39
+	indices		46
+
+	direct block runs		1216 (1.75 GiB)
+	indirect block runs		19 (in 1 array blocks, 2.37 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)

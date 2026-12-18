@@ -1,59 +1,96 @@
-# PR #1292 acceptance: the bitmap-off gate (stopped)
+# PR #1292 acceptance: bitmap gate (test-only eviction hook) and the full plan
 
-The run was on 2026-12-17 in us-east-2, on AMI ami-0301c8dd88ca14cbf (hrev59996). It used three boxes, all now terminated:
+The runs were on 2026-12-17/18 in us-east-2, on AMI ami-0301c8dd88ca14cbf (hrev59996). All boxes are terminated.
 
-| Box | Instance | RAM | CPUs |
-|---|---|---|---|
-| c9g.large | i-0aa605b92ea496fef | 4 GiB | 2 |
-| c9g.medium | i-07a409495db87ea91 | 2 GiB | 1 |
-| c9g.metal-48xl | i-0a673b07b2a466b70 | 384 GiB | 192 |
+| Box | Instance | RAM | CPUs | Used for |
+|---|---|---|---|---|
+| c9g.large | i-00051fd62599f4bc8 | 4 GiB | 2 | gate, full plan, mutations |
+| c9g.medium | i-02db54cdc5f4a6ae0 | 2 GiB | 1 | gate |
+| c9g.metal-48xl | i-0ec1c6466eee2922b | 384 GiB | 192 | full plan, double mutation |
 
-The delta review (https://github.com/felipedbene/Haiku-Graviton/pull/1292#pullrequestreview-6400749023) set a hard gate: `readgap1275` mode 8, run under a memory hog, must **fail** with the write-back bitmap stubbed out, on c9g.large and on a small-RAM box. **It did not fail on either box**, so the run stopped there, before the other arms and tests.
+The logs are under [acceptance-1292/](acceptance-1292/). Every arm log starts with the hashes of `/boot/system/kernel_arm64` and of the bfs add-on as loaded after the reboot. The driver scripts that ran each step in its own `ssm-run` are in [acceptance-1292/driver/](acceptance-1292/driver/). No arm hit KDL, so no consoles are kept.
 
 ## Arms
 | Arm | kernel_arm64 | bfs |
 |---|---|---|
-| fix | `f02697eaf26b…` (built from `aa1e472309`: the PR at `2a92a60fb8`, with #1290 `f66d9cc12e` and #1289 `d19dd18f09` merged locally, never pushed) | `b61fb1ea3c6f…` |
-| bitmap-off | fix | `ca5ddf2f7f9b…`: fix plus [mut-bitmapoff-1292.diff](mut-bitmapoff-1292.diff), where `NoteWrittenBack()` returns at once |
-| hooks-off | fix | `5ce907f407d2…`: fix plus [mut-hooksoff-1292.diff](mut-hooksoff-1292.diff), where `TranslateForRead()` is plain `file_map_translate()` |
+| trunk | `c1f1292ec2f1…` | `ad4b0872ec55…` |
+| fix | `f02697eaf26b…`: the PR, with #1290 `f66d9cc12e` and #1289 `d19dd18f09` merged locally (never pushed) | `b61fb1ea3c6f…` |
+| double | fix | `85a20c4d1d9e…`: fix plus [mut-double-1292.diff](mut-double-1292.diff) (no short-write shrink, no abort reset) |
+| hooks-off | fix | `5ce907f407d2…`: fix plus [mut-hooksoff-1292.diff](mut-hooksoff-1292.diff) (`TranslateForRead()` is plain `file_map_translate()`) |
+| fixH | `66ddc52e19ed…`: fix plus the test hook | `69eb792103ad…`: fix plus the test hook |
+| bitmap-offH | fixH | `8ac762a381e3…`: fixH plus [mut-bitmapoff-1292.diff](mut-bitmapoff-1292.diff) (`NoteWrittenBack()` returns at once) |
+| hooks-offH | fixH | `54379576fdf8…`: fixH plus mut-hooksoff |
 
-[mut-double-1292.diff](mut-double-1292.diff) (no short-write shrink and no abort reset) was built as `85a20c4d1d9e…`, but never booted. The arm goes into the system package with [repack-1292.sh](repack-1292.sh), the method of graviton/evidence/1167 and 1279. After each reboot, the box printed the hashes of `/boot/system/kernel_arm64` and of the bfs add-on, and they matched the arm.
+The arm goes into the system package with [repack-1292.sh](repack-1292.sh), the method of graviton/evidence/1167 and 1279.
 
-## Gate runs (bitmap-off arm)
-Arguments: `readgap1275 <dir> <rounds> <size-MiB> 2 8 <poison-MiB = size> <hog-MiB>`. The `readgap1275.c` version is its sha256 prefix.
+## The test hook is test-only
+[test-evict-1292.diff](test-evict-1292.diff) is applied only to the H kernels above. It is never committed to `src/` and does not ship. It adds:
+- `file_cache_test_evict(cache, offset, size)` in `file_cache.cpp`. It writes back the modified pages in the range, then frees every page of the range that is now clean and not busy or wired, unmapping it first.
+- bfs ioctl `14292` (root only). It calls that function for the file's cache on an `off_t[2]` range and returns the number of pages freed.
 
-| Box | readgap1275.c | Size | Hog | Lowest free memory seen during the run | Result |
+`readgap1275 ... 8 <poison> 0 1` (the eighth argument is `evict`) starts an evictor thread. While the copy runs, it calls the ioctl in a loop on `[start of the current 1 MiB chunk, copy position)`, so the part of the chunk already copied is written back and evicted before the chunk ends. This is the window that the bitmap closes and that memory pressure alone could not reach (see "Earlier attempt" below).
+
+## Gate (readgap1275 `ace745de`, mode 8, 256 MiB, 2 readers, evict on)
+| Box | Arm | Poison MiB | Result | Pages evicted | Log |
 |---|---|---|---|---|---|
-| c9g.large | 73c480e6 | 512 MiB | 2560 MiB | (not sampled) | 0 of 3 rounds failed |
-| c9g.large | 618aa6c0 | 256 MiB | 3200 MiB | 218 MB free, 216 MB cached | 0 of 3 |
-| c9g.large | 618aa6c0 | 256 MiB | 3450 MiB | 24 MB free, 22 MB cached; console `low resource pages: critical` | 0 of 4 (13,257,002 reads) |
-| c9g.large | 618aa6c0 | 256 MiB | 3550 MiB | the box stopped answering SSM; the test waited on memory and was killed, then the box was rebooted | no result |
-| c9g.large | 8991d935 | 256 MiB | 3400 MiB | | 0 of 6 (86,647,176 reads) |
-| c9g.medium | 618aa6c0 | 128 MiB | 1100 MiB | 474 MB free | 0 of 4 |
-| c9g.medium | 618aa6c0 | 128 MiB | 1350 MiB | 192 MB free | 0 of 4 |
-| c9g.medium | 8991d935 | 128 MiB | 1500 MiB | 115 MB free, 113 MB cached | 0 of 4 (9,090,062 reads) |
+| c9g.large | bitmap-offH | 256 | **FAIL** 5/5, 5,693,952 zero words (e.g. first at 10612736 = 0x0) | 4,380,425 | [gate-large-bitmapoffH.txt](acceptance-1292/gate/gate-large-bitmapoffH.txt) |
+| c9g.medium | bitmap-offH | 256 | **FAIL** 5/5, 41,420,288 zero words | 11,675,963 | [gate-medium-bitmapoffH.txt](acceptance-1292/gate/gate-medium-bitmapoffH.txt) |
+| c9g.large | fixH | 256 | PASS 0/5 (138,901 reads) | 704,718 | [gate-large-fixH.txt](acceptance-1292/gate/gate-large-fixH.txt) |
+| c9g.large | fixH | 2048 | PASS 0/5 (134,448 reads) | 701,985 | [large-fixH.txt](acceptance-1292/large/large-fixH.txt) |
+| c9g.medium | fixH | 256 | PASS 0/5 (137,964 reads) | 697,480 | [gate-medium-fixH.txt](acceptance-1292/gate/gate-medium-fixH.txt) |
+| c9g.medium | hooks-offH | 256 | **FAIL** 5/5, 81,920 poison words | 1,320 | [gate-medium-hooksoffH.txt](acceptance-1292/gate/gate-medium-hooksoffH.txt) |
+| c9g.large | hooks-offH | 256 | 0/10: no poison block was reused on this box | 115,410 | [gate-large-hooksoffH-p256.txt](acceptance-1292/gate/gate-large-hooksoffH-p256.txt) |
+| c9g.large | hooks-offH | 2048 | **FAIL** 3/3, 49,152 poison words | 2,311 | [gate-large-hooksoffH-p2048.txt](acceptance-1292/gate/gate-large-hooksoffH-p2048.txt) |
 
-Changes to the test between versions:
-- `618aa6c0`: mode 8 readers read a 2 MiB window around the highest data they have seen, instead of the upper half of the file. A failed `mmap()` is retried instead of ending the reader.
-- `8991d935` (the version committed here): under a hog, mode 8 copies from a mapping of a separate, synced file of the data. The copy then faults its source in from disk as it goes, which slows each 1 MiB chunk down.
+The gate holds on both boxes: bitmap-off fails, the fix passes, hooks-off fails.
 
-## Positive control (hooks-off arm, c9g.medium, `8991d935`, 128 MiB, hog 1500 MiB)
-```
-LEAK at 1310736: 0x000a00120000330c
-round 0: LEAK 299201 words (0 poison) in 3301209 reads, first at 1310736 = 0x000a00120000330c
-round 1: clean (1975097 reads)
-readgap1275: 1 of 2 rounds leaked stale data or read zeros early (mode 8, size 128 MiB, readers 2, poison 128 MiB, hog 1500 MiB; 299201 words leaked, 0 poison, 5276306 reads, 0 mmap retries)
-```
-Mode 8 with the hog does catch a kernel whose page-ins read the disk. It does not catch the bitmap-off kernel.
+## Full plan (readgap 5 rounds of 256 MiB, poison 1024 MiB; mode 7 has 10 rounds)
+Rounds that leaked stale data or read zeros early:
 
-## Why bitmap-off survives (analysis, not measured)
-The bitmap matters only for a page of the chunk being copied that write-back has cleaned and that is then evicted before the chunk ends. Two things make that unlikely:
-- **The file is mapped.** The file cache's own synchronous write-back in `reserve_pages()` (`file_cache.cpp:302-321`) runs only for a cache with no areas, and mode 8's readers map the file. So the copied pages are cleaned only by the page writer, in modified-queue order.
-- **Eviction is oldest first.** A clean unmapped page goes to the tail of the cached queue, and allocation takes the oldest cached pages first. The current chunk's pages are the newest, so they are evicted only after every older cached page of the file is gone. Even at 22 MB cached on the large box, that is about 20 chunks of headroom.
+| Test | large trunk | large fix (run 1 / run 2) | metal trunk | metal fix | large hooks-off (3 rounds) |
+|---|---|---|---|---|---|
+| rg0 gap | **5/5** | 0/5 / 0/5 | 0/5 | 0/5 | 0/3 |
+| rg1 extend | **5/5** | 0/5 / 0/5 | **5/5** | 0/5 | 0/3 |
+| rg2 mmap | **1/5** | 0/5 / 0/5 | 0/5 | 0/5 | **2/3** |
+| rg3 ftrunc | 0/5 | 0/5 / 0/5 | 0/5 | 0/5 | 0/3 |
+| rg4 regrow | 0/5 | 0/5 / 0/5 | 0/5 | 0/5 | 0/3 |
+| rg5 mmap+ftrunc | 0/5 | 0/5 / 0/5 | 0/5 | 0/5 | **2/3** |
+| rg6 pwrite+map | 0/5 | 0/5 / 0/5 | 0/5 | 0/5 | **2/3** |
+| rg7 signal (short writes, tail) | **10/10** (87,719,936 tail words) | 0/10 / 0/10 | **10/10** (100,466,688) | 0/10 | 0/5 |
+| rg8 mmap extend | 0/5 | 0/5 / 0/5 | 0/5 | 0/5 | **3/3** |
+| cacherace1279 unmapped 256 | PASS | PASS / PASS | PASS | PASS | |
+| pwrite1146 16 threads x 30 | 0 lost | 0 / 0 | 0 | 0 | |
+| pwrite1146 10 x 8 MiB x 5 | 0 lost | 0 / 0 | 0 | 0 | |
+| abortgrow1275 run, reboot, check | **run FAIL** (read of the empty file returned 1 MiB), check PASS | PASS, PASS / PASS, PASS | **run FAIL**, check PASS | PASS, PASS | |
 
-A clean mapped page is stolen only after the page daemon ages it, and that takes passes far longer than one 1 MiB chunk.
+Double mutation: rg7 **9/10** on large and **6/10** on metal, and `abortgrow1275 run` **FAIL** on both. Both catches are lost when the short-write shrink and the abort reset are removed ([large-double.txt](acceptance-1292/large/large-double.txt), [metal-double.txt](acceptance-1292/metal/metal-double.txt)).
 
-So no workload here could show the bitmap-off kernel failing. That does not show the bitmap is unnecessary: the window it closes is real, it is only out of reach of this test.
+Logs: [large-trunk](acceptance-1292/large/large-trunk.txt), [large-fix](acceptance-1292/large/large-fix.txt), [large2-fix](acceptance-1292/large/large2-fix.txt), [large-hooksoff](acceptance-1292/large/large-hooksoff.txt), [large-double](acceptance-1292/large/large-double.txt), [metal-trunk](acceptance-1292/metal/metal-trunk.txt), [metal-fix](acceptance-1292/metal/metal-fix.txt).
 
-## Not run
-Everything else in the plan was not run: trunk, fix, hooks-off on modes 0-7, the double mutation, abortgrow with a reboot, cacherace, pwrite1146 and append throughput, preadbench, checkfs, and the metal box (set up, never repacked).
+## checkfs
+The first runs kept only the last three lines of `checkfs -c`, which leave out the error counts. A full `checkfs -c` after all large arms reported `0 blocks not allocated, 0 blocks already set, 80378 blocks could be freed`. That count cannot be attributed to one arm. The volume was then repaired with `checkfs /boot`, and the next `checkfs -c` reported 0. The fix arm's whole plan was then run again ("run 2", [large2-fix.txt](acceptance-1292/large/large2-fix.txt)) with the counts kept. Before and after, it reported `0 not allocated, 0 already set, 10049 could be freed`, so the fix's plan added no free-able or misallocated blocks. The 10049 were already there after the repack and reboot.
+
+## Throughput (dd from /dev/zero, three runs each, MB/s)
+| Test | large trunk | large fix (run 1 / run 2) | metal trunk | metal fix |
+|---|---|---|---|---|
+| append 1 MiB x 2048 | 107, 75.7, 107 | 102, 77.1, 19.3 / 103, 74.9, 104 | 106, 75.0, 106 | 118, 75.2, 118 |
+| append 8 MiB x 256 | 77.0, **8.3**, 77.3 | 77.5, **2.9**, 77.1 / 75.8, **3.5**, 76.2 | 74.9, **8.2**, **8.1** | 75.0, **3.6**, 75.1 |
+| append 4 KiB x 131072 | 56.3, 57.2, 65.1 | 67.5, 72.5, 65.9 / 76.8, 61.9, 66.7 | 77.8, 71.7, 66.1 | 69.4, 74.5, 91.5 |
+
+The second 8 MiB run (rm of the 2 GiB file, then the same dd again) stalls on both kernels. On trunk it takes about 260 s. On the fix it takes 600-740 s in all three samples. **This is a regression in that slow case.** Normal runs are the same on both kernels. The cause is measured in "Append stall" below.
+
+preadbench1275 (1,000,000 cached 4 KiB preads, ns/call):
+
+| | large trunk | large fix (run 1 / run 2) | metal trunk | metal fix |
+|---|---|---|---|---|
+| alone | 1051, 1053, 2551 | 1078, 2626, 1571 / 2583, 1629, 1093 | 2357, 1065, 916 | 954, 2185, 955 |
+| with appender (ns/call, appends) | 4656 (24,964), 6057 (40,508), 5087 (38,792) | 26278 (215,863), 13300 (109,593), 19023 (160,212) / 29424 (249,348), 19805 (169,211), 11779 (105,731) | 2968 (26,770), 3351 (55,824), 2489 (46,775) | 28745 (476,239), 2184 (87,064), 5171 (151,360) |
+
+Alone, the read cost is the same. With an appender, a read on the fix costs more, but the appender makes 3 to 10 times more appends in the same run, so the two runs do not do the same work.
+
+## Earlier attempt: memory pressure without the hook (2026-12-17, readgap1275 `618aa6c0` and `8991d935`)
+With a memory hog instead of the hook, bitmap-off did not fail on either box: 0 of 3-6 rounds on c9g.large with hogs of 2560-3450 MiB (down to 24 MB free), and 0 of 4 on c9g.medium with hogs of 1100-1500 MiB. A hooks-off control did fail (1 of 2 rounds, 299,201 stale words), so the test could see page-ins from the disk. Two things put the window out of reach of memory pressure:
+- The file is mapped, so `reserve_pages()` skips its synchronous write-back (`file_cache.cpp:302-321`).
+- The cached and modified queues are oldest first, and the chunk being copied is the newest.
+
+That is why the test hook was added.

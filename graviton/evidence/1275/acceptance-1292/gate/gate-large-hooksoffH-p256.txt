@@ -1,0 +1,12 @@
+hooksoffH
+  Free Blocks:   35.8 GiB (18759676 blocks)
+   Free Nodes: 0
+rc=0
+round 3: clean (12923501 reads)
+round 4: clean (13030078 reads)
+round 5: clean (13364453 reads)
+round 6: clean (14051109 reads)
+round 7: clean (13661764 reads)
+round 8: clean (13330904 reads)
+round 9: clean (12862718 reads)
+readgap1275: 0 of 10 rounds leaked stale data or read zeros early (mode 8, size 256 MiB, readers 2, poison 256 MiB, hog 0 MiB; 0 words leaked, 0 poison, 133168392 reads, 24 mmap retries, 115410 pages evicted)

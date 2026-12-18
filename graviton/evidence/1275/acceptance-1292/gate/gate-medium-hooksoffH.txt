@@ -1,0 +1,10 @@
+hooksoffH
+rc=1
+round 2: LEAK 16384 words (16384 poison) in 433 reads, first at 851968 = 0xb0150000a4d64000
+LEAK at 851968: 0xb0150000a4d64000 (poison)
+LEAK at 1310720: 0xb0150000a4d12000 (poison)
+round 3: LEAK 16384 words (16384 poison) in 85 reads, first at 1310720 = 0xb0150000a4d12000
+LEAK at 851968: 0xb0150000a4d64000 (poison)
+LEAK at 1310720: 0xb0150000a4d12000 (poison)
+round 4: LEAK 16384 words (16384 poison) in 413 reads, first at 851968 = 0xb0150000a4d64000
+readgap1275: 5 of 5 rounds leaked stale data or read zeros early (mode 8, size 256 MiB, readers 2, poison 256 MiB, hog 0 MiB; 81920 words leaked, 81920 poison, 1227 reads, 51 mmap retries, 1320 pages evicted)
