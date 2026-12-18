@@ -1,0 +1,62 @@
+1287log: do_cache_io copy page removed by truncate 1
+1287log: do_cache_io copy page removed by truncate 2
+1287log: do_cache_io copy page removed by truncate 3
+1287log: do_cache_io copy page removed by truncate 4
+1287log: do_cache_io copy page removed by truncate 5
+1287log: do_cache_io copy page removed by truncate 6
+1287log: do_cache_io copy page removed by truncate 7
+1287log: do_cache_io copy page removed by truncate 8
+1287log: do_cache_io copy page removed by truncate 9
+1287log: do_cache_io copy page removed by truncate 10
+1287log: do_cache_io copy page removed by truncate 11
+1287log: do_cache_io copy page removed by truncate 12
+1287log: do_cache_io copy page removed by truncate 13
+1287log: do_cache_io copy page removed by truncate 14
+1287log: do_cache_io copy page removed by truncate 15
+1287log: do_cache_io copy page removed by truncate 16
+1287log: do_cache_io copy page removed by truncate 17
+1287log: do_cache_io copy page removed by truncate 18
+1287log: do_cache_io copy page removed by truncate 19
+1287log: do_cache_io copy page removed by truncate 20
+1287log: do_cache_io copy page removed by truncate 21
+1287log: do_cache_io copy page removed by truncate 22
+1287log: do_cache_io copy page removed by truncate 23
+1287log: do_cache_io copy page removed by truncate 24
+1287log: do_cache_io copy page removed by truncate 25
+1287log: do_cache_io copy page removed by truncate 26
+1287log: do_cache_io copy page removed by truncate 27
+1287log: do_cache_io copy page removed by truncate 28
+1287log: do_cache_io copy page removed by truncate 29
+1287log: do_cache_io copy page removed by truncate 30
+1287log: do_cache_io copy page removed by truncate 31
+1287log: do_cache_io copy page removed by truncate 32
+1287log: do_cache_io copy page removed by truncate 33
+1287log: do_cache_io copy page removed by truncate 34
+1287log: do_cache_io copy page removed by truncate 35
+1287log: do_cache_io copy page removed by truncate 36
+1287log: do_cache_io copy page removed by truncate 37
+1287log: do_cache_io copy page removed by truncate 38
+1287log: do_cache_io copy page removed by truncate 39
+1287log: do_cache_io copy page removed by truncate 40
+1287log: do_cache_io copy page removed by truncate 41
+1287log: do_cache_io copy page removed by truncate 42
+1287log: do_cache_io copy page removed by truncate 43
+1287log: do_cache_io copy page removed by truncate 44
+1287log: do_cache_io copy page removed by truncate 45
+1287log: do_cache_io copy page removed by truncate 46
+1287log: do_cache_io copy page removed by truncate 47
+1287log: do_cache_io copy page removed by truncate 48
+1287log: do_cache_io copy page removed by truncate 49
+1287log: do_cache_io copy page removed by truncate 50
+1287log: do_cache_io copy page removed by truncate 100
+1287log: do_cache_io copy page removed by truncate 200
+1287log: do_cache_io copy page removed by truncate 300
+1287log: do_cache_io copy page removed by truncate 400
+1287log: do_cache_io copy page removed by truncate 500
+1287log: do_cache_io copy page removed by truncate 600
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffff000000171aa4
+PANIC: unhandled error! FAR=9d29f795e0 ELR=150246ee0e4 ESR=be000411
+PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffff000000171604
+PANIC: ASSERT FAILED (../headers/private/kernel/vm/VMCache.h:409): !orphaned || fWiredCount > 0
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0
+PANIC: ASSERT FAILED (../src/system/kernel/vm/VMCache.cpp:1140): page->WiredCount() == 0

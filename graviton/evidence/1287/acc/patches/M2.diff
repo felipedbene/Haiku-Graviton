@@ -1,0 +1,13 @@
+diff --git a/src/system/kernel/vm/vm.cpp b/src/system/kernel/vm/vm.cpp
+index 179d8a5f3e..e6847c8f45 100644
+--- a/src/system/kernel/vm/vm.cpp
++++ b/src/system/kernel/vm/vm.cpp
+@@ -3974,7 +3974,7 @@ fault_get_page(PageFaultContext& context)
+ 			// wait for this page in VMCache::_FreePageRange(), or the two
+ 			// deadlock (issue 1287). busy_io lets the truncate remove the
+ 			// page instead; we free it below.
+-			const bool removable = cache->type == CACHE_TYPE_VNODE;
++			const bool removable = false;
+ 			page->busy_io = removable;
+ 			DEBUG_PAGE_ACCESS_END(page);
+ 
