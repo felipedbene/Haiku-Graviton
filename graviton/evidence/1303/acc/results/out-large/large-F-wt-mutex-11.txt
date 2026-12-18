@@ -1,0 +1,24 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797582728 cmd: ./wiredtrunc1282 mutex /boot/home/t1303/d 20
+wiredtrunc1282 mutex, 20 rounds
+round 1 ok (pthread_mutex_timedlock: Operation timed out)
+round 2 ok (pthread_mutex_timedlock: Operation timed out)
+round 3 ok (pthread_mutex_timedlock: Operation timed out)
+round 4 ok (pthread_mutex_timedlock: Operation timed out)
+round 5 ok (pthread_mutex_timedlock: Operation timed out)
+round 6 ok (pthread_mutex_timedlock: Operation timed out)
+round 7 ok (pthread_mutex_timedlock: Operation timed out)
+round 8 ok (pthread_mutex_timedlock: Operation timed out)
+round 9 ok (pthread_mutex_timedlock: Operation timed out)
+round 10 ok (pthread_mutex_timedlock: Operation timed out)
+round 11 ok (pthread_mutex_timedlock: Operation timed out)
+round 12 ok (pthread_mutex_timedlock: Operation timed out)
+round 13 ok (pthread_mutex_timedlock: Operation timed out)
+round 14 ok (pthread_mutex_timedlock: Operation timed out)
+round 15 ok (pthread_mutex_timedlock: Operation timed out)
+round 16 ok (pthread_mutex_timedlock: Operation timed out)
+round 17 ok (pthread_mutex_timedlock: Operation timed out)
+round 18 ok (pthread_mutex_timedlock: Operation timed out)
+round 19 ok (pthread_mutex_timedlock: Operation timed out)
+round 20 ok (pthread_mutex_timedlock: Operation timed out)
+mutex: 20 rounds ok
+DONE rc=0 end 1797582734

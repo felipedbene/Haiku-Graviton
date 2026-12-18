@@ -1,0 +1,7 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797582646 cmd: sh unmount1303.sh /boot/home
+device /dev/disk/virtual/files/3/raw"
+mkfs: Failed to get disk device for path /dev/disk/virtual/files/3/raw": No such file or directory
+mount: No such file or directory
+FAIL unmount: mount
+Unregistered file disk device for file "/boot/home/unmount1303.img" (ID: 3)
+DONE rc=1 end 1797582655

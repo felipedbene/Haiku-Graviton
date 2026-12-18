@@ -1,0 +1,7 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797582766 cmd: ./wiredtrunc1282 pwrite /boot/home/t1303/d 300
+wiredtrunc1282 pwrite, 300 rounds
+round 100 ok (writes 160, short 21, errors 2)
+round 200 ok (writes 288, short 43, errors 8)
+round 300 ok (writes 454, short 70, errors 11)
+pwrite: 300 rounds ok, writes 456
+DONE rc=0 end 1797582795

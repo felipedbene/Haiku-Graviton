@@ -1,0 +1,15 @@
+# checkfs -c /boot on c9g.large, arm F (kernel 010e8481be4f4cad), after all F tests, ~08:47 UTC.
+# Transcribed from the ssm-run output: the file it was tee'd to was overwritten by the
+# later unmount1303 rerun, and the box is terminated.
+        1560 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	30128 blocks could be freed
+	files		825
+	directories	569
+	attributes	81
+	attr. dirs	39
+	indices		46
+	direct block runs		1310 (2.69 GiB)
+	indirect block runs		28 (in 2 array blocks, 2.37 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)

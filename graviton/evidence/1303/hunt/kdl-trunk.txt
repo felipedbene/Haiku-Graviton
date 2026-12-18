@@ -1,0 +1,582 @@
+06:41:52.492 USER: pwjournal1303: write() in progress 10.2 s, threads: 7 8 21 writer 347
+06:41:52.545 Welcome to Kernel Debugging Land...
+06:41:52.545 revision: 
+06:41:52.545 Thread 349 "pwjournal1303 pthread" running on CPU 0
+06:41:52.545 kdebug> 
+# kdlc send page_writer_quota
+06:41:55.691 page_writer_quota
+06:41:55.719   queue "/dev/disk/nvme/0/raw" (0xffff0000dd197d00), writer thread 21
+06:41:55.734     pages queued          : 47888
+06:41:55.756     per-page estimate     : 68 us  (decaying average)
+06:41:55.796     estimated drain       : 3256384 us  vs local quota 3000000 us   <-- OVER
+06:41:55.848   queue "default" (0xffff00000033cf20), writer thread 7
+06:41:55.848     pages queued          : 0
+06:41:55.900     per-page estimate     : 0 us  (decaying average)
+06:41:55.900     estimated drain       : 0 us  vs local quota 3000000 us
+06:41:55.900 
+06:41:55.900 system-wide:
+06:41:55.942   global modified count   : 47888 pages
+06:41:55.942   global dirty limit      : 126818 of 1014544 pages  (1/8 of RAM)
+06:41:55.994   global estimated drain  : 3256384 us  (reported only, no longer gates)
+06:41:55.994   quota waits             : 2680
+06:41:55.994   quota wait timeouts     : 2  (bound 5000000 us)
+06:41:56.047   total time waiting      : 47950477 us
+06:41:56.047   longest single wait     : 5000011 us
+06:41:56.047 kdebug> 
+# kdlc send vnodes 3 | grep 1635959
+06:41:57.808 vnodes 3 | grep 1635959
+06:41:57.849 0xffff00000ab88f10   3   1635959   -1 0xffff00000ac4c770 0xffff00000ac4de00 0x0000000000000000 rb-
+06:41:57.853 kdebug> 
+# kdlc send vnode 0xffff00000ab88f10
+06:41:59.564 vnode 0xffff00000ab88f10
+06:41:59.570 VNODE: 0xffff00000ab88f10
+06:41:59.579  device:        3
+06:41:59.589  id:            1635959
+06:41:59.599  ref_count:     -1
+06:41:59.614  private_node:  0xffff00000ac4de00
+06:41:59.630  mount:         0xffff0000008a09a0
+06:41:59.645  covered_by:    0x0000000000000000
+06:41:59.659  covers:        0x0000000000000000
+06:41:59.710  cache:         0xffff00000ac4c770
+06:41:59.710  type:          0x8000
+06:41:59.710  flags:         rb-
+06:41:59.710  advisory_lock: 0x0000000000000000
+06:41:59.773 kdebug> 
+# kdlc send cache 0xffff00000ac4c770
+06:42:01.387 cache 0xffff00000ac4c770
+06:42:01.396 CACHE 0xffff00000ac4c770:
+06:42:01.402   ref_count:    3
+06:42:01.421   source:       0x0000000000000000
+06:42:01.427   type:         vnode
+06:42:01.436   virtual_base: 0x0
+06:42:01.449   virtual_end:  0x80000000
+06:42:01.491   temporary:    0
+06:42:01.491   lock:         0xffff00000ac4c7f0
+06:42:01.491   lock.holder:  21
+06:42:01.491   areas:
+06:42:01.533   consumers:
+06:42:01.534   pages:
+06:42:01.534 	524288 in cache
+06:42:01.534   orphaned wired pages:
+06:42:01.534 	0 orphaned
+06:42:01.586   vnode:        0xffff00000ab88f10 <3, 1635959>
+06:42:01.586 kdebug> 
+# kdlc send threads
+06:42:03.174 threads
+06:42:03.213 thread                 id  state     wait for  object              cpu pri  stack              team  name
+06:42:03.279 0xffff00000027a740      1  ready     -                               -   0  0xffff000002634000    1  idle thread 1
+06:42:03.331 0xffff00000027b1b0      2  running   -                               1   0  0xffff00000252f000    1  idle thread 2
+06:42:03.383 0xffff000000d30000      3  waiting   cvar:unde 0xffff00000027a680    -  15  0xffff0000001d3000    1  thread undertaker
+06:42:03.425 0xffff000000d30a80      4  ready     -                               -   5  0xffff0000001d8000    1  kernel daemon
+06:42:03.477 0xffff000000d31500      5  waiting   sem       13                    -   5  0xffff000001801000    1  resource resizer
+06:42:03.530 0xffff000000d31f80      6  ready     -                               -   1  0xffff00000034b000    1  page scrubber
+06:42:03.582 0xffff000000d32a00      7  waiting   cvar:pgwr 0xffff00000033cf78    -  11  0xffff000001806000    1  page writer: default
+06:42:03.624 0xffff000000d33480      8  waiting   cvar:page 0xffff00000033d528    -  10  0xffff000000350000    1  page daemon
+06:42:03.676 0xffff000000d33f00      9  waiting   cvar:obje 0xffff00000033ce50    - 110  0xffff00000180b000    1  object cache resizer
+06:42:03.728 0xffff000000d34980     10  waiting   sem       29                    -   5  0xffff000000355000    1  low resource manager
+06:42:03.780 0xffff000000d35400     11  waiting   sem       33                    -  20  0xffff000001810000    1  device watchdog
+06:42:03.833 0xffff000000d35e80     12  waiting   cvar:dpc  0xffff0000002368a8    -  10  0xffff00000035a000    1  dpc: normal priority
+06:42:03.875 0xffff000000d36900     13  waiting   cvar:dpc  0xffff000000236910    -  20  0xffff000001815000    1  dpc: high priority
+06:42:03.927 0xffff000000d37380     14  waiting   cvar:dpc  0xffff000000236978    - 100  0xffff00000035f000    1  dpc: real-time priority
+06:42:03.979 0xffff000000d37e00     15  waiting   mutex     0xffff000000945148    -  10  0xffff00000181a000    1  vnode undertaker
+06:42:04.031 0xffff000000d38880     16  waiting   sem       49                    -   5  0xffff000000364000    1  block notifier/writer
+06:42:04.083 0xffff000000d39d80     18  waiting   sem       56                    -   5  0xffff000000369000    1  usb explore
+06:42:04.125 0xffff000000d3a800     19  waiting   sem       60                    -  21  0xffff000001824000    1  acpi_task
+06:42:04.177 0xffff000000d3b280     20  zzz                                       -  10  0xffff00000036e000    1  media checker
+06:42:04.230 0xffff000000d3bd00     21  waiting   mutex     0xffff0000002042f0    -  11  0xffff000001829000    1  page writer: /dev/disk/nvme/0/r
+06:42:04.282 0xffff000000d3c780     22  waiting   sem       92                    -  10  0xffff000000373000    1  bfs log flusher
+06:42:04.324 0xffff000000d3dc80     24  ready     -                               -   5  0xffff000000378000    1  serial debug listener
+06:42:04.376 0xffff000000d3e700     25  waiting   sem       108                   -  10  0xffff000001833000    1  run_on_exit_loop
+06:42:04.428 0xffff000000d3f180     26  waiting   sem       112                   -  10  0xffff00000037d000    1  invalidate_loop
+06:42:04.480 0xffff0000ddfa0040     27  waiting   sem       116                   -  10  0xffff00000182e000    1  pl061 events
+06:42:04.532 0xffff0000ddfa0ac0     28  waiting   cvar:port 0xffff0000dd1f7b20    -  10  0xffff0000022ec000   28  launch_daemon
+06:42:04.574 0xffff0000ddfa1540     29  waiting   sem       133                   -  10  0xffff0000022f1000   28  main worker
+06:42:04.627 0xffff0000ddfa34c0     32  waiting   cvar:umtx 0xffff00000a6e1d98    -  10  0xffff000002300000   32  amazon-ssm-agent
+06:42:04.680 0xffff0000ddfa3f40     33  zzz                                       -  10  0xffff00000216c000   33  debeos-cloudwatch
+06:42:04.732 0xffff0000ddfa5ec0     36  waiting   cvar:port 0xffff0000ddd588b8    -  10  0xffff00000217b000   36  debug_server
+06:42:04.774 0xffff0000ddfa73c0     38  waiting   cvar:port 0xffff0000ddd4db48    -  10  0xffff000002185000   38  mount_server
+06:42:04.826 0xffff0000ddfa7e40     39  waiting   cvar:port 0xffff0000009c9b30    -  10  0xffff00000218a000   39  net_server
+06:42:04.878 0xffff0000ddfa88c0     40  waiting   cvar:port 0xffff0000009c93b0    -  10  0xffff00000218f000   40  package_daemon
+06:42:04.930 0xffff0000ddfa9dc0     42  waiting   cvar:team 0xffff000000933d28    -  10  0xffff000002199000   42  sh
+06:42:04.982 0xffff0000ddfaa840     43  waiting   cvar:port 0xffff000000811e48    -  10  0xffff00000219e000   43  power_daemon
+06:42:05.036 0xffff0000ddfab2c0     44  waiting   cvar:port 0xffff000000811d08    -  11  0xffff00000231a000   44  roster
+06:42:05.036 0xffff0000ddfabd40     45  waiting   cvar:team 0xffff00000093ab28    -  10  0xffff000000750000   45  sh
+06:42:05.077 0xffff0000ddfac7c0     46  waiting   sem       443                   -  10  0xffff000002471000   46  remote_broker
+06:42:05.129 0xffff0000ddfad240     47  waiting   cvar:port 0xffff0000ddd58138    -  10  0xffff00000231f000   47  syslog_daemon
+06:42:05.181 0xffff0000ddfadcc0     48  waiting   sem       795                   -  10  0xffff000000755000   48  sshd
+06:42:05.233 0xffff0000ddfaf1c0     50  zzz                                       -  11  0xffff000002324000   44  message deliverer
+06:42:05.281 0xffff00000a6d0080     51  waiting   sem       263                   -  16  0xffff00000075a000   44  timer_thread
+06:42:05.333 0xffff00000a6d0b00     52  waiting   cvar:port 0xffff0000ddd4da08    -  11  0xffff00000181f000   44  authentication manager
+06:42:05.375 0xffff00000a6d1580     53  waiting   cvar:port 0xffff0000ddd6b298    -  10  0xffff000002180000   44  main_mime
+06:42:05.427 0xffff00000a6d2000     54  waiting   sem       285                   -  15  0xffff000002194000   44  messaging command processor
+06:42:05.479 0xffff00000a6d6980     61  waiting   cvar:umtx 0xffff00000a6e1ee8    -  10  0xffff0000007e4000   40  job runner
+06:42:05.531 0xffff00000a6d7400     62  waiting   cvar:port 0xffff0000dd1d2258    -  10  0xffff0000007e9000   36  kernel listener
+06:42:05.583 0xffff00000a6d7e80     63  waiting   mutex     0xffff000000945148    -  10  0xffff0000007ee000   47  daemon
+06:42:05.626 0xffff00000a6d8900     64  ready     -                               -   5  0xffff0000007f3000    1  syslog sender
+06:42:05.678 0xffff00000a6d9e00     66  waiting   cvar:port 0xffff0000ddd6bb58    -  10  0xffff0000021b8000   39  PathMonitor looper
+06:42:05.730 0xffff00000a6da880     67  waiting   cvar:port 0xffff00000a05e160    -  10  0xffff0000021bd000   67  launch_daemon
+06:42:05.782 0xffff00000a6ddd00     72  waiting   sem       371                   -  10  0xffff0000021d6000   72  sleep
+06:42:05.824 0xffff00000a6de780     73  waiting   sem       362                   -  10  0xffff0000021db000   67  main worker
+06:42:05.876 0xffff00000a6dc800     77  ready     -                               -  10  0xffff0000021ef000   32  amazon-ssm-agent pthread
+06:42:05.928 0xffff00000a6dd280     78  waiting   cvar:umtx 0xffff00000a6e45d8    -  10  0xffff0000021f4000   32  amazon-ssm-agent pthread
+06:42:05.981 0xffff0000ddfa49c0     79  waiting   cvar:umtx 0xffff0000dd020120    -  10  0xffff0000007c6000   32  amazon-ssm-agent pthread
+06:42:06.033 0xffff00000a7715c0     83  waiting   sem       397                   -  10  0xffff0000007df000    1  net timer
+06:42:06.075 0xffff00000a772ac0     93  ready     -                               -  10  0xffff000002220000   32  amazon-ssm-agent pthread
+06:42:06.127 0xffff00000a773fc0     96  waiting   cvar:port 0xffff0000009c9270    -  20  0xffff00000222f000   96  input_server
+06:42:06.179 0xffff00000a7754c0     99  waiting   sem       469                   -  10  0xffff000002480000   46  broker quic accept
+06:42:06.231 0xffff00000a775f40    100  waiting   sem       465                   -  15  0xffff000002485000    1  loop consumer
+06:42:06.283 0xffff00000a772040    101  waiting   sem       487                   -  10  0xffff00000248f000   43  _power_daemon_event_loop_
+06:42:06.327 0xffff00000a6d5480    116  waiting   sem       558                   -  15  0xffff000002476000    1  /dev/net/ena/0 consumer
+06:42:06.379 0xffff00000a6db300    130  waiting   cvar:port 0xffff00000a05e7a0    -  10  0xffff00000247b000  130  app_server
+06:42:06.431 0xffff000000d3d200    136  waiting   sem       655                   -  20  0xffff0000024a8000    1  ena watchdog
+06:42:06.483 0xffff000000d39300    139  waiting   cvar:port 0xffff00000a04cf30    -  20  0xffff0000024b7000  130  DMT is here for you, eventually
+06:42:06.525 0xffff00000a7700c0    143  waiting   sem       557                   -   5  0xffff0000024c6000    1  ethernet link state checker
+06:42:06.587 0xffff00000a7769c0    144  waiting   sem       683                   -  90  0xffff0000007f8000    1  /dev/net/ena/0 reader
+06:42:06.629 0xffff00000a778940    145  waiting   cvar:port 0xffff00000a055b68    -  10  0xffff0000024bc000   39  /dev/net/ena/0
+06:42:06.682 0xffff00000a777440    146  waiting   sem       734                   -  10  0xffff0000021e5000   39  services listener
+06:42:06.734 0xffff00000a77bdc0    149  waiting   cvar:port 0xffff00000a8def38    -  10  0xffff0000021ea000  149  Tracker
+06:42:06.776 0xffff00000a6d5f00    156  waiting   cvar:port 0xffff00000a0557a8    -  10  0xffff0000007da000  156  Deskbar
+06:42:06.828 0xffff00000a6d3f80    158  waiting   cvar:umtx 0xffff0000dd020740    -  10  0xffff0000007b3000   32  amazon-ssm-agent pthread
+06:42:06.880 0xffff00000a777ec0    159  waiting   cvar:port 0xffff00000a8f0b80    -  10  0xffff0000007bd000  130  GlobalFontManager
+06:42:06.932 0xffff0000ddfa2a40    160  waiting   cvar:port 0xffff00000a8de7b8    -  10  0xffff000002494000  130  screen manager
+06:42:06.974 0xffff0000ddfa6940    161  waiting   sem       23040                 -  10  0xffff000002499000  130  network receiver
+06:42:07.026 0xffff00000a779e40    162  waiting   sem       1538                  -  10  0xffff00000249e000  130  remote event thread
+06:42:07.079 0xffff00000a77dd40    163  waiting   sem       1544                  -  90  0xffff000002225000  130  event loop
+06:42:07.131 0xffff00000a77e7c0    164  waiting   cvar:port 0xffff00000a8f0540    -  15  0xffff00000222a000  130  d:0:10900
+06:42:07.183 0xffff0000ddfa9340    165  waiting   cvar:port 0xffff00000a8f0e00    -  15  0xffff0000024a3000  130  a:149:x-vnd.Be-TRAK
+06:42:07.225 0xffff00000a773540    166  waiting   cvar:port 0xffff00000085e810    -  15  0xffff0000022fb000  130  a:156:x-vnd.Be-TSKB
+06:42:07.277 0xffff00000a6d3500    167  waiting   cvar:port 0xffff00000a8de2b8    -  15  0xffff0000024b2000  130  a:96:x-vnd.Be-input_server
+06:42:07.329 0xffff00000a7793c0    168  waiting   cvar:port 0xffff0000009c98b0    - 103  0xffff0000024c1000   96  _input_server_event_loop_
+06:42:07.382 0xffff00000a77f240    170  waiting   cvar:port 0xffff00000a8f0a40    -  10  0xffff0000007cb000  149  launch looper
+06:42:07.424 0xffff00000a9a0100    171  waiting   cvar:port 0xffff0000ddd5e640    -  15  0xffff0000021c7000  130  w:149:Desktop
+06:42:07.476 0xffff00000a9a0b80    172  waiting   cvar:port 0xffff00000a055f28    -  15  0xffff0000007d5000  149  w>Desktop
+06:42:07.529 0xffff00000a9a2080    174  waiting   cvar:port 0xffff00000a8fccc8    -  15  0xffff0000021c2000  130  w:156:Deskbar
+06:42:07.583 0xffff00000a9a3580    176  waiting   cvar:port 0xffff00000a8f07c0    -  10  0xffff0000021e0000   96  AddOnMonitor
+06:42:07.633 0xffff00000a9a4000    177  waiting   cvar:umtx 0xffff00000a6e4108    -  10  0xffff000002171000   32  amazon-ssm-agent pthread
+06:42:07.675 0xffff00000a774a40    179  ready     -                               -   5  0xffff0000007b8000  156  Expando Window Watcher
+06:42:07.727 0xffff0000ddfa1fc0    181  waiting   cvar:port 0xffff00000a8ff088    -  15  0xffff00000251c000  130  w:156:Twitcher
+06:42:07.779 0xffff00000a770b40    182  waiting   cvar:port 0xffff00000a8ff6c8    -  15  0xffff000002521000  130  w:156:offscreen
+06:42:07.831 0xffff00000a77a8c0    183  waiting   cvar:port 0xffff00000a055de8    -  15  0xffff000002526000  156  w>Twitcher
+06:42:07.873 0xffff00000a6df200    185  waiting   cvar:port 0xffff00000a8fca48    -  15  0xffff000009fb1000  156  w>Deskbar
+06:42:07.926 0xffff00000a6dbd80    186  waiting   cvar:port 0xffff00000a8ffa88    -  10  0xffff000009fb6000   96  PathMonitor looper
+06:42:07.978 0xffff00000a9a6a00    189  waiting   cvar:port 0xffff00000a055ca8    -  10  0xffff000009fc5000   96  Shortcuts map watcher
+06:42:08.030 0xffff00000a9a7480    190  waiting   cvar:port 0xffff00000a8fc908    -  10  0xffff000009fca000   96  Shortcuts commands executor
+06:42:08.082 0xffff00000a9ab380    196  waiting   cvar:port 0xffff00000a8f0180    -  10  0xffff000009fe8000  149  PathMonitor looper
+06:42:08.124 0xffff00000a9ac880    198  waiting   cvar:port 0xffff0000ddd6b658    -  15  0xffff000009ff2000  130  w:149:Tracker status
+06:42:08.176 0xffff00000a9ad300    199  waiting   cvar:port 0xffff00000aab21d0    -  15  0xffff000009ff7000  149  w>Tracker status
+06:42:08.229 0xffff00000a9af280    205  waiting   cvar:port 0xffff00000a8de538    -   5  0xffff0000021d1000  149  TrashWatcher
+06:42:08.281 0xffff00000a9f0140    206  waiting   cvar:port 0xffff00000aab71d8    -   5  0xffff0000007d0000  149  ClipboardRefsWatcher
+06:42:08.333 0xffff00000a9f1640    208  zzz                                       -   5  0xffff000009fac000  149  TrackerTaskLoop
+06:42:08.375 0xffff00000a6d9380    210  waiting   cvar:umtx 0xffff0000dd02fc40    -  10  0xffff000009fbb000   32  amazon-ssm-agent pthread
+06:42:08.427 0xffff00000a9a7f00    211  waiting   cvar:umtx 0xffff0000dd020510    -  10  0xffff000009fc0000  211  ssm-agent-worker
+06:42:08.479 0xffff00000a9a9400    212  zzz                                       -  10  0xffff00000248a000  211  ssm-agent-worker pthread
+06:42:08.531 0xffff00000a9a9e80    213  waiting   cvar:umtx 0xffff00000a6e3a08    -  10  0xffff000009fcf000  211  ssm-agent-worker pthread
+06:42:08.573 0xffff00000a9aa900    214  ready     -                               -  10  0xffff000009fd9000  211  ssm-agent-worker pthread
+06:42:08.626 0xffff00000a9f20c0    215  waiting   cvar:umtx 0xffff00000a6e2348    -  10  0xffff000009fde000  211  ssm-agent-worker pthread
+06:42:08.674 0xffff00000a9f2b40    216  waiting   cvar:umtx 0xffff0000dd02e9e0    -  10  0xffff000009fe3000  211  ssm-agent-worker pthread
+06:42:08.774 0xffff00000a9f35c0    217  waiting   cvar:umtx 0xffff0000dd02f0e0    -  10  0xffff000002329000  211  ssm-agent-worker pthread
+06:42:08.826 0xffff00000a77b340    218  waiting   cvar:team 0xffff00000a6c6f30    -  10  0xffff0000de8e0000  211  ssm-agent-worker pthread
+06:42:08.879 0xffff00000a9f4040    219  waiting   cvar:umtx 0xffff00000a6e0438    -  10  0xffff00000232e000  211  ssm-agent-worker pthread
+06:42:08.931 0xffff00000a9f89c0    303  waiting   cvar:umtx 0xffff0000dd020040    -  10  0xffff000002383000  211  ssm-agent-worker pthread
+06:42:08.983 0xffff00000a9ae800    343  waiting   cvar:team 0xffff00000a6c1f30    -  10  0xffff000002356000  343  sh
+06:42:08.983 0xffff00000a9a4a80    346  waiting   mutex     0xffff000000945148    -  10  0xffff000002379000  346  sh
+06:42:09.025 0xffff00000a9a1600    347  ready     -                               -  10  0xffff000002388000  347  pwjournal1303
+06:42:09.077 0xffff00000a9ff2c0    349  running   -                               0  10  0xffff000009fd4000  347  pwjournal1303 pthread
+06:42:09.182 0xffff00000a9fe840    368  waiting   cvar:umtx 0xffff0000dd02de80    -  10  0xffff0000023a1000  211  ssm-agent-worker pthread
+06:42:09.233 0xffff0000ddfa5440    425  waiting   cvar:umtx 0xffff00000a6e4a38    -  10  0xffff000002338000  425  ssm-document-worker
+06:42:09.276 0xffff00000a9f9440    426  waiting   cvar:umtx 0xffff00000a6e1858    -  10  0xffff0000de8ef000  425  ssm-document-worker pthread
+06:42:09.328 0xffff00000a9fa940    427  waiting   cvar:umtx 0xffff00000a6e5288    -  10  0xffff0000de8f4000  425  ssm-document-worker pthread
+06:42:09.380 0xffff00000a9f7f40    428  waiting   cvar:umtx 0xffff00000a6e53d8    -  10  0xffff00000234c000  425  ssm-document-worker pthread
+06:42:09.432 0xffff00000a9f5540    429  waiting   cvar:umtx 0xffff00000a6e1708    -  10  0xffff0000de8f9000  425  ssm-document-worker pthread
+06:42:09.474 0xffff00000a9a8980    430  waiting   mutex     0xffff000000945148    -  10  0xffff0000023dd000  425  ssm-document-worker pthread
+06:42:09.526 0xffff00000a9a2b00    431  waiting   sem       23136                 -  10  0xffff0000023e2000  425  ssm-document-worker pthread
+06:42:09.579 0xffff00000a77c840    432  waiting   mutex     0xffff000000945148    -  10  0xffff0000023f1000  425  ssm-document-worker pthread
+06:42:09.663 0xffff00000a9fddc0    433  waiting   cvar:umtx 0xffff00000a6e4098    -  10  0xffff0000023ec000  425  ssm-document-worker pthread
+06:42:09.674 0xffff00000af21680    444  waiting   cvar:umtx 0xffff00000a6e1bd8    -  10  0xffff000002392000  425  ssm-document-worker pthread
+06:42:09.726 0xffff00000af24080    453  waiting   sem       19714                 -  10  0xffff00000237e000  453  sleep
+06:42:09.778 0xffff00000a9add80    474  waiting   sem       23137                 -  10  0xffff00000233d000   32  amazon-ssm-agent pthread
+06:42:09.778 kdebug> 
+# kdlc send mutex 0xffff000000945148
+06:42:11.360 mutex 0xffff000000945148
+06:42:11.372 mutex 0xffff000000945148:
+06:42:11.384   name:            bfs journal
+06:42:11.396   flags:           0x0
+06:42:11.405   holder:          347
+06:42:11.421   waiting threads: 430 15 63 432 346
+06:42:11.463 kdebug> 
+# kdlc send mutex 0xffff0000002042f0
+06:42:13.124 mutex 0xffff0000002042f0
+06:42:13.133 mutex 0xffff0000002042f0:
+06:42:13.148   name:            debug output
+06:42:13.158   flags:           0x0
+06:42:13.168   holder:          347
+06:42:13.179   waiting threads: 21
+06:42:13.182 kdebug> 
+# kdlc send bt 347
+06:42:14.938 bt 347
+06:42:14.956 iframe 0xffff00000238ccc7 (end = 0xffff00000238cfff)
+06:42:14.980 iframe 0xffff00000238c378 (end = 0xffff00000238c6b0)
+06:42:14.998 stack trace for thread 0x15b "pwjournal1303"
+06:42:15.040     kernel stack: 0xffff000002388000 to 0xffff00000238d000
+06:42:15.103       user stack: 0x00000054ff1b5000 to 0x00000055031b5000
+06:42:15.103 frame            caller     <image>:function + offset
+06:42:15.145  0 ffff00000238c320 (+ 208) ffff0000001845f8   <kernel_arm64> after_exception[clone .localalias] () + 0x6c
+06:42:15.197  1 ffff00000238c340 (+  32) ffff0000001847a4   <kernel_arm64> do_irq_handler + 0x58
+06:42:15.197  2 ffff00000238c378 (+  56) ffff00000018d130   <kernel_arm64> handle_el1h_irq + 0x9c
+06:42:15.249 iframe at 0xffff00000238c378
+06:42:15.249 ELR=ffff0000000de550 SPSR=0000000062000005
+06:42:15.291 LR =ffff0000000de54c SP  =ffff00000238c6b0 FP =ffff00000238c6b0
+06:42:15.291 ESR=000000005600000d FAR =00002a49b6f06000
+06:42:15.395  3 ffff00000238c6b0 (+ 824) ffff0000000de550   <kernel_arm64> dprintf_args(char const*: 0xffff00000238c720 "0È8", std::__va_list: 0xdf2c8, false) + 0xa8
+06:42:15.395  4 ffff00000238c720 (+ 112) ffff0000000df2c8   <kernel_arm64> dprintf.localalias + 0x80
+06:42:15.490  5 ffff00000238c830 (+ 272) ffff0000001735f0   <kernel_arm64> ModifiedPageQueue<0x238c8d0>::WaitIfOverQuota(uint64: 0x83c4cffff0000, int64: 4294901760, uint32: 0x0 (0)) + 0x12c
+06:42:15.594  6 ffff00000238c8d0 (+ 160) ffff000000083c4c   <kernel_arm64> do_cache_io(void*: 0xffff00000238c9c0, void*: 0xffff000000083e70, int64: -281474939434104, uint64: 0x0 (0), unsigned long*: 0x800000, false) + 0x944
+06:42:15.740  7 ffff00000238c9c0 (+ 240) ffff000000083e70   <kernel_arm64> cache_io(void*: 0xffff00000238ca50, void*: 0xffff000002143c8c, int64: -281474939434208, uint64: 0x0 (0), unsigned long*: 0xffff00000ac494b8, true) + 0x4c
+06:42:15.845  8 ffff00000238ca50 (+ 144) ffff000002143c8c   <bfs> Inode<0x238cad0>::WriteAt[clone .localalias] (Transaction&: 0x215249cffff0000, int64: 768782657604485120, unsigned char const*: 0xaaf66f0ffff0000, unsigned long*: 0x238cb20ffff0000, false) + 0x17c
+06:42:15.992  9 ffff00000238cad0 (+ 128) ffff00000215249c   <bfs> bfs_write(fs_volume*: 0xffff00000238cb40, fs_vnode*: 0xffff000000120164, void*: 0xffff00000aab43c0, int64: 1, void const*: 0x0, unsigned long*: 0x0) + 0xb0
+06:42:16.044 10 ffff00000238cb40 (+ 112) ffff000000120164   <kernel_arm64> common_user_io(int32: 37276576, int64: 2950165790916608, void*: 0x238cc20ffff0000, uint64: 0x97ffff0000, false) + 0xd8
+06:42:16.096 11 ffff00000238cba0 (+  96) ffff0000000a7b28   <kernel_arm64> syscall_dispatcher + 0xe38
+06:42:16.148 12 ffff00000238cbd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+06:42:16.190 13 ffff00000238ccc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+06:42:16.190 iframe at 0xffff00000238ccc7
+06:42:16.190 ELR=00000090020aa678 SPSR=0000000060000000
+06:42:16.242 LR =000000900212b71c SP  =00000055031a4230 FP =00000055031a4230
+06:42:16.242 ESR=0000000056000097 FAR =00003c20c7ee63df
+06:42:16.295 14 00000055031a4230 (+   0) 00000090020aa678   </boot/system/lib/libroot.so> _kern_write (nearest) + 0x04
+06:42:16.347 15 00000055031a4250 (+  32) 0000007a3596e5bc   </boot/home/t1303/pwjournal1303> main + 0x39c
+06:42:16.389 16 00000055031b4fa0 (+68944) 0000007a3596ea70   </boot/home/t1303/pwjournal1303> _start + 0x50
+06:42:16.389 17 00000055031b4fd0 (+  48) 00000097f498e528   </boot/system/runtime_loader> runtime_loader + 0x128
+06:42:16.441 18 0000000000000000 (+   0) 00000c572d59e208   <commpage> commpage_thread_exit + 0x00
+06:42:16.441 kdebug> 
+# kdlc send bt 4
+06:42:18.300 bt 4
+06:42:18.312 stack trace for thread 0x4 "kernel daemon"
+06:42:18.338     kernel stack: 0xffff0000001d8000 to 0xffff0000001dd000
+06:42:18.362 frame            caller     <image>:function + offset
+06:42:18.456  0 ffff0000001dcde0 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+06:42:18.456  1 ffff0000001dce20 (+  64) ffff00000009e9c0   <kernel_arm64> switch_sem_etc.localalias + 0x2b4
+06:42:18.561  2 ffff0000001dcec0 (+ 160) ffff000000092138   <kernel_arm64> KernelDaemon<0x1dcfb0>::_DaemonThread[clone .localalias] () + 0x2d8
+06:42:18.603  3 ffff0000001dcfb0 (+ 240) ffff000000092158   <kernel_arm64> _ZN12KernelDaemon18_DaemonThreadEntryEPv (nearest) + 0x0c
+06:42:18.655  4 ffff0000001dcfc0 (+  16) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff0000001dcfe0) + 0x38
+06:42:18.708  5 ffff0000001dcfe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff00000009214c) + 0x00
+06:42:18.708  6 ffff00000009214c (+   0) ffff000000277378   <kernel_arm64> sKernelDaemon() + 0x00
+06:42:18.751  7 910003fda9bf7bfd (+   0) d503201f97ffff43   
+06:42:18.751 
+06:42:18.751 [*** READ FAULT at 0x910003fda9bf7bfd, pc: 0xffff000000189ff8 ***]
+06:42:18.751 kdebug> 
+# kdlc send bt 6
+06:42:20.411 bt 6
+06:42:20.423 stack trace for thread 0x6 "page scrubber"
+06:42:20.450     kernel stack: 0xffff00000034b000 to 0xffff000000350000
+06:42:20.471 frame            caller     <image>:function + offset
+06:42:20.565  0 ffff00000034fd50 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+06:42:20.618  1 ffff00000034fd90 (+  64) ffff0000000b60a0   <kernel_arm64> common_snooze_etc(int64: -281474973237824, int32: 1489228, uint32: 0xffff0000, long*: 0xffff00000034fe98) + 0x98
+06:42:20.670  2 ffff00000034fdc0 (+  48) ffff00000016b94c   <kernel_arm64> page_scrubber(void*: 0xffff00000034ffc0) + 0x46c
+06:42:20.712  3 ffff00000034ffc0 (+ 512) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff00000034ffe0) + 0x38
+06:42:20.764  4 ffff00000034ffe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff00000016b4e0) + 0x00
+06:42:20.764 kdebug>
+# kdlc send bt 15
+06:43:20.706  bt 15
+06:43:20.717 stack trace for thread 0xf "vnode undertaker"
+06:43:20.744     kernel stack: 0xffff00000181a000 to 0xffff00000181f000
+06:43:20.765 frame            caller     <image>:function + offset
+06:43:20.808  0 ffff00000181ed50 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+06:43:20.912  1 ffff00000181ed80 (+  48) ffff0000000c4e44   <kernel_arm64> _mutex_lock(mutex*: 0xffff00000181edd0, void*: 0xffff0000000c5020) + 0xb8
+06:43:20.964  2 ffff00000181edd0 (+  80) ffff0000000c5020   <kernel_arm64> recursive_lock_lock.localalias + 0x50
+06:43:21.006  3 ffff00000181edf0 (+  32) ffff00000214862c   <bfs> Journal<0x181ee30>::Lock[clone .localalias] (Transaction*: 0x214986cffff0000, false) + 0x2c
+06:43:21.058  4 ffff00000181ee30 (+  64) ffff00000214986c   <bfs> Transaction<0x181ee50>::Start(Volume*: 0x21519e8ffff0000, int64: 775989131690835968) + 0x40
+06:43:21.163  5 ffff00000181ee50 (+  32) ffff0000021519e8   <bfs> bfs_remove_vnode(fs_volume*: 0xffff00000181eea0, fs_vnode*: 0xffff000000130618, false) + 0x48
+06:43:21.215  6 ffff00000181eea0 (+  80) ffff000000130618   <kernel_arm64> free_vnode(vnode*: 0xffff00000181ef20, true) + 0x22c
+06:43:21.257  7 ffff00000181ef20 (+ 128) ffff000000132188   <kernel_arm64> vnode_undertaker(void*: 0xffff00000181efc0) + 0xa0
+06:43:21.309  8 ffff00000181efc0 (+ 160) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff00000181efe0) + 0x38
+06:43:21.362  9 ffff00000181efe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff0000001320e8) + 0x00
+06:43:21.362 kdebug> 
+# kdlc send bt 21
+06:43:23.113 bt 21
+06:43:23.133 stack trace for thread 0x15 "page writer: /dev/disk/nvme/0/r"
+06:43:23.157     kernel stack: 0xffff000001829000 to 0xffff00000182e000
+06:43:23.218 frame            caller     <image>:function + offset
+06:43:23.270  0 ffff00000182db60 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+06:43:23.322  1 ffff00000182db90 (+  48) ffff0000000c4e44   <kernel_arm64> _mutex_lock(mutex*: 0xffff00000182dbe0, void*: 0xffff0000000de4e4) + 0xb8
+06:43:23.374  2 ffff00000182dbe0 (+  80) ffff0000000de4e4   <kernel_arm64> dprintf_args(char const*: 0xffff00000182dc50 "`Ý‚", std::__va_list: 0xdf2c8, false) + 0x3c
+06:43:23.416  3 ffff00000182dc50 (+ 112) ffff0000000df2c8   <kernel_arm64> dprintf.localalias + 0x80
+06:43:23.520  4 ffff00000182dd60 (+ 272) ffff000000133670   <kernel_arm64> get_vnode(int32: 25353744, int64: 5536887154343936, vnode**: 0x182de68ffff0000, false, int32: 1756344) + 0x270
+06:43:23.573  5 ffff00000182de10 (+ 176) ffff00000013abc4   <kernel_arm64> vfs_get_vnode + 0x24
+06:43:23.614  6 ffff00000182de40 (+  48) ffff000000085ecc   <kernel_arm64> VMVnodeCache<0x182de70>::AcquireUnreferencedStoreRef[clone .localalias] () + 0x2c
+06:43:23.667  7 ffff00000182de70 (+  48) ffff000000172e14   <kernel_arm64> ModifiedPageQueue<0x182dfc0>::_PageWriter[clone .localalias] () + 0x334
+06:43:23.719  8 ffff00000182dfc0 (+ 336) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff00000182dfe0) + 0x38
+06:43:23.771  9 ffff00000182dfe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff0000001733e0) + 0x00
+06:43:23.815 10 ffff0000001733e0 (+   0) ffff0000dd197d00   156:slab area@0xffff0000dd000000 + 0x197d00
+06:43:23.815 11 a9bc7bfd17fffdc0 (+   0) a90153f3910003fd   
+06:43:23.815 
+06:43:23.867 [*** READ FAULT at 0xa9bc7bfd17fffdc0, pc: 0xffff000000189ff8 ***]
+06:43:23.867 kdebug> 
+# kdlc send bt 24
+06:43:25.548 bt 24
+06:43:25.563 stack trace for thread 0x18 "serial debug listener"
+06:43:25.587     kernel stack: 0xffff000000378000 to 0xffff00000037d000
+06:43:25.650 frame            caller     <image>:function + offset
+06:43:25.702  0 ffff00000037ced0 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+06:43:25.754  1 ffff00000037cf10 (+  64) ffff0000000b60a0   <kernel_arm64> common_snooze_etc(int64: -281474973053120, int32: 921544, uint32: 0xffff0000, long*: 0x0) + 0x98
+06:43:25.807  2 ffff00000037cf40 (+  48) ffff0000000e0fc8   <kernel_arm64> serial_debug_listener(void*: 0xffff00000037cfc0) + 0xc8
+06:43:25.849  3 ffff00000037cfc0 (+ 128) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff00000037cfe0) + 0x38
+06:43:25.903  4 ffff00000037cfe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff0000000e0f00) + 0x00
+06:43:25.903 kdebug> 
+# kdlc send bt 63
+06:43:27.642 bt 63
+06:43:27.657 iframe 0xffff0000007f2cc7 (end = 0xffff0000007f2fff)
+06:43:27.671 stack trace for thread 0x3f "daemon"
+06:43:27.694     kernel stack: 0xffff0000007ee000 to 0xffff0000007f3000
+06:43:27.739       user stack: 0x00000219a6e58000 to 0x00000219a6e98000
+06:43:27.791 frame            caller     <image>:function + offset
+06:43:27.791  0 ffff0000007f2950 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+06:43:27.895  1 ffff0000007f2980 (+  48) ffff0000000c4e44   <kernel_arm64> _mutex_lock(mutex*: 0xffff0000007f29d0, void*: 0xffff0000000c5020) + 0xb8
+06:43:27.895  2 ffff0000007f29d0 (+  80) ffff0000000c5020   <kernel_arm64> recursive_lock_lock.localalias + 0x50
+06:43:27.989  3 ffff0000007f29f0 (+  32) ffff00000214862c   <bfs> Journal<0x7f2a30>::Lock[clone .localalias] (Transaction*: 0x214986cffff0000, false) + 0x2c
+06:43:28.042  4 ffff0000007f2a30 (+  64) ffff00000214986c   <bfs> Transaction<0x7f2a50>::Start(Volume*: 0x2143f3cffff0000, int64: 35794742776102912) + 0x40
+06:43:28.188  5 ffff0000007f2a50 (+  32) ffff000002143f3c   <bfs> Inode<0x7f2ad0>::WriteAt[clone .localalias] (Transaction&: 0x215249cffff0000, int64: -2514728292683153408, unsigned char const*: 0x9d3ee8ffff0000, unsigned long*: 0x7f2b20ffff0000, false) + 0x42c
+06:43:28.292  6 ffff0000007f2ad0 (+ 128) ffff00000215249c   <bfs> bfs_write(fs_volume*: 0xffff0000007f2b40, fs_vnode*: 0xffff000000120164, void*: 0xffff0000dd19e3f0, int64: 1, void const*: 0x0, unsigned long*: 0x3247e) + 0xb0
+06:43:28.396  7 ffff0000007f2b40 (+ 112) ffff000000120164   <kernel_arm64> common_user_io(int32: 8334240, int64: 2950165790916608, void*: 0x7f2c20ffff0000, uint64: 0x97ffff0000, false) + 0xd8
+06:43:28.439  8 ffff0000007f2ba0 (+  96) ffff0000000a7b28   <kernel_arm64> syscall_dispatcher + 0xe38
+06:43:28.439  9 ffff0000007f2bd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+06:43:28.491 10 ffff0000007f2cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+06:43:28.491 iframe at 0xffff0000007f2cc7
+06:43:28.543 ELR=000001c49eaf4678 SPSR=0000000080000000
+06:43:28.543 LR =000001c49eb7571c SP  =00000219a6e93df0 FP =00000219a6e93df0
+06:43:28.595 ESR=0000000056000097 FAR =00002a49b6dc4000
+06:43:28.595 11 00000219a6e93df0 (+   0) 000001c49eaf4678   5276:libroot.so_seg0rx@0x000001c49eaa9000 + 0x4b678
+06:43:28.595 
+06:43:28.647 [*** READ FAULT at 0x219a6e93df0, pc: 0xffff000000189ff8 ***]
+06:43:28.647 kdebug> 
+# kdlc send bt 64
+06:43:30.353 bt 64
+06:43:30.364 stack trace for thread 0x40 "syslog sender"
+06:43:30.388     kernel stack: 0xffff0000007f3000 to 0xffff0000007f8000
+06:43:30.412 frame            caller     <image>:function + offset
+06:43:30.510  0 ffff0000007f7e80 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+06:43:30.510  1 ffff0000007f7ec0 (+  64) ffff00000009e9c0   <kernel_arm64> switch_sem_etc.localalias + 0x2b4
+06:43:30.562  2 ffff0000007f7f60 (+ 160) ffff0000000de268   <kernel_arm64> syslog_sender(void*: 0xffff0000007f7fc0) + 0x58
+06:43:30.604  3 ffff0000007f7fc0 (+  96) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff0000007f7fe0) + 0x38
+06:43:30.661  4 ffff0000007f7fe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff0000000de210) + 0x00
+06:43:30.661 kdebug>
+# kdlc send bt 77
+06:44:30.642  bt 77
+06:44:30.660 iframe 0xffff0000021f3cc7 (end = 0xffff0000021f3fff)
+06:44:30.681 stack trace for thread 0x4d "amazon-ssm-agent pthread"
+06:44:30.708     kernel stack: 0xffff0000021ef000 to 0xffff0000021f4000
+06:44:30.750       user stack: 0x0000007640348000 to 0x0000007640388000
+06:44:30.802 frame            caller     <image>:function + offset
+06:44:30.844  0 ffff0000021f39c0 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+06:44:30.896  1 ffff0000021f3a00 (+  64) ffff00000008714c   <kernel_arm64> ConditionVariableEntry<0x21f3a50>::Wait[clone .localalias] (uint32: 0xffff0000, int64: -281474975890144) + 0x17c
+06:44:30.949  2 ffff0000021f3a50 (+  80) ffff0000000c8520   <kernel_arm64> _user_mutex_sem_acquire + 0x200
+06:44:31.001  3 ffff0000021f3ba0 (+ 336) ffff0000000a88ec   <kernel_arm64> syscall_dispatcher + 0x1bfc
+06:44:31.053  4 ffff0000021f3bd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+06:44:31.053  5 ffff0000021f3cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+06:44:31.095 iframe at 0xffff0000021f3cc7
+06:44:31.095 ELR=000001e0c5199228 SPSR=0000000000000000
+06:44:31.095 LR =000001e0c51a5f20 SP  =0000007640387d30 FP =0000007640387d30
+06:44:31.147 ESR=000000005600000d FAR =00002a49b6f06000
+06:44:31.199  6 0000007640387d30 (+   0) 000001e0c5199228   5421:libroot.so_seg0rx@0x000001e0c514e000 + 0x4b228
+06:44:31.199 
+06:44:31.199 [*** READ FAULT at 0x7640387d30, pc: 0xffff000000189ff8 ***]
+06:44:31.199 kdebug> 
+# kdlc send bt 93
+06:44:33.071 bt 93
+06:44:33.091 iframe 0xffff000002224cc7 (end = 0xffff000002224fff)
+06:44:33.109 stack trace for thread 0x5d "amazon-ssm-agent pthread"
+06:44:33.136     kernel stack: 0xffff000002220000 to 0xffff000002225000
+06:44:33.171       user stack: 0x000001d7c8eac000 to 0x000001d7c8eec000
+06:44:33.224 frame            caller     <image>:function + offset
+06:44:33.224  0 ffff0000022249d0 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+06:44:33.328  1 ffff000002224a00 (+  48) ffff00000008708c   <kernel_arm64> ConditionVariableEntry<0x2224a50>::Wait[clone .localalias] (uint32: 0xffff0000, int64: -281474975890144) + 0xbc
+06:44:33.380  2 ffff000002224a50 (+  80) ffff0000000c8520   <kernel_arm64> _user_mutex_sem_acquire + 0x200
+06:44:33.422  3 ffff000002224ba0 (+ 336) ffff0000000a88ec   <kernel_arm64> syscall_dispatcher + 0x1bfc
+06:44:33.422  4 ffff000002224bd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+06:44:33.474  5 ffff000002224cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+06:44:33.474 iframe at 0xffff000002224cc7
+06:44:33.526 ELR=000001e0c5199228 SPSR=0000000090000000
+06:44:33.526 LR =000001e0c51a5eac SP  =000001d7c8eebb70 FP =000001d7c8eebb70
+06:44:33.579 ESR=000000005600000d FAR =00002a49b6f06000
+06:44:33.579  6 000001d7c8eebb70 (+   0) 000001e0c5199228   5421:libroot.so_seg0rx@0x000001e0c514e000 + 0x4b228
+06:44:33.579 
+06:44:33.621 [*** READ FAULT at 0x1d7c8eebb70, pc: 0xffff000000189ff8 ***]
+06:44:33.621 kdebug> 
+# kdlc send bt 179
+06:44:35.468 bt 179
+06:44:35.479 iframe 0xffff0000007bccc7 (end = 0xffff0000007bcfff)
+06:44:35.500 stack trace for thread 0xb3 "Expando Window Watcher"
+06:44:35.528     kernel stack: 0xffff0000007b8000 to 0xffff0000007bd000
+06:44:35.573       user stack: 0x0000009ab5dcc000 to 0x0000009ab5e0c000
+06:44:35.625 frame            caller     <image>:function + offset
+06:44:35.625  0 ffff0000007bcad0 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+06:44:35.719  1 ffff0000007bcb10 (+  64) ffff0000000b60a0   <kernel_arm64> common_snooze_etc(int64: -281474968597696, int32: 748088, uint32: 0xffff0000, long*: 0x10) + 0x98
+06:44:35.771  2 ffff0000007bcb40 (+  48) ffff0000000b6a38   <kernel_arm64> _user_snooze_etc + 0x12c
+06:44:35.823  3 ffff0000007bcba0 (+  96) ffff0000000a765c   <kernel_arm64> syscall_dispatcher + 0x96c
+06:44:35.823  4 ffff0000007bcbd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+06:44:35.876  5 ffff0000007bccc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+06:44:35.876 iframe at 0xffff0000007bccc7
+06:44:35.918 ELR=000000453c55b7e8 SPSR=0000000060000000
+06:44:35.918 LR =000000d9063e5cdc SP  =0000009ab5e0bf00 FP =0000009ab5e0bf00
+06:44:35.970 ESR=00000000560000c5 FAR =00002a49b6f06000
+06:44:35.970  6 0000009ab5e0bf00 (+   0) 000000453c55b7e8   8626:libroot.so_seg0rx@0x000000453c510000 + 0x4b7e8
+06:44:35.970 
+06:44:36.022 [*** READ FAULT at 0x9ab5e0bf00, pc: 0xffff000000189ff8 ***]
+06:44:36.022 kdebug> 
+# kdlc send bt 214
+06:44:37.868 bt 214
+06:44:37.886 iframe 0xffff000009fddcc7 (end = 0xffff000009fddfff)
+06:44:37.908 stack trace for thread 0xd6 "ssm-agent-worker pthread"
+06:44:37.971     kernel stack: 0xffff000009fd9000 to 0xffff000009fde000
+06:44:37.971       user stack: 0x00000200a914b000 to 0x00000200a918b000
+06:44:38.024 frame            caller     <image>:function + offset
+06:44:38.076  0 ffff000009fdd940 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+06:44:38.076  1 ffff000009fdd980 (+  64) ffff00000009e9c0   <kernel_arm64> switch_sem_etc.localalias + 0x2b4
+06:44:38.223  2 ffff000009fdda20 (+ 160) ffff0000000bf9c8   <kernel_arm64> common_poll(pollfd*: 0xffff000009fddab0, uint64: 0xffff0000000c086c, int64: 132177708, unsigned long const*: 0xffff000009fddb08, true) + 0x208
+06:44:38.223  3 ffff000009fddab0 (+ 144) ffff0000000c086c   <kernel_arm64> _user_poll + 0x120
+06:44:38.275  4 ffff000009fddba0 (+ 240) ffff0000000a7d00   <kernel_arm64> syscall_dispatcher + 0x1010
+06:44:38.329  5 ffff000009fddbd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+06:44:38.329  6 ffff000009fddcc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+06:44:38.371 iframe at 0xffff000009fddcc7
+06:44:38.371 ELR=00000218612005f0 SPSR=0000000060000000
+06:44:38.423 LR =00000218612098fc SP  =00000200a918abb0 FP =00000200a918abb0
+06:44:38.423 ESR=0000000056000086 FAR =00002a49b6f06000
+06:44:38.475  7 00000200a918abb0 (+   0) 00000218612005f0   9077:libroot.so_seg0rx@0x00000218611b5000 + 0x4b5f0
+06:44:38.475 
+06:44:38.475 [*** READ FAULT at 0x200a918abb0, pc: 0xffff000000189ff8 ***]
+06:44:38.475 kdebug> 
+# kdlc send bt 346
+06:44:40.298 bt 346
+06:44:40.316 iframe 0xffff00000237dcc7 (end = 0xffff00000237dfff)
+06:44:40.331 stack trace for thread 0x15a "sh"
+06:44:40.355     kernel stack: 0xffff000002379000 to 0xffff00000237e000
+06:44:40.410       user stack: 0x0000021b6ca08000 to 0x0000021b70a08000
+06:44:40.452 frame            caller     <image>:function + offset
+06:44:40.452  0 ffff00000237d950 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+06:44:40.557  1 ffff00000237d980 (+  48) ffff0000000c4e44   <kernel_arm64> _mutex_lock(mutex*: 0xffff00000237d9d0, void*: 0xffff0000000c5020) + 0xb8
+06:44:40.557  2 ffff00000237d9d0 (+  80) ffff0000000c5020   <kernel_arm64> recursive_lock_lock.localalias + 0x50
+06:44:40.651  3 ffff00000237d9f0 (+  32) ffff00000214862c   <bfs> Journal<0x237da30>::Lock[clone .localalias] (Transaction*: 0x214986cffff0000, false) + 0x2c
+06:44:40.703  4 ffff00000237da30 (+  64) ffff00000214986c   <bfs> Transaction<0x237da50>::Start(Volume*: 0x2143f3cffff0000, int64: 159837246575280128) + 0x40
+06:44:40.850  5 ffff00000237da50 (+  32) ffff000002143f3c   <bfs> Inode<0x237dad0>::WriteAt[clone .localalias] (Transaction&: 0x215249cffff0000, int64: -2514731385059606528, unsigned char const*: 0xaaf6300ffff0000, unsigned long*: 0x237db20ffff0000, false) + 0x42c
+06:44:40.954  6 ffff00000237dad0 (+ 128) ffff00000215249c   <bfs> bfs_write(fs_volume*: 0xffff00000237db40, fs_vnode*: 0xffff000000120164, void*: 0xffff0000dd19e120, int64: 1, void const*: 0x0, unsigned long*: 0x89f) + 0xb0
+06:44:41.059  7 ffff00000237db40 (+ 112) ffff000000120164   <kernel_arm64> common_user_io(int32: 37215136, int64: 2950165790916608, void*: 0x237dc20ffff0000, uint64: 0x97ffff0000, false) + 0xd8
+06:44:41.100  8 ffff00000237dba0 (+  96) ffff0000000a7b28   <kernel_arm64> syscall_dispatcher + 0xe38
+06:44:41.100  9 ffff00000237dbd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+06:44:41.152 10 ffff00000237dcc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+06:44:41.152 iframe at 0xffff00000237dcc7
+06:44:41.205 ELR=0000013936ecb678 SPSR=0000000020000000
+06:44:41.205 LR =0000013936f4c71c SP  =0000021b70a067d0 FP =0000021b70a067d0
+06:44:41.257 ESR=0000000056000097 FAR =0000012de0b6d000
+06:44:41.300 11 0000021b70a067d0 (+   0) 0000013936ecb678   11111:libroot.so_seg0rx@0x0000013936e80000 + 0x4b678
+06:44:41.300 
+06:44:41.300 [*** READ FAULT at 0x21b70a067d0, pc: 0xffff000000189ff8 ***]
+06:44:41.300 kdebug> 
+# kdlc send bt 349
+06:44:43.003 bt 349
+06:44:43.021 iframe 0xffff000009fd8cc7 (end = 0xffff000009fd8fff)
+06:44:43.042 stack trace for thread 0x15d "pwjournal1303 pthread"
+06:44:43.105     kernel stack: 0xffff000009fd4000 to 0xffff000009fd9000
+06:44:43.105       user stack: 0x000001e91085c000 to 0x000001e91089c000
+06:44:43.157 frame            caller     <image>:function + offset
+06:44:43.209  0 ffff000009fd84f0 (+ 336) ffff0000000e2104   <kernel_arm64> invoke_command_trampoline(void*: 0xffff000009fd8510) + 0x24
+06:44:43.261  1 ffff000009fd8510 (+  32) ffff0000000dee04   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+06:44:43.304  2 ffff000009fd8560 (+  80) ffff0000000e23b4   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+06:44:43.356  3 ffff000009fd85c0 (+  96) ffff0000000e2578   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff000009fd8610, int32: 927440, char*: 0x329bf0ffff0000) + 0x138
+06:44:43.410  4 ffff000009fd8610 (+  80) ffff0000000e26d0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+06:44:43.504  5 ffff000009fd8670 (+  96) ffff0000000e50a8   <kernel_arm64> ExpressionParser<0x9fd86d0>::_ParseCommandPipe[clone .localalias] (int&: 0xe5e54ffff0000) + 0x1a0
+06:44:43.608  6 ffff000009fd86d0 (+  96) ffff0000000e5e54   <kernel_arm64> ExpressionParser<0x9fd8720>::EvaluateCommand[clone .localalias] (char const*: 0xe6204ffff0000 "<???>", int&: 0x32d000ffff0000) + 0x368
+06:44:43.608  7 ffff000009fd8720 (+  80) ffff0000000e6204   <kernel_arm64> evaluate_debug_command + 0x104
+06:44:43.755  8 ffff000009fd8800 (+ 224) ffff0000000e06ec   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff000009fd8870 "P‰ý	", char const*: 0xffff0000000e09bc " @¹", std::__va_list: 0x325adc, int32: -65536) + 0x1e4
+06:44:43.859  9 ffff000009fd8870 (+ 112) ffff0000000e09bc   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff000009fd8950 " ‹ý	", char const*: 0xffff0000000e1408 "3BÕ", std::__va_list: 0x0, int32: 0) + 0x9c
+06:44:43.911 10 ffff000009fd8950 (+ 224) ffff0000000e1408   <kernel_arm64> _user_kernel_debugger + 0x98
+06:44:43.911 11 ffff000009fd8ba0 (+ 592) ffff0000000a7258   <kernel_arm64> syscall_dispatcher + 0x568
+06:44:43.953 12 ffff000009fd8bd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+06:44:44.005 13 ffff000009fd8cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+06:44:44.006 iframe at 0xffff000009fd8cc7
+06:44:44.006 ELR=00000090020aa918 SPSR=0000000020000000
+06:44:44.058 LR =0000007a3596ebd8 SP  =000001e91089bce0 FP =000001e91089bce0
+06:44:44.058 ESR=00000000560000eb FAR =00000045ff146000
+06:44:44.110 14 000001e91089bce0 (+   0) 00000090020aa918   </boot/system/lib/libroot.so> _kern_kernel_debugger (nearest) + 0x04
+06:44:44.162 15 000001e91089bf90 (+ 688) 0000007a3596ed18   </boot/home/t1303/pwjournal1303> _start (nearest) + 0x2f8
+06:44:44.204 16 000001e91089bfe0 (+  80) 00000090020b91ac   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x40
+06:44:44.257 17 0000000000000000 (+   0) 00000c572d59e208   <commpage> commpage_thread_exit + 0x00
+06:44:44.257 kdebug> 
+# kdlc send bt 430
+06:44:46.013 bt 430
+06:44:46.030 iframe 0xffff0000023e1cc7 (end = 0xffff0000023e1fff)
+06:44:46.054 stack trace for thread 0x1ae "ssm-document-worker pthread"
+06:44:46.115     kernel stack: 0xffff0000023dd000 to 0xffff0000023e2000
+06:44:46.115       user stack: 0x00000165c30f8000 to 0x00000165c3138000
+06:44:46.167 frame            caller     <image>:function + offset
+06:44:46.167  0 ffff0000023e1980 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+06:44:46.271  1 ffff0000023e19b0 (+  48) ffff0000000c4e44   <kernel_arm64> _mutex_lock(mutex*: 0xffff0000023e1a00, void*: 0xffff0000000c5020) + 0xb8
+06:44:46.313  2 ffff0000023e1a00 (+  80) ffff0000000c5020   <kernel_arm64> recursive_lock_lock.localalias + 0x50
+06:44:46.365  3 ffff0000023e1a20 (+  32) ffff00000214862c   <bfs> Journal<0x23e1a60>::Lock[clone .localalias] (Transaction*: 0x214986cffff0000, false) + 0x2c
+06:44:46.420  4 ffff0000023e1a60 (+  64) ffff00000214986c   <bfs> Transaction<0x23e1a80>::Start(Volume*: 0x21521d0ffff0000, int64: 776453125597757440) + 0x40
+06:44:46.518  5 ffff0000023e1a80 (+  32) ffff0000021521d0   <bfs> bfs_free_cookie(fs_volume*: 0xffff0000023e1b10, fs_vnode*: 0xffff0000001326f4, void*: 0xffff00000ab80b10) + 0x16c
+06:44:46.570  6 ffff0000023e1b10 (+ 144) ffff0000001326f4   <kernel_arm64> file_free_fd(file_descriptor*: 0xffff0000023e1b30) + 0x34
+06:44:46.632  7 ffff0000023e1b30 (+  32) ffff00000011f810   <kernel_arm64> put_fd.localalias + 0x88
+06:44:46.664  8 ffff0000023e1b50 (+  32) ffff00000011fb5c   <kernel_arm64> close_fd_index.localalias + 0xb0
+06:44:46.664  9 ffff0000023e1ba0 (+  80) ffff0000000a7a58   <kernel_arm64> syscall_dispatcher + 0xd68
+06:44:46.716 10 ffff0000023e1bd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+06:44:46.768 11 ffff0000023e1cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+06:44:46.768 iframe at 0xffff0000023e1cc7
+06:44:46.821 ELR=000000dd6e37a6b0 SPSR=0000000080000000
+06:44:46.821 LR =000000dd6e3f8c90 SP  =00000165c3137f30 FP =00000165c3137f30
+06:44:46.821 ESR=000000005600009e FAR =00003c20c7ee63df
+06:44:46.873 12 00000165c3137f30 (+   0) 000000dd6e37a6b0   13783:libroot.so_seg0rx@0x000000dd6e32f000 + 0x4b6b0
+06:44:46.873 
+06:44:46.915 [*** READ FAULT at 0x165c3137f30, pc: 0xffff000000189ff8 ***]
+06:44:46.915 kdebug> 
+# kdlc send bt 432
+06:44:48.752 bt 432
+06:44:48.770 iframe 0xffff0000023f5cc7 (end = 0xffff0000023f5fff)
+06:44:48.794 stack trace for thread 0x1b0 "ssm-document-worker pthread"
+06:44:48.854     kernel stack: 0xffff0000023f1000 to 0xffff0000023f6000
+06:44:48.854       user stack: 0x00000157a8a94000 to 0x00000157a8ad4000
+06:44:48.906 frame            caller     <image>:function + offset
+06:44:48.906  0 ffff0000023f5950 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+06:44:49.011  1 ffff0000023f5980 (+  48) ffff0000000c4e44   <kernel_arm64> _mutex_lock(mutex*: 0xffff0000023f59d0, void*: 0xffff0000000c5020) + 0xb8
+06:44:49.053  2 ffff0000023f59d0 (+  80) ffff0000000c5020   <kernel_arm64> recursive_lock_lock.localalias + 0x50
+06:44:49.105  3 ffff0000023f59f0 (+  32) ffff00000214862c   <bfs> Journal<0x23f5a30>::Lock[clone .localalias] (Transaction*: 0x214986cffff0000, false) + 0x2c
+06:44:49.161  4 ffff0000023f5a30 (+  64) ffff00000214986c   <bfs> Transaction<0x23f5a50>::Start(Volume*: 0x2143f3cffff0000, int64: 161948308900610048) + 0x40
+06:44:49.307  5 ffff0000023f5a50 (+  32) ffff000002143f3c   <bfs> Inode<0x23f5ad0>::WriteAt[clone .localalias] (Transaction&: 0x215249cffff0000, int64: 38175872645005312, unsigned char const*: 0xaa86a38ffff0000, unsigned long*: 0x23f5b20ffff0000, false) + 0x42c
+06:44:49.412  6 ffff0000023f5ad0 (+ 128) ffff00000215249c   <bfs> bfs_write(fs_volume*: 0xffff0000023f5b40, fs_vnode*: 0xffff000000120164, void*: 0xffff00000087a0c0, int64: 1, void const*: 0x0, unsigned long*: 0x1ababb) + 0xb0
+06:44:49.506  7 ffff0000023f5b40 (+ 112) ffff000000120164   <kernel_arm64> common_user_io(int32: 37706656, int64: 2950165790916608, void*: 0x23f5c20ffff0000, uint64: 0x97ffff0000, false) + 0xd8
+06:44:49.559  8 ffff0000023f5ba0 (+  96) ffff0000000a7b28   <kernel_arm64> syscall_dispatcher + 0xe38
+06:44:49.621  9 ffff0000023f5bd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+06:44:49.621 10 ffff0000023f5cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+06:44:49.662 iframe at 0xffff0000023f5cc7
+06:44:49.662 ELR=000000dd6e37a678 SPSR=0000000080000000
+06:44:49.662 LR =000000dd6e3fb71c SP  =00000157a8ad3f30 FP =00000157a8ad3f30
+06:44:49.713 ESR=0000000056000097 FAR =00003c20c7f56000
+06:44:49.761 11 00000157a8ad3f30 (+   0) 000000dd6e37a678   13783:libroot.so_seg0rx@0x000000dd6e32f000 + 0x4b678
+06:44:49.761 
+06:44:49.761 [*** READ FAULT at 0x157a8ad3f30, pc: 0xffff000000189ff8 ***]
+06:44:49.761 kdebug> 
+# kdlc send bt 7
+06:44:51.453 bt 7
+06:44:51.466 stack trace for thread 0x7 "page writer: default"
+06:44:51.493     kernel stack: 0xffff000001806000 to 0xffff00000180b000
+06:44:51.514 frame            caller     <image>:function + offset
+06:44:51.609  0 ffff00000180ade0 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+06:44:51.661  1 ffff00000180ae20 (+  64) ffff00000008714c   <kernel_arm64> ConditionVariableEntry<0x180ae70>::Wait[clone .localalias] (uint32: 0xffff0000, int64: -281474975191164) + 0x17c
+06:44:51.713  2 ffff00000180ae70 (+  80) ffff000000172f84   <kernel_arm64> ModifiedPageQueue<0x180afc0>::_PageWriter[clone .localalias] () + 0x4a4
+06:44:51.807  3 ffff00000180afc0 (+ 336) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff00000180afe0) + 0x38
+06:44:51.859  4 ffff00000180afe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff0000001733e0) + 0x00
+06:44:51.859  5 ffff0000001733e0 (+   0) ffff00000033cf20   <kernel_arm64> sDefaultModifiedPageQueue() + 0x00
+06:44:51.912  6 a9bc7bfd17fffdc0 (+   0) a90153f3910003fd   
+06:44:51.912 
+06:44:51.912 [*** READ FAULT at 0xa9bc7bfd17fffdc0, pc: 0xffff000000189ff8 ***]
+06:44:51.912 kdebug> 
+# kdlc send bt 8
+06:44:53.551 bt 8
+06:44:53.562 stack trace for thread 0x8 "page daemon"
+06:44:53.586     kernel stack: 0xffff000000350000 to 0xffff000000355000
+06:44:53.619 frame            caller     <image>:function + offset
+06:44:53.704  0 ffff000000354df0 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+06:44:53.757  1 ffff000000354e30 (+  64) ffff00000008714c   <kernel_arm64> ConditionVariableEntry<0x354e80>::Wait[clone .localalias] (uint32: 0xffff0000, int64: -281474975200160) + 0x17c
+06:44:53.809  2 ffff000000354e80 (+  80) ffff000000170c60   <kernel_arm64> page_daemon(void*: 0xffff000000354fc0) + 0xd78
+06:44:53.861  3 ffff000000354fc0 (+ 320) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff000000354fe0) + 0x38
+06:44:53.904  4 ffff000000354fe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff00000016fee8) + 0x00
+06:44:53.904 kdebug> 
+# kdlc send continue

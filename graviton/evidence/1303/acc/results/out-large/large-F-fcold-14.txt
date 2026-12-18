@@ -1,0 +1,49 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797582870 cmd: ./faulttrunc1287 cold /boot/home/t1303/d 3 256 3072
+faulttrunc1287 cold, 3 passes, 256 MiB, evictor 3072 MiB
+pass 1: evictor 512 MiB
+pass 1: evictor 1024 MiB
+pass 1: evictor 1536 MiB
+pass 1: evictor 2048 MiB
+pass 1: evictor 2560 MiB
+pass 1: evictor 3072 MiB
+pass 1 step 200 cut 230700 KiB (touches 5563, slow 120)
+pass 1 step 400 cut 199024 KiB (touches 11181, slow 229)
+pass 1 step 600 cut 168896 KiB (touches 16644, slow 312)
+pass 1 step 800 cut 138360 KiB (touches 21486, slow 416)
+pass 1 step 1000 cut 106144 KiB (touches 26766, slow 501)
+pass 1 step 1200 cut 74364 KiB (touches 31778, slow 613)
+pass 1 step 1400 cut 43228 KiB (touches 37176, slow 698)
+pass 1 step 1600 cut 11004 KiB (touches 41701, slow 815)
+pass 1 done: 1659 shrinks, touches 43165, slow touches 853, faults past EOF 2253
+pass 2: evictor 512 MiB
+pass 2: evictor 1024 MiB
+pass 2: evictor 1536 MiB
+pass 2: evictor 2048 MiB
+pass 2: evictor 2560 MiB
+pass 2: evictor 3072 MiB
+pass 2 step 200 cut 229388 KiB (touches 5556, slow 62)
+pass 2 step 400 cut 197160 KiB (touches 10472, slow 174)
+pass 2 step 600 cut 164544 KiB (touches 15777, slow 251)
+pass 2 step 800 cut 132588 KiB (touches 20658, slow 404)
+pass 2 step 1000 cut 100492 KiB (touches 25343, slow 502)
+pass 2 step 1200 cut 70016 KiB (touches 30164, slow 554)
+pass 2 step 1400 cut 39248 KiB (touches 35241, slow 650)
+pass 2 step 1600 cut 7304 KiB (touches 40403, slow 751)
+pass 2 done: 1643 shrinks, touches 41267, slow touches 780, faults past EOF 2383
+pass 3: evictor 512 MiB
+pass 3: evictor 1024 MiB
+pass 3: evictor 1536 MiB
+pass 3: evictor 2048 MiB
+pass 3: evictor 2560 MiB
+pass 3: evictor 3072 MiB
+pass 3 step 200 cut 231060 KiB (touches 5107, slow 80)
+pass 3 step 400 cut 200580 KiB (touches 10216, slow 188)
+pass 3 step 600 cut 169212 KiB (touches 15780, slow 264)
+pass 3 step 800 cut 136036 KiB (touches 20978, slow 341)
+pass 3 step 1000 cut 104468 KiB (touches 26425, slow 435)
+pass 3 step 1200 cut 73152 KiB (touches 31951, slow 551)
+pass 3 step 1400 cut 41680 KiB (touches 36425, slow 670)
+pass 3 step 1600 cut 10580 KiB (touches 41511, slow 765)
+pass 3 done: 1656 shrinks, touches 43078, slow touches 796, faults past EOF 2244
+faulttrunc1287 cold: 3 passes ok, 4958 shrinks
+DONE rc=0 end 1797582997

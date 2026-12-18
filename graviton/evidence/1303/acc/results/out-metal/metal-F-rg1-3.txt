@@ -1,0 +1,6 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797579267 cmd: ./readgap1275 /boot/home/t1303/d 5 256 2 1 1024 2>&1 | tail -n 4
+LEAK at 176947200: 0x5a5a5a5a5a5a5a5a
+LEAK at 217448448: 0x5a5a5a5a5a5a5a5a
+round 4: LEAK 39419648 words (0 poison) in 50109 reads, first at 176947200 = 0x5a5a5a5a5a5a5a5a
+readgap1275: 5 of 5 rounds leaked stale data or read zeros early (mode 1, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 59753472 words leaked, 0 poison, 136146 reads, 0 mmap retries, 0 pages evicted)
+DONE rc=0 end 1797579327

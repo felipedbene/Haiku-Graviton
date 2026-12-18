@@ -1,0 +1,8 @@
+arm X kernel a17ab69a0be61d07 bfs b61fb1ea3c6f9748 start 1797582268 cmd: checkfs -c /boot 2>&1 | tail -n 6
+	attr. dirs	33
+	indices		44
+
+	direct block runs		1276 (1.69 GiB)
+	indirect block runs		108 (in 1 array blocks, 13.42 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+DONE rc=0 end 1797582270

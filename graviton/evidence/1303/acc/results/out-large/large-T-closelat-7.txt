@@ -1,0 +1,3 @@
+arm T kernel 7c6397d89e057a62 bfs ad4b0872ec55eadf start 1797580209 cmd: ./rmvnode1303 closelat /boot/home/t1303/d 4096
+PASS closelat 4096 MiB written in 43.56 s, close() 0.000 s; side writer: 1 writes during the close, worst 0.000 s (before 0.407 s)
+DONE rc=0 end 1797580254

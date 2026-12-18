@@ -1,0 +1,6 @@
+08:46:23 == arm M (kernel M, bfs T): pwj,pwj
+08:48:51 M reboot: up after 9 s
+08:49:00 arm M: kernel 83b65504acbf5dd8 ok
+08:54:37 large2-M-pwj-1: 327 s: RESULT stalls=0 rounds=15 first_stall_round=0 DONE rc=0 end 1797584040 
+08:57:13 large2-M-pwj-2: 142 s: RESULT stalls=1 rounds=5 first_stall_round=5 DONE rc=3 end 1797584195 
+08:57:13 ALL ARMS DONE

@@ -1,0 +1,9 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797579067 cmd: ./pwjournal1303 /boot/home/t1303/d 6 2048 8 8 0 0 1
+round 1: 2048 MiB in 12.5 s (164.0 MiB/s), max write 3.54 s at #135
+round 2: 2048 MiB in 28.8 s (71.0 MiB/s), max write 0.27 s at #27
+round 3: 2048 MiB in 12.8 s (160.4 MiB/s), max write 3.67 s at #139
+round 4: 2048 MiB in 28.8 s (71.1 MiB/s), max write 0.72 s at #61
+round 5: 2048 MiB in 12.7 s (160.9 MiB/s), max write 3.69 s at #139
+round 6: 2048 MiB in 28.8 s (71.1 MiB/s), max write 1.10 s at #96
+RESULT stalls=0 rounds=6 first_stall_round=0
+DONE rc=0 end 1797579191
