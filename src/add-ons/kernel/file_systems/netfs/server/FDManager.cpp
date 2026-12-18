@@ -11,6 +11,7 @@
 #include <Entry.h>
 #include <File.h>
 #include <fs_attr.h>
+#include <RaiseFDLimit.h>
 
 #include "AutoLocker.h"
 #include "FDManager.h"
@@ -38,18 +39,15 @@ FDManager::Init()
 {
 	// ask for a bunch more file descriptors, but never lower the limit we
 	// already have (the default can be above kDefaultFDLimit, #1301)
+	if (raise_fd_limit(fFDLimit) != 0)
+		return errno;
+
+	// _IncreaseLimit() grows from the limit we actually have
 	struct rlimit rl;
 	if (getrlimit(RLIMIT_NOFILE, &rl) < 0)
 		return errno;
-	if (rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur >= (rlim_t)fFDLimit) {
-		fFDLimit = rl.rlim_cur;
-		return B_OK;
-	}
-
-	rl.rlim_cur = fFDLimit;
-	rl.rlim_max = RLIM_SAVED_MAX;
-	if (setrlimit(RLIMIT_NOFILE, &rl) < 0)
-		return errno;
+	if (rl.rlim_cur > (rlim_t)fFDLimit)
+		fFDLimit = (int32)min_c(rl.rlim_cur, (rlim_t)INT32_MAX);
 
 	return B_OK;
 }

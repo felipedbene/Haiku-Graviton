@@ -6,6 +6,10 @@
 #define _RAISE_FD_LIMIT_H
 
 
+#ifndef __cplusplus
+#	error RaiseFDLimit.h is C++ only
+#endif
+
 #include <sys/resource.h>
 
 
@@ -18,8 +22,8 @@ namespace BPrivate {
 	"rlim_cur = 512" did once the kernel default became 1024, #1301) would
 	cap every program started from this team.
 	Returns 0, or -1 with errno set when getrlimit() or setrlimit() fails.
-	Header-only and POSIX-only, so graviton/scripts/fd-limit-selftest
-	compiles it on the build host.
+	C++ only (namespace BPrivate); header-only and otherwise plain POSIX, so
+	graviton/scripts/fd-limit-selftest compiles it on the build host.
 */
 static inline int
 raise_fd_limit(rlim_t minimum)

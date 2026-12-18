@@ -18,8 +18,8 @@
 #include <fs_attr.h>
 #include <NodeInfo.h>
 #include <Path.h>
-#include <SymLink.h>
 #include <RaiseFDLimit.h>
+#include <SymLink.h>
 
 #include "SemaphoreLocker.h"
 #include "ProgressReporter.h"
