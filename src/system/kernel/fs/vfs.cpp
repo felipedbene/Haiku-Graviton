@@ -4097,6 +4097,22 @@ unremove_vnode(fs_volume* volume, ino_t vnodeID)
 	vnode = lookup_vnode(volume->id, vnodeID);
 	if (vnode) {
 		AutoLocker<Vnode> nodeLocker(vnode);
+		if (vnode->IsRemoved() && vnode->IsBusy()
+			&& atomic_get(&vnode->ref_count) <= 0) {
+			// The node's last reference is gone and it is on its way out as
+			// a removed node: dec_vnode_ref_count() may already have dropped
+			// its pages (discard_removed_vnode_pages()). Unremoving it now
+			// would keep a file whose data is gone, so refuse loudly. File
+			// systems must unremove only while they hold a reference.
+			dprintf("unremove_vnode(%" B_PRIdDEV ", %" B_PRIdINO "): node is "
+				"already being freed, it stays removed\n", volume->id,
+				vnodeID);
+			KDEBUG_ONLY(panic("unremove_vnode(): vnode %p is being freed",
+				vnode));
+			nodeLocker.Unlock();
+			rw_lock_read_unlock(&sVnodeLock);
+			return B_BUSY;
+		}
 		vnode->SetRemoved(false);
 	}
 
