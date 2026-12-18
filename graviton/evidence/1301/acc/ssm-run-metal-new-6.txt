@@ -1,0 +1,15 @@
+ssm-run: command aa447791-8970-4a3e-aa68-32899f0d3734 on i-00633c20597f8c978 (s3://haiku-graviton-668984504585-us-east-2/ssm-out/run-318332-5905cc)
+ssm-run: output from the wrapper copy
+aws_cli-2.44.0-6-arm64.hpkg
+soft=256
+ssm-run: Success
+ssm-run: command d035f182-067c-4a4a-8d98-4f9282eaf07f on i-00633c20597f8c978 (s3://haiku-graviton-668984504585-us-east-2/ssm-out/run-318460-cccd36)
+ssm-run: output from the wrapper copy
+aws_cli-2.44.0-6-arm64.hpkg
+soft=256
+ssm-run: Success
+ssm-run: command f378f69f-3987-47f6-92ea-79857e55c029 on i-00633c20597f8c978 (s3://haiku-graviton-668984504585-us-east-2/ssm-out/run-318777-d42eed)
+ssm-run: output from the wrapper copy
+aws_cli-2.44.0-6-arm64.hpkg
+soft=256
+ssm-run: Success

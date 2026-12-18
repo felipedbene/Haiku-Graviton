@@ -1,0 +1,13 @@
+== i-00633c20597f8c978
+aws_cli-2.44.0-5-arm64.hpkg
+R version aws_cli-2.44.0-5-arm64.hpkg
+R cpus 192 ARM Neoverse-V3, revision 410fd841 running at 3300MHz
+R limits soft=256 hard=8192
+ssm-run: WARNING: could not upload the output through /boot/system/bin/aws:
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.
+== i-01d46c419d32a8887
+aws_cli-2.44.0-5-arm64.hpkg
+R version aws_cli-2.44.0-5-arm64.hpkg
+R cpus 2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+R limits soft=256 hard=8192
