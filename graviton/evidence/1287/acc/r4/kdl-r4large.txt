@@ -1,0 +1,362 @@
+=== r4large-A-cold-013905 (serial.log bytes 206972-237393)
+faulttrunc1287 cold pass 1 step 0 cut 268234752
+USER: 1282 watchdog r4large-A-cold-013905: no output for 90 s, team 457, threads 457 536 537 538 539
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 456 "wdog1282" running on CPU 0
+kdebug> 
+# seriald 01:47:20 send: bt
+bt
+iframe 0xffff0000024accc7 (end = 0xffff0000024acfff)
+stack trace for thread 0x1c8 "wdog1282"
+    kernel stack: 0xffff0000024a8000 to 0xffff0000024ad000
+      user stack: 0x0000022aa1216000 to 0x0000022aa5216000
+frame            caller     <image>:function + offset
+ 0 ffff0000024ac4f0 (+ 336) ffff0000000e20e4   <kernel_arm64> invoke_command_trampoline(void*: 0xffff0000024ac510) + 0x24
+ 1 ffff0000024ac510 (+  32) ffff0000000dede4   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+ 2 ffff0000024ac560 (+  80) ffff0000000e2394   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+ 3 ffff0000024ac5c0 (+  96) ffff0000000e2558   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffff0000024ac610, int32: 927408, char*: 0x329bf0ffff0000) + 0x138
+ 4 ffff0000024ac610 (+  80) ffff0000000e26b0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+ 5 ffff0000024ac670 (+  96) ffff0000000e5088   <kernel_arm64> ExpressionParser<0x24ac6d0>::_ParseCommandPipe[clone .localalias] (int&: 0xe5e34ffff0000) + 0x1a0
+ 6 ffff0000024ac6d0 (+  96) ffff0000000e5e34   <kernel_arm64> ExpressionParser<0x24ac720>::EvaluateCommand[clone .localalias] (char const*: 0xe61e4ffff0000 "<???>", int&: 0x32d000ffff0000) + 0x368
+ 7 ffff0000024ac720 (+  80) ffff0000000e61e4   <kernel_arm64> evaluate_debug_command + 0x104
+ 8 ffff0000024ac800 (+ 224) ffff0000000e06cc   <kernel_arm64> kernel_debugger_loop(char const*: 0xffff0000024ac870 "P�J", char const*: 0xffff0000000e099c "�@�", std::__va_list: 0x325adc, int32: -65536) + 0x1e4
+ 9 ffff0000024ac870 (+ 112) ffff0000000e099c   <kernel_arm64> kernel_debugger_internal(char const*: 0xffff0000024ac950 "��J", char const*: 0xffff0000000e13e8 "3B�", std::__va_list: 0x0, int32: 0) + 0x9c
+10 ffff0000024ac950 (+ 224) ffff0000000e13e8   <kernel_arm64> _user_kernel_debugger + 0x98
+11 ffff0000024acba0 (+ 592) ffff0000000a7238   <kernel_arm64> syscall_dispatcher + 0x568
+12 ffff0000024acbd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+13 ffff0000024accc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000024accc7
+ELR=00000163c92a8918 SPSR=00000000a0000000
+LR =000001f95a3163f8 SP  =0000022aa5215ab0 FP =0000022aa5215ab0
+ESR=00000000560000eb FAR =00000091b9012008
+14 0000022aa5215ab0 (+   0) 00000163c92a8918   </boot/system/lib/libroot.so> _kern_kernel_debugger (nearest) + 0x04
+15 0000022aa5215fa0 (+1264) 000001f95a3165d0   </boot/home/t1282/wdog1282> _start + 0x50
+16 0000022aa5215fd0 (+  48) 000001b29b151528   </boot/system/runtime_loader> _Z27set_image_flags_recursivelyP7image_tj (nearest) + 0x1208
+17 0000000000000000 (+   0) 00000832268f2208   <commpage> commpage_thread_exit + 0x00
+kdebug> 
+# seriald 01:47:24 send: threads
+threads
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffff000000d31f80      6  zzz                                       -   1  0xffff00000034b000    1  page scrubber
+0xffff000000d3b280     20  zzz                                       -  10  0xffff00000036e000    1  media checker
+0xffff000000d3dc80     24  zzz                                       -   5  0xffff000000378000    1  serial debug listener
+0xffff0000ddf949c0     34  zzz                                       -  10  0xffff000002171000   34  debeos-cloudwatch
+0xffff0000ddf9d240     47  zzz                                       -  11  0xffff00000231f000   45  message deliverer
+0xffff00000aa27480    182  zzz                                       -   5  0xffff000002516000  150  Expando Window Watcher
+0xffff00000a7793c0    208  zzz                                       -   5  0xffff000002176000  147  TrackerTaskLoop
+0xffff00000aa2b380    213  zzz                                       -  10  0xffff000009fc5000  212  ssm-agent-worker pthread
+0xffff00000a68dd00    457  waiting   other     0xffff0000066f5180    -  10  0xffff00000251b000  457  faulttrunc1287
+0xffff00000ac79ec0    536  waiting   rwlock    0xffff00000acf41f8    -  10  0xffff00000235b000  457  faulttrunc1287 pthread
+0xffff00000ac7c8c0    537  waiting   rwlock    0xffff00000acf41f8    -  10  0xffff0000de8ea000  457  faulttrunc1287 pthread
+0xffff00000aeb0180    538  waiting   rwlock    0xffff00000acf41f8    -  10  0xffff0000024cb000  457  faulttrunc1287 pthread
+0xffff00000ac74ac0    539  waiting   rwlock    0xffff00000acf41f8    -  10  0xffff0000023ba000  457  faulttrunc1287 pthread
+kdebug> 
+# seriald 01:47:48 send: bt 457
+# seriald 01:47:49 send: bt 536
+# seriald 01:47:49 send: bt 537
+# seriald 01:47:49 send: bt 538
+# seriald 01:47:50 send: bt 539
+bt 457
+iframe 0xffff00000251fcc7 (end = 0xffff00000251ffff)
+stack trace for thread 0x1c9 "faulttrunc1287"
+    kernel stack: 0xffff00000251b000 to 0xffff000002520000
+      user stack: 0x000001d80ccd3000 to 0x000001d810cd3000
+frame            caller     <image>:function + offset
+ 0 ffff00000251f880 (+ 208) ffff0000000b5e34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff00000251f8b0 (+  48) ffff00000017d0bc   <kernel_arm64> VMCache<0x251f930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017d530, unsigned long*: 0xffcf, false) + 0x2f8
+ 2 ffff00000251f930 (+ 128) ffff00000017d530   <kernel_arm64> VMCache<0x251f990>::Resize[clone .localalias] (int64: 2333477206687744, int32: -65536) + 0x160
+ 3 ffff00000251f990 (+  96) ffff000000084a48   <kernel_arm64> file_cache_set_size + 0x44
+ 4 ffff00000251f9c0 (+  48) ffff00000214370c   <bfs> Inode<0x251fa00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 5 ffff00000251fa00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff00000251faa0, fs_vnode*: 0xffff000000140ddc, stat const*: 0x80, uint32: 0xdd19e450) + 0x104
+ 6 ffff00000251faa0 (+ 160) ffff000000140ddc   <kernel_arm64> _user_write_stat + 0x110
+ 7 ffff00000251fba0 (+ 256) ffff0000000a7a60   <kernel_arm64> syscall_dispatcher + 0xd90
+ 8 ffff00000251fbd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+ 9 ffff00000251fcc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff00000251fcc7
+ELR=000000c36b39d6a8 SPSR=0000000020000000
+LR =000000c36b41e10c SP  =000001d810cd2190 FP =000001d810cd2190
+ESR=000000005600009d FAR =000000c36b397340
+10 000001d810cd2190 (+   0) 000000c36b39d6a8   14356:libroot.so_seg0rx@0x000000c36b352000 + 0x4b6a8
+[*** READ FAULT at 0x1d810cd2190, pc: 0xffff000000189ff8 ***]
+kdebug> bt 536
+iframe 0xffff00000235fcc7 (end = 0xffff00000235ffff)
+stack trace for thread 0x218 "faulttrunc1287 pthread"
+    kernel stack: 0xffff00000235b000 to 0xffff000002360000
+      user stack: 0x000001cc8cbf1000 to 0x000001cc8cc31000
+frame            caller     <image>:function + offset
+ 0 ffff00000235f680 (+ 208) ffff0000000b5e34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff00000235f6b0 (+  48) ffff0000000c4bfc   <kernel_arm64> rw_lock_wait(rw_lock*: 0xffff00000235f6f0, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xacf41f8ffff0000) + 0x6c
+ 2 ffff00000235f6f0 (+  64) ffff0000000c5360   <kernel_arm64> _rw_lock_read_lock + 0x98
+ 3 ffff00000235f720 (+  48) ffff00000215037c   <bfs> bfs_io(fs_volume*: 0xffff00000235f750, fs_vnode*: 0xffff000000142060, void*: 0xffff00000ac1cb90, IORequest*: 0xffff00000235f808) + 0x94
+ 4 ffff00000235f750 (+  48) ffff000000142060   <kernel_arm64> vfs_vnode_io.localalias + 0x40
+ 5 ffff00000235f7b0 (+  96) ffff00000014293c   <kernel_arm64> vfs_read_pages + 0xac
+ 6 ffff00000235f920 (+ 368) ffff000000085d38   <kernel_arm64> VMVnodeCache<0x235f970>::Read[clone .localalias] (int64: 6166306021638144, generic_io_vec const*: 0x1adfa8ffff0000, uint64: 0xa4850a8ffff0000, uint32: 0xffff0000, unsigned long*: 0xb71d8aa000) + 0x54
+ 7 ffff00000235f970 (+  80) ffff00000015e838   <kernel_arm64> vm_soft_fault[clone .localalias] (VMAddressSpace*: 0xffff00000235fb10, uint64: 0xffff000000167e4c, true, false, false, vm_page**: 0x235fc20000000b7) + 0x9b8
+ 8 ffff00000235fb10 (+ 416) ffff000000167e4c   <kernel_arm64> vm_page_fault(uint64: 0xffff00000235fbd0, uint64: 0xffff0000001850ac, true, false, false, unsigned long*: 0xac79ec000000000) + 0x10c
+ 9 ffff00000235fbd0 (+ 192) ffff0000001850ac   <kernel_arm64> do_sync_handler + 0x68c
+10 ffff00000235fcc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff00000235fcc7
+ELR=0000011a6eb93164 SPSR=0000000060000000
+LR =0000011a6eb93130 SP  =000001cc8cc30f80 FP =000001cc8cc30f80
+ESR=0000000092000007 FAR =000000b71d8aa000
+11 000001cc8cc30f80 (+   0) 0000011a6eb93164   14354:faulttrunc1287_seg0rx@0x0000011a6eb82000 + 0x11164
+[*** READ FAULT at 0x1cc8cc30f80, pc: 0xffff000000189ff8 ***]
+kdebug> bt 537
+iframe 0xffff0000de8eecc7 (end = 0xffff0000de8eefff)
+stack trace for thread 0x219 "faulttrunc1287 pthread"
+    kernel stack: 0xffff0000de8ea000 to 0xffff0000de8ef000
+      user stack: 0x0000006bb4f56000 to 0x0000006bb4f96000
+frame            caller     <image>:function + offset
+ 0 ffff0000de8ee680 (+ 208) ffff0000000b5e34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000de8ee6b0 (+  48) ffff0000000c4bfc   <kernel_arm64> rw_lock_wait(rw_lock*: 0xffff0000de8ee6f0, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xacf41f8ffff0000) + 0x6c
+ 2 ffff0000de8ee6f0 (+  64) ffff0000000c5360   <kernel_arm64> _rw_lock_read_lock + 0x98
+ 3 ffff0000de8ee720 (+  48) ffff00000215037c   <bfs> bfs_io(fs_volume*: 0xffff0000de8ee750, fs_vnode*: 0xffff000000142060, void*: 0xffff00000ac1cb90, IORequest*: 0xffff0000de8ee808) + 0x94
+ 4 ffff0000de8ee750 (+  48) ffff000000142060   <kernel_arm64> vfs_vnode_io.localalias + 0x40
+ 5 ffff0000de8ee7b0 (+  96) ffff00000014293c   <kernel_arm64> vfs_read_pages + 0xac
+ 6 ffff0000de8ee920 (+ 368) ffff000000085d38   <kernel_arm64> VMVnodeCache<0xde8ee970>::Read[clone .localalias] (int64: 6166306021638144, generic_io_vec const*: 0x1adfa8ffff0000, uint64: 0xa4850a8ffff0000, uint32: 0xffff0000, unsigned long*: 0xb71d8ac000) + 0x54
+ 7 ffff0000de8ee970 (+  80) ffff00000015e838   <kernel_arm64> vm_soft_fault[clone .localalias] (VMAddressSpace*: 0xffff0000de8eeb10, uint64: 0xffff000000167e4c, true, false, false, vm_page**: 0xde8eec20000000b7) + 0x9b8
+ 8 ffff0000de8eeb10 (+ 416) ffff000000167e4c   <kernel_arm64> vm_page_fault(uint64: 0xffff0000de8eebd0, uint64: 0xffff0000001850ac, true, false, false, unsigned long*: 0xac7c8c000000000) + 0x10c
+ 9 ffff0000de8eebd0 (+ 192) ffff0000001850ac   <kernel_arm64> do_sync_handler + 0x68c
+10 ffff0000de8eecc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000de8eecc7
+ELR=0000011a6eb93164 SPSR=0000000060000000
+LR =0000011a6eb93130 SP  =0000006bb4f95f80 FP =0000006bb4f95f80
+ESR=0000000092000007 FAR =000000b71d8ac000
+11 0000006bb4f95f80 (+   0) 0000011a6eb93164   14354:faulttrunc1287_seg0rx@0x0000011a6eb82000 + 0x11164
+[*** READ FAULT at 0x6bb4f95f80, pc: 0xffff000000189ff8 ***]
+kdebug> bt 538
+iframe 0xffff0000024cfcc7 (end = 0xffff0000024cffff)
+stack trace for thread 0x21a "faulttrunc1287 pthread"
+    kernel stack: 0xffff0000024cb000 to 0xffff0000024d0000
+      user stack: 0x00000018fc106000 to 0x00000018fc146000
+frame            caller     <image>:function + offset
+ 0 ffff0000024cf680 (+ 208) ffff0000000b5e34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000024cf6b0 (+  48) ffff0000000c4bfc   <kernel_arm64> rw_lock_wait(rw_lock*: 0xffff0000024cf6f0, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xacf41f8ffff0000) + 0x6c
+ 2 ffff0000024cf6f0 (+  64) ffff0000000c5360   <kernel_arm64> _rw_lock_read_lock + 0x98
+ 3 ffff0000024cf720 (+  48) ffff00000215037c   <bfs> bfs_io(fs_volume*: 0xffff0000024cf750, fs_vnode*: 0xffff000000142060, void*: 0xffff00000ac1cb90, IORequest*: 0xffff0000024cf808) + 0x94
+ 4 ffff0000024cf750 (+  48) ffff000000142060   <kernel_arm64> vfs_vnode_io.localalias + 0x40
+ 5 ffff0000024cf7b0 (+  96) ffff00000014293c   <kernel_arm64> vfs_read_pages + 0xac
+ 6 ffff0000024cf920 (+ 368) ffff000000085d38   <kernel_arm64> VMVnodeCache<0x24cf970>::Read[clone .localalias] (int64: 6166306021638144, generic_io_vec const*: 0x1adfa8ffff0000, uint64: 0xa4850a8ffff0000, uint32: 0xffff0000, unsigned long*: 0xb71d8ab000) + 0x54
+ 7 ffff0000024cf970 (+  80) ffff00000015e838   <kernel_arm64> vm_soft_fault[clone .localalias] (VMAddressSpace*: 0xffff0000024cfb10, uint64: 0xffff000000167e4c, true, false, false, vm_page**: 0x24cfc20000000b7) + 0x9b8
+ 8 ffff0000024cfb10 (+ 416) ffff000000167e4c   <kernel_arm64> vm_page_fault(uint64: 0xffff0000024cfbd0, uint64: 0xffff0000001850ac, true, false, false, unsigned long*: 0xaeb018000000000) + 0x10c
+ 9 ffff0000024cfbd0 (+ 192) ffff0000001850ac   <kernel_arm64> do_sync_handler + 0x68c
+10 ffff0000024cfcc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000024cfcc7
+ELR=0000011a6eb93164 SPSR=0000000060000000
+LR =0000011a6eb93130 SP  =00000018fc145f80 FP =00000018fc145f80
+ESR=0000000092000007 FAR =000000b71d8ab000
+11 00000018fc145f80 (+   0) 0000011a6eb93164   14354:faulttrunc1287_seg0rx@0x0000011a6eb82000 + 0x11164
+[*** READ FAULT at 0x18fc145f80, pc: 0xffff000000189ff8 ***]
+kdebug> bt 539
+iframe 0xffff0000023becc7 (end = 0xffff0000023befff)
+stack trace for thread 0x21b "faulttrunc1287 pthread"
+    kernel stack: 0xffff0000023ba000 to 0xffff0000023bf000
+      user stack: 0x00000008539e1000 to 0x0000000853a21000
+frame            caller     <image>:function + offset
+ 0 ffff0000023be680 (+ 208) ffff0000000b5e34   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000023be6b0 (+  48) ffff0000000c4bfc   <kernel_arm64> rw_lock_wait(rw_lock*: 0xffff0000023be6f0, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xacf41f8ffff0000) + 0x6c
+ 2 ffff0000023be6f0 (+  64) ffff0000000c5360   <kernel_arm64> _rw_lock_read_lock + 0x98
+ 3 ffff0000023be720 (+  48) ffff00000215037c   <bfs> bfs_io(fs_volume*: 0xffff0000023be750, fs_vnode*: 0xffff000000142060, void*: 0xffff00000ac1cb90, IORequest*: 0xffff0000023be808) + 0x94
+ 4 ffff0000023be750 (+  48) ffff000000142060   <kernel_arm64> vfs_vnode_io.localalias + 0x40
+ 5 ffff0000023be7b0 (+  96) ffff00000014293c   <kernel_arm64> vfs_read_pages + 0xac
+ 6 ffff0000023be920 (+ 368) ffff000000085d38   <kernel_arm64> VMVnodeCache<0x23be970>::Read[clone .localalias] (int64: 6166306021638144, generic_io_vec const*: 0x1adfa8ffff0000, uint64: 0xa4850a8ffff0000, uint32: 0xffff0000, unsigned long*: 0xb71d8a9000) + 0x54
+ 7 ffff0000023be970 (+  80) ffff00000015e838   <kernel_arm64> vm_soft_fault[clone .localalias] (VMAddressSpace*: 0xffff0000023beb10, uint64: 0xffff000000167e4c, true, false, false, vm_page**: 0x23bec20000000b7) + 0x9b8
+ 8 ffff0000023beb10 (+ 416) ffff000000167e4c   <kernel_arm64> vm_page_fault(uint64: 0xffff0000023bebd0, uint64: 0xffff0000001850ac, true, false, false, unsigned long*: 0xac74ac000000000) + 0x10c
+ 9 ffff0000023bebd0 (+ 192) ffff0000001850ac   <kernel_arm64> do_sync_handler + 0x68c
+10 ffff0000023becc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000023becc7
+ELR=0000011a6eb93164 SPSR=0000000060000000
+LR =0000011a6eb93130 SP  =0000000853a20f80 FP =0000000853a20f80
+ESR=0000000092000007 FAR =000000b71d8a9000
+11 0000000853a20f80 (+   0) 0000011a6eb93164   14354:faulttrunc1287_seg0rx@0x0000011a6eb82000 + 0x11164
+[*** READ FAULT at 0x853a20f80, pc: 0xffff000000189ff8 ***]
+kdebug> 
+# seriald 01:48:10 send: page 0xffff0000066f5180
+page 0xffff0000066f5180
+PAGE: 0xffff0000066f5180
+queue_next,prev: 0xffff0000029f9240, 0xffff0000066f51d0
+physical_number: 0x48f238
+cache:           0xffff00000ace2560
+cache_offset:    65528
+cache_next:      0xffff0000066f51d0
+state:           active
+wired_count:     0
+usage_count:     0
+busy:            1
+busy_io:         0
+accessed:        0
+modified:        0
+orphaned:        0
+accessor:        -1
+area mappings:
+kdebug> 
+=== r4large-M2-cold-015131 (serial.log bytes 327958-355772)
+bfs: Could not find value in index "size"!
+bfs: Could not find value in index "last_modified"!
+vnode 3:2097258 is busy!
+Last message repeated 255 times.
+slab memory manager: created area 0xffff00000c801000 (14665)
+faulttrunc1287 cold pass 1 step 0 cut 268341248
+USER: 1282 watchdog r4large-M2-cold-015131: no output for 90 s, team 460, threads 460 539 540 541 542
+Welcome to Kernel Debugging Land...
+revision: 
+Thread 459 "wdog1282" running on CPU 1
+kdebug> 
+# seriald 01:57:11 send: 
+kdebug> 
+# seriald 01:57:24 send: threads
+threads
+thread                 id  state     wait for  object              cpu pri  stack              team  name
+0xffff000000d31f80      6  zzz                                       -   1  0xffff00000034b000    1  page scrubber
+0xffff000000d3b280     20  zzz                                       -  10  0xffff00000036e000    1  media checker
+0xffff000000d3dc80     24  zzz                                       -   5  0xffff000000378000    1  serial debug listener
+0xffff0000ddf93f40     33  zzz                                       -  10  0xffff00000216c000   33  debeos-cloudwatch
+0xffff0000ddf9c7c0     46  zzz                                       -  11  0xffff000002471000   43  message deliverer
+0xffff0000ddf91fc0    187  zzz                                       -   5  0xffff0000007b7000  149  Expando Window Watcher
+0xffff00000a83e800    213  zzz                                       -   5  0xffff000002300000  148  TrackerTaskLoop
+0xffff00000a63bd80    460  waiting   other     0xffff0000066dfdd0    -  10  0xffff0000024d6000  460  faulttrunc1287
+0xffff00000a63b300    539  waiting   rwlock    0xffff00000ac62ac8    -  10  0xffff00000234c000  460  faulttrunc1287 pthread
+0xffff00000a764a40    540  waiting   rwlock    0xffff00000ac62ac8    -  10  0xffff000002342000  460  faulttrunc1287 pthread
+0xffff00000a9fe840    541  waiting   rwlock    0xffff00000ac62ac8    -  10  0xffff000002351000  460  faulttrunc1287 pthread
+0xffff00000a9fbe40    542  waiting   rwlock    0xffff00000ac62ac8    -  10  0xffff000002383000  460  faulttrunc1287 pthread
+kdebug> 
+# seriald 01:57:49 send: bt 460
+# seriald 01:57:49 send: bt 539
+# seriald 01:57:50 send: bt 540
+# seriald 01:57:50 send: bt 541
+# seriald 01:57:50 send: bt 542
+bt 460
+iframe 0xffff0000024dacc7 (end = 0xffff0000024dafff)
+stack trace for thread 0x1cc "faulttrunc1287"
+    kernel stack: 0xffff0000024d6000 to 0xffff0000024db000
+      user stack: 0x00000112efc57000 to 0x00000112f3c57000
+frame            caller     <image>:function + offset
+ 0 ffff0000024da880 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000024da8b0 (+  48) ffff00000017d0fc   <kernel_arm64> VMCache<0x24da930>::_FreePageRange[clone .localalias] (IteratableSplayTree<VMCachePagesTreeDefinition>::Iterator: 0xffff0000, unsigned long*: 0xffff00000017d570, unsigned long*: 0xffb6, false) + 0x2f8
+ 2 ffff0000024da930 (+ 128) ffff00000017d570   <kernel_arm64> VMCache<0x24da990>::Resize[clone .localalias] (int64: 2333614645641216, int32: -65536) + 0x160
+ 3 ffff0000024da990 (+  96) ffff000000084a68   <kernel_arm64> file_cache_set_size + 0x44
+ 4 ffff0000024da9c0 (+  48) ffff00000214370c   <bfs> Inode<0x24daa00>::SetFileSize[clone .localalias] (Transaction&: 0x2152268ffff0000, int64: 38654640128) + 0x4c
+ 5 ffff0000024daa00 (+  64) ffff000002152268   <bfs> bfs_write_stat(fs_volume*: 0xffff0000024daaa0, fs_vnode*: 0xffff000000140dfc, stat const*: 0x80, uint32: 0x9e1e40) + 0x104
+ 6 ffff0000024daaa0 (+ 160) ffff000000140dfc   <kernel_arm64> _user_write_stat + 0x110
+ 7 ffff0000024daba0 (+ 256) ffff0000000a7a80   <kernel_arm64> syscall_dispatcher + 0xd90
+ 8 ffff0000024dabd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+ 9 ffff0000024dacc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff0000024dacc7
+ELR=00000038380616a8 SPSR=0000000000000000
+LR =00000038380e210c SP  =00000112f3c56190 FP =00000112f3c56190
+ESR=000000005600009d FAR =000000383805b340
+10 00000112f3c56190 (+   0) 00000038380616a8   14353:libroot.so_seg0rx@0x0000003838016000 + 0x4b6a8
+[*** READ FAULT at 0x112f3c56190, pc: 0xffff000000189ff8 ***]
+kdebug> bt 539
+iframe 0xffff000002350cc7 (end = 0xffff000002350fff)
+stack trace for thread 0x21b "faulttrunc1287 pthread"
+    kernel stack: 0xffff00000234c000 to 0xffff000002351000
+      user stack: 0x0000015528122000 to 0x0000015528162000
+frame            caller     <image>:function + offset
+ 0 ffff000002350680 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000023506b0 (+  48) ffff0000000c4c1c   <kernel_arm64> rw_lock_wait(rw_lock*: 0xffff0000023506f0, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xac62ac8ffff0000) + 0x6c
+ 2 ffff0000023506f0 (+  64) ffff0000000c5380   <kernel_arm64> _rw_lock_read_lock + 0x98
+ 3 ffff000002350720 (+  48) ffff00000215037c   <bfs> bfs_io(fs_volume*: 0xffff000002350750, fs_vnode*: 0xffff000000142080, void*: 0xffff00000a9ee690, IORequest*: 0xffff000002350808) + 0x94
+ 4 ffff000002350750 (+  48) ffff000000142080   <kernel_arm64> vfs_vnode_io.localalias + 0x40
+ 5 ffff0000023507b0 (+  96) ffff00000014295c   <kernel_arm64> vfs_read_pages + 0xac
+ 6 ffff000002350920 (+ 368) ffff000000085d58   <kernel_arm64> VMVnodeCache<0x2350970>::Read[clone .localalias] (int64: 6166495000199168, generic_io_vec const*: 0x1adfa8ffff0000, uint64: 0xa3f9a68ffff0000, uint32: 0xffff0000, unsigned long*: 0xffff0000066dfe70) + 0x54
+ 7 ffff000002350970 (+  80) ffff00000015e864   <kernel_arm64> vm_soft_fault[clone .localalias] (VMAddressSpace*: 0xffff000002350b10, uint64: 0xffff000000167e8c, true, false, false, vm_page**: 0x2350c2000000021) + 0x9c4
+ 8 ffff000002350b10 (+ 416) ffff000000167e8c   <kernel_arm64> vm_page_fault(uint64: 0xffff000002350bd0, uint64: 0xffff0000001850ac, true, false, false, unsigned long*: 0xa63b30000000000) + 0x10c
+ 9 ffff000002350bd0 (+ 192) ffff0000001850ac   <kernel_arm64> do_sync_handler + 0x68c
+10 ffff000002350cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002350cc7
+ELR=000000c954d99164 SPSR=0000000060000000
+LR =000000c954d99130 SP  =0000015528161f80 FP =0000015528161f80
+ESR=0000000092000007 FAR =00000021c5820000
+11 0000015528161f80 (+   0) 000000c954d99164   14351:faulttrunc1287_seg0rx@0x000000c954d88000 + 0x11164
+[*** READ FAULT at 0x15528161f80, pc: 0xffff000000189ff8 ***]
+kdebug> bt 540
+iframe 0xffff000002346cc7 (end = 0xffff000002346fff)
+stack trace for thread 0x21c "faulttrunc1287 pthread"
+    kernel stack: 0xffff000002342000 to 0xffff000002347000
+      user stack: 0x000001b49fb4a000 to 0x000001b49fb8a000
+frame            caller     <image>:function + offset
+ 0 ffff000002346680 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000023466b0 (+  48) ffff0000000c4c1c   <kernel_arm64> rw_lock_wait(rw_lock*: 0xffff0000023466f0, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xac62ac8ffff0000) + 0x6c
+ 2 ffff0000023466f0 (+  64) ffff0000000c5380   <kernel_arm64> _rw_lock_read_lock + 0x98
+ 3 ffff000002346720 (+  48) ffff00000215037c   <bfs> bfs_io(fs_volume*: 0xffff000002346750, fs_vnode*: 0xffff000000142080, void*: 0xffff00000a9ee690, IORequest*: 0xffff000002346808) + 0x94
+ 4 ffff000002346750 (+  48) ffff000000142080   <kernel_arm64> vfs_vnode_io.localalias + 0x40
+ 5 ffff0000023467b0 (+  96) ffff00000014295c   <kernel_arm64> vfs_read_pages + 0xac
+ 6 ffff000002346920 (+ 368) ffff000000085d58   <kernel_arm64> VMVnodeCache<0x2346970>::Read[clone .localalias] (int64: 6166495000199168, generic_io_vec const*: 0x1adfa8ffff0000, uint64: 0xa3f9a68ffff0000, uint32: 0xffff0000, unsigned long*: 0xffff0000066dfe20) + 0x54
+ 7 ffff000002346970 (+  80) ffff00000015e864   <kernel_arm64> vm_soft_fault[clone .localalias] (VMAddressSpace*: 0xffff000002346b10, uint64: 0xffff000000167e8c, true, false, false, vm_page**: 0x2346c2000000021) + 0x9c4
+ 8 ffff000002346b10 (+ 416) ffff000000167e8c   <kernel_arm64> vm_page_fault(uint64: 0xffff000002346bd0, uint64: 0xffff0000001850ac, true, false, false, unsigned long*: 0xa764a4000000000) + 0x10c
+ 9 ffff000002346bd0 (+ 192) ffff0000001850ac   <kernel_arm64> do_sync_handler + 0x68c
+10 ffff000002346cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002346cc7
+ELR=000000c954d99164 SPSR=0000000060000000
+LR =000000c954d99130 SP  =000001b49fb89f80 FP =000001b49fb89f80
+ESR=0000000092000007 FAR =00000021c581f000
+11 000001b49fb89f80 (+   0) 000000c954d99164   14351:faulttrunc1287_seg0rx@0x000000c954d88000 + 0x11164
+[*** READ FAULT at 0x1b49fb89f80, pc: 0xffff000000189ff8 ***]
+kdebug> bt 541
+iframe 0xffff000002355cc7 (end = 0xffff000002355fff)
+stack trace for thread 0x21d "faulttrunc1287 pthread"
+    kernel stack: 0xffff000002351000 to 0xffff000002356000
+      user stack: 0x0000001f4188a000 to 0x0000001f418ca000
+frame            caller     <image>:function + offset
+ 0 ffff000002355680 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000023556b0 (+  48) ffff0000000c4c1c   <kernel_arm64> rw_lock_wait(rw_lock*: 0xffff0000023556f0, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xac62ac8ffff0000) + 0x6c
+ 2 ffff0000023556f0 (+  64) ffff0000000c5380   <kernel_arm64> _rw_lock_read_lock + 0x98
+ 3 ffff000002355720 (+  48) ffff00000215037c   <bfs> bfs_io(fs_volume*: 0xffff000002355750, fs_vnode*: 0xffff000000142080, void*: 0xffff00000a9ee690, IORequest*: 0xffff000002355808) + 0x94
+ 4 ffff000002355750 (+  48) ffff000000142080   <kernel_arm64> vfs_vnode_io.localalias + 0x40
+ 5 ffff0000023557b0 (+  96) ffff00000014295c   <kernel_arm64> vfs_read_pages + 0xac
+ 6 ffff000002355920 (+ 368) ffff000000085d58   <kernel_arm64> VMVnodeCache<0x2355970>::Read[clone .localalias] (int64: 6166495000199168, generic_io_vec const*: 0x1adfa8ffff0000, uint64: 0xa3f9a68ffff0000, uint32: 0xffff0000, unsigned long*: 0xffff0000066dfec0) + 0x54
+ 7 ffff000002355970 (+  80) ffff00000015e864   <kernel_arm64> vm_soft_fault[clone .localalias] (VMAddressSpace*: 0xffff000002355b10, uint64: 0xffff000000167e8c, true, false, false, vm_page**: 0x2355c2000000021) + 0x9c4
+ 8 ffff000002355b10 (+ 416) ffff000000167e8c   <kernel_arm64> vm_page_fault(uint64: 0xffff000002355bd0, uint64: 0xffff0000001850ac, true, false, false, unsigned long*: 0xa9fe84000000000) + 0x10c
+ 9 ffff000002355bd0 (+ 192) ffff0000001850ac   <kernel_arm64> do_sync_handler + 0x68c
+10 ffff000002355cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002355cc7
+ELR=000000c954d99164 SPSR=0000000060000000
+LR =000000c954d99130 SP  =0000001f418c9f80 FP =0000001f418c9f80
+ESR=0000000092000007 FAR =00000021c5821000
+11 0000001f418c9f80 (+   0) 000000c954d99164   14351:faulttrunc1287_seg0rx@0x000000c954d88000 + 0x11164
+[*** READ FAULT at 0x1f418c9f80, pc: 0xffff000000189ff8 ***]
+kdebug> bt 542
+iframe 0xffff000002387cc7 (end = 0xffff000002387fff)
+stack trace for thread 0x21e "faulttrunc1287 pthread"
+    kernel stack: 0xffff000002383000 to 0xffff000002388000
+      user stack: 0x0000023406b26000 to 0x0000023406b66000
+frame            caller     <image>:function + offset
+ 0 ffff000002387680 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+ 1 ffff0000023876b0 (+  48) ffff0000000c4c1c   <kernel_arm64> rw_lock_wait(rw_lock*: 0xffff0000023876f0, true, BPrivate::AutoLocker<spinlock, BPrivate::InterruptsSpinLocking>&: 0xac62ac8ffff0000) + 0x6c
+ 2 ffff0000023876f0 (+  64) ffff0000000c5380   <kernel_arm64> _rw_lock_read_lock + 0x98
+ 3 ffff000002387720 (+  48) ffff00000215037c   <bfs> bfs_io(fs_volume*: 0xffff000002387750, fs_vnode*: 0xffff000000142080, void*: 0xffff00000a9ee690, IORequest*: 0xffff000002387808) + 0x94
+ 4 ffff000002387750 (+  48) ffff000000142080   <kernel_arm64> vfs_vnode_io.localalias + 0x40
+ 5 ffff0000023877b0 (+  96) ffff00000014295c   <kernel_arm64> vfs_read_pages + 0xac
+ 6 ffff000002387920 (+ 368) ffff000000085d58   <kernel_arm64> VMVnodeCache<0x2387970>::Read[clone .localalias] (int64: 6166495000199168, generic_io_vec const*: 0x1adfa8ffff0000, uint64: 0xa3f9a68ffff0000, uint32: 0xffff0000, unsigned long*: 0xffff0000066dfdd0) + 0x54
+ 7 ffff000002387970 (+  80) ffff00000015e864   <kernel_arm64> vm_soft_fault[clone .localalias] (VMAddressSpace*: 0xffff000002387b10, uint64: 0xffff000000167e8c, true, false, false, vm_page**: 0x2387c2000000021) + 0x9c4
+ 8 ffff000002387b10 (+ 416) ffff000000167e8c   <kernel_arm64> vm_page_fault(uint64: 0xffff000002387bd0, uint64: 0xffff0000001850ac, true, false, false, unsigned long*: 0xa9fbe4000000000) + 0x10c
+ 9 ffff000002387bd0 (+ 192) ffff0000001850ac   <kernel_arm64> do_sync_handler + 0x68c
+10 ffff000002387cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+iframe at 0xffff000002387cc7
+ELR=000000c954d99164 SPSR=0000000060000000
+LR =000000c954d99130 SP  =0000023406b65f80 FP =0000023406b65f80
+ESR=0000000092000007 FAR =00000021c581e000
+11 0000023406b65f80 (+   0) 000000c954d99164   14351:faulttrunc1287_seg0rx@0x000000c954d88000 + 0x11164
+[*** READ FAULT at 0x23406b65f80, pc: 0xffff000000189ff8 ***]
+kdebug> 
+# seriald 01:58:10 send: page 0xffff0000066dfdd0
+page 0xffff0000066dfdd0
+PAGE: 0xffff0000066dfdd0
+queue_next,prev: 0xffff0000066ad7e0, 0xffff0000066dfe20
+physical_number: 0x48edf9
+cache:           0xffff00000aaff228
+cache_offset:    65501
+cache_next:      0xffff0000066dfe20
+state:           active
+wired_count:     0
+usage_count:     0
+busy:            1
+busy_io:         0
+accessed:        0
+modified:        0
+orphaned:        0
+accessor:        -1
+area mappings:
+kdebug> 

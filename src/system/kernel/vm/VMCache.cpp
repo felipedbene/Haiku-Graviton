@@ -831,12 +831,12 @@ VMCache::InsertPage(vm_page* page, off_t offset)
 	and couldn't be freed then.
 */
 void
-VMCache::FreeRemovedPage(vm_page* page)
+VMCache::FreeRemovedPage(vm_page* page, vm_page_reservation* reservation)
 {
 	AssertLocked();
 
 	fRemovedBusyPages.Remove(page);
-	vm_page_free(this, page);
+	vm_page_free_etc(this, page, reservation);
 }
 
 
