@@ -37,7 +37,7 @@
 | 22:25:38 metal-A-dirty-222508 | 7dad651b5ed4cb3a | pre-c47c88d1a1 | finished after 30 s; dirty: PASS, 5 rounds  | - | 2077215 -> 2078238 |
 | 22:25:53 metal-A-iobusy-222538 | 7dad651b5ed4cb3a | pre-c47c88d1a1 | finished after 15 s; iobusy: FAIL (used pages grew)  | - | 2078494 -> 2083621 |
 | 22:26:03 metal-A-anon-222553 | 7dad651b5ed4cb3a | pre-c47c88d1a1 | finished after 10 s; anon: 10 rounds ok  | - | 2079919 -> 2080728 |
-| 22:37:25 metal-M2-pwrite-223642 | - | pre-c47c88d1a1 | panic KDL | PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffff000000171604 | - |
+| 22:37:25 metal-M2-pwrite-223642 | 6149e4f90cfc0763 (by arm; no result file) | pre-c47c88d1a1 | panic KDL | PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffff000000171604 | - |
 | 23:05:44 metal-M2-pwrite-230454 | 6149e4f90cfc0763 | c47c88d1a1 | finished after 50 s; pwrite: 300 rounds ok, writes 578  | - | 2063465 -> 2060873 |
 | 23:06:09 metal-M2-iobusy-230544 | 6149e4f90cfc0763 | c47c88d1a1 | finished after 25 s; iobusy: FAIL (used pages grew)  | - | 2065899 -> 2066812 |
 | 23:06:59 metal-M2-fault-230609 | 6149e4f90cfc0763 | c47c88d1a1 | finished after 50 s; faulttrunc1287: 2000 rounds ok  | - | 2067722 -> 2069532 |

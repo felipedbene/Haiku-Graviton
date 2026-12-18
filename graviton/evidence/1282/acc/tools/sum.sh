@@ -8,7 +8,8 @@ v=pre-c47c88d1a1
 grep -E "DEPLOY-OK|^[0-9:]+ $1-[A-Z0-9r]+-[a-z0-9]+-[0-9]+: (finished|panic|no result)" $O/drive.log | while read -r t tok rest; do
 	case "$tok $rest" in *DEPLOY-OK*) o=$(echo "$rest" | grep -o "DEPLOY-OK.*" | awk '{print $4}'); case $o in 187a1a23) v=c47c88d1a1;; 87c57d06) v=165df374d8;; ee85ae02) v=8f7a57ec5f;; *) v=$o;; esac; continue;; esac
 	tok=${tok%:}; f=$O/$tok.txt; k=; u=; p=
-	if [ -f $f ]; then k=$(head -1 $f | awk '{print $4}'); u=$(grep -a '^pages now' $f | awk '{printf "%s%s", s, $6; s=" -> "}'); fi
+	if [ -f $f ] && head -1 $f | grep -q '^arm '; then k=$(head -1 $f | awk '{print $4}'); u=$(grep -a '^pages now' $f | awk '{printf "%s%s", s, $6; s=" -> "}')
+	else a=$(echo $tok | cut -d- -f2); k=$(grep "kernel_arm64.$a\$" $B/pkg/SHA256 | cut -c1-16); k=${k:+$k (by arm; no result file)}; fi
 	case $rest in
 	panic*) r=$(grep "^$tok " $O/test-ranges.txt $O/kdl-ranges.txt | head -1 | awk '{print $2}')
 		[ -n "$r" ] && p=$(tail -c +$((r+1)) $O/serial.log | grep -a -m1 -E '^PANIC|1282 watchdog' | cut -c1-110 | sed 's/|/\\|/g');;

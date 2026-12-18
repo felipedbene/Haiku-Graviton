@@ -1,0 +1,8 @@
+01:30:03 == arm B: iobusy3k,iobusy3k,iobusy3k
+01:40:37 B reboot: up after 531 s
+01:40:55 arm B: deploy DEPLOY-OK 974e52f6 5015495b ffe655f9 c6e90efe ad3d9888 
+01:41:03 arm B: kernel 487d70ae5c9994fb ok; tools a440ba761c67 d1ffb6584730 ba2af22470c4 7b5065c72a93 5a46595d931f 
+01:41:48 r4metal-B-iobusy3k-014103: finished after 45 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+01:42:34 r4metal-B-iobusy3k-014148: finished after 45 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+01:43:19 r4metal-B-iobusy3k-014234: finished after 45 s; iobusy: PASS WDOG-EXIT 0 RC 0 
+01:43:19 DONE

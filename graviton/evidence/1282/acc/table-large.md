@@ -5,7 +5,7 @@
 | 20:47:50 large-B-iobusy-204735 | 487d70ae5c9994fb | pre-c47c88d1a1 | finished after 15 s; iobusy: PASS  | - | 72707 -> 72778 |
 | 20:52:31 large-B-sem-205216 | 487d70ae5c9994fb | pre-c47c88d1a1 | finished after 15 s; sem: 20 rounds ok  | - | 70942 -> 71118 |
 | 20:52:46 large-B-mutex-205231 | 487d70ae5c9994fb | pre-c47c88d1a1 | finished after 15 s; mutex: 20 rounds ok  | - | 71310 -> 71389 |
-| 20:52:59 large-B-pwrite-205246 | such | pre-c47c88d1a1 | panic KDL | PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffff0000001716a4 | - |
+| 20:52:59 large-B-pwrite-205246 | 487d70ae5c9994fb (by arm; no result file) | pre-c47c88d1a1 | panic KDL | PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffff0000001716a4 | - |
 | 20:54:06 large-B-mlock-205356 | 487d70ae5c9994fb | pre-c47c88d1a1 | finished after 10 s; mlock: 300 rounds ok  | - | 71516 -> 71482 |
 | 20:54:16 large-B-profiler-205406 | 487d70ae5c9994fb | pre-c47c88d1a1 | finished after 10 s; profiler: 10 rounds ok  | - | 71493 -> 71453 |
 | 20:54:26 large-B-rawread-205416 | 487d70ae5c9994fb | pre-c47c88d1a1 | finished after 10 s; rawread: 100 rounds ok  | - | 71528 -> 71280 |
@@ -14,10 +14,10 @@
 | 20:55:11 large-B-dirty-205446 | 487d70ae5c9994fb | pre-c47c88d1a1 | finished after 25 s; dirty: PASS, 5 rounds  | - | 72004 -> 72138 |
 | 20:55:26 large-B-iobusy-205511 | 487d70ae5c9994fb | pre-c47c88d1a1 | finished after 15 s; iobusy: PASS  | - | 72048 -> 72104 |
 | 20:55:36 large-B-anon-205526 | 487d70ae5c9994fb | pre-c47c88d1a1 | finished after 10 s; anon: 10 rounds ok  | - | 72079 -> 72184 |
-| 20:55:49 large-B-pwrite3k-205536 | such | pre-c47c88d1a1 | panic KDL | PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffff0000001716a4 | - |
+| 20:55:49 large-B-pwrite3k-205536 | 487d70ae5c9994fb (by arm; no result file) | pre-c47c88d1a1 | panic KDL | PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffff0000001716a4 | - |
 | 20:59:30 large-L-sem-205915 | 59fc0b85a5e7697c | pre-c47c88d1a1 | finished after 15 s; sem: 20 rounds ok  | - | 71804 -> 71900 |
 | 20:59:45 large-L-mutex-205930 | 59fc0b85a5e7697c | pre-c47c88d1a1 | finished after 15 s; mutex: 20 rounds ok  | - | 72138 -> 72210 |
-| 20:59:58 large-L-pwrite-205945 | such | pre-c47c88d1a1 | panic KDL | PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffff000000171aa4 | - |
+| 20:59:58 large-L-pwrite-205945 | 59fc0b85a5e7697c (by arm; no result file) | pre-c47c88d1a1 | panic KDL | PANIC: vm_page_fault: unhandled page fault in kernel space at 0x0, ip 0xffff000000171aa4 | - |
 | 21:01:05 large-L-mlock-210055 | 59fc0b85a5e7697c | pre-c47c88d1a1 | finished after 10 s; mlock: 300 rounds ok  | - | 71177 -> 71280 |
 | 21:01:15 large-L-profiler-210105 | 59fc0b85a5e7697c | pre-c47c88d1a1 | finished after 10 s; profiler: 10 rounds ok  | - | 71376 -> 71328 |
 | 21:01:25 large-L-rawread-210115 | 59fc0b85a5e7697c | pre-c47c88d1a1 | finished after 10 s; rawread: 100 rounds ok  | - | 71379 -> 71151 |
@@ -61,7 +61,7 @@
 | 22:37:52 large-L-leakctl-223742 | 59fc0b85a5e7697c | pre-c47c88d1a1 | finished after 10 s;  | - | 72245 -> 72288 |
 | 22:38:22 large-L-wao-223752 | 59fc0b85a5e7697c | pre-c47c88d1a1 | finished after 30 s; wao: PASS, 50 rounds  | - | 72416 -> 72658 |
 | 22:38:47 large-L-iobusy-223822 | 59fc0b85a5e7697c | pre-c47c88d1a1 | finished after 25 s; iobusy: PASS  | - | 72639 -> 72771 |
-| 22:53:49 large-L-pwrite-223847 | - | pre-c47c88d1a1 | panic KDL (#1300, driver was stopped; reboot by hand) | PANIC: VMArea::Unwire(0xc4799d1000, 0x1b000, 0): no such range | - |
+| 22:53:49 large-L-pwrite-223847 | 59fc0b85a5e7697c (by arm; no result file) | pre-c47c88d1a1 | panic KDL (#1300, driver was stopped; reboot by hand) | PANIC: VMArea::Unwire(0xc4799d1000, 0x1b000, 0): no such range | - |
 | 23:02:28 large-L-pwrite-230143 | 59fc0b85a5e7697c | c47c88d1a1 | finished after 45 s; pwrite: 300 rounds ok, writes 514  | - | 73239 -> 69504 |
 | 23:09:28 large-L-pwrite3k-230228 | 59fc0b85a5e7697c | c47c88d1a1 | finished after 420 s; pwrite: 3000 rounds ok, writes 6146  | - | 73547 -> 74279 |
 | 23:09:43 large-L-leak-230928 | 59fc0b85a5e7697c | c47c88d1a1 | finished after 15 s; leak: PASS  | - | 74155 -> 74226 |

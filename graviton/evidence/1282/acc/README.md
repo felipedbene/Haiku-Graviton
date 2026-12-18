@@ -31,10 +31,10 @@ rebuilt. `objdump` confirmed the function-level difference from B.
 | L | B + `patches/L-instrument.diff`: rate-limited `dprintf` counters (`128[27]log:`) | counters only | `59fc0b85…` |
 | M1 | B + `M1.diff`: orphan path skipped in `_FreePageRange()` | `_FreePageRange` | `cf729204…` |
 | M2 | B + `M2.diff`: page-in page not `busy_io` (#1287) | `vm_soft_fault` | `6149e4f9…` |
-| M3r | B + `M3.diff`: `do_cache_io()` copy page not `busy_io` (#1287) | `do_cache_io` | `e2e01cfa…` |
+| M3r | B + `M3r.diff`: `do_cache_io()` copy page not `busy_io` (#1287) | `do_cache_io` | `e2e01cfa…` |
 | M4r | B + `M4.diff`: review point 1 unfixed (`IncrementWiredCount()` counts orphans, keeps the assert) | inlined `IncrementWiredCount` | `59af3944…` |
-| M3 (old) | B + `M2.diff` + `M3.diff`: **both** #1287 marks dropped | `vm_soft_fault`, `do_cache_io` | `d1b391ef…` |
-| M4 (old) | B + `M3.diff` + `M4.diff`: contaminated by the wrong build; superseded by M4r | - | `a68a3741…` |
+| M3 (old) | B + `M2+M3.diff` (= `M2.diff` + `M3r.diff`): **both** #1287 marks dropped | `vm_soft_fault`, `do_cache_io` | `d1b391ef…` |
+| M4 (old) | B + `M3r.diff` + `M4.diff`: contaminated by the wrong build; superseded by M4r | - | `a68a3741…` |
 
 The old M3 and M4 builds reused objects from the previous mutation. M3 is
 kept and labelled as the double mutation it really is. The M4 (old) runs
@@ -86,7 +86,7 @@ Legend:
 | L (B + counters) | pass ×5 | pass / #1296 | (older test only) | pass | pass | (older test only) | pass |
 | M4r (point 1 unfixed) | - | - | pass | - | - | - / **409** within seconds | - |
 
-`iobusy` on metal: the used-page count of a 192-CPU box is too noisy for this check.
+`iobusy` on metal: the used-page count of a 192-CPU box is too noisy for this check. Round 4 (`r4/README.md`, `d812208643`) makes the count information only. The gate is now `VMCache::Delete()`, plus at least one wired page truncated. With that, B iobusy 3000 passed 3 of 3 runs on metal. The FAIL rows below were judged with the old check.
 - B iobusy 300, run 1 (00:02): the first control phase was −8827 pages, because other activity freed pages. The test phase was +62 and the second control +59. The old rule failed it with an "excess" of 8830. `8f7a57ec5f` now counts a control that went down as 0, which gives excess 3, PASS.
 - B iobusy 300, run 2 (01:00): excess 113, PASS.
 - B iobusy 3000, three runs back to back with no reboot between them: excess 4010, 925 and 236. Two FAILs, then a PASS.
