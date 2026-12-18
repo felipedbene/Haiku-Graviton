@@ -1,0 +1,45 @@
+07:20:42 == arm T (kernel T, bfs T): pwjkdl,pwj,openunlink,mmapshared,mmapprivate,pressure,closelat M:M:T:pwj,pwj F:F:T:pwjfix,pwjfix,pwjfix,openunlink,mmapshared,mmapprivate,pressure,closelat,unmount,wt-sem,wt-mutex,wt-pwrite,iobusy,fcold,checkfs
+07:23:04 T reboot: up after 9 s
+07:23:13 arm T: kernel 7c6397d89e057a62 ok
+07:28:15 == arm T (kernel T, bfs T): pwjkdl,pwj,openunlink,mmapshared,mmapprivate,pressure,closelat
+07:34:12 T (no repack): up after 357 s
+07:34:21 arm T: kernel 7c6397d89e057a62 ok
+07:34:59 large-T-pwjkdl-1: 29 s: RESULT stalls=1 rounds=6 first_stall_round=6 DONE rc=3 end 1797579186 
+07:43:45 large-T-pwj-2: 518 s: RESULT stalls=1 rounds=8 first_stall_round=8 DONE rc=3 end 1797579790 
+07:44:22 large-T-openunlink-3: 28 s: PASS openunlink 1024 MiB before and 1024 MiB after the unlink DONE rc=0 end 1797579840 
+07:45:00 large-T-mmapshared-4: 29 s: PASS mmapshared 1024 MiB, unlinked while only mapped DONE rc=0 end 1797579882 
+07:45:38 large-T-mmapprivate-5: 29 s: PASS mmapprivate 1024 MiB, unlinked while only mapped DONE rc=0 end 1797579908 
+07:46:06 == arm T (kernel T, bfs T): pwjkdl,pwj,openunlink,mmapshared,mmapprivate,pressure,closelat
+07:46:15 T (no repack): up after 9 s
+07:46:24 arm T: kernel 7c6397d89e057a62 ok
+07:47:01 large-T-pwjkdl-1: 28 s: RESULT stalls=1 rounds=6 first_stall_round=6 DONE rc=3 end 1797579186 
+07:47:39 large-T-pwj-2: 29 s: RESULT stalls=1 rounds=8 first_stall_round=8 DONE rc=3 end 1797579790 
+07:48:17 large-T-openunlink-3: 29 s: PASS openunlink 1024 MiB before and 1024 MiB after the unlink DONE rc=0 end 1797579840 
+07:48:54 large-T-mmapshared-4: 28 s: PASS mmapshared 1024 MiB, unlinked while only mapped DONE rc=0 end 1797579882 
+07:49:32 large-T-mmapprivate-5: 29 s: PASS mmapprivate 1024 MiB, unlinked while only mapped DONE rc=0 end 1797579908 
+07:50:10 large-T-pressure-6: 29 s: PASS pressure 30 rounds, worst 1.57 s DONE rc=0 end 1797579971 
+07:51:16 large-T-closelat-7: 57 s: PASS closelat 4096 MiB written in 43.56 s, close() 0.000 s; side writer: 1 writes during the close, worst 0.000 s (before 0.407 s) DONE rc=0 end 1797580254 
+07:51:16 == arm M (kernel M, bfs T): pwj,pwj
+07:53:43 M reboot: up after 8 s
+07:53:52 arm M: kernel 83b65504acbf5dd8 ok
+07:59:34 large-M-pwj-1: 333 s: RESULT stalls=0 rounds=15 first_stall_round=0 DONE rc=0 end 1797580736 
+08:08:48 large-M-pwj-2: 540 s: RESULT stalls=1 rounds=9 first_stall_round=9 DONE rc=3 end 1797581291 
+08:08:48 == arm F (kernel F, bfs T): pwjfix,pwjfix,pwjfix,openunlink,mmapshared,mmapprivate,pressure,closelat,unmount,wt-sem,wt-mutex,wt-pwrite,iobusy,fcold,checkfs
+08:11:15 F reboot: up after 9 s
+08:11:24 arm F: kernel 010e8481be4f4cad ok
+08:17:06 large-F-pwjfix-1: 333 s: RESULT stalls=0 rounds=15 first_stall_round=0 DONE rc=0 end 1797581789 
+08:22:08 large-F-pwjfix-2: 287 s: RESULT stalls=0 rounds=15 first_stall_round=0 DONE rc=0 end 1797582115 
+08:27:11 large-F-pwjfix-3: 288 s: RESULT stalls=0 rounds=15 first_stall_round=0 DONE rc=0 end 1797582392 
+08:27:48 large-F-openunlink-4: 29 s: PASS openunlink 1024 MiB before and 1024 MiB after the unlink DONE rc=0 end 1797582456 
+08:28:26 large-F-mmapshared-5: 29 s: PASS mmapshared 1024 MiB, unlinked while only mapped DONE rc=0 end 1797582485 
+08:29:04 large-F-mmapprivate-6: 29 s: PASS mmapprivate 1024 MiB, unlinked while only mapped DONE rc=0 end 1797582517 
+08:29:41 large-F-pressure-7: 29 s: PASS pressure 30 rounds, worst 1.12 s DONE rc=0 end 1797582570 
+08:30:48 large-F-closelat-8: 58 s: PASS closelat 4096 MiB written in 40.12 s, close() 0.000 s; side writer: 1 writes during the close, worst 0.945 s (before 1.077 s) DONE rc=0 end 1797582622 
+08:31:31 large-F-unmount-9: 29 s: FAIL unmount: mount DONE rc=1 end 1797582655 
+08:32:09 large-F-wt-sem-10: 29 s: DONE rc=0 end 1797582695 
+08:32:47 large-F-wt-mutex-11: 29 s: DONE rc=0 end 1797582734 
+08:33:54 large-F-wt-pwrite-12: 58 s: DONE rc=0 end 1797582795 
+08:34:32 large-F-iobusy-13: 29 s: iobusy: PASS DONE rc=0 end 1797582837 
+08:37:05 large-F-fcold-14: 145 s: DONE rc=0 end 1797582997 
+08:37:42 large-F-checkfs-15: 28 s: DONE rc=0 end 1797583024 
+08:37:42 ALL ARMS DONE

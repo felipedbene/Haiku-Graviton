@@ -1,0 +1,8 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797580344 cmd: NOSYNC=1 sh appdiag1303.sh 8M 256 3
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 17.1317 s, 125 MB/s | quota-timeout log lines 0 | last 
+   1797580344 free 385017 MiB cached 196 MiB | page daemon 198 wait 10 0 11626 ;page writer: /dev/disk/nvme/0/r 210 wait 11 0 10754;dd 5365 run 10 1 25 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 5371;
+run 2 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.0331 s, 76.6 MB/s | quota-timeout log lines 0 | last 
+   1797580361 free 385033 MiB cached 2259 MiB | page daemon 198 wait 10 0 11765 ;page writer: /dev/disk/nvme/0/r 210 run 11 0 10926;dd 5435 run 10 0 11 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 5441;
+run 3 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 16.9357 s, 127 MB/s | quota-timeout log lines 0 | last 
+   1797580389 free 385007 MiB cached 2245 MiB | page daemon 198 wait 10 0 12001 ;page writer: /dev/disk/nvme/0/r 210 run 11 0 11258;dd 5588 wait 10 0 6 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 5594;
+DONE rc=0 end 1797580406

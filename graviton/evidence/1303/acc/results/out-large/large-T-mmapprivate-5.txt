@@ -1,0 +1,3 @@
+arm T kernel 7c6397d89e057a62 bfs ad4b0872ec55eadf start 1797579899 cmd: ./rmvnode1303 mmapprivate /boot/home/t1303/d 1024
+PASS mmapprivate 1024 MiB, unlinked while only mapped
+DONE rc=0 end 1797579908

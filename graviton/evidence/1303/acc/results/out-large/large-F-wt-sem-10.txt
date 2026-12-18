@@ -1,0 +1,24 @@
+arm F kernel 010e8481be4f4cad bfs ad4b0872ec55eadf start 1797582689 cmd: ./wiredtrunc1282 sem /boot/home/t1303/d 20
+wiredtrunc1282 sem, 20 rounds
+round 1 ok (sem_timedwait: Operation timed out)
+round 2 ok (sem_timedwait: Operation timed out)
+round 3 ok (sem_timedwait: Operation timed out)
+round 4 ok (sem_timedwait: Operation timed out)
+round 5 ok (sem_timedwait: Operation timed out)
+round 6 ok (sem_timedwait: Operation timed out)
+round 7 ok (sem_timedwait: Operation timed out)
+round 8 ok (sem_timedwait: Operation timed out)
+round 9 ok (sem_timedwait: Operation timed out)
+round 10 ok (sem_timedwait: Operation timed out)
+round 11 ok (sem_timedwait: Operation timed out)
+round 12 ok (sem_timedwait: Operation timed out)
+round 13 ok (sem_timedwait: Operation timed out)
+round 14 ok (sem_timedwait: Operation timed out)
+round 15 ok (sem_timedwait: Operation timed out)
+round 16 ok (sem_timedwait: Operation timed out)
+round 17 ok (sem_timedwait: Operation timed out)
+round 18 ok (sem_timedwait: Operation timed out)
+round 19 ok (sem_timedwait: Operation timed out)
+round 20 ok (sem_timedwait: Operation timed out)
+sem: 20 rounds ok
+DONE rc=0 end 1797582695

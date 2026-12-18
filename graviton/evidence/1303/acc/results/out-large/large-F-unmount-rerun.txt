@@ -1,0 +1,34 @@
+arm F kernel 010e8481be4f4cad
+device /dev/disk/virtual/files/7/raw
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		36 (512.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+PASS unmount 8 x 64 MiB dirty at unmount, all md5 match after remount
+rc=0
+device /dev/disk/virtual/files/8/raw
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		36 (512.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+PASS unmount 8 x 64 MiB dirty at unmount, all md5 match after remount
+rc=0
+device /dev/disk/virtual/files/9/raw
+	directories	3
+	attributes	0
+	attr. dirs	0
+	indices		4
+
+	direct block runs		36 (512.26 MiB)
+	indirect block runs		0 (in 0 array blocks, 0 bytes)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+PASS unmount 8 x 64 MiB dirty at unmount, all md5 match after remount
+rc=0

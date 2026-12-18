@@ -1,0 +1,42 @@
+07:20:42 == arm F (kernel F, bfs T): pwjfix,rg0,rg1,rg2,rg3,rg4,rg5,rg6,rg7,rg8,cacherace,pw16,pw8,app8 X:X:X:rg0,rg1,rg2,rg3,rg4,rg5,rg6,rg7,rg8,cacherace,pw16,pw8,app8,checkfs M:M:T:pwj T:T:T:pwjkdl
+07:28:15 == arm F (kernel F, bfs T): pwjfix,rg0,rg1,rg2,rg3,rg4,rg5,rg6,rg7,rg8,cacherace,pw16,pw8,app8
+07:31:18 F (no repack): up after 183 s
+07:31:27 arm F: kernel 010e8481be4f4cad ok
+07:33:41 metal-F-pwjfix-1: 120 s: RESULT stalls=0 rounds=6 first_stall_round=0 DONE rc=0 end 1797579191 
+07:34:47 metal-F-rg0-2: 57 s: DONE rc=0 end 1797579252 
+07:36:23 metal-F-rg1-3: 87 s: DONE rc=0 end 1797579327 
+07:37:58 metal-F-rg2-4: 86 s: DONE rc=0 end 1797579426 
+07:39:33 metal-F-rg3-5: 86 s: DONE rc=0 end 1797579519 
+07:41:37 metal-F-rg4-6: 115 s: DONE rc=0 end 1797579651 
+07:43:41 metal-F-rg5-7: 115 s: DONE rc=0 end 1797579764 
+07:45:17 metal-F-rg6-8: 87 s: DONE rc=0 end 1797579887 
+07:48:47 metal-F-rg7-9: 202 s: DONE rc=0 end 1797580071 
+07:50:51 metal-F-rg8-10: 115 s: DONE rc=0 end 1797580195 
+07:51:29 metal-F-cacherace-11: 29 s: cacherace1279 unmapped: PASS, 256 KiB, 0 writes reported full success, 0 RAM-poison words, 0 other non-zero words DONE rc=0 end 1797580231 
+07:52:07 metal-F-pw16-12: 29 s: DONE rc=0 end 1797580269 
+07:52:44 metal-F-pw8-13: 29 s: DONE rc=0 end 1797580307 
+07:54:07 metal-F-app8-14: 74 s: run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 17.1317 s, 125 MB/s | quota-timeout log lines 0 | last  run 2 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.0331 s, 76.6 MB/s | quota-timeout log lines 0 | last  run 3 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 16.9357 s, 127 MB/s
+07:54:07 == arm X (kernel X, bfs X): rg0,rg1,rg2,rg3,rg4,rg5,rg6,rg7,rg8,cacherace,pw16,pw8,app8,checkfs
+08:05:15 X reboot: up after 529 s
+08:05:24 arm X: kernel a17ab69a0be61d07 ok
+08:06:31 metal-X-rg0-1: 58 s: DONE rc=0 end 1797581155 
+08:07:38 metal-X-rg1-2: 58 s: DONE rc=0 end 1797581226 
+08:09:13 metal-X-rg2-3: 87 s: DONE rc=0 end 1797581306 
+08:10:48 metal-X-rg3-4: 86 s: DONE rc=0 end 1797581391 
+08:12:24 metal-X-rg4-5: 87 s: DONE rc=0 end 1797581513 
+08:14:28 metal-X-rg5-6: 116 s: DONE rc=0 end 1797581611 
+08:16:32 metal-X-rg6-7: 115 s: DONE rc=0 end 1797581735 
+08:19:34 metal-X-rg7-8: 173 s: DONE rc=0 end 1797581934 
+08:21:38 metal-X-rg8-9: 115 s: DONE rc=0 end 1797582043 
+08:22:16 metal-X-cacherace-10: 29 s: cacherace1279 unmapped: PASS, 256 KiB, 0 writes reported full success, 0 RAM-poison words, 0 other non-zero words DONE rc=0 end 1797582078 
+08:22:54 metal-X-pw16-11: 29 s: DONE rc=0 end 1797582116 
+08:23:31 metal-X-pw8-12: 29 s: DONE rc=0 end 1797582154 
+08:24:49 metal-X-app8-13: 69 s: run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 17.2109 s, 125 MB/s | quota-timeout log lines 0 | last  run 2 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.8507 s, 74.4 MB/s | quota-timeout log lines 0 | last  run 3 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 17.3847 s, 124 MB/s
+08:25:27 metal-X-checkfs-14: 29 s: DONE rc=0 end 1797582270 
+08:25:27 == arm M (kernel M, bfs T): pwj
+08:36:36 M reboot: up after 531 s
+08:36:45 arm M: kernel 83b65504acbf5dd8 ok
+08:42:26 metal-M-pwj-1: 327 s: RESULT stalls=0 rounds=15 first_stall_round=0 DONE rc=0 end 1797583293 
+08:42:26 == arm T (kernel T, bfs T): pwjkdl
+08:53:35 T reboot: up after 530 s
+08:53:44 arm T: kernel 7c6397d89e057a62 ok

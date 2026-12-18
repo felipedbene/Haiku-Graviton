@@ -1,0 +1,679 @@
+08:54:50.712 Welcome to Kernel Debugging Land...
+08:54:50.712 revision: 
+08:54:50.764 Thread 893 "pwjournal1303 pthread" running on CPU 86
+08:54:50.764 kdebug> 
+# kdlc send page_writer_quota
+08:54:54.192 page_writer_quota
+08:54:54.219   queue "/dev/disk/nvme/0/raw" (0xffffc00004205ea0), writer thread 210
+08:54:54.234     pages queued          : 97325
+08:54:54.291     per-page estimate     : 37 us  (decaying average)
+08:54:54.291     estimated drain       : 3601025 us  vs local quota 3000000 us   <-- OVER
+08:54:54.344   queue "default" (0xffff00000033cf20), writer thread 197
+08:54:54.344     pages queued          : 0
+08:54:54.396     per-page estimate     : 0 us  (decaying average)
+08:54:54.396     estimated drain       : 0 us  vs local quota 3000000 us
+08:54:54.396 
+08:54:54.396 system-wide:
+08:54:54.448   global modified count   : 97325 pages
+08:54:54.448   global dirty limit      : 12582280 of 100658240 pages  (1/8 of RAM)
+08:54:54.490   global estimated drain  : 3601025 us  (reported only, no longer gates)
+08:54:54.490   quota waits             : 3458
+08:54:54.542   quota wait timeouts     : 2  (bound 5000000 us)
+08:54:54.542   total time waiting      : 59296948 us
+08:54:54.542   longest single wait     : 5000004 us
+08:54:54.542 kdebug> 
+# kdlc send vnodes 3 | grep 2097210
+08:54:56.316 vnodes 3 | grep 2097210
+08:54:56.354 0xffffc0002e8b1d18   3   2097210   -1 0xffffc0002dbfc440 0xffffc0002f007a00 0x0000000000000000 rb-
+08:54:56.357 kdebug>
+# kdlc send vnode 0xffffc0002e8b1d18
+08:55:56.611  vnode 0xffffc0002e8b1d18
+08:55:56.620 VNODE: 0xffffc0002e8b1d18
+08:55:56.633  device:        3
+08:55:56.642  id:            2097210
+08:55:56.648  ref_count:     -1
+08:55:56.664  private_node:  0xffffc0002f007a00
+08:55:56.720  mount:         0xffff0000008b1880
+08:55:56.720  covered_by:    0x0000000000000000
+08:55:56.720  covers:        0x0000000000000000
+08:55:56.761  cache:         0xffffc0002dbfc440
+08:55:56.761  type:          0x8000
+08:55:56.761  flags:         rb-
+08:55:56.761  advisory_lock: 0x0000000000000000
+08:55:56.761 kdebug>
+# kdlc send cache 0xffffc0002dbfc440
+08:56:56.910  cache 0xffffc0002dbfc440
+08:56:56.922 CACHE 0xffffc0002dbfc440:
+08:56:56.925   ref_count:    3
+08:56:56.942   source:       0x0000000000000000
+08:56:56.951   type:         vnode
+08:56:56.960   virtual_base: 0x0
+08:56:56.972   virtual_end:  0x80000000
+08:56:57.015   temporary:    0
+08:56:57.015   lock:         0xffffc0002dbfc4c0
+08:56:57.015   lock.holder:  210
+08:56:57.015   areas:
+08:56:57.068   consumers:
+08:56:57.068   pages:
+08:56:57.068 	524288 in cache
+08:56:57.068   orphaned wired pages:
+08:56:57.068 	0 orphaned
+08:56:57.110   vnode:        0xffffc0002e8b1d18 <3, 2097210>
+08:56:57.110 kdebug> 
+# kdlc send threads
+08:56:58.646 threads
+08:56:58.685 thread                 id  state     wait for  object              cpu pri  stack              team  name
+08:56:58.752 0xffff00000027a740      1  running   -                               0   0  0xffff0000029ea000    1  idle thread 1
+08:56:58.804 0xffff00000027b1b0      2  running   -                               1   0  0xffff00000252f000    1  idle thread 2
+08:56:58.856 0xffff00000027bc20      3  running   -                               2   0  0xffff000002534000    1  idle thread 3
+08:56:58.900 0xffff00000027c690      4  running   -                               3   0  0xffff000002539000    1  idle thread 4
+08:56:58.952 0xffff00000027d100      5  running   -                               4   0  0xffff00000253e000    1  idle thread 5
+08:56:59.004 0xffff00000027db70      6  running   -                               5   0  0xffff000002543000    1  idle thread 6
+08:56:59.056 0xffff00000027e5e0      7  running   -                               6   0  0xffff000002548000    1  idle thread 7
+08:56:59.098 0xffff00000027f050      8  running   -                               7   0  0xffff00000254d000    1  idle thread 8
+08:56:59.150 0xffff00000027fac0      9  running   -                               8   0  0xffff000002552000    1  idle thread 9
+08:56:59.202 0xffff000000280530     10  running   -                               9   0  0xffff000002557000    1  idle thread 10
+08:56:59.254 0xffff000000280fa0     11  running   -                              10   0  0xffff00000255c000    1  idle thread 11
+08:56:59.307 0xffff000000281a10     12  running   -                              11   0  0xffff000002561000    1  idle thread 12
+08:56:59.349 0xffff000000282480     13  running   -                              12   0  0xffff000002566000    1  idle thread 13
+08:56:59.401 0xffff000000282ef0     14  running   -                              13   0  0xffff00000256b000    1  idle thread 14
+08:56:59.453 0xffff000000283960     15  running   -                              14   0  0xffff000002570000    1  idle thread 15
+08:56:59.505 0xffff0000002843d0     16  running   -                              15   0  0xffff000002575000    1  idle thread 16
+08:56:59.547 0xffff000000284e40     17  running   -                              16   0  0xffff00000257a000    1  idle thread 17
+08:56:59.599 0xffff0000002858b0     18  running   -                              17   0  0xffff00000257f000    1  idle thread 18
+08:56:59.651 0xffff000000286320     19  running   -                              18   0  0xffff000002584000    1  idle thread 19
+08:56:59.703 0xffff000000286d90     20  running   -                              19   0  0xffff000002589000    1  idle thread 20
+08:56:59.756 0xffff000000287800     21  running   -                              20   0  0xffff00000258e000    1  idle thread 21
+08:56:59.798 0xffff000000288270     22  ready     -                               -   0  0xffff000002593000    1  idle thread 22
+08:56:59.850 0xffff000000288ce0     23  running   -                              22   0  0xffff000002598000    1  idle thread 23
+08:56:59.902 0xffff000000289750     24  running   -                              23   0  0xffff00000259d000    1  idle thread 24
+08:56:59.954 0xffff00000028a1c0     25  running   -                              24   0  0xffff0000025a2000    1  idle thread 25
+08:57:00.006 0xffff00000028ac30     26  running   -                              25   0  0xffff0000025a7000    1  idle thread 26
+08:57:00.048 0xffff00000028b6a0     27  running   -                              26   0  0xffff0000025ac000    1  idle thread 27
+08:57:00.048 0xffff00000028c110     28  running   -                              27   0  0xffff0000025b1000    1  idle thread 28
+08:57:00.100 0xffff00000028cb80     29  running   -                              28   0  0xffff0000025b6000    1  idle thread 29
+08:57:00.152 0xffff00000028d5f0     30  running   -                              29   0  0xffff0000025bb000    1  idle thread 30
+08:57:00.205 0xffff00000028e060     31  running   -                              30   0  0xffff0000025c0000    1  idle thread 31
+08:57:00.257 0xffff00000028ead0     32  running   -                              31   0  0xffff0000025c5000    1  idle thread 32
+08:57:00.299 0xffff00000028f540     33  running   -                              32   0  0xffff0000025ca000    1  idle thread 33
+08:57:00.351 0xffff00000028ffb0     34  running   -                              33   0  0xffff0000025cf000    1  idle thread 34
+08:57:00.403 0xffff000000290a20     35  running   -                              34   0  0xffff0000025d4000    1  idle thread 35
+08:57:00.456 0xffff000000291490     36  running   -                              35   0  0xffff0000025d9000    1  idle thread 36
+08:57:00.497 0xffff000000291f00     37  running   -                              36   0  0xffff0000025de000    1  idle thread 37
+08:57:00.549 0xffff000000292970     38  running   -                              37   0  0xffff0000025e3000    1  idle thread 38
+08:57:00.602 0xffff0000002933e0     39  running   -                              38   0  0xffff0000025e8000    1  idle thread 39
+08:57:00.654 0xffff000000293e50     40  running   -                              39   0  0xffff0000025ed000    1  idle thread 40
+08:57:00.706 0xffff0000002948c0     41  running   -                              40   0  0xffff0000025f2000    1  idle thread 41
+08:57:00.748 0xffff000000295330     42  running   -                              41   0  0xffff0000025f7000    1  idle thread 42
+08:57:00.800 0xffff000000295da0     43  running   -                              42   0  0xffff0000025fc000    1  idle thread 43
+08:57:00.852 0xffff000000296810     44  running   -                              43   0  0xffff000002601000    1  idle thread 44
+08:57:00.904 0xffff000000297280     45  running   -                              44   0  0xffff000002606000    1  idle thread 45
+08:57:00.957 0xffff000000297cf0     46  running   -                              45   0  0xffff00000260b000    1  idle thread 46
+08:57:00.999 0xffff000000298760     47  running   -                              46   0  0xffff000002610000    1  idle thread 47
+08:57:01.052 0xffff0000002991d0     48  running   -                              47   0  0xffff000002615000    1  idle thread 48
+08:57:01.111 0xffff000000299c40     49  running   -                              48   0  0xffff00000261a000    1  idle thread 49
+08:57:01.155 0xffff00000029a6b0     50  running   -                              49   0  0xffff00000261f000    1  idle thread 50
+08:57:01.197 0xffff00000029b120     51  running   -                              50   0  0xffff000002624000    1  idle thread 51
+08:57:01.249 0xffff00000029bb90     52  running   -                              51   0  0xffff000002629000    1  idle thread 52
+08:57:01.302 0xffff00000029c600     53  running   -                              52   0  0xffff00000262e000    1  idle thread 53
+08:57:01.354 0xffff00000029d070     54  running   -                              53   0  0xffff000002633000    1  idle thread 54
+08:57:01.406 0xffff00000029dae0     55  running   -                              54   0  0xffff000002638000    1  idle thread 55
+08:57:01.448 0xffff00000029e550     56  running   -                              55   0  0xffff00000263d000    1  idle thread 56
+08:57:01.503 0xffff00000029efc0     57  running   -                              56   0  0xffff000002642000    1  idle thread 57
+08:57:01.555 0xffff00000029fa30     58  running   -                              57   0  0xffff000002647000    1  idle thread 58
+08:57:01.597 0xffff0000002a04a0     59  running   -                              58   0  0xffff00000264c000    1  idle thread 59
+08:57:01.649 0xffff0000002a0f10     60  running   -                              59   0  0xffff000002651000    1  idle thread 60
+08:57:01.701 0xffff0000002a1980     61  running   -                              60   0  0xffff000002656000    1  idle thread 61
+08:57:01.753 0xffff0000002a23f0     62  running   -                              61   0  0xffff00000265b000    1  idle thread 62
+08:57:01.805 0xffff0000002a2e60     63  ready     -                               -   0  0xffff000002660000    1  idle thread 63
+08:57:01.847 0xffff0000002a38d0     64  running   -                              63   0  0xffff000002665000    1  idle thread 64
+08:57:01.900 0xffff0000002a4340     65  running   -                              64   0  0xffff00000266a000    1  idle thread 65
+08:57:01.952 0xffff0000002a4db0     66  running   -                              65   0  0xffff00000266f000    1  idle thread 66
+08:57:02.004 0xffff0000002a5820     67  running   -                              66   0  0xffff000002674000    1  idle thread 67
+08:57:02.004 0xffff0000002a6290     68  running   -                              67   0  0xffff000002679000    1  idle thread 68
+08:57:02.056 0xffff0000002a6d00     69  running   -                              68   0  0xffff00000267e000    1  idle thread 69
+08:57:02.098 0xffff0000002a7770     70  running   -                              69   0  0xffff000002683000    1  idle thread 70
+08:57:02.150 0xffff0000002a81e0     71  running   -                              70   0  0xffff000002688000    1  idle thread 71
+08:57:02.203 0xffff0000002a8c50     72  running   -                              71   0  0xffff00000268d000    1  idle thread 72
+08:57:02.255 0xffff0000002a96c0     73  running   -                              72   0  0xffff000002692000    1  idle thread 73
+08:57:02.307 0xffff0000002aa130     74  running   -                              73   0  0xffff000002697000    1  idle thread 74
+08:57:02.349 0xffff0000002aaba0     75  running   -                              74   0  0xffff00000269c000    1  idle thread 75
+08:57:02.401 0xffff0000002ab610     76  running   -                              75   0  0xffff0000026a1000    1  idle thread 76
+08:57:02.453 0xffff0000002ac080     77  running   -                              76   0  0xffff0000026a6000    1  idle thread 77
+08:57:02.505 0xffff0000002acaf0     78  running   -                              77   0  0xffff0000026ab000    1  idle thread 78
+08:57:02.557 0xffff0000002ad560     79  running   -                              78   0  0xffff0000026b0000    1  idle thread 79
+08:57:02.599 0xffff0000002adfd0     80  running   -                              79   0  0xffff0000026b5000    1  idle thread 80
+08:57:02.651 0xffff0000002aea40     81  running   -                              80   0  0xffff0000026ba000    1  idle thread 81
+08:57:02.704 0xffff0000002af4b0     82  running   -                              81   0  0xffff0000026bf000    1  idle thread 82
+08:57:02.756 0xffff0000002aff20     83  running   -                              82   0  0xffff0000026c4000    1  idle thread 83
+08:57:02.798 0xffff0000002b0990     84  running   -                              83   0  0xffff0000026c9000    1  idle thread 84
+08:57:02.850 0xffff0000002b1400     85  running   -                              84   0  0xffff0000026ce000    1  idle thread 85
+08:57:02.902 0xffff0000002b1e70     86  running   -                              85   0  0xffff0000026d3000    1  idle thread 86
+08:57:02.954 0xffff0000002b28e0     87  ready     -                               -   0  0xffff0000026d8000    1  idle thread 87
+08:57:03.006 0xffff0000002b3350     88  running   -                              87   0  0xffff0000026dd000    1  idle thread 88
+08:57:03.048 0xffff0000002b3dc0     89  running   -                              88   0  0xffff0000026e2000    1  idle thread 89
+08:57:03.101 0xffff0000002b4830     90  running   -                              89   0  0xffff0000026e7000    1  idle thread 90
+08:57:03.153 0xffff0000002b52a0     91  running   -                              90   0  0xffff0000026ec000    1  idle thread 91
+08:57:03.205 0xffff0000002b5d10     92  running   -                              91   0  0xffff0000026f1000    1  idle thread 92
+08:57:03.257 0xffff0000002b6780     93  running   -                              92   0  0xffff0000026f6000    1  idle thread 93
+08:57:03.299 0xffff0000002b71f0     94  running   -                              93   0  0xffff0000026fb000    1  idle thread 94
+08:57:03.351 0xffff0000002b7c60     95  running   -                              94   0  0xffff000002700000    1  idle thread 95
+08:57:03.403 0xffff0000002b86d0     96  running   -                              95   0  0xffff000002705000    1  idle thread 96
+08:57:03.455 0xffff0000002b9140     97  running   -                              96   0  0xffff00000270a000    1  idle thread 97
+08:57:03.497 0xffff0000002b9bb0     98  running   -                              97   0  0xffff00000270f000    1  idle thread 98
+08:57:03.550 0xffff0000002ba620     99  running   -                              98   0  0xffff000002714000    1  idle thread 99
+08:57:03.602 0xffff0000002bb090    100  running   -                              99   0  0xffff000002719000    1  idle thread 100
+08:57:03.654 0xffff0000002bbb00    101  running   -                              100   0  0xffff00000271e000    1  idle thread 101
+08:57:03.706 0xffff0000002bc570    102  running   -                              101   0  0xffff000002723000    1  idle thread 102
+08:57:03.748 0xffff0000002bcfe0    103  running   -                              102   0  0xffff000002728000    1  idle thread 103
+08:57:03.800 0xffff0000002bda50    104  running   -                              103   0  0xffff00000272d000    1  idle thread 104
+08:57:03.852 0xffff0000002be4c0    105  running   -                              104   0  0xffff000002732000    1  idle thread 105
+08:57:03.905 0xffff0000002bef30    106  running   -                              105   0  0xffff000002737000    1  idle thread 106
+08:57:03.947 0xffff0000002bf9a0    107  running   -                              106   0  0xffff00000273c000    1  idle thread 107
+08:57:03.999 0xffff0000002c0410    108  running   -                              107   0  0xffff000002741000    1  idle thread 108
+08:57:04.051 0xffff0000002c0e80    109  running   -                              108   0  0xffff000002746000    1  idle thread 109
+08:57:04.104 0xffff0000002c18f0    110  running   -                              109   0  0xffff00000274b000    1  idle thread 110
+08:57:04.156 0xffff0000002c2360    111  running   -                              110   0  0xffff000002750000    1  idle thread 111
+08:57:04.198 0xffff0000002c2dd0    112  running   -                              111   0  0xffff000002755000    1  idle thread 112
+08:57:04.250 0xffff0000002c3840    113  running   -                              112   0  0xffff00000275a000    1  idle thread 113
+08:57:04.302 0xffff0000002c42b0    114  running   -                              113   0  0xffff00000275f000    1  idle thread 114
+08:57:04.354 0xffff0000002c4d20    115  running   -                              114   0  0xffff000002764000    1  idle thread 115
+08:57:04.406 0xffff0000002c5790    116  running   -                              115   0  0xffff000002769000    1  idle thread 116
+08:57:04.448 0xffff0000002c6200    117  running   -                              116   0  0xffff00000276e000    1  idle thread 117
+08:57:04.500 0xffff0000002c6c70    118  running   -                              117   0  0xffff000002773000    1  idle thread 118
+08:57:04.553 0xffff0000002c76e0    119  running   -                              118   0  0xffff000002778000    1  idle thread 119
+08:57:04.605 0xffff0000002c8150    120  running   -                              119   0  0xffff00000277d000    1  idle thread 120
+08:57:04.657 0xffff0000002c8bc0    121  running   -                              120   0  0xffff000002782000    1  idle thread 121
+08:57:04.699 0xffff0000002c9630    122  running   -                              121   0  0xffff000002787000    1  idle thread 122
+08:57:04.751 0xffff0000002ca0a0    123  running   -                              122   0  0xffff00000278c000    1  idle thread 123
+08:57:04.803 0xffff0000002cab10    124  running   -                              123   0  0xffff000002791000    1  idle thread 124
+08:57:04.855 0xffff0000002cb580    125  running   -                              124   0  0xffff000002796000    1  idle thread 125
+08:57:04.897 0xffff0000002cbff0    126  running   -                              125   0  0xffff00000279b000    1  idle thread 126
+08:57:04.950 0xffff0000002cca60    127  running   -                              126   0  0xffff0000027a0000    1  idle thread 127
+08:57:04.950 0xffff0000002cd4d0    128  running   -                              127   0  0xffff0000027a5000    1  idle thread 128
+08:57:05.002 0xffff0000002cdf40    129  running   -                              128   0  0xffff0000027aa000    1  idle thread 129
+08:57:05.054 0xffff0000002ce9b0    130  running   -                              129   0  0xffff0000027af000    1  idle thread 130
+08:57:05.106 0xffff0000002cf420    131  running   -                              130   0  0xffff0000027b4000    1  idle thread 131
+08:57:05.148 0xffff0000002cfe90    132  running   -                              131   0  0xffff0000027b9000    1  idle thread 132
+08:57:05.200 0xffff0000002d0900    133  running   -                              132   0  0xffff0000027be000    1  idle thread 133
+08:57:05.252 0xffff0000002d1370    134  running   -                              133   0  0xffff0000027c3000    1  idle thread 134
+08:57:05.304 0xffff0000002d1de0    135  running   -                              134   0  0xffff0000027c8000    1  idle thread 135
+08:57:05.356 0xffff0000002d2850    136  running   -                              135   0  0xffff0000027cd000    1  idle thread 136
+08:57:05.398 0xffff0000002d32c0    137  running   -                              136   0  0xffff0000027d2000    1  idle thread 137
+08:57:05.451 0xffff0000002d3d30    138  running   -                              137   0  0xffff0000027d7000    1  idle thread 138
+08:57:05.503 0xffff0000002d47a0    139  running   -                              138   0  0xffff0000027dc000    1  idle thread 139
+08:57:05.555 0xffff0000002d5210    140  running   -                              139   0  0xffff0000027e1000    1  idle thread 140
+08:57:05.607 0xffff0000002d5c80    141  running   -                              140   0  0xffff0000027e6000    1  idle thread 141
+08:57:05.649 0xffff0000002d66f0    142  running   -                              141   0  0xffff0000027eb000    1  idle thread 142
+08:57:05.701 0xffff0000002d7160    143  running   -                              142   0  0xffff0000027f0000    1  idle thread 143
+08:57:05.757 0xffff0000002d7bd0    144  running   -                              143   0  0xffff0000027f5000    1  idle thread 144
+08:57:05.806 0xffff0000002d8640    145  running   -                              144   0  0xffff0000027fa000    1  idle thread 145
+08:57:05.848 0xffff0000002d90b0    146  running   -                              145   0  0xffff0000027ff000    1  idle thread 146
+08:57:05.900 0xffff0000002d9b20    147  running   -                              146   0  0xffff000002804000    1  idle thread 147
+08:57:05.952 0xffff0000002da590    148  running   -                              147   0  0xffff000002809000    1  idle thread 148
+08:57:06.004 0xffff0000002db000    149  running   -                              148   0  0xffff00000280e000    1  idle thread 149
+08:57:06.056 0xffff0000002dba70    150  running   -                              149   0  0xffff000002813000    1  idle thread 150
+08:57:06.108 0xffff0000002dc4e0    151  running   -                              150   0  0xffff000002818000    1  idle thread 151
+08:57:06.150 0xffff0000002dcf50    152  running   -                              151   0  0xffff00000281d000    1  idle thread 152
+08:57:06.203 0xffff0000002dd9c0    153  running   -                              152   0  0xffff000002822000    1  idle thread 153
+08:57:06.255 0xffff0000002de430    154  running   -                              153   0  0xffff000002827000    1  idle thread 154
+08:57:06.307 0xffff0000002deea0    155  running   -                              154   0  0xffff00000282c000    1  idle thread 155
+08:57:06.349 0xffff0000002df910    156  running   -                              155   0  0xffff000002831000    1  idle thread 156
+08:57:06.401 0xffff0000002e0380    157  running   -                              156   0  0xffff000002836000    1  idle thread 157
+08:57:06.453 0xffff0000002e0df0    158  running   -                              157   0  0xffff00000283b000    1  idle thread 158
+08:57:06.506 0xffff0000002e1860    159  running   -                              158   0  0xffff000002840000    1  idle thread 159
+08:57:06.548 0xffff0000002e22d0    160  running   -                              159   0  0xffff000002845000    1  idle thread 160
+08:57:06.600 0xffff0000002e2d40    161  running   -                              160   0  0xffff00000284a000    1  idle thread 161
+08:57:06.652 0xffff0000002e37b0    162  running   -                              161   0  0xffff00000284f000    1  idle thread 162
+08:57:06.704 0xffff0000002e4220    163  running   -                              162   0  0xffff000002854000    1  idle thread 163
+08:57:06.756 0xffff0000002e4c90    164  running   -                              163   0  0xffff000002859000    1  idle thread 164
+08:57:06.801 0xffff0000002e5700    165  running   -                              164   0  0xffff00000285e000    1  idle thread 165
+08:57:06.853 0xffff0000002e6170    166  running   -                              165   0  0xffff000002863000    1  idle thread 166
+08:57:06.907 0xffff0000002e6be0    167  running   -                              166   0  0xffff000002868000    1  idle thread 167
+08:57:06.949 0xffff0000002e7650    168  running   -                              167   0  0xffff00000286d000    1  idle thread 168
+08:57:07.001 0xffff0000002e80c0    169  running   -                              168   0  0xffff000002872000    1  idle thread 169
+08:57:07.053 0xffff0000002e8b30    170  running   -                              169   0  0xffff000002877000    1  idle thread 170
+08:57:07.106 0xffff0000002e95a0    171  running   -                              170   0  0xffff00000287c000    1  idle thread 171
+08:57:07.157 0xffff0000002ea010    172  running   -                              171   0  0xffff000002881000    1  idle thread 172
+08:57:07.199 0xffff0000002eaa80    173  running   -                              172   0  0xffff000002886000    1  idle thread 173
+08:57:07.252 0xffff0000002eb4f0    174  running   -                              173   0  0xffff00000288b000    1  idle thread 174
+08:57:07.304 0xffff0000002ebf60    175  running   -                              174   0  0xffff000002890000    1  idle thread 175
+08:57:07.356 0xffff0000002ec9d0    176  running   -                              175   0  0xffff000002895000    1  idle thread 176
+08:57:07.398 0xffff0000002ed440    177  running   -                              176   0  0xffff00000289a000    1  idle thread 177
+08:57:07.450 0xffff0000002edeb0    178  running   -                              177   0  0xffff00000289f000    1  idle thread 178
+08:57:07.503 0xffff0000002ee920    179  running   -                              178   0  0xffff0000028a4000    1  idle thread 179
+08:57:07.554 0xffff0000002ef390    180  running   -                              179   0  0xffff0000028a9000    1  idle thread 180
+08:57:07.607 0xffff0000002efe00    181  running   -                              180   0  0xffff0000028ae000    1  idle thread 181
+08:57:07.649 0xffff0000002f0870    182  running   -                              181   0  0xffff0000028b3000    1  idle thread 182
+08:57:07.701 0xffff0000002f12e0    183  running   -                              182   0  0xffff0000028b8000    1  idle thread 183
+08:57:07.753 0xffff0000002f1d50    184  running   -                              183   0  0xffff0000028bd000    1  idle thread 184
+08:57:07.805 0xffff0000002f27c0    185  running   -                              184   0  0xffff0000028c2000    1  idle thread 185
+08:57:07.857 0xffff0000002f3230    186  running   -                              185   0  0xffff0000028c7000    1  idle thread 186
+08:57:07.899 0xffff0000002f3ca0    187  running   -                              186   0  0xffff0000028cc000    1  idle thread 187
+08:57:07.951 0xffff0000002f4710    188  running   -                              187   0  0xffff0000028d1000    1  idle thread 188
+08:57:08.004 0xffff0000002f5180    189  running   -                              188   0  0xffff0000028d6000    1  idle thread 189
+08:57:08.056 0xffff0000002f5bf0    190  running   -                              189   0  0xffff0000028db000    1  idle thread 190
+08:57:08.097 0xffff0000002f6660    191  running   -                              190   0  0xffff0000028e0000    1  idle thread 191
+08:57:08.150 0xffff0000002f70d0    192  running   -                              191   0  0xffff0000028e5000    1  idle thread 192
+08:57:08.202 0xffff000000e30000    193  waiting   cvar:unde 0xffff00000027a680    -  15  0xffff0000001d3000    1  thread undertaker
+08:57:08.254 0xffff000000e30a80    194  waiting   sem       579                   -   5  0xffff0000001d8000    1  kernel daemon
+08:57:08.306 0xffff000000e31500    195  waiting   sem       583                   -   5  0xffff0000018a0000    1  resource resizer
+08:57:08.348 0xffff000000e31f80    196  zzz                                       -   1  0xffff0000003df000    1  page scrubber
+08:57:08.400 0xffff000000e32a00    197  waiting   cvar:pgwr 0xffff00000033cf78    -  11  0xffff0000018a5000    1  page writer: default
+08:57:08.453 0xffff000000e33480    198  waiting   cvar:page 0xffff00000033d528    -  10  0xffff0000003e4000    1  page daemon
+08:57:08.505 0xffff000000e33f00    199  waiting   cvar:obje 0xffff00000033ce50    - 110  0xffff0000018aa000    1  object cache resizer
+08:57:08.557 0xffff000000e34980    200  waiting   sem       599                   -   5  0xffff0000003e9000    1  low resource manager
+08:57:08.599 0xffff000000e35400    201  waiting   sem       603                   -  20  0xffff0000018af000    1  device watchdog
+08:57:08.651 0xffff000000e35e80    202  waiting   cvar:dpc  0xffff0000002368a8    -  10  0xffff0000003ee000    1  dpc: normal priority
+08:57:08.703 0xffff000000e36900    203  waiting   cvar:dpc  0xffff000000236910    -  20  0xffff0000018b4000    1  dpc: high priority
+08:57:08.755 0xffff000000e37380    204  waiting   cvar:dpc  0xffff000000236978    - 100  0xffff0000003f3000    1  dpc: real-time priority
+08:57:08.797 0xffff000000e37e00    205  waiting   mutex     0xffffc000041d49d0    -  10  0xffff0000018b9000    1  vnode undertaker
+08:57:08.850 0xffff000000e38880    206  waiting   sem       619                   -   5  0xffff0000003f8000    1  block notifier/writer
+08:57:08.902 0xffff000000e39d80    208  waiting   sem       628                   -  21  0xffff0000003fd000    1  acpi_task
+08:57:08.954 0xffff000000e3a800    209  zzz                                       -  10  0xffff000000402000    1  media checker
+08:57:09.006 0xffff000000e3b280    210  running   -                              21  11  0xffff000000407000    1  page writer: /dev/disk/nvme/0/r
+08:57:09.048 0xffff000000e3bd00    211  waiting   sem       1203                  -  10  0xffff00000040c000    1  bfs log flusher
+08:57:09.100 0xffff000000e3d200    213  zzz                                       -   5  0xffff000000416000    1  serial debug listener
+08:57:09.152 0xffff000000e3dc80    214  waiting   sem       1228                  -  10  0xffff00000041b000    1  run_on_exit_loop
+08:57:09.204 0xffff000000e3e700    215  waiting   sem       1232                  -  10  0xffff000000420000    1  invalidate_loop
+08:57:09.256 0xffff000000e3f180    216  waiting   sem       2072                  -  10  0xffff000000425000    1  pl061 events
+08:57:09.299 0xffffc00025900040    217  waiting   cvar:port 0xffff00000087c950    -  10  0xffff000000411000  217  launch_daemon
+08:57:09.351 0xffffc00025900ac0    218  waiting   sem       2328                  -  10  0xffffc00003fcc000  217  main worker
+08:57:09.403 0xffffc00025901fc0    220  zzz                                       -  10  0xffffc00003fd1000  220  debeos-cloudwatch
+08:57:09.455 0xffffc00025905440    225  waiting   cvar:port 0xffffc00004df4ae0    -  10  0xffff00000219a000  225  debug_server
+08:57:09.513 0xffffc00025906940    227  waiting   cvar:port 0xffffc0002684b188    -  10  0xffffc00003fd6000  227  net_server
+08:57:09.553 0xffffc000259073c0    228  waiting   cvar:port 0xffffc0002680a668    -  10  0xffffc00003fdb000  228  mount_server
+08:57:09.605 0xffffc000259088c0    230  waiting   cvar:port 0xffffc000268298a0    -  10  0xffffc00003fe5000  230  package_daemon
+08:57:09.657 0xffffc00025909dc0    232  waiting   cvar:port 0xffffc00026849e00    -  10  0xffffc00003fef000  232  power_daemon
+08:57:09.699 0xffffc0002590a840    233  waiting   cvar:port 0xffffc0002680c8e0    -  11  0xffffc00003ff4000  233  roster
+08:57:09.751 0xffffc0002590b2c0    234  waiting   sem       2731                  -  10  0xffff000002471000  234  remote_broker
+08:57:09.751 0xffffc0002590bd40    235  waiting   cvar:team 0xffff0000009ddd28    -  10  0xffff000002000000  235  sh
+08:57:09.803 0xffffc0002590c7c0    236  waiting   cvar:port 0xffffc000268560a0    -  10  0xffff0000021b8000  236  syslog_daemon
+08:57:09.856 0xffffc00027870080    241  waiting   sem       2400                  -  10  0xffff0000021d1000    1  net timer
+08:57:09.898 0xffffc00027870b00    242  waiting   sem       3304                  -  10  0xffff0000018be000  242  sshd
+08:57:09.950 0xffffc00027ab0b80    290  zzz                                       -  11  0xffff0000024e4000  233  message deliverer
+08:57:10.003 0xffffc00027ab1600    291  waiting   sem       2594                  -  16  0xffff0000024e9000  233  timer_thread
+08:57:10.055 0xffffc00027ab2080    292  waiting   cvar:port 0xffffc0002680c520    -  11  0xffff0000024ee000  233  authentication manager
+08:57:10.098 0xffffc00027ab2b00    293  waiting   cvar:port 0xffffc0002685c0b0    -  10  0xffff0000024f3000  233  main_mime
+08:57:10.151 0xffffc00027ab3580    294  waiting   sem       2626                  -  15  0xffff0000024f8000  233  messaging command processor
+08:57:10.203 0xffffc00027ab4a80    296  waiting   cvar:port 0xffffc0002685f838    -  10  0xffff000002502000  227  PathMonitor looper
+08:57:10.255 0xffffc00027ab7f00    301  waiting   cvar:port 0xffffc0002804ce48    -  10  0xffff00000251b000  301  launch_daemon
+08:57:10.308 0xffffc00027ab8980    302  waiting   cvar:port 0xffffc00026863d50    -  10  0xffff000002520000  225  kernel listener
+08:57:10.349 0xffffc00027ab9400    303  waiting   cvar:umtx 0xffffc0002784fe78    -  10  0xffff000002525000  230  job runner
+08:57:10.401 0xffffc00027abdd80    310  waiting   sem       2704                  -  15  0xffff0000022f5000    1  loop consumer
+08:57:10.454 0xffffc000281d0bc0    314  waiting   sem       2747                  -  10  0xffff000002309000  234  broker quic accept
+08:57:10.506 0xffffc000281d4040    319  waiting   mutex     0xffffc000041d49d0    -  10  0xffff000002516000  236  daemon
+08:57:10.548 0xffffc000281d4ac0    320  waiting   sem       1224                  -   5  0xffff000002511000    1  syslog sender
+08:57:10.601 0xffffc000281d5540    321  waiting   sem       2793                  -  10  0xffff0000022e6000  301  main worker
+08:57:10.652 0xffffc000281d7f40    325  waiting   cvar:port 0xffffc00028076c38    -  20  0xffff000002336000  325  input_server
+08:57:10.704 0xffffc000281db3c0    330  waiting   sem       2845                  -  10  0xffff00000234f000  232  _power_daemon_event_loop_
+08:57:10.757 0xffffc000281dc8c0    332  waiting   sem       2857                  -  15  0xffff000002359000    1  /dev/net/ena/0 consumer
+08:57:10.799 0xffffc00028ab0180    344  waiting   cvar:umtx 0xffffc00028faf4e8    -  10  0xffff000002395000  344  amazon-ssm-agent
+08:57:10.851 0xffffc00027aad2c0    345  waiting   sem       2940                  -  20  0xffff00000239a000    1  ena watchdog
+08:57:10.903 0xffffc00028ab4080    348  waiting   cvar:umtx 0xffffc0002d01d348    -  10  0xffff0000022fa000  344  amazon-ssm-agent pthread
+08:57:10.955 0xffffc00028ab4b00    349  waiting   sem       34271                 -  10  0xffff000002304000  344  amazon-ssm-agent pthread
+08:57:11.007 0xffffc00028ab5580    350  waiting   cvar:umtx 0xffffc0002da67bd0    -  10  0xffff00000219f000  344  amazon-ssm-agent pthread
+08:57:11.049 0xffffc00027aae7c0    351  waiting   cvar:umtx 0xffffc00028fa4428    -  10  0xffff000002181000  344  amazon-ssm-agent pthread
+08:57:11.102 0xffffc00027aa3fc0    352  waiting   sem       2856                  -   5  0xffff0000022f0000    1  ethernet link state checker
+08:57:11.153 0xffffc00027aa2ac0    353  waiting   sem       2950                  -  90  0xffff000002190000    1  /dev/net/ena/0 reader
+08:57:11.206 0xffffc00027871580    355  waiting   cvar:port 0xffffc0002836c6d8    -  10  0xffff0000022e1000  227  /dev/net/ena/0
+08:57:11.250 0xffffc00027aa0b40    356  waiting   sem       2992                  -  10  0xffff00000250c000  227  services listener
+08:57:11.300 0xffffc00028ab7500    359  waiting   cvar:umtx 0xffffc0002da63410    -  10  0xffff0000024fd000  344  amazon-ssm-agent pthread
+08:57:11.352 0xffffc00028ab7f80    360  waiting   cvar:umtx 0xffffc000278400b8    -  10  0xffff000002507000  344  amazon-ssm-agent pthread
+08:57:11.404 0xffffc00028ab8a00    361  waiting   cvar:umtx 0xffffc0002784da98    -  10  0xffff000002097000  344  amazon-ssm-agent pthread
+08:57:11.498 0xffffc00028ab9480    362  waiting   cvar:umtx 0xffffc0002da6a100    -  10  0xffff00000234a000  344  amazon-ssm-agent pthread
+08:57:11.554 0xffffc00028ab9f00    363  waiting   cvar:umtx 0xffffc0002bd8dea0    -  10  0xffff0000022ff000  344  amazon-ssm-agent pthread
+08:57:11.606 0xffffc00028aba980    364  waiting   cvar:umtx 0xffffc000282bbb90    -  10  0xffff0000022dc000  344  amazon-ssm-agent pthread
+08:57:11.648 0xffffc00028abb400    365  waiting   cvar:umtx 0xffffc0002da65160    -  10  0xffff00000235e000  344  amazon-ssm-agent pthread
+08:57:11.700 0xffffc00028abbe80    366  waiting   cvar:umtx 0xffffc0002da6cb70    -  10  0xffff000002354000  344  amazon-ssm-agent pthread
+08:57:11.752 0xffffc00028abc900    367  waiting   cvar:umtx 0xffffc0002d01b358    -  10  0xffff000002363000  344  amazon-ssm-agent pthread
+08:57:11.804 0xffffc00028abd380    368  waiting   cvar:umtx 0xffffc00028fa90b8    -  10  0xffff0000023ae000  344  amazon-ssm-agent pthread
+08:57:11.857 0xffffc00028abde00    369  waiting   cvar:umtx 0xffffc00028fa4ea8    -  10  0xffff0000023b3000  344  amazon-ssm-agent pthread
+08:57:11.899 0xffffc00028abe880    370  waiting   cvar:umtx 0xffffc00027846e88    -  10  0xffff0000023b8000  344  amazon-ssm-agent pthread
+08:57:11.951 0xffffc00028abf300    371  waiting   cvar:umtx 0xffffc0002bd855b0    -  10  0xffff0000023bd000  344  amazon-ssm-agent pthread
+08:57:12.006 0xffffc00027877e80    372  waiting   cvar:umtx 0xffffc000282bcfb0    -  10  0xffff0000023c2000  344  amazon-ssm-agent pthread
+08:57:12.047 0xffffc00027876980    373  waiting   cvar:umtx 0xffffc0002bd859a0    -  10  0xffff0000023c7000  344  amazon-ssm-agent pthread
+08:57:12.099 0xffffc00027873f80    374  waiting   cvar:umtx 0xffffc0002bd86490    -  10  0xffff0000023cc000  344  amazon-ssm-agent pthread
+08:57:12.152 0xffffc0002787a880    375  waiting   cvar:umtx 0xffffc0002da6ca90    -  10  0xffff0000023d1000  344  amazon-ssm-agent pthread
+08:57:12.204 0xffffc00027879e00    376  waiting   cvar:umtx 0xffffc00027843228    -  10  0xffff0000023d6000  344  amazon-ssm-agent pthread
+08:57:12.256 0xffffc00027872000    377  waiting   cvar:umtx 0xffffc0002da6cb00    -  10  0xffff0000023db000  344  amazon-ssm-agent pthread
+08:57:12.350 0xffffc00027879380    378  waiting   cvar:umtx 0xffffc0002784ae68    -  10  0xffff0000023e0000  344  amazon-ssm-agent pthread
+08:57:12.402 0xffffc00027875480    379  waiting   cvar:umtx 0xffffc000278444f8    -  10  0xffff0000023e5000  344  amazon-ssm-agent pthread
+08:57:12.454 0xffffc00027873500    380  waiting   cvar:umtx 0xffffc0002da66900    -  10  0xffff0000023ea000  344  amazon-ssm-agent pthread
+08:57:12.507 0xffffc0002787c800    381  waiting   cvar:umtx 0xffffc0002da695a0    -  10  0xffff0000023ef000  344  amazon-ssm-agent pthread
+08:57:12.549 0xffffc0002787f200    382  waiting   cvar:umtx 0xffffc0002da693e0    -  10  0xffff0000023f4000  344  amazon-ssm-agent pthread
+08:57:12.601 0xffffc0002590dcc0    383  waiting   cvar:umtx 0xffffc00028fa4738    -  10  0xffff0000023f9000  344  amazon-ssm-agent pthread
+08:57:12.653 0xffffc0002590f1c0    384  waiting   cvar:umtx 0xffffc000282bc610    -  10  0xffff0000023fe000  344  amazon-ssm-agent pthread
+08:57:12.705 0xffffc00027aa8940    385  waiting   cvar:umtx 0xffffc00027847358    -  10  0xffff000002403000  344  amazon-ssm-agent pthread
+08:57:12.747 0xffffc00027aa3540    386  waiting   cvar:umtx 0xffffc0002bd8c620    -  10  0xffff000002408000  344  amazon-ssm-agent pthread
+08:57:12.799 0xffffc00027aa00c0    387  waiting   cvar:umtx 0xffffc0002da662e0    -  10  0xffff00000240d000  344  amazon-ssm-agent pthread
+08:57:12.851 0xffffc00027aa69c0    388  waiting   cvar:umtx 0xffffc00028fab268    -  10  0xffff000002412000  344  amazon-ssm-agent pthread
+08:57:12.904 0xffffc00027aa9e40    389  waiting   cvar:umtx 0xffffc000282bc370    -  10  0xffff000002417000  344  amazon-ssm-agent pthread
+08:57:12.956 0xffffc00027aa7ec0    390  waiting   cvar:umtx 0xffffc00028fa8328    -  10  0xffff00000241c000  344  amazon-ssm-agent pthread
+08:57:12.998 0xffffc00027aa54c0    391  waiting   cvar:umtx 0xffffc0002da615e0    -  10  0xffff000002421000  344  amazon-ssm-agent pthread
+08:57:13.050 0xffffc00027aac840    392  waiting   cvar:umtx 0xffffc00028fa0528    -  10  0xffff000002372000  344  amazon-ssm-agent pthread
+08:57:13.102 0xffffc00027aabdc0    393  waiting   cvar:umtx 0xffffc0002bd81950    -  10  0xffff00000236d000  344  amazon-ssm-agent pthread
+08:57:13.154 0xffffc00027aaa8c0    394  waiting   cvar:umtx 0xffffc00028fae988    -  10  0xffff000002377000  344  amazon-ssm-agent pthread
+08:57:13.248 0xffffc00027aa5f40    395  waiting   cvar:umtx 0xffffc000278443a8    -  10  0xffff000002368000  344  amazon-ssm-agent pthread
+08:57:13.301 0xffffc00028e601c0    396  waiting   cvar:umtx 0xffffc000282ba5b0    -  10  0xffff000002381000  344  amazon-ssm-agent pthread
+08:57:13.353 0xffffc00028e60c40    397  waiting   cvar:umtx 0xffffc0002d017068    -  10  0xffff0000024bc000  344  amazon-ssm-agent pthread
+08:57:13.405 0xffffc00028e616c0    398  waiting   cvar:umtx 0xffffc0002da62920    -  10  0xffff0000024df000  344  amazon-ssm-agent pthread
+08:57:13.457 0xffffc00028e62140    399  waiting   cvar:umtx 0xffffc0002bd8ebc0    -  10  0xffff00000204c000  344  amazon-ssm-agent pthread
+08:57:13.499 0xffffc00028e62bc0    400  waiting   cvar:umtx 0xffffc0002da61180    -  10  0xffff00000237c000  344  amazon-ssm-agent pthread
+08:57:13.551 0xffffc00028e63640    401  waiting   cvar:umtx 0xffffc0002da646e0    -  10  0xffff0000021c7000  344  amazon-ssm-agent pthread
+08:57:13.603 0xffffc00028e640c0    402  waiting   cvar:umtx 0xffffc0002d01d268    -  10  0xffff00000248f000  344  amazon-ssm-agent pthread
+08:57:13.655 0xffffc00028e64b40    403  waiting   cvar:umtx 0xffffc0002da65be0    -  10  0xffff00000249e000  344  amazon-ssm-agent pthread
+08:57:13.697 0xffffc00028e655c0    404  waiting   cvar:umtx 0xffffc00028fadfe8    -  10  0xffff000002047000  344  amazon-ssm-agent pthread
+08:57:13.749 0xffffc00028e66040    405  waiting   cvar:umtx 0xffffc0002da67230    -  10  0xffffc00003fe0000  344  amazon-ssm-agent pthread
+08:57:13.802 0xffffc00028e67fc0    410  waiting   cvar:umtx 0xffffc0002d018db8    -  10  0xffff00000220b000  344  amazon-ssm-agent pthread
+08:57:13.854 0xffffc00028e6f340    431  waiting   cvar:port 0xffffc00028f440b0    -  10  0xffff00000202e000  431  app_server
+08:57:13.906 0xffffc000295f4100    438  waiting   cvar:port 0xffffc00028f5c9b8    -  10  0xffff00000221f000  438  Tracker
+08:57:13.948 0xffffc000295f4b80    439  waiting   cvar:port 0xffffc00028f46838    -  20  0xffff000002210000  431  DMT is here for you, eventually
+08:57:14.001 0xffffc000295f6b00    442  waiting   cvar:port 0xffffc00028f4ed58    -  10  0xffff000002038000  442  Deskbar
+08:57:14.053 0xffffc000295f8000    446  waiting   cvar:team 0xffffc00027a95b30    -  10  0xffff0000024c1000  446  sh
+08:57:14.105 0xffffc000295f8a80    448  waiting   cvar:umtx 0xffffc00028fa73d8    -  10  0xffff0000020bd000  344  amazon-ssm-agent pthread
+08:57:14.157 0xffffc000295f9500    449  waiting   cvar:team 0xffffc00027a96f30    -  10  0xffff000002186000  449  sh
+08:57:14.199 0xffffc000295f9f80    450  waiting   cvar:port 0xffffc00028f47c00    -  10  0xffff000002390000  431  GlobalFontManager
+08:57:14.251 0xffffc000295faa00    451  waiting   cvar:port 0xffffc00028f69128    -  10  0xffff000002386000  431  screen manager
+08:57:14.303 0xffffc000295fb480    452  waiting   cvar:port 0xffffc00028f71138    -  10  0xffff00000238b000  452  ProcessController
+08:57:14.355 0xffffc000295fbf00    453  waiting   sem       33796                 -  10  0xffff00000230e000  431  network receiver
+08:57:14.401 0xffffc000295fc980    454  waiting   sem       3516                  -  10  0xffff0000023a4000  431  remote event thread
+08:57:14.453 0xffffc000295fd400    455  waiting   sem       3524                  -  90  0xffff000002426000  431  event loop
+08:57:14.505 0xffffc000295fde80    456  waiting   cvar:port 0xffffc00028f694e8    -  15  0xffff00000242b000  431  d:0:10900
+08:57:14.559 0xffffc000295fe900    457  waiting   cvar:port 0xffffc00028f71778    -  15  0xffff000002430000  431  a:325:x-vnd.Be-input_server
+08:57:14.601 0xffffc000295ff380    458  waiting   cvar:port 0xffffc00028f718b8    -  15  0xffff000002435000  431  a:438:x-vnd.Be-TRAK
+08:57:14.653 0xffffc0002ba30240    459  waiting   cvar:port 0xffffc00028f719f8    -  15  0xffff00000243a000  431  a:442:x-vnd.Be-TSKB
+08:57:14.705 0xffffc0002ba30cc0    460  waiting   cvar:port 0xffffc00028f71db8    - 103  0xffff00000243f000  325  _input_server_event_loop_
+08:57:14.747 0xffffc0002ba321c0    462  waiting   cvar:port 0xffffc00028f71ef8    -  10  0xffffc000254e7000  438  launch looper
+08:57:14.799 0xffffc0002ba32c40    463  waiting   cvar:port 0xffffc00028f743c0    -  15  0xffffc000254ec000  431  w:438:Desktop
+08:57:14.851 0xffffc0002ba336c0    464  waiting   sem       3594                  -  15  0xffffc000254f1000  438  w>Desktop
+08:57:14.904 0xffffc0002ba34bc0    466  waiting   cvar:port 0xffffc0002807ac48    -  15  0xffffc000254fb000  431  w:442:Deskbar
+08:57:14.956 0xffffc0002ba360c0    468  waiting   cvar:port 0xffffc00028f74640    -  10  0xffffc00025505000  325  AddOnMonitor
+08:57:14.998 0xffffc0002ba36b40    469  zzz                                       -   5  0xffffc0002550a000  442  Expando Window Watcher
+08:57:15.051 0xffffc0002ba39540    473  waiting   cvar:port 0xffffc0002bcb1538    -  15  0xffffc0002551e000  431  w:442:Twitcher
+08:57:15.103 0xffffc0002ba39fc0    474  waiting   cvar:port 0xffffc0002bcb1a38    -  15  0xffffc00025523000  431  w:442:offscreen
+08:57:15.155 0xffffc0002ba3aa40    475  waiting   cvar:port 0xffffc0002bcb12b8    -  15  0xffffc00025528000  442  w>Twitcher
+08:57:15.198 0xffffc0002ba3b4c0    476  running   -                              62  15  0xffffc0002552d000  442  w>Deskbar
+08:57:15.250 0xffffc000259049c0    478  waiting   cvar:port 0xffffc0002bcb3188    -  15  0xffffc00025537000  431  a:452:x-vnd.Haiku-ProcessContro
+08:57:15.302 0xffffc000295f2180    482  waiting   cvar:port 0xffffc00028f43968    -  10  0xffff0000020ae000  325  PathMonitor looper
+08:57:15.354 0xffffc0002ba70280    486  waiting   cvar:port 0xffffc0002bca0468    -  10  0xffff0000024ad000  438  PathMonitor looper
+08:57:15.406 0xffffc000295f0c80    487  waiting   cvar:port 0xffffc0002bcbe478    -  10  0xffff00000222e000  325  Shortcuts map watcher
+08:57:15.448 0xffffc00028e6e8c0    488  waiting   cvar:port 0xffffc0002bcbe338    -  10  0xffff00000209f000  325  Shortcuts commands executor
+08:57:15.500 0xffffc0002ba72200    491  waiting   cvar:umtx 0xffffc0002d01c158    -  10  0xffff00000221a000  491  ssm-agent-worker
+08:57:15.553 0xffffc0002ba72c80    492  waiting   cvar:umtx 0xffffc000278474a8    -  10  0xffff000002029000  491  ssm-agent-worker pthread
+08:57:15.605 0xffffc0002ba73700    493  waiting   cvar:umtx 0xffffc0002da67b60    -  10  0xffff000002033000  491  ssm-agent-worker pthread
+08:57:15.657 0xffffc0002ba74180    494  waiting   cvar:umtx 0xffffc000282b5d80    -  10  0xffff00000203d000  491  ssm-agent-worker pthread
+08:57:15.699 0xffffc0002ba74c00    495  waiting   cvar:umtx 0xffffc0002d01ff08    -  10  0xffff000002485000  491  ssm-agent-worker pthread
+08:57:15.751 0xffffc000281d9ec0    496  waiting   cvar:umtx 0xffffc000278446b8    -  10  0xffff0000021bd000  491  ssm-agent-worker pthread
+08:57:15.803 0xffffc0002ba75680    497  waiting   cvar:umtx 0xffffc00028fa0838    -  10  0xffff0000024da000  491  ssm-agent-worker pthread
+08:57:15.855 0xffffc0002ba76100    498  waiting   cvar:umtx 0xffffc000282bf8d0    -  10  0xffff0000024d5000  491  ssm-agent-worker pthread
+08:57:15.907 0xffffc0002ba76b80    499  waiting   cvar:umtx 0xffffc0002d01f9c8    -  10  0xffff00000248a000  491  ssm-agent-worker pthread
+08:57:15.949 0xffffc0002ba77600    500  waiting   cvar:umtx 0xffffc00027841318    -  10  0xffff000002476000  491  ssm-agent-worker pthread
+08:57:16.002 0xffffc0002ba78080    501  waiting   cvar:umtx 0xffffc0002da69d10    -  10  0xffff0000021c2000  491  ssm-agent-worker pthread
+08:57:16.054 0xffffc0002ba78b00    502  waiting   cvar:umtx 0xffffc000282bb340    -  10  0xffff000002229000  491  ssm-agent-worker pthread
+08:57:16.106 0xffffc0002ba79580    503  waiting   cvar:umtx 0xffffc0002bd812c0    -  10  0xffff000002340000  491  ssm-agent-worker pthread
+08:57:16.201 0xffffc0002ba7a000    504  waiting   cvar:umtx 0xffffc000282b1710    -  10  0xffff0000024a8000  491  ssm-agent-worker pthread
+08:57:16.253 0xffffc0002ba7aa80    505  waiting   cvar:umtx 0xffffc0002da65550    -  10  0xffff000002215000  491  ssm-agent-worker pthread
+08:57:16.305 0xffffc0002ba7b500    506  waiting   cvar:umtx 0xffffc0002bd8cb60    -  10  0xffff000002345000  491  ssm-agent-worker pthread
+08:57:16.357 0xffffc0002ba7bf80    507  waiting   cvar:umtx 0xffffc0002bd87df0    -  10  0xffff000002480000  491  ssm-agent-worker pthread
+08:57:16.399 0xffffc0002ba7ca00    508  waiting   cvar:umtx 0xffffc0002bd87e60    -  10  0xffffc0002553c000  491  ssm-agent-worker pthread
+08:57:16.451 0xffffc0002ba7d480    509  waiting   cvar:umtx 0xffffc000282b2ba0    -  10  0xffffc00025541000  491  ssm-agent-worker pthread
+08:57:16.503 0xffffc0002ba7df00    510  waiting   cvar:umtx 0xffffc0002d01f878    -  10  0xffffc00025546000  491  ssm-agent-worker pthread
+08:57:16.555 0xffffc0002ba7e980    511  waiting   mutex     0xffffc000041d49d0    -  10  0xffffc0002554b000  491  ssm-agent-worker pthread
+08:57:16.597 0xffffc0002ba7f400    512  waiting   cvar:umtx 0xffffc0002da63b10    -  10  0xffffc00025550000  491  ssm-agent-worker pthread
+08:57:16.649 0xffffc0002bd902c0    513  waiting   cvar:umtx 0xffffc00027844418    -  10  0xffffc00025555000  491  ssm-agent-worker pthread
+08:57:16.701 0xffffc0002bd90d40    514  waiting   cvar:umtx 0xffffc0002da638e0    -  10  0xffffc0002555a000  491  ssm-agent-worker pthread
+08:57:16.754 0xffffc0002bd917c0    515  waiting   cvar:umtx 0xffffc0002da6c080    -  10  0xffffc0002555f000  491  ssm-agent-worker pthread
+08:57:16.801 0xffffc0002bd92240    516  waiting   cvar:umtx 0xffffc0002bd81cd0    -  10  0xffffc00025564000  491  ssm-agent-worker pthread
+08:57:16.853 0xffffc0002bd92cc0    517  waiting   cvar:umtx 0xffffc0002d01df88    -  10  0xffffc00025569000  491  ssm-agent-worker pthread
+08:57:16.900 0xffffc0002bd93740    518  waiting   cvar:umtx 0xffffc0002bd8bcf0    -  10  0xffffc0002556e000  491  ssm-agent-worker pthread
+08:57:16.951 0xffffc0002bd941c0    519  waiting   cvar:umtx 0xffffc000282bc0d0    -  10  0xffffc00025573000  491  ssm-agent-worker pthread
+08:57:17.055 0xffffc0002bd94c40    520  waiting   cvar:umtx 0xffffc00028fa7c98    -  10  0xffffc00025578000  491  ssm-agent-worker pthread
+08:57:17.107 0xffffc0002bd956c0    521  waiting   cvar:umtx 0xffffc000282b6170    -  10  0xffffc0002557d000  491  ssm-agent-worker pthread
+08:57:17.149 0xffffc0002bd96140    522  waiting   cvar:umtx 0xffffc0002da667b0    -  10  0xffffc00025582000  491  ssm-agent-worker pthread
+08:57:17.201 0xffffc0002bd96bc0    523  waiting   cvar:umtx 0xffffc0002d016f18    -  10  0xffffc00025587000  491  ssm-agent-worker pthread
+08:57:17.253 0xffffc0002bd97640    524  waiting   cvar:umtx 0xffffc000278415b8    -  10  0xffffc0002558c000  491  ssm-agent-worker pthread
+08:57:17.306 0xffffc0002bd980c0    525  waiting   cvar:umtx 0xffffc0002bd874c0    -  10  0xffffc00025591000  491  ssm-agent-worker pthread
+08:57:17.348 0xffffc0002bd98b40    526  waiting   cvar:umtx 0xffffc0002d011bf8    -  10  0xffffc00025596000  491  ssm-agent-worker pthread
+08:57:17.400 0xffffc0002bd995c0    527  waiting   cvar:umtx 0xffffc00027840c18    -  10  0xffffc0002559b000  491  ssm-agent-worker pthread
+08:57:17.452 0xffffc0002bd9a040    528  waiting   cvar:umtx 0xffffc0002da65080    -  10  0xffffc000255a0000  491  ssm-agent-worker pthread
+08:57:17.504 0xffffc0002bd9aac0    529  waiting   cvar:umtx 0xffffc0002d01b0b8    -  10  0xffffc000255a5000  491  ssm-agent-worker pthread
+08:57:17.556 0xffffc0002bd9b540    530  waiting   cvar:umtx 0xffffc0002d0189c8    -  10  0xffffc000255aa000  491  ssm-agent-worker pthread
+08:57:17.598 0xffffc0002bd9bfc0    531  waiting   cvar:umtx 0xffffc00028fa3628    -  10  0xffffc000255af000  491  ssm-agent-worker pthread
+08:57:17.650 0xffffc0002bd9ca40    532  waiting   cvar:umtx 0xffffc0002bd8dff0    -  10  0xffff000002206000  491  ssm-agent-worker pthread
+08:57:17.702 0xffffc0002bd9d4c0    533  waiting   cvar:umtx 0xffffc0002bd89c20    -  10  0xffff000002494000  491  ssm-agent-worker pthread
+08:57:17.755 0xffffc0002bd9df40    534  waiting   cvar:umtx 0xffffc000282b5840    -  10  0xffff000002499000  491  ssm-agent-worker pthread
+08:57:17.807 0xffffc0002bd9e9c0    535  waiting   cvar:umtx 0xffffc0002bd8c5b0    -  10  0xffff0000024b2000  491  ssm-agent-worker pthread
+08:57:17.849 0xffffc0002bd9f440    536  waiting   cvar:umtx 0xffffc0002bd8c540    -  10  0xffff0000024a3000  491  ssm-agent-worker pthread
+08:57:17.901 0xffffc0002bde0300    537  waiting   cvar:umtx 0xffffc000282bc140    -  10  0xffff00000247b000  491  ssm-agent-worker pthread
+08:57:18.005 0xffffc0002bde0d80    538  waiting   cvar:umtx 0xffffc00028fa25f8    -  10  0xffff0000020b8000  491  ssm-agent-worker pthread
+08:57:18.047 0xffffc0002bde1800    539  waiting   cvar:umtx 0xffffc00028faced8    -  10  0xffff000002042000  491  ssm-agent-worker pthread
+08:57:18.099 0xffffc0002bde2280    540  waiting   cvar:umtx 0xffffc0002da67620    -  10  0xffff0000021cc000  491  ssm-agent-worker pthread
+08:57:18.152 0xffffc0002bde2d00    541  waiting   cvar:umtx 0xffffc00028faa1c8    -  10  0xffff0000024c6000  491  ssm-agent-worker pthread
+08:57:18.204 0xffffc0002bde3780    542  waiting   cvar:umtx 0xffffc00028faae78    -  10  0xffff0000024b7000  491  ssm-agent-worker pthread
+08:57:18.256 0xffffc0002bde4200    543  waiting   cvar:umtx 0xffffc0002da6afe0    -  10  0xffffc000255b4000  491  ssm-agent-worker pthread
+08:57:18.298 0xffffc0002bde4c80    544  waiting   cvar:umtx 0xffffc0002da6c940    -  10  0xffffc000255b9000  491  ssm-agent-worker pthread
+08:57:18.350 0xffffc0002bde5700    545  waiting   cvar:umtx 0xffffc00027840828    -  10  0xffffc000255be000  491  ssm-agent-worker pthread
+08:57:18.402 0xffffc0002bde6180    546  waiting   cvar:umtx 0xffffc000278448e8    -  10  0xffffc000255c3000  491  ssm-agent-worker pthread
+08:57:18.454 0xffffc0002bde6c00    547  waiting   cvar:umtx 0xffffc0002bd8d0a0    -  10  0xffffc000255c8000  491  ssm-agent-worker pthread
+08:57:18.506 0xffffc0002590d240    681  waiting   cvar:umtx 0xffffc00028fa95f8    -  10  0xffff0000020a4000  491  ssm-agent-worker pthread
+08:57:18.549 0xffffc0002ba375c0    682  waiting   cvar:umtx 0xffffc0002d01faa8    -  10  0xffff00000218b000  491  ssm-agent-worker pthread
+08:57:18.601 0xffffc0002bdedf80    752  waiting   cvar:umtx 0xffffc0002bd8dce0    -  10  0xffffc0002e04b000  344  amazon-ssm-agent pthread
+08:57:18.653 0xffffc0002df6c7c0    891  waiting   cvar:team 0xffffc00027a94730    -  10  0xffffc0002e023000  891  sh
+08:57:18.705 0xffffc00027aadd40    892  waiting   cvar:pguq 0xffffc00004205f30    -  10  0xffffc0002e032000  892  pwjournal1303
+08:57:18.747 0xffffc0002df6d240    893  running   -                              86  10  0xffffc0002e028000  892  pwjournal1303 pthread
+08:57:18.799 0xffffc0002d9b5800    902  waiting   sem       34269                 -  10  0xffffc0002e005000  491  ssm-agent-worker pthread
+08:57:18.851 0xffffc0002df6f1c0    970  waiting   sem       32845                 -  10  0xffffc0002e1b3000  970  sleep
+08:57:18.852 kdebug> 
+# kdlc send mutex 0xffffc000041d49d0
+08:57:20.693 mutex 0xffffc000041d49d0
+08:57:20.701 mutex 0xffffc000041d49d0:
+08:57:20.717   name:            bfs journal
+08:57:20.725   flags:           0x0
+08:57:20.735   holder:          892
+08:57:20.750   waiting threads: 205 319 511
+08:57:20.792 kdebug> 
+# kdlc send bt 892
+08:57:22.448 bt 892
+08:57:22.467 iframe 0xffffc0002e036cc7 (end = 0xffffc0002e036fff)
+08:57:22.485 stack trace for thread 0x37c "pwjournal1303"
+08:57:22.509     kernel stack: 0xffffc0002e032000 to 0xffffc0002e037000
+08:57:22.551       user stack: 0x00000164b6d2c000 to 0x00000164bad2c000
+08:57:22.603 frame            caller     <image>:function + offset
+08:57:22.655  0 ffffc0002e0367a0 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+08:57:22.707  1 ffffc0002e0367e0 (+  64) ffff00000008714c   <kernel_arm64> ConditionVariableEntry<0x2e036830>::Wait[clone .localalias] (uint32: 0xffffc000, int64: -281474975189680) + 0x17c
+08:57:22.802  2 ffffc0002e036830 (+  80) ffff000000173550   <kernel_arm64> ModifiedPageQueue<0x2e0368d0>::WaitIfOverQuota(uint64: 0x83c4cffffc000, int64: 4294901760, uint32: 0x0 (0)) + 0x8c
+08:57:22.906  3 ffffc0002e0368d0 (+ 160) ffff000000083c4c   <kernel_arm64> do_cache_io(void*: 0xffffc0002e0369c0, void*: 0xffff000000083e70, int64: -70367972201592, uint64: 0x0 (0), unsigned long*: 0x800000, false) + 0x944
+08:57:23.052  4 ffffc0002e0369c0 (+ 240) ffff000000083e70   <kernel_arm64> cache_io(void*: 0xffffc0002e036a50, void*: 0xffff000002143c8c, int64: -70367972201696, uint64: 0x0 (0), unsigned long*: 0xffffc0002f012cb8, true) + 0x4c
+08:57:23.156  5 ffffc0002e036a50 (+ 144) ffff000002143c8c   <bfs> Inode<0x2e036ad0>::WriteAt[clone .localalias] (Transaction&: 0x215249cffffc000, int64: 3206238995369361408, unsigned char const*: 0x2dbf3a08ffffc000, unsigned long*: 0x2e036b20ffffc000, false) + 0x17c
+08:57:23.251  6 ffffc0002e036ad0 (+ 128) ffff00000215249c   <bfs> bfs_write(fs_volume*: 0xffffc0002e036b40, fs_vnode*: 0xffff000000120164, void*: 0xffffc0002c7ed960, int64: 1, void const*: 0x0, unsigned long*: 0x0) + 0xb0
+08:57:23.355  7 ffffc0002e036b40 (+ 112) ffff000000120164   <kernel_arm64> common_user_io(int32: 771976096, int64: 2950165790965760, void*: 0x2e036c20ffff0000, uint64: 0x97ffffc000, false) + 0xd8
+08:57:23.407  8 ffffc0002e036ba0 (+  96) ffff0000000a7b28   <kernel_arm64> syscall_dispatcher + 0xe38
+08:57:23.449  9 ffffc0002e036bd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+08:57:23.501 10 ffffc0002e036cc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+08:57:23.501 iframe at 0xffffc0002e036cc7
+08:57:23.501 ELR=0000011c350a9678 SPSR=0000000060000000
+08:57:23.553 LR =0000011c3512a71c SP  =00000164bad1b230 FP =00000164bad1b230
+08:57:23.553 ESR=0000000056000097 FAR =000001f179e75000
+08:57:23.605 11 00000164bad1b230 (+   0) 0000011c350a9678   </boot/system/lib/libroot.so> _kern_write (nearest) + 0x04
+08:57:23.658 12 00000164bad1b250 (+  32) 0000006aff8ff5bc   </boot/home/t1303/pwjournal1303> main + 0x39c
+08:57:23.700 13 00000164bad2bfa0 (+68944) 0000006aff8ffa70   </boot/home/t1303/pwjournal1303> _start + 0x50
+08:57:23.700 14 00000164bad2bfd0 (+  48) 000001638ad6c528   </boot/system/runtime_loader> runtime_loader + 0x128
+08:57:23.752 15 0000000000000000 (+   0) 00000db79badf208   <commpage> commpage_thread_exit + 0x00
+08:57:23.752 kdebug> 
+# kdlc send bt 205
+08:57:25.527 bt 205
+08:57:25.538 stack trace for thread 0xcd "vnode undertaker"
+08:57:25.561     kernel stack: 0xffff0000018b9000 to 0xffff0000018be000
+08:57:25.587 frame            caller     <image>:function + offset
+08:57:25.631  0 ffff0000018bdd50 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+08:57:25.736  1 ffff0000018bdd80 (+  48) ffff0000000c4e44   <kernel_arm64> _mutex_lock(mutex*: 0xffff0000018bddd0, void*: 0xffff0000000c5020) + 0xb8
+08:57:25.736  2 ffff0000018bddd0 (+  80) ffff0000000c5020   <kernel_arm64> recursive_lock_lock.localalias + 0x50
+08:57:25.830  3 ffff0000018bddf0 (+  32) ffff00000214862c   <bfs> Journal<0x18bde30>::Lock[clone .localalias] (Transaction*: 0x214986cffff0000, false) + 0x2c
+08:57:25.882  4 ffff0000018bde30 (+  64) ffff00000214986c   <bfs> Transaction<0x18bde50>::Start(Volume*: 0x21519e8ffff0000, int64: 3386841064496103424) + 0x40
+08:57:25.976  5 ffff0000018bde50 (+  32) ffff0000021519e8   <bfs> bfs_remove_vnode(fs_volume*: 0xffff0000018bdea0, fs_vnode*: 0xffff000000130618, false) + 0x48
+08:57:26.028  6 ffff0000018bdea0 (+  80) ffff000000130618   <kernel_arm64> free_vnode(vnode*: 0xffff0000018bdf20, true) + 0x22c
+08:57:26.081  7 ffff0000018bdf20 (+ 128) ffff000000132188   <kernel_arm64> vnode_undertaker(void*: 0xffff0000018bdfc0) + 0xa0
+08:57:26.133  8 ffff0000018bdfc0 (+ 160) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff0000018bdfe0) + 0x38
+08:57:26.188  9 ffff0000018bdfe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff0000001320e8) + 0x00
+08:57:26.188 kdebug> 
+# kdlc send bt 210
+08:57:27.936 bt 210
+08:57:27.954 iframe 0xffff00000040b778 (end = 0xffff00000040bab0)
+08:57:27.981 stack trace for thread 0xd2 "page writer: /dev/disk/nvme/0/r"
+08:57:28.038     kernel stack: 0xffff000000407000 to 0xffff00000040c000
+08:57:28.038 frame            caller     <image>:function + offset
+08:57:28.090  0 ffff00000040b620 (+  32) ffff0000000e0d28   <kernel_arm64> debug_trap_cpu_in_kdl.localalias + 0xc8
+08:57:28.142  1 ffff00000040b6a0 (+ 128) ffff0000000a5104   <kernel_arm64> process_pending_ici(int32: 4241152) + 0x1a4
+08:57:28.195  2 ffff00000040b700 (+  96) ffff0000000a57c8   <kernel_arm64> smp_intercpu_interrupt_handler + 0x28
+08:57:28.237  3 ffff00000040b720 (+  32) ffff00000018e0b0   <kernel_arm64> GICv3InterruptController<0x40b740>::HandleInterrupt[clone .localalias] () + 0x60
+08:57:28.289  4 ffff00000040b740 (+  32) ffff0000001847a0   <kernel_arm64> do_irq_handler + 0x54
+08:57:28.341  5 ffff00000040b778 (+  56) ffff00000018d130   <kernel_arm64> handle_el1h_irq + 0x9c
+08:57:28.341 iframe at 0xffff00000040b778
+08:57:28.341 ELR=ffff00000019de30 SPSR=0000000022000009
+08:57:28.393 LR =ffff00000019e71c SP  =ffff00000040bab0 FP =ffff00000040bb00
+08:57:28.393 ESR=000000009600004f FAR =ffffc000003d0080
+08:57:28.487  6 ffff00000040bb00 (+ 904) ffff00000019de30   <kernel_arm64> number(Buffer&: 0xffff00000040bbe0, uint64: 0xffff0000000de514, uint32: 0x3245a0, int32: -65536, int32: 2097210, int32: 0) + 0x190
+08:57:28.591  7 ffff00000040bbe0 (+ 224) ffff0000000de514   <kernel_arm64> dprintf_args(char const*: 0xffff00000040bc50 "`½@", std::__va_list: 0xdf2c8, false) + 0x6c
+08:57:28.644  8 ffff00000040bc50 (+ 112) ffff0000000df2c8   <kernel_arm64> dprintf.localalias + 0x80
+08:57:28.696  9 ffff00000040bd60 (+ 272) ffff000000133670   <kernel_arm64> get_vnode(int32: 4242960, int64: 5536887154343936, vnode**: 0x40be68ffff0000, false, int32: 1756344) + 0x270
+08:57:28.738 10 ffff00000040be10 (+ 176) ffff00000013abc4   <kernel_arm64> vfs_get_vnode + 0x24
+08:57:28.790 11 ffff00000040be40 (+  48) ffff000000085ecc   <kernel_arm64> VMVnodeCache<0x40be70>::AcquireUnreferencedStoreRef[clone .localalias] () + 0x2c
+08:57:28.899 12 ffff00000040be70 (+  48) ffff000000172e14   <kernel_arm64> ModifiedPageQueue<0x40bfc0>::_PageWriter[clone .localalias] () + 0x334
+08:57:28.941 13 ffff00000040bfc0 (+ 336) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff00000040bfe0) + 0x38
+08:57:28.993 14 ffff00000040bfe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff0000001733e0) + 0x00
+08:57:28.993 15 ffff0000001733e0 (+   0) ffffc00004205ea0   561:slab area@0xffffc00004000000 + 0x205ea0
+08:57:29.045 16 a9bc7bfd17fffdc0 (+   0) a90153f3910003fd   
+08:57:29.045 
+08:57:29.045 [*** READ FAULT at 0xa9bc7bfd17fffdc0, pc: 0xffff000000189ff8 ***]
+08:57:29.045 kdebug> 
+# kdlc send bt 319
+08:57:30.643 bt 319
+08:57:30.661 iframe 0xffff00000251acc7 (end = 0xffff00000251afff)
+08:57:30.676 stack trace for thread 0x13f "daemon"
+08:57:30.703     kernel stack: 0xffff000002516000 to 0xffff00000251b000
+08:57:30.745       user stack: 0x000000fe477d9000 to 0x000000fe47819000
+08:57:30.805 frame            caller     <image>:function + offset
+08:57:30.805  0 ffff00000251a950 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+08:57:30.897  1 ffff00000251a980 (+  48) ffff0000000c4e44   <kernel_arm64> _mutex_lock(mutex*: 0xffff00000251a9d0, void*: 0xffff0000000c5020) + 0xb8
+08:57:30.897  2 ffff00000251a9d0 (+  80) ffff0000000c5020   <kernel_arm64> recursive_lock_lock.localalias + 0x50
+08:57:31.001  3 ffff00000251a9f0 (+  32) ffff00000214862c   <bfs> Journal<0x251aa30>::Lock[clone .localalias] (Transaction*: 0x214986cffff0000, false) + 0x2c
+08:57:31.053  4 ffff00000251aa30 (+  64) ffff00000214986c   <bfs> Transaction<0x251aa50>::Start(Volume*: 0x2143f3cffff0000, int64: 167102819411623936) + 0x40
+08:57:31.210  5 ffff00000251aa50 (+  32) ffff000002143f3c   <bfs> Inode<0x251aad0>::WriteAt[clone .localalias] (Transaction&: 0x215249cffff0000, int64: 2883707361124352000, unsigned char const*: 0x28006a20ffffc000, unsigned long*: 0x251ab20ffffc000, false) + 0x42c
+08:57:31.304  6 ffff00000251aad0 (+ 128) ffff00000215249c   <bfs> bfs_write(fs_volume*: 0xffff00000251ab40, fs_vnode*: 0xffff000000120164, void*: 0xffffc0002804fc90, int64: 1, void const*: 0x0, unsigned long*: 0x1d993) + 0xb0
+08:57:31.398  7 ffff00000251ab40 (+ 112) ffff000000120164   <kernel_arm64> common_user_io(int32: 38906784, int64: 2950165790916608, void*: 0x251ac20ffff0000, uint64: 0x97ffff0000, false) + 0xd8
+08:57:31.451  8 ffff00000251aba0 (+  96) ffff0000000a7b28   <kernel_arm64> syscall_dispatcher + 0xe38
+08:57:31.451  9 ffff00000251abd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+08:57:31.503 10 ffff00000251acc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+08:57:31.503 iframe at 0xffff00000251acc7
+08:57:31.545 ELR=0000019eddf45678 SPSR=0000000080000000
+08:57:31.545 LR =0000019eddfc671c SP  =000000fe47814df0 FP =000000fe47814df0
+08:57:31.597 ESR=0000000056000097 FAR =000000896e024000
+08:57:31.649 11 000000fe47814df0 (+   0) 0000019eddf45678   29813:libroot.so_seg0rx@0x0000019eddefa000 + 0x4b678
+08:57:31.649 
+08:57:31.649 [*** READ FAULT at 0xfe47814df0, pc: 0xffff000000189ff8 ***]
+08:57:31.649 kdebug> 
+# kdlc send bt 476
+08:57:33.369 bt 476
+08:57:33.387 iframe 0xffffc00025531cc7 (end = 0xffffc00025531fff)
+08:57:33.405 stack trace for thread 0x1dc "w>Deskbar"
+08:57:33.440     kernel stack: 0xffffc0002552d000 to 0xffffc00025532000
+08:57:33.471       user stack: 0x00000085c1834000 to 0x00000085c1874000
+08:57:33.527 frame            caller     <image>:function + offset
+08:57:33.527  0 ffffc00025531b70 (+  32) ffff0000000e0d28   <kernel_arm64> debug_trap_cpu_in_kdl.localalias + 0xc8
+08:57:33.579  1 ffffc00025531bf0 (+ 128) ffff0000000a5104   <kernel_arm64> process_pending_ici(int32: 626203728) + 0x1a4
+08:57:33.621  2 ffffc00025531c50 (+  96) ffff0000000a57c8   <kernel_arm64> smp_intercpu_interrupt_handler + 0x28
+08:57:33.725  3 ffffc00025531c70 (+  32) ffff00000018e0b0   <kernel_arm64> GICv3InterruptController<0x25531c90>::HandleInterrupt[clone .localalias] () + 0x60
+08:57:33.725  4 ffffc00025531c90 (+  32) ffff0000001847a0   <kernel_arm64> do_irq_handler + 0x54
+08:57:33.777  5 ffffc00025531cc7 (+  55) ffff00000018d56c   <kernel_arm64> handle_el0_irq + 0xa0
+08:57:33.777 iframe at 0xffffc00025531cc7
+08:57:33.822 ELR=0000009c33826058 SPSR=0000000020000000
+08:57:33.822 LR =00000086d381e038 SP  =00000085c18738e0 FP =00000085c18738e0
+08:57:33.875 ESR=00000000560000e8 FAR =0000009c338aa5e0
+08:57:33.875  6 00000085c18738e0 (+   0) 0000009c33826058   33460:libbe.so_seg0rx@0x0000009c3362e000 + 0x1f8058
+08:57:33.875 
+08:57:33.927 [*** READ FAULT at 0x85c18738e0, pc: 0xffff000000189ff8 ***]
+08:57:33.927 kdebug> 
+# kdlc send bt 511
+08:57:35.802 bt 511
+08:57:35.814 iframe 0xffffc0002554fcc7 (end = 0xffffc0002554ffff)
+08:57:35.838 stack trace for thread 0x1ff "ssm-agent-worker pthread"
+08:57:35.864     kernel stack: 0xffffc0002554b000 to 0xffffc00025550000
+08:57:35.906       user stack: 0x0000020d1e839000 to 0x0000020d1e879000
+08:57:35.958 frame            caller     <image>:function + offset
+08:57:35.958  0 ffffc0002554f950 (+ 208) ffff0000000b5e54   <kernel_arm64> thread_block + 0xd4
+08:57:36.052  1 ffffc0002554f980 (+  48) ffff0000000c4e44   <kernel_arm64> _mutex_lock(mutex*: 0xffffc0002554f9d0, void*: 0xffff0000000c5020) + 0xb8
+08:57:36.052  2 ffffc0002554f9d0 (+  80) ffff0000000c5020   <kernel_arm64> recursive_lock_lock.localalias + 0x50
+08:57:36.157  3 ffffc0002554f9f0 (+  32) ffff00000214862c   <bfs> Journal<0x2554fa30>::Lock[clone .localalias] (Transaction*: 0x214986cffffc000, false) + 0x2c
+08:57:36.209  4 ffffc0002554fa30 (+  64) ffff00000214986c   <bfs> Transaction<0x2554fa50>::Start(Volume*: 0x2143f3cffffc000, int64: 2690050996599455744) + 0x40
+08:57:36.355  5 ffffc0002554fa50 (+  32) ffff000002143f3c   <bfs> Inode<0x2554fad0>::WriteAt[clone .localalias] (Transaction&: 0x215249cffffc000, int64: 3155786667378278400, unsigned char const*: 0x2bcc26d8ffffc000, unsigned long*: 0x2554fb20ffffc000, false) + 0x42c
+08:57:36.460  6 ffffc0002554fad0 (+ 128) ffff00000215249c   <bfs> bfs_write(fs_volume*: 0xffffc0002554fb40, fs_vnode*: 0xffff000000120164, void*: 0xffffc0002bcb9b40, int64: 1, void const*: 0x0, unsigned long*: 0x4014ef) + 0xb0
+08:57:36.554  7 ffffc0002554fb40 (+ 112) ffff000000120164   <kernel_arm64> common_user_io(int32: 626326432, int64: 2950165790965760, void*: 0x2554fc20ffff0000, uint64: 0x97ffffc000, false) + 0xd8
+08:57:36.606  8 ffffc0002554fba0 (+  96) ffff0000000a7b28   <kernel_arm64> syscall_dispatcher + 0xe38
+08:57:36.659  9 ffffc0002554fbd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+08:57:36.659 10 ffffc0002554fcc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+08:57:36.712 iframe at 0xffffc0002554fcc7
+08:57:36.712 ELR=000001e3c7591678 SPSR=0000000080000000
+08:57:36.712 LR =000001e3c761271c SP  =0000020d1e878f30 FP =0000020d1e878f30
+08:57:36.754 ESR=0000000056000097 FAR =00002db82460a000
+08:57:36.804 11 0000020d1e878f30 (+   0) 000001e3c7591678   34185:libroot.so_seg0rx@0x000001e3c7546000 + 0x4b678
+08:57:36.804 
+08:57:36.804 [*** READ FAULT at 0x20d1e878f30, pc: 0xffff000000189ff8 ***]
+08:57:36.804 kdebug> 
+# kdlc send bt 893
+08:57:38.484 bt 893
+08:57:38.502 iframe 0xffffc0002e02ccc7 (end = 0xffffc0002e02cfff)
+08:57:38.523 stack trace for thread 0x37d "pwjournal1303 pthread"
+08:57:38.586     kernel stack: 0xffffc0002e028000 to 0xffffc0002e02d000
+08:57:38.586       user stack: 0x000001df4a548000 to 0x000001df4a588000
+08:57:38.638 frame            caller     <image>:function + offset
+08:57:38.690  0 ffffc0002e02c4f0 (+ 336) ffff0000000e2104   <kernel_arm64> invoke_command_trampoline(void*: 0xffffc0002e02c510) + 0x24
+08:57:38.742  1 ffffc0002e02c510 (+  32) ffff0000000dee04   <kernel_arm64> debug_call_with_fault_handler.localalias + 0x78
+08:57:38.794  2 ffffc0002e02c560 (+  80) ffff0000000e23b4   <kernel_arm64> invoke_debugger_command.localalias + 0x108
+08:57:38.836  3 ffffc0002e02c5c0 (+  96) ffff0000000e2578   <kernel_arm64> invoke_pipe_segment(debugger_command_pipe*: 0xffffc0002e02c610, int32: 927440, char*: 0x329bf0ffff0000) + 0x138
+08:57:38.889  4 ffffc0002e02c610 (+  80) ffff0000000e26d0   <kernel_arm64> invoke_debugger_command_pipe + 0xb0
+08:57:38.993  5 ffffc0002e02c670 (+  96) ffff0000000e50a8   <kernel_arm64> ExpressionParser<0x2e02c6d0>::_ParseCommandPipe[clone .localalias] (int&: 0xe5e54ffffc000) + 0x1a0
+08:57:39.087  6 ffffc0002e02c6d0 (+  96) ffff0000000e5e54   <kernel_arm64> ExpressionParser<0x2e02c720>::EvaluateCommand[clone .localalias] (char const*: 0xe6204ffffc000 "<???>", int&: 0x32d000ffff0000) + 0x368
+08:57:39.087  7 ffffc0002e02c720 (+  80) ffff0000000e6204   <kernel_arm64> evaluate_debug_command + 0x104
+08:57:39.244  8 ffffc0002e02c800 (+ 224) ffff0000000e06ec   <kernel_arm64> kernel_debugger_loop(char const*: 0xffffc0002e02c870 "PÉ.", char const*: 0xffff0000000e09bc " @¹", std::__va_list: 0x325adc, int32: -65536) + 0x1e4
+08:57:39.338  9 ffffc0002e02c870 (+ 112) ffff0000000e09bc   <kernel_arm64> kernel_debugger_internal(char const*: 0xffffc0002e02c950 " Ë.", char const*: 0xffff0000000e1408 "3BÕ", std::__va_list: 0x0, int32: 0) + 0x9c
+08:57:39.390 10 ffffc0002e02c950 (+ 224) ffff0000000e1408   <kernel_arm64> _user_kernel_debugger + 0x98
+08:57:39.390 11 ffffc0002e02cba0 (+ 592) ffff0000000a7258   <kernel_arm64> syscall_dispatcher + 0x568
+08:57:39.442 12 ffffc0002e02cbd0 (+  48) ffff000000185000   <kernel_arm64> do_sync_handler + 0x5e0
+08:57:39.484 13 ffffc0002e02ccc7 (+ 247) ffff00000018d458   <kernel_arm64> handle_el0_sync + 0xa0
+08:57:39.484 iframe at 0xffffc0002e02ccc7
+08:57:39.484 ELR=0000011c350a9918 SPSR=0000000020000000
+08:57:39.536 LR =0000006aff8ffbd8 SP  =000001df4a587ce0 FP =000001df4a587ce0
+08:57:39.536 ESR=00000000560000eb FAR =0000009c140dd000
+08:57:39.588 14 000001df4a587ce0 (+   0) 0000011c350a9918   </boot/system/lib/libroot.so> _kern_kernel_debugger (nearest) + 0x04
+08:57:39.640 15 000001df4a587f90 (+ 688) 0000006aff8ffd18   </boot/home/t1303/pwjournal1303> _start (nearest) + 0x2f8
+08:57:39.693 16 000001df4a587fe0 (+  80) 0000011c350b81ac   </boot/system/lib/libroot.so> pthread_exit (nearest) + 0x40
+08:57:39.735 17 0000000000000000 (+   0) 00000db79badf208   <commpage> commpage_thread_exit + 0x00
+08:57:39.735 kdebug> 
+# kdlc send bt 197
+08:57:41.502 bt 197
+08:57:41.520 stack trace for thread 0xc5 "page writer: default"
+08:57:41.544     kernel stack: 0xffff0000018a5000 to 0xffff0000018aa000
+08:57:41.604 frame            caller     <image>:function + offset
+08:57:41.656  0 ffff0000018a9de0 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+08:57:41.708  1 ffff0000018a9e20 (+  64) ffff00000008714c   <kernel_arm64> ConditionVariableEntry<0x18a9e70>::Wait[clone .localalias] (uint32: 0xffff0000, int64: -281474975191164) + 0x17c
+08:57:41.812  2 ffff0000018a9e70 (+  80) ffff000000172f84   <kernel_arm64> ModifiedPageQueue<0x18a9fc0>::_PageWriter[clone .localalias] () + 0x4a4
+08:57:41.854  3 ffff0000018a9fc0 (+ 336) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff0000018a9fe0) + 0x38
+08:57:41.907  4 ffff0000018a9fe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff0000001733e0) + 0x00
+08:57:41.907  5 ffff0000001733e0 (+   0) ffff00000033cf20   <kernel_arm64> sDefaultModifiedPageQueue() + 0x00
+08:57:41.959  6 a9bc7bfd17fffdc0 (+   0) a90153f3910003fd   
+08:57:41.959 
+08:57:41.959 [*** READ FAULT at 0xa9bc7bfd17fffdc0, pc: 0xffff000000189ff8 ***]
+08:57:41.959 kdebug> 
+# kdlc send bt 198
+08:57:43.627 bt 198
+08:57:43.638 stack trace for thread 0xc6 "page daemon"
+08:57:43.662     kernel stack: 0xffff0000003e4000 to 0xffff0000003e9000
+08:57:43.688 frame            caller     <image>:function + offset
+08:57:43.786  0 ffff0000003e8df0 (+ 208) ffff0000000b5f24   <kernel_arm64> thread_block_with_timeout.localalias + 0xa4
+08:57:43.837  1 ffff0000003e8e30 (+  64) ffff00000008714c   <kernel_arm64> ConditionVariableEntry<0x3e8e80>::Wait[clone .localalias] (uint32: 0xffff0000, int64: -281474975200160) + 0x17c
+08:57:43.879  2 ffff0000003e8e80 (+  80) ffff000000170c60   <kernel_arm64> page_daemon(void*: 0xffff0000003e8fc0) + 0xd78
+08:57:43.931  3 ffff0000003e8fc0 (+ 320) ffff0000000b843c   <kernel_arm64> common_thread_entry(void*: 0xffff0000003e8fe0) + 0x38
+08:57:43.984  4 ffff0000003e8fe0 (+  32) ffff0000000b8404   <kernel_arm64> common_thread_entry(void*: 0xffff00000016fee8) + 0x00
+08:57:43.984 kdebug> 
+# kdlc send continue

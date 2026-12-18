@@ -1,0 +1,6 @@
+arm X kernel a17ab69a0be61d07 bfs b61fb1ea3c6f9748 start 1797581523 cmd: ./readgap1275 /boot/home/t1303/d 5 256 2 5 1024 2>&1 | tail -n 4
+round 2: clean (340688 reads)
+round 3: clean (207190 reads)
+round 4: clean (1351 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 5, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 996140 reads, 30 mmap retries, 0 pages evicted)
+DONE rc=0 end 1797581611
