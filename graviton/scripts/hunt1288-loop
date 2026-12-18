@@ -1,0 +1,108 @@
+#!/bin/bash
+#
+# hunt1288-loop -- reboot a DeBeOS test box until the #1288 boot hang shows,
+# and capture the kernel's state when it does.
+#
+# Usage: hunt1288-loop INSTANCE-ID DIR BOOTS PATTERN
+#
+#   PATTERN  comma list cycled over the boots: reboot | guest | write | stop
+#            write = write and sync 4 x 512 MiB over SSM, then reboot-instances
+#            (the trigger of the first #1288 hang)
+#
+# Every boot is classified by haiku-boot-cycle from a haiku-serial-capture
+# running into DIR/serial.<n>. When a boot is not good:
+#   1. EC2 get-console-output --latest is saved three times, 60 s apart;
+#   2. the serial capture is stopped and haiku-kdl-continue (KDLC_ENTER=1) types
+#      "kdl" for the serial debug listener and runs teams, STACKS and ALLBT;
+#   3. the box is force-stopped and started, and the loop goes on in a new
+#      serial file with that boot counted as a stop.
+# DIR/hunt.log has one line per boot.
+#
+set -u
+export AWS_REGION=us-east-2
+D=$(cd -- "$(dirname -- "$0")" && pwd)
+[ $# -eq 4 ] || { sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
+I=$1; DIR=$2; N=$3; PAT=$4
+mkdir -p "$DIR"; LOG=$DIR/hunt.log
+export HANG_IDLE=${HANG_IDLE:-240}
+gen=$(ls "$DIR"/serial.* 2>/dev/null | grep -c 'serial\.[0-9]*$')
+CAP=
+start_cap() {
+	gen=$((gen + 1)); SER=$DIR/serial.$gen
+	python3 -c 'import subprocess,sys; p=subprocess.Popen(sys.argv[1:5], stdout=open(sys.argv[5],"a"), stderr=subprocess.STDOUT, start_new_session=True); print(p.pid)' \
+		"$D/haiku-serial-capture" "$I" "$SER" 30000 "$SER.caplog" > "$DIR/cap.pid"
+	CAP=$(cat "$DIR/cap.pid")
+	sleep 8
+}
+stop_cap() { [ -n "$CAP" ] && kill -- -"$CAP" "$CAP" 2>/dev/null; sleep 3; CAP=; }
+ssm_after() {	# SSM Online with a ping later than epoch $1, within 6 min
+	local n lp
+	for n in $(seq 1 36); do
+		lp=$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$I" \
+			--query 'InstanceInformationList[0].[PingStatus,LastPingDateTime]' --output text 2>/dev/null)
+		[ "${lp%%[[:space:]]*}" = Online ] && \
+			[ "$(date -d "${lp##*[[:space:]]}" +%s 2>/dev/null || echo 0)" -gt "$1" ] && return 0
+		sleep 10
+	done
+	return 1
+}
+log() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
+
+if [ -f "$DIR/cap.pid" ] && kill -0 "$(cat "$DIR/cap.pid")" 2>/dev/null; then
+	CAP=$(cat "$DIR/cap.pid"); SER=$DIR/serial.$gen
+else
+	start_cap
+fi
+IFS=, read -ra P <<< "$PAT"
+for k in $(seq 1 "$N"); do
+	how=${P[$(( (k - 1) % ${#P[@]} ))]}
+	step=$how
+	if [ "$how" = write ]; then
+		"$D/ssm-run" "$I" -q -t 600 > "$DIR/write.$k.log" 2>&1 <<-'EOF'
+		for i in 1 2 3 4; do dd if=/dev/zero of=/boot/home/w1288.$i bs=1048576 count=512 2>&1 | tail -n 1; done
+		sync; echo WROTE
+		EOF
+		grep -q WROTE "$DIR/write.$k.log" || log "boot $k: write step failed (see write.$k.log)"
+		step=reboot
+	fi
+	tt0=$(date +%s)
+	"$D/haiku-boot-cycle" "$I" "$step" "$SER"
+	res=$(grep " boot 1 via " "$SER.results" | tail -n 1)
+	log "boot $k via $how [serial.$gen]: ${res#* boot 1 via }"
+	if grep -q "STOPPED on HANG" <(tail -n 1 "$SER.results") && ssm_after "$tt0"; then
+		# c9g.large prints no app_server line, so haiku-boot-cycle calls a
+		# quiet console a HANG; SSM answering from this boot says it is up.
+		log "boot $k: console quiet but SSM Online after the trigger -- good"
+	elif grep -q "STOPPED" <(tail -n 1 "$SER.results"); then
+		log "boot $k: NOT GOOD -- capturing"
+		for n in 1 2 3; do
+			aws ec2 get-console-output --instance-id "$I" --latest --output text \
+				> "$DIR/hang$k.console.$n.txt" 2>&1
+			aws ec2 describe-instance-status --instance-ids "$I" --include-all-instances \
+				--query 'InstanceStatuses[0].[InstanceStatus.Status,SystemStatus.Status]' \
+				--output text >> "$DIR/hang$k.status.txt" 2>&1
+			[ $n -lt 3 ] && sleep 60
+		done
+		stop_cap
+		KDLC_ENTER=1 timeout 2400 "$D/haiku-kdl-continue" "$I" "$DIR/hang$k.kdl.txt" 2200 \
+			"teams;STACKS;ALLBT" >/dev/null 2>&1
+		log "boot $k: kdl capture done ($(wc -l < "$DIR/hang$k.kdl.txt") lines)"
+		aws ec2 get-console-output --instance-id "$I" --latest --output text \
+			> "$DIR/hang$k.console.after-kdl.txt" 2>&1
+		aws ec2 stop-instances --instance-ids "$I" --force >/dev/null
+		until [ "$(aws ec2 describe-instances --instance-ids "$I" \
+			--query 'Reservations[0].Instances[0].State.Name' --output text)" = stopped ]; do
+			sleep 10
+		done
+		start_cap
+		aws ec2 start-instances --instance-ids "$I" >/dev/null
+		"$D/haiku-boot-cycle" "$I" launch "$SER"
+		res=$(grep " boot 1 via " "$SER.results" | tail -n 1)
+		log "recovery after boot $k via force-stop/start [serial.$gen]: ${res#* boot 1 via }"
+		if grep -q "STOPPED" <(tail -n 1 "$SER.results") && ! ssm_after "$(date -d '-20 min' +%s)"; then
+			log "recovery failed; giving up"; exit 1
+		fi
+	fi
+done
+stop_cap
+log "done ($N boots)"

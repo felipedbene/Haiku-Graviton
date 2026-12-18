@@ -15,7 +15,11 @@ was none), e.g. "vnodes 3 | grep {BUSY}". The word STACKS in
 EXTRA-COMMANDS adds "mutex"/"rwlock" for every lock a thread waits on,
 then a "bt" of each lock holder, of every non-idle running, ready or
 lock-waiting thread, and of the page writers, page daemon and vnode
-undertaker (60 at most). The final
+undertaker (60 at most). ALLBT instead bt's every thread "threads" lists
+except the idle threads (400 at most). With KDLC_ENTER=1 in the environment
+the script first types "kdl" on every connect (the serial debug listener's
+trigger, src/system/kernel/debug/debug.cpp serial_debug_listener), so a box
+whose userland has stalled without panicking can be inspected. The final
 "continue" keeps a deliberate kernel_debugger() entry (pwjournal1303's
 KDL watchdog) from leaving the box frozen. A real panic is answered the same
 way; "continue" on a non-continuable panic just returns to the prompt.
@@ -49,7 +53,9 @@ def main():
 	# "STACKS" in EXTRA-COMMANDS: also bt every non-idle running, ready or
 	# lock/condition-waiting thread listed by "threads".
 	stacks = "STACKS" in extra
-	extra = [c for c in extra if c != "STACKS"]
+	allbt = "ALLBT" in extra
+	extra = [c for c in extra if c not in ("STACKS", "ALLBT")]
+	enter = os.environ.get("KDLC_ENTER") == "1"
 	env = dict(os.environ, AWS_REGION="us-east-2")
 	signal.signal(signal.SIGTERM, lambda s, f: sys.exit(143))
 	keydir = tempfile.mkdtemp(prefix="kdlc.")
@@ -155,8 +161,38 @@ def main():
 									seen.append(i)
 							for i in seen[:60]:
 								converse("bt " + i)
+						if allbt:
+							lst = converse("threads", limit=180)
+							ids = []
+							for ln in lst.splitlines():
+								w = ln.split()
+								if len(w) < 4 or not w[1].isdigit():
+									continue
+								if "idle thread" in ln:
+									continue
+								ids.append(w[1])
+							for i in ids[:400]:
+								converse("bt " + i, quiet=0.8)
 						converse("continue", quiet=0.1, limit=2)
 
+				def poke():
+					# ask the serial debug listener for KDL
+					time.sleep(4)
+					with lock:
+						inside = state["inKdl"] or state["prompt"]
+					if not inside:
+						f.write(b"# kdlc send kdl\n")
+						p.stdin.write(b"kdl")
+						p.stdin.flush()
+					time.sleep(3)
+					with lock:
+						inside = state["inKdl"] or state["prompt"]
+					if not inside:
+						# already at a prompt that printed earlier? wake it
+						p.stdin.write(b"\r")
+						p.stdin.flush()
+				if enter:
+					threading.Thread(target=poke, daemon=True).start()
 				t = threading.Thread(target=answer, daemon=True)
 				t.start()
 				timer = threading.Timer(max(0.0, deadline - time.time()),
