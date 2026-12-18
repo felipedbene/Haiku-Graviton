@@ -1,0 +1,23 @@
+== box app3 (i-06d7b2f12509690ca), arm fix: kernel fix, bfs fix
+fix
+f02697eaf26bddbf
+b61fb1ea3c6f9748
+hrev59996 Dec 17 2026 21:45:13
+2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+3861766144 bytes free      (used/max  293806080 / 4155572224)
+== [app8-nosync-a] NOSYNC=1 sh appdiag.sh 8M 256 3
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 12.424 s, 173 MB/s | quota-timeout log lines 0 | last 
+   1797565785 free 3680 MiB cached 194 MiB | page daemon 8 wait 10 0 123 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 1;dd 392 wait 10 0 7 ;
+run 2 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.6608 s, 74.9 MB/s | quota-timeout log lines 0 | last 
+   1797565798 free 3670 MiB cached 235 MiB | page daemon 8 wait 10 0 129 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 400;dd 455 run 10 0 10 ;
+run 3 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 12.2789 s, 175 MB/s | quota-timeout log lines 0 | last 
+   1797565826 free 3676 MiB cached 2243 MiB | page daemon 8 wait 10 0 141 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 669;dd 576 wait 10 0 1 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 580;
+   (ssm rc=0, 58 s)
+== [app8-nosync-b] NOSYNC=1 sh appdiag.sh 8M 256 3
+run 1 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.7894 s, 74.6 MB/s | quota-timeout log lines 0 | last 
+   1797565843 free 3671 MiB cached 244 MiB | page daemon 8 wait 10 0 147 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 1026;dd 662 run 10 0 15 ;
+run 2 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 12.3535 s, 174 MB/s | quota-timeout log lines 0 | last 
+   1797565872 free 3677 MiB cached 1642 MiB | page daemon 8 wait 10 0 156 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 1291;dd 779 wait 10 0 1 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 785;
+run 3 bs=8M: 2147483648 bytes (2.1 GB, 2.0 GiB) copied, 28.862 s, 74.4 MB/s | quota-timeout log lines 0 | last 
+   1797565885 free 3669 MiB cached 2243 MiB | page daemon 8 wait 10 0 160 ;page writer: /dev/disk/nvme/0/r 21 wait 11 0 1740;dd 843 wait 10 0 2 ;/boot/system/bin/grep -E ^dd |page writer: /dev|page daemon 849;
+   (ssm rc=0, 75 s)

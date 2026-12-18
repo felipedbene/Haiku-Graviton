@@ -1,0 +1,18 @@
+03:00:03 arm trunk: repack (trunk, trunk)
+03:02:44 arm trunk: app8-1
+03:03:10 arm trunk: app8-2
+03:03:46 arm trunk: app8-3
+03:04:11 arm trunk: app8-4
+03:04:48 arm trunk: pb-paced
+03:05:08 arm trunk: app60k-1
+03:05:33 arm trunk: app60k-2
+03:06:15 arm trunk: app60k-3
+03:06:40 arm trunk: done
+03:06:40 arm fix: repack (fix, fix)
+03:09:26 arm fix: app8-1
+03:09:46 arm fix: app8-2
+03:10:23 arm fix: app8-3
+03:10:48 arm fix: app8-4
+03:11:24 arm fix: pb-paced
+03:11:44 arm fix: done
+03:11:44 ALL ARMS DONE

@@ -1,7 +1,7 @@
 # appdiag.sh BS COUNT RUNS -- (on the box) dd appends with memory/thread samples and the page writer's quota counters from the syslog
 D=/boot/home/t1275; BS=$1; CNT=$2; RUNS=${3:-3}; L=/var/log/syslog
 for k in $(seq 1 $RUNS); do
-	rm -f $D/app.dat; sync; sleep 3
+	rm -f $D/app.dat; [ -z "$NOSYNC" ] && { sync; sleep 3; }
 	n0=$(wc -l < $L)
 	( while true; do
 		m=$(sysinfo -mem | awk 'NR==1{f=$1} NR==2{c=$2} END{printf "free %d MiB cached %d MiB", f/1048576, c/1048576}')

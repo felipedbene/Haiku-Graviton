@@ -74,5 +74,25 @@ app60k-2|sh appdiag.sh 61440 34953 1
 app60k-3|sh appdiag.sh 61440 34953 1
 S
 	;;
+	pre) step_list full | sed '/^append-8MiB/,$d'; cat <<S
+app8-1|sh appdiag.sh 8M 256 1
+app8-2|sh appdiag.sh 8M 256 1
+app8-3|sh appdiag.sh 8M 256 1
+S
+	;;
+	ns) cat <<S
+app8-nosync-a|NOSYNC=1 sh appdiag.sh 8M 256 3
+app8-nosync-b|NOSYNC=1 sh appdiag.sh 8M 256 3
+S
+	;;
+	pre2) step_list full | sed '/^append-8MiB/,$d'; cat <<S
+app8-nosync|NOSYNC=1 sh appdiag.sh 8M 256 3
+S
+	;;
+	pre3) step_list full | sed '/^append-1MiB/,$d'; cat <<S
+app1-nosync|NOSYNC=1 sh appdiag.sh 1M 2048 3
+app8-nosync|NOSYNC=1 sh appdiag.sh 8M 256 3
+S
+	;;
 	esac
 }

@@ -86,7 +86,42 @@ preadbench1275 (1,000,000 cached 4 KiB preads, ns/call):
 | alone | 1051, 1053, 2551 | 1078, 2626, 1571 / 2583, 1629, 1093 | 2357, 1065, 916 | 954, 2185, 955 |
 | with appender (ns/call, appends) | 4656 (24,964), 6057 (40,508), 5087 (38,792) | 26278 (215,863), 13300 (109,593), 19023 (160,212) / 29424 (249,348), 19805 (169,211), 11779 (105,731) | 2968 (26,770), 3351 (55,824), 2489 (46,775) | 28745 (476,239), 2184 (87,064), 5171 (151,360) |
 
-Alone, the read cost is the same. With an appender, a read on the fix costs more, but the appender makes 3 to 10 times more appends in the same run, so the two runs do not do the same work.
+Alone, the read cost is the same. With a free-running appender, a read on the fix costs more, but the appender makes 3 to 10 times more appends in the same run, so those runs do not do the same work.
+
+`preadbench1275` now takes a fifth argument: the number of appends, paced by the readers' progress, so both kernels do the same work. It also prints the mean time of an append. Same-box runs, `1000000 4096 append 20000` ([app-trunk.txt](acceptance-1292/append/app-trunk.txt), [app-fix.txt](acceptance-1292/append/app-fix.txt)):
+
+| | trunk | fix |
+|---|---|---|
+| read, ns/call | 3679, 2233, 2650 (mean 2854) | 3375, 4357, 3296 (mean 3676) |
+| append, us each | 121, 184, 76 (mean 127) | 87, 124, 87 (mean 99) |
+
+With the same 20,000 appends, a read costs about 1.3 times as much on the fix (about 0.8 us more). An append is no slower.
+
+## Append stall (2026-12-18, one fresh c9g.large, i-06d7b2f12509690ca, trunk and fix booted in turn)
+Logs: [acceptance-1292/append/](acceptance-1292/append/). Each 8 MiB run is [appdiag.sh](acceptance-1292/driver/appdiag.sh), which runs `dd bs=8M count=256` (2 GiB) while it samples free memory and the `dd`, page writer and page daemon threads every 5 s. It also counts the page writer's `quota wait timed out` lines in the syslog.
+
+| Shape | trunk (MB/s) | fix (MB/s) | Log |
+|---|---|---|---|
+| fresh boot, `sync` between runs, 4 runs | 175, 74.7, 174, 74.4 | 173, 75.0, 173, 74.3 | app-*.txt |
+| fresh boot, no `sync` (the full plan's loop), 2 x 3 runs | 172, 74.9, 174 / 74.5, 187, 74.3 | 173, 74.9, 175 / 74.6, 174, 74.4 | app3-*.txt |
+| after the full plan's readgap/cacherace/pwrite steps, `sync` between runs | (not run) | 76.5, 106, 75.5 | app2-fix.txt |
+| the same, no `sync` | (not run) | 76.2, 105, 76.2 | app4-fix.txt |
+| trunk, 60 KiB writes (the fix's piece size, so no bypass), 3 runs | 134, 68.4, 157 | | app-trunk.txt |
+
+No 8 MiB run stalled on this box, on either kernel: 12 trunk runs, 15 fix runs. The page writer logged no quota-wait timeout in any of them. Trunk with 60 KiB writes is as fast as with 8 MiB ones, so losing the low-memory bypass by itself costs nothing here. The 4 GiB box never reached low memory in these runs (free stayed above 3.6 GiB).
+
+The stall does show up intermittently in the 1 MiB append that comes after the readgap steps. Its third run took 110.9 s (19.4 MB/s) in [app4-fix.txt](acceptance-1292/append/app4-fix.txt), and 111.1 s (19.3 MB/s) in the first full plan's [large-fix.txt](acceptance-1292/large/large-fix.txt). It was not seen in the other two fix full plans (large run 2, metal), nor in any trunk run.
+
+The stalls in the full plan (8 MiB run 2: about 260 s on trunk, 600-740 s on the fix) can be told apart by CloudWatch `EBSWriteOps` and `EBSWriteBytes` (5-minute sums) of the two boxes:
+
+| Box | Arm | Window (UTC) | Write ops | Bytes written |
+|---|---|---|---|---|
+| c9g.large | trunk, run 2 (00:23:57-00:28:17; the window also holds run 3) | 00:25-00:30 | 32,201 | 4.6 GB |
+| c9g.large | fix, run 2 (01:01:13-01:13:34) | 01:05-01:10 | **60** | **3.5 MB** |
+| c9g.metal-48xl | trunk, runs 2 and 3 (00:24:30-00:33:16) | 00:25-00:30 | 18,429 | 2.5 GB |
+| c9g.metal-48xl | fix, run 2 (01:08:27-01:18:30) | 01:10-01:15 | **60** | **3.5 MB** |
+
+Trunk's slow run keeps the disk writing. The fix's slow run leaves it idle for whole 5-minute windows on both boxes, while `dd` still advances at 3 MB/s. EBS byte and IO balances stayed at 99%, so it is not EBS throttling. On the 384 GiB metal box it is not low memory either. **So on the fix the stall is a wait, not slow I/O.** What it waits on is not identified: it did not reproduce on a box running the same steps with the sampler and syslog counters. This stays a known limit of this PR until a run catches it with the sampler. [appdiag.sh](acceptance-1292/driver/appdiag.sh) is ready for that run, and the next step is to put it in place of the full plan's append steps on a long-lived box.
 
 ## Earlier attempt: memory pressure without the hook (2026-12-17, readgap1275 `618aa6c0` and `8991d935`)
 With a memory hog instead of the hook, bitmap-off did not fail on either box: 0 of 3-6 rounds on c9g.large with hogs of 2560-3450 MiB (down to 24 MB free), and 0 of 4 on c9g.medium with hogs of 1100-1500 MiB. A hooks-off control did fail (1 of 2 rounds, 299,201 stale words), so the test could see page-ins from the disk. Two things put the window out of reach of memory pressure:
