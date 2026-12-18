@@ -1,0 +1,41 @@
+== arm trunk box 2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz uptime 
+a18803fa3ea4c4f604cb1bd84951c8731e761e4731b0157b2a59b3517d2411f4  rk/kernel_arm64
+== SSM shell (uid 0): ulimit -n 256 -Hn 8192
+== non-root shell (uid 999 via asuser1301):
+  uid 999 ulimit -n 256 -Hn 8192
+  soft raise to hard 8192: OK 8192
+  hard raise above 8192: denied (expected)
+== root: lower hard to 2048, raise back to 8192, soft 8192: OK
+== fdmax (default limit)
+rlimit soft 256 hard 8192 getdtablesize 256 _SC_OPEN_MAX 256 FD_SETSIZE 1024
+opened up to fd 255 (250 fds opened by the test, incl. its pipe), then: Too many open files
+FDMAX FAIL
+== fdmax as uid 999
+rlimit soft 256 hard 8192 getdtablesize 256 _SC_OPEN_MAX 256 FD_SETSIZE 1024
+opened up to fd 255 (250 fds opened by the test, incl. its pipe), then: Too many open files
+FDMAX FAIL
+forkexec n=10000 total 10.938 s per 1093.8 us
+forkexec n=10000 total 11.284 s per 1128.4 us
+forkexec n=10000 total 10.992 s per 1099.2 us
+python subprocess.run n=1000 total 4.702 s per 4702.1 us
+python subprocess.run n=1000 total 4.779 s per 4779.2 us
+python subprocess.run n=1000 total 4.802 s per 4801.8 us
+== kernel team areas (listarea 1): count, sum size, sum ram (KiB)
+memory: total: 4058176KB, used: 307100KB, left: 3751076KB
+
+  heap+slab areas 13 ram 51052 KiB
+== teams 28 ; sysinfo -mem 2>/dev/null
+max memory:		4155572224
+free memory:		3987738624
+needed memory:		0
+block cache memory:	3670016
+== checkfs
+	attr. dirs	40
+	indices		46
+
+	direct block runs		578 (1.76 GiB)
+	indirect block runs		19 (in 1 array blocks, 2.37 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+TESTS-DONE
+/tmp/run-335631-a08a43.sh: line 5: uptime: command not found
+awk: (FILENAME=- FNR=3) fatal: attempt to access field -2

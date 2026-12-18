@@ -1,0 +1,51 @@
+== arm fix box 192 ARM Neoverse-V3, revision 410fd841 running at 3300MHz kernel build hrev59996 Dec 18 2026 18:25:48
+af98e930b3e0e1fd830f2d2946a3eab28cad50e97323d4a8c66984a8881ac17c  rk/kernel_arm64
+== SSM shell (uid 0): ulimit -n 1024 -Hn 8192
+== non-root shell (uid 999 via asuser1301):
+  uid 999 ulimit -n 1024 -Hn 8192
+  soft raise to hard 8192: OK 8192
+  hard raise above 8192: denied (expected)
+== root: lower hard to 2048, raise back to 8192, soft 8192: OK
+== fdmax (default limit)
+rlimit soft 1024 hard 8192 getdtablesize 1024 _SC_OPEN_MAX 1024 FD_SETSIZE 1024
+opened up to fd 1023 (1021 fds opened by the test, incl. its pipe), then: Too many open files
+select(1024) on fd 1023 (pipe write end): n=1 isset=1
+read side readable after write on 1023: n=1
+FDMAX PASS
+== fdmax as uid 999
+rlimit soft 1024 hard 8192 getdtablesize 1024 _SC_OPEN_MAX 1024 FD_SETSIZE 1024
+opened up to fd 1023 (1021 fds opened by the test, incl. its pipe), then: Too many open files
+select(1024) on fd 1023 (pipe write end): n=1 isset=1
+read side readable after write on 1023: n=1
+FDMAX PASS
+forkexec n=10000 total 16.149 s per 1614.9 us
+forkexec n=10000 total 16.185 s per 1618.5 us
+forkexec n=10000 total 16.061 s per 1606.1 us
+python subprocess.run n=1000 total 9.835 s per 9835.2 us
+python subprocess.run n=1000 total 9.975 s per 9974.5 us
+python subprocess.run n=1000 total 9.857 s per 9856.6 us
+== kernel team (listarea 1)
+memory: total: 402632960KB, used: 8340620KB, left: 394292340KB
+  heap+slab areas 33 alloc. 223640 KiB
+== teams 33 ; sysinfo -mem 2>/dev/null
+max memory:		412296151040
+free memory:		403923841024
+needed memory:		0
+block cache memory:	3670016
+== aws_cli aws_cli-2.44.0-5-arm64.hpkg at the default limit (no ulimit)
+  src sha256 9574ad393e6067e136fc0b41c3f803c396ab52ab25cecaeddca74a4d93c8942d
+  aws s3 cp 430 MB: up 5/5, down+sha256 match 5/5
+== checkfs -c /boot
+        583 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	20099 blocks could be freed
+	files		237
+	directories	195
+	attributes	73
+	attr. dirs	34
+	indices		44
+	direct block runs		566 (2.18 GiB)
+	indirect block runs		27 (in 1 array blocks, 3.29 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+TESTS-DONE

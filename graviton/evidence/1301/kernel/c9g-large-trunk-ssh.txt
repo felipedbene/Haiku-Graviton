@@ -1,0 +1,4 @@
+== large-trunk ssh login shell:
+uid 0 ulimit -n 256 -Hn 8192
+FDMAX FAIL
+== large-trunk ssh login (incl. EICE tunnel) x10 ms: min 1849 median 1936 mean 1945 max 2011

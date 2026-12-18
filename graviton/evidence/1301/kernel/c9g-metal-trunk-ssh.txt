@@ -1,0 +1,4 @@
+== metal-trunk ssh login shell:
+uid 0 ulimit -n 256 -Hn 8192
+FDMAX FAIL
+== metal-trunk ssh login (incl. EICE tunnel) x10 ms: min 1884 median 1945 mean 1949 max 2002
