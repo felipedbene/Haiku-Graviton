@@ -18,6 +18,7 @@
 #include <fs_attr.h>
 #include <NodeInfo.h>
 #include <Path.h>
+#include <RaiseFDLimit.h>
 #include <SymLink.h>
 
 #include "SemaphoreLocker.h"
@@ -68,10 +69,8 @@ CopyEngine::CopyEngine(ProgressReporter* reporter, EntryFilter* entryFilter)
 		resume_thread(fWriterThread);
 
 	// ask for a bunch more file descriptors so that nested copying works well
-	struct rlimit rl;
-	rl.rlim_cur = 512;
-	rl.rlim_max = RLIM_SAVED_MAX;
-	setrlimit(RLIMIT_NOFILE, &rl);
+	// (raise only)
+	raise_fd_limit(512);
 }
 
 

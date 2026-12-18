@@ -44,6 +44,8 @@ All rights reserved.
 #include <Screen.h>
 #include <Window.h>
 
+#include <RaiseFDLimit.h>
+
 #include "AutoLock.h"
 #include "Commands.h"
 #include "FilePanelPriv.h"
@@ -64,11 +66,8 @@ BFilePanel::BFilePanel(file_panel_mode mode, BMessenger* target,
 	bool hideWhenDone)
 {
 	// boost file descriptor limit so file panels in other apps don't have
-	// problems
-	struct rlimit rl;
-	rl.rlim_cur = 512;
-	rl.rlim_max = RLIM_SAVED_MAX;
-	setrlimit(RLIMIT_NOFILE, &rl);
+	// problems; raise only, never lower the limit the app already has
+	raise_fd_limit(512);
 
 	BEntry startDir(ref);
 	fWindow = new TFilePanel(mode, target, &startDir, nodeFlavors,

@@ -1,0 +1,52 @@
+== arm trunk box 192 ARM Neoverse-V3, revision 410fd841 running at 3300MHz uptime 
+a18803fa3ea4c4f604cb1bd84951c8731e761e4731b0157b2a59b3517d2411f4  rk/kernel_arm64
+== SSM shell (uid 0): ulimit -n 256 -Hn 8192
+== non-root shell (uid 999 via asuser1301):
+  uid 999 ulimit -n 256 -Hn 8192
+  soft raise to hard 8192: OK 8192
+  hard raise above 8192: denied (expected)
+== root: lower hard to 2048, raise back to 8192, soft 8192: OK
+== fdmax (default limit)
+rlimit soft 256 hard 8192 getdtablesize 256 _SC_OPEN_MAX 256 FD_SETSIZE 1024
+opened up to fd 255 (253 fds opened by the test, incl. its pipe), then: Too many open files
+FDMAX FAIL
+== fdmax as uid 999
+rlimit soft 256 hard 8192 getdtablesize 256 _SC_OPEN_MAX 256 FD_SETSIZE 1024
+opened up to fd 255 (253 fds opened by the test, incl. its pipe), then: Too many open files
+FDMAX FAIL
+forkexec n=10000 total 14.965 s per 1496.5 us
+forkexec n=10000 total 15.089 s per 1508.9 us
+forkexec n=10000 total 15.162 s per 1516.2 us
+python subprocess.run n=1000 total 9.633 s per 9633.1 us
+python subprocess.run n=1000 total 9.691 s per 9691.4 us
+python subprocess.run n=1000 total 9.712 s per 9711.9 us
+== kernel team areas (listarea 1): count, sum size, sum ram (KiB)
+memory: total: 402632960KB, used: 8338692KB, left: 394294268KB
+
+  heap+slab areas 32 ram 215756 KiB
+== teams 31 ; sysinfo -mem 2>/dev/null
+max memory:		412296151040
+free memory:		403933560832
+needed memory:		0
+block cache memory:	3145728
+== aws_cli aws_cli-2.44.0-5-arm64.hpkg at the default limit (no ulimit)
+  src sha256 9574ad393e6067e136fc0b41c3f803c396ab52ab25cecaeddca74a4d93c8942d
+  up 1 FAILED:  aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure. 
+  up 2 FAILED:  aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure. 
+  up 3 FAILED:  aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure. 
+  up 4 FAILED:  aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure. 
+  up 5 FAILED:  aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure. 
+  aws s3 cp 430 MB: up 0/5, down+sha256 match 0/5
+== checkfs
+	attr. dirs	34
+	indices		44
+
+	direct block runs		547 (2.18 GiB)
+	indirect block runs		28 (in 1 array blocks, 3.40 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+TESTS-DONE
+/tmp/run-335633-2a6fbd.sh: line 5: uptime: command not found
+awk: (FILENAME=- FNR=3) fatal: attempt to access field -2
+ssm-run: WARNING: could not upload the output through /boot/system/bin/aws:
+
+aws: [ERROR]: 46 (AWS_ERROR_SYS_CALL_FAILURE): System call failure.

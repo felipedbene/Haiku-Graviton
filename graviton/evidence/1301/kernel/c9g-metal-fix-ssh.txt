@@ -1,0 +1,4 @@
+== metal-fix ssh login shell:
+uid 0 ulimit -n 1024 -Hn 8192
+FDMAX PASS
+== metal-fix ssh login (incl. EICE tunnel) x10 ms: min 1949 median 1990 mean 1992 max 2036

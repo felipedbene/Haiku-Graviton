@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+"""Offline selftest for the default fd limit and the raise-only RLIMIT_NOFILE callers (#1301).
+
+Checks, from the source tree only (no AWS, no Haiku box):
+
+  default     headers/private/kernel/vfs.h DEFAULT_FD_TABLE_SIZE is 1024, not
+              above FD_SETSIZE (headers/posix/sys/select.h) and not above
+              MAX_FD_TABLE_SIZE. 256 was the old default that made aws-cli's
+              CRT run out of fds on c9g.metal-48xl.
+  callers     every setrlimit(RLIMIT_NOFILE) call site under src/ is either
+              the shared raise-only helper (headers/private/shared/RaiseFDLimit.h)
+              or a reviewed site listed in KNOWN_SITES. Tracker, FilePanel and
+              the Installer CopyEngine must call raise_fd_limit(): with a 1024
+              default their old fixed "rlim_cur = 512" LOWERED the limit, and
+              every child inherited 512. netfs_server's FDManager::Init() must
+              call raise_fd_limit() and not set the limit itself (its
+              _IncreaseLimit() is the one reviewed setrlimit site there).
+  helper      compiles RaiseFDLimit.h with the host c++ and runs it in a child
+              process per case: it raises a low soft limit to the minimum,
+              clamps to the hard limit, never lowers the soft limit and never
+              touches the hard limit.
+
+  --mutate    run each mutation below on an in-memory copy of the sources and
+              check that it is noticed:
+                default-256     DEFAULT_FD_TABLE_SIZE back to 256
+                default-2048    DEFAULT_FD_TABLE_SIZE above FD_SETSIZE
+                tracker-fixed   Tracker.cpp back to the fixed rlim_cur = 512
+                filepanel-fixed FilePanel.cpp back to the fixed rlim_cur = 512
+                installer-fixed CopyEngine.cpp back to the fixed rlim_cur = 512
+                fdmanager-fixed FDManager::Init() back to the fixed 512
+                fdmanager-no-readback  Init() drops the read-back into fFDLimit
+                helper-lowers   the helper sets the minimum unconditionally
+                helper-hard     the helper resets the hard limit to the maximum
+                new-site        a new unreviewed setrlimit(RLIMIT_NOFILE) caller
+
+Exit 0 when every check passes (and, with --mutate, every mutation is caught).
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+VFS_H = "headers/private/kernel/vfs.h"
+SELECT_H = "headers/posix/sys/select.h"
+HELPER_H = "headers/private/shared/RaiseFDLimit.h"
+TRACKER = "src/kits/tracker/Tracker.cpp"
+FILEPANEL = "src/kits/tracker/FilePanel.cpp"
+INSTALLER = "src/apps/installer/CopyEngine.cpp"
+FDMANAGER = "src/add-ons/kernel/file_systems/netfs/server/FDManager.cpp"
+
+# Callers that must go through the raise-only helper.
+HELPER_CALLERS = (TRACKER, FILEPANEL, INSTALLER)
+
+# Reviewed setrlimit(RLIMIT_NOFILE) call sites that do not use the helper,
+# with the number of call sites in each file.
+KNOWN_SITES = {
+	# _IncreaseLimit() only ever adds kFDLimitIncrement to the tracked limit,
+	# which Init() starts from the limit the server already has (checked by
+	# check_fdmanager()).
+	FDMANAGER: 1,
+	# _kset_fd_limit_(): the legacy BeOS API, the caller passes the value.
+	"src/system/libroot/os/arch/x86/compatibility.c": 1,
+}
+
+SKIP_DIRS = ("src/tests/",)
+
+SETRLIMIT_RE = re.compile(r"\bsetrlimit\s*\(\s*RLIMIT_NOFILE\b")
+
+
+class Tree:
+	"""The source tree with optional in-memory overrides (for mutations)."""
+
+	def __init__(self, overrides=None):
+		self.overrides = overrides or {}
+
+	def read(self, rel):
+		if rel in self.overrides:
+			return self.overrides[rel]
+		with open(os.path.join(ROOT, rel), encoding="utf-8",
+				errors="replace") as f:
+			return f.read()
+
+	def source_files(self):
+		seen = set()
+		base = os.path.join(ROOT, "src")
+		for dirpath, dirnames, filenames in os.walk(base):
+			dirnames.sort()
+			for name in sorted(filenames):
+				if not name.endswith((".c", ".cpp", ".cc", ".h")):
+					continue
+				rel = os.path.relpath(os.path.join(dirpath, name), ROOT)
+				if rel.startswith(SKIP_DIRS):
+					continue
+				seen.add(rel)
+				yield rel
+		for rel in sorted(self.overrides):
+			if rel.startswith("src/") and rel not in seen:
+				yield rel
+
+
+def define_value(text, name):
+	m = re.search(r"^\s*#\s*define\s+%s\s+(\d+)\b" % re.escape(name), text,
+		re.M)
+	return int(m.group(1)) if m else None
+
+
+def strip_comments(text):
+	text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+	return re.sub(r"//[^\n]*", " ", text)
+
+
+def check_default(tree):
+	errors = []
+	vfs = tree.read(VFS_H)
+	default = define_value(vfs, "DEFAULT_FD_TABLE_SIZE")
+	maximum = define_value(vfs, "MAX_FD_TABLE_SIZE")
+	fd_setsize = define_value(tree.read(SELECT_H), "FD_SETSIZE")
+	if default is None or maximum is None or fd_setsize is None:
+		return ["default: could not parse DEFAULT_FD_TABLE_SIZE (%s), "
+			"MAX_FD_TABLE_SIZE (%s) or FD_SETSIZE (%s)"
+			% (default, maximum, fd_setsize)]
+	if default != 1024:
+		errors.append("default: DEFAULT_FD_TABLE_SIZE is %d, expected 1024"
+			% default)
+	if default > fd_setsize:
+		errors.append("default: DEFAULT_FD_TABLE_SIZE %d is above FD_SETSIZE "
+			"%d, so a default process can get an fd select() cannot hold"
+			% (default, fd_setsize))
+	if default > maximum:
+		errors.append("default: DEFAULT_FD_TABLE_SIZE %d is above "
+			"MAX_FD_TABLE_SIZE %d" % (default, maximum))
+	return errors
+
+
+def check_fdmanager(tree):
+	code = strip_comments(tree.read(FDMANAGER))
+	m = re.search(r"\bFDManager::Init\s*\(\s*\)\s*\{(.*?)\n\}", code, re.S)
+	if m is None:
+		return ["callers: %s: FDManager::Init() not found" % FDMANAGER]
+	body = m.group(1)
+	errors = []
+	if not re.search(r"\braise_fd_limit\s*\(", body):
+		errors.append("callers: %s FDManager::Init() does not call "
+			"raise_fd_limit()" % FDMANAGER)
+	if SETRLIMIT_RE.search(body):
+		errors.append("callers: %s FDManager::Init() sets RLIMIT_NOFILE "
+			"itself instead of through the raise-only helper" % FDMANAGER)
+	if "RaiseFDLimit.h" not in code:
+		errors.append("callers: %s does not include <RaiseFDLimit.h>"
+			% FDMANAGER)
+	# _IncreaseLimit() adds to fFDLimit, so Init() must read the limit back
+	# after the raise; without that a 1024 default would make the first
+	# increment set 640 (512 + 128) and LOWER the limit.
+	raise_at = re.search(r"\braise_fd_limit\s*\(", body)
+	tail = body[raise_at.end():] if raise_at else ""
+	if not (re.search(r"\bgetrlimit\s*\(\s*RLIMIT_NOFILE\b", tail)
+			and re.search(r"\bfFDLimit\s*=[^=][^;]*\brlim_cur\b", tail)):
+		errors.append("callers: %s FDManager::Init() does not read the "
+			"limit back into fFDLimit after raise_fd_limit(), so "
+			"_IncreaseLimit() can lower it" % FDMANAGER)
+	return errors
+
+
+def check_callers(tree):
+	errors = []
+	for rel in HELPER_CALLERS:
+		code = strip_comments(tree.read(rel))
+		if not re.search(r"\braise_fd_limit\s*\(", code):
+			errors.append("callers: %s does not call raise_fd_limit()" % rel)
+		if "RaiseFDLimit.h" not in code:
+			errors.append("callers: %s does not include <RaiseFDLimit.h>" % rel)
+		if SETRLIMIT_RE.search(code):
+			errors.append("callers: %s sets RLIMIT_NOFILE itself instead of "
+				"through the raise-only helper" % rel)
+
+	errors += check_fdmanager(tree)
+
+	for rel in tree.source_files():
+		code = strip_comments(tree.read(rel))
+		count = len(SETRLIMIT_RE.findall(code))
+		if count == 0:
+			continue
+		expected = KNOWN_SITES.get(rel)
+		if expected is None:
+			errors.append("callers: unreviewed setrlimit(RLIMIT_NOFILE) in %s "
+				"(%d site(s)); use raise_fd_limit() or add it to KNOWN_SITES "
+				"with a reason" % (rel, count))
+		elif count != expected:
+			errors.append("callers: %s has %d setrlimit(RLIMIT_NOFILE) sites, "
+				"KNOWN_SITES says %d" % (rel, count, expected))
+	return errors
+
+
+HELPER_TEST = r"""
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/resource.h>
+
+#include "RaiseFDLimit.h"
+
+int
+main(int argc, char** argv)
+{
+	if (argc != 4)
+		return 2;
+	struct rlimit rl;
+	rl.rlim_cur = strtoul(argv[1], NULL, 10);
+	rl.rlim_max = strtoul(argv[2], NULL, 10);
+	if (setrlimit(RLIMIT_NOFILE, &rl) != 0) {
+		perror("setup setrlimit");
+		return 3;
+	}
+	int status = raise_fd_limit(strtoul(argv[3], NULL, 10));
+	if (getrlimit(RLIMIT_NOFILE, &rl) != 0)
+		return 4;
+	printf("%d %lu %lu\n", status, (unsigned long)rl.rlim_cur,
+		(unsigned long)rl.rlim_max);
+	return 0;
+}
+"""
+
+# (soft, hard, minimum) -> (soft, hard) afterwards
+HELPER_CASES = (
+	((256, 2048, 512), (512, 2048)),	# the old default is raised
+	((1024, 2048, 512), (1024, 2048)),	# the new default is not lowered
+	((2048, 2048, 512), (2048, 2048)),	# a raised limit is not lowered
+	((100, 300, 512), (300, 300)),		# clamped to the hard limit
+	((300, 300, 512), (300, 300)),		# already at the hard limit
+	((512, 2048, 512), (512, 2048)),	# exactly at the minimum
+)
+
+
+def check_helper(tree, workdir):
+	cxx = shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
+	if cxx is None:
+		return ["helper: no host C++ compiler (c++, g++, clang++)"]
+	try:
+		helper = tree.read(HELPER_H)
+	except FileNotFoundError:
+		return ["helper: %s is missing" % HELPER_H]
+	incdir = os.path.join(workdir, "inc")
+	os.makedirs(incdir, exist_ok=True)
+	with open(os.path.join(incdir, "RaiseFDLimit.h"), "w") as f:
+		f.write(helper)
+	src = os.path.join(workdir, "helper_test.cpp")
+	with open(src, "w") as f:
+		f.write(HELPER_TEST)
+	exe = os.path.join(workdir, "helper_test")
+	build = subprocess.run([cxx, "-std=c++11", "-Wall", "-Werror", "-I", incdir,
+		"-o", exe, src], capture_output=True, text=True)
+	if build.returncode != 0:
+		return ["helper: compile failed:\n" + build.stderr]
+
+	errors = []
+	for (soft, hard, minimum), (want_soft, want_hard) in HELPER_CASES:
+		run = subprocess.run([exe, str(soft), str(hard), str(minimum)],
+			capture_output=True, text=True)
+		if run.returncode == 3:
+			return ["helper: the host does not allow a %d/%d fd limit (%s)"
+				% (soft, hard, run.stderr.strip())]
+		if run.returncode != 0:
+			errors.append("helper: case %d/%d min %d: rc %d %s"
+				% (soft, hard, minimum, run.returncode, run.stderr.strip()))
+			continue
+		status, got_soft, got_hard = (int(x) for x in run.stdout.split())
+		if (status, got_soft, got_hard) != (0, want_soft, want_hard):
+			errors.append("helper: case %d/%d min %d: got rc %d, %d/%d, "
+				"expected rc 0, %d/%d" % (soft, hard, minimum, status,
+					got_soft, got_hard, want_soft, want_hard))
+	return errors
+
+
+def run_checks(tree, workdir):
+	return check_default(tree) + check_callers(tree) + check_helper(tree,
+		workdir)
+
+
+OLD_FIXED = """	struct rlimit rl;
+	rl.rlim_cur = 512;
+	rl.rlim_max = RLIM_SAVED_MAX;
+	setrlimit(RLIMIT_NOFILE, &rl);
+"""
+
+
+def mutations(tree):
+	vfs = tree.read(VFS_H)
+	helper = tree.read(HELPER_H)
+
+	def sub(rel, pattern, repl, count=1):
+		text = tree.read(rel)
+		new, n = re.subn(pattern, repl, text, count=count, flags=re.S)
+		if n == 0:
+			raise SystemExit("mutation pattern %r not found in %s"
+				% (pattern, rel))
+		return {rel: new}
+
+	def back_to_fixed(rel):
+		return sub(rel, r"\traise_fd_limit\(512\);\n",
+			lambda m: OLD_FIXED)
+
+	# name -> (overrides, substring the first-reported error must contain)
+	return {
+		"default-256": (sub(VFS_H,
+			r"(#define DEFAULT_FD_TABLE_SIZE\s+)1024", r"\g<1>256"),
+			"expected 1024"),
+		"default-2048": (sub(VFS_H,
+			r"(#define DEFAULT_FD_TABLE_SIZE\s+)1024", r"\g<1>2048"),
+			"above FD_SETSIZE"),
+		"tracker-fixed": (back_to_fixed(TRACKER), TRACKER),
+		"filepanel-fixed": (back_to_fixed(FILEPANEL), FILEPANEL),
+		"installer-fixed": (back_to_fixed(INSTALLER), INSTALLER),
+		"fdmanager-fixed": (sub(FDMANAGER,
+			r"\tif \(raise_fd_limit\(fFDLimit\) != 0\)\n\t\treturn errno;\n",
+			lambda m: "\tstruct rlimit rl0;\n\trl0.rlim_cur = fFDLimit;\n"
+				"\trl0.rlim_max = RLIM_SAVED_MAX;\n"
+				"\tif (setrlimit(RLIMIT_NOFILE, &rl0) < 0)\n\t\treturn errno;\n"),
+			"FDManager::Init() does not call raise_fd_limit()"),
+		"fdmanager-no-readback": (sub(FDMANAGER,
+			r"\tif \(rl\.rlim_cur > \(rlim_t\)fFDLimit\)\n\t\tfFDLimit = [^\n]*\n",
+			""), "does not read the limit back"),
+		"helper-lowers": (sub(HELPER_H,
+			r"\tif \(rl\.rlim_cur == RLIM_INFINITY \|\| rl\.rlim_cur >= target\)"
+			r"\n\t\treturn 0;\n", ""), "case 1024/2048"),
+		"helper-hard": (sub(HELPER_H, r"\trl\.rlim_cur = target;\n",
+			"\trl.rlim_cur = target;\n\trl.rlim_max = RLIM_INFINITY;\n"),
+			"helper: "),
+		"new-site": ({"src/bin/fdhog/fdhog.cpp":
+			"#include <sys/resource.h>\nint main() { struct rlimit rl = "
+			"{256, 256}; return setrlimit(RLIMIT_NOFILE, &rl); }\n"},
+			"unreviewed setrlimit(RLIMIT_NOFILE) in src/bin/fdhog"),
+	}
+
+
+def main():
+	parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+	parser.add_argument("--mutate", action="store_true",
+		help="also check that every mutation is caught")
+	args = parser.parse_args()
+
+	failed = False
+	with tempfile.TemporaryDirectory(prefix="fd-limit-selftest.") as workdir:
+		tree = Tree()
+		errors = run_checks(tree, os.path.join(workdir, "base"))
+		for e in errors:
+			print("FAIL " + e)
+		if errors:
+			failed = True
+		else:
+			print("PASS default, callers, helper (%d cases)"
+				% len(HELPER_CASES))
+
+		if args.mutate:
+			for name, (overrides, want) in mutations(tree).items():
+				merrors = run_checks(Tree(overrides),
+					os.path.join(workdir, name))
+				hits = [e for e in merrors if want in e]
+				if hits:
+					print("PASS mutation %s caught: %s"
+						% (name, hits[0].splitlines()[0]))
+				else:
+					print("FAIL mutation %s NOT caught (wanted %r, got %r)"
+						% (name, want, merrors))
+					failed = True
+
+	return 1 if failed else 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())

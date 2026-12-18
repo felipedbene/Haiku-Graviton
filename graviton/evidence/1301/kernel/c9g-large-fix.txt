@@ -1,0 +1,48 @@
+== arm fix box 2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz kernel build hrev59996 Dec 18 2026 18:25:48
+af98e930b3e0e1fd830f2d2946a3eab28cad50e97323d4a8c66984a8881ac17c  rk/kernel_arm64
+== SSM shell (uid 0): ulimit -n 1024 -Hn 8192
+== non-root shell (uid 999 via asuser1301):
+  uid 999 ulimit -n 1024 -Hn 8192
+  soft raise to hard 8192: OK 8192
+  hard raise above 8192: denied (expected)
+== root: lower hard to 2048, raise back to 8192, soft 8192: OK
+== fdmax (default limit)
+rlimit soft 1024 hard 8192 getdtablesize 1024 _SC_OPEN_MAX 1024 FD_SETSIZE 1024
+opened up to fd 1023 (1018 fds opened by the test, incl. its pipe), then: Too many open files
+select(1024) on fd 1023 (pipe write end): n=1 isset=1
+read side readable after write on 1023: n=1
+FDMAX PASS
+== fdmax as uid 999
+rlimit soft 1024 hard 8192 getdtablesize 1024 _SC_OPEN_MAX 1024 FD_SETSIZE 1024
+opened up to fd 1023 (1018 fds opened by the test, incl. its pipe), then: Too many open files
+select(1024) on fd 1023 (pipe write end): n=1 isset=1
+read side readable after write on 1023: n=1
+FDMAX PASS
+forkexec n=10000 total 12.147 s per 1214.7 us
+forkexec n=10000 total 11.968 s per 1196.8 us
+forkexec n=10000 total 12.089 s per 1208.9 us
+python subprocess.run n=1000 total 5.030 s per 5030.1 us
+python subprocess.run n=1000 total 4.932 s per 4932.1 us
+python subprocess.run n=1000 total 4.971 s per 4970.8 us
+== kernel team (listarea 1)
+memory: total: 4058176KB, used: 302988KB, left: 3755188KB
+  heap+slab areas 13 alloc. 50512 KiB
+== teams 28 ; sysinfo -mem 2>/dev/null
+max memory:		4155572224
+free memory:		3988291584
+needed memory:		0
+block cache memory:	3670016
+== checkfs -c /boot
+        640 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	20099 blocks could be freed
+	files		258
+	directories	214
+	attributes	82
+	attr. dirs	40
+	indices		46
+	direct block runs		604 (1.76 GiB)
+	indirect block runs		19 (in 1 array blocks, 2.37 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+TESTS-DONE

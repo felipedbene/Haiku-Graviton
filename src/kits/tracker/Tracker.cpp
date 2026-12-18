@@ -59,6 +59,7 @@ All rights reserved.
 #include <Volume.h>
 #include <VolumeRoster.h>
 
+#include <RaiseFDLimit.h>
 #include <tracker_private.h>
 
 #include "Attributes.h"
@@ -261,11 +262,9 @@ TTracker::TTracker()
 	if (find_directory(B_USER_DIRECTORY, &homePath) == B_OK)
 		chdir(homePath.Path());
 
-	// ask for a bunch more file descriptors so that nested copying works well
-	struct rlimit rl;
-	rl.rlim_cur = 512;
-	rl.rlim_max = RLIM_SAVED_MAX;
-	setrlimit(RLIMIT_NOFILE, &rl);
+	// ask for a bunch more file descriptors so that nested copying works well;
+	// raise only, since everything launched from Tracker inherits the limit
+	raise_fd_limit(512);
 
 	fNodeMonitorCount = DEFAULT_MON_NUM;
 

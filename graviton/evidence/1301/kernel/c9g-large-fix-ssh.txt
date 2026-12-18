@@ -1,0 +1,4 @@
+== large-fix ssh login shell:
+uid 0 ulimit -n 1024 -Hn 8192
+FDMAX PASS
+== large-fix ssh login (incl. EICE tunnel) x10 ms: min 1973 median 1995 mean 2000 max 2040
