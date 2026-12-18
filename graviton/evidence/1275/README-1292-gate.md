@@ -105,10 +105,11 @@ Logs: [acceptance-1292/append/](acceptance-1292/append/). Each 8 MiB run is [app
 | fresh boot, `sync` between runs, 4 runs | 175, 74.7, 174, 74.4 | 173, 75.0, 173, 74.3 | app-*.txt |
 | fresh boot, no `sync` (the full plan's loop), 2 x 3 runs | 172, 74.9, 174 / 74.5, 187, 74.3 | 173, 74.9, 175 / 74.6, 174, 74.4 | app3-*.txt |
 | after the full plan's readgap/cacherace/pwrite steps, `sync` between runs | (not run) | 76.5, 106, 75.5 | app2-fix.txt |
-| the same, no `sync` | (not run) | 76.2, 105, 76.2 | app4-fix.txt |
+| the same, no `sync` | (not run) | 76.2, 105, 76.2 / 76.7, 102, 76.4 | app4-fix.txt, app5-fix.txt |
+| the same, no `sync`, 1 MiB writes instead of the full plan's append-1MiB | (not run) | 101, 76.0, 105 | app5-fix.txt |
 | trunk, 60 KiB writes (the fix's piece size, so no bypass), 3 runs | 134, 68.4, 157 | | app-trunk.txt |
 
-No 8 MiB run stalled on this box, on either kernel: 12 trunk runs, 15 fix runs. The page writer logged no quota-wait timeout in any of them. Trunk with 60 KiB writes is as fast as with 8 MiB ones, so losing the low-memory bypass by itself costs nothing here. The 4 GiB box never reached low memory in these runs (free stayed above 3.6 GiB).
+No 8 MiB run stalled on this box, on either kernel: 12 trunk runs, 18 fix runs. The page writer logged no quota-wait timeout in any of them. Trunk with 60 KiB writes is as fast as with 8 MiB ones, so losing the low-memory bypass by itself costs nothing here. The 4 GiB box never reached low memory in these runs (free stayed above 3.6 GiB).
 
 The stall does show up intermittently in the 1 MiB append that comes after the readgap steps. Its third run took 110.9 s (19.4 MB/s) in [app4-fix.txt](acceptance-1292/append/app4-fix.txt), and 111.1 s (19.3 MB/s) in the first full plan's [large-fix.txt](acceptance-1292/large/large-fix.txt). It was not seen in the other two fix full plans (large run 2, metal), nor in any trunk run.
 
