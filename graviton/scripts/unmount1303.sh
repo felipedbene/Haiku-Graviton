@@ -1,9 +1,12 @@
 #!/bin/sh
 #
-# unmount1303.sh -- #1303 fix check: dirty pages of files that are NOT removed
-# must still reach the disk at unmount. The fix discards a vnode's pages only
-# when the node was removed; the unmount freeNode path (mount->unmounting)
-# and the alwaysFree path must keep writing back. Runs on a DeBeOS box as root.
+# unmount1303.sh -- #1303 regression smoke test: dirty files that were NOT
+# removed still reach the disk across an unmount, next to a removed one.
+# It cannot tell a kernel that discards only removed nodes' pages from one
+# that discards on every last put: fs_unmount() syncs first and frees its
+# nodes with free_vnode() directly, never through dec_vnode_ref_count(), so
+# the pages are clean before any discard could run (review of PR #1304).
+# Keep it as an unmount regression check only. Runs on a DeBeOS box as root.
 #
 # A 1 GiB file-backed BFS volume gets 8 files of 64 MiB written with no sync
 # (plus one removed file, to exercise the discard next to them), is unmounted

@@ -15,12 +15,19 @@
  *               and a 256 MiB append written with no sync, then all of them
  *               unlinked while the next append starts. Every round must end
  *               within 120 s (a hang or a 5 s-per-wait-point stall fails it).
+ *   closelat    write MIB MiB with no sync, unlink with the fd open, then time
+ *               the close() that drops the last reference (with the fix it
+ *               discards the pages inline). A second thread keeps appending
+ *               1 MiB writes to another file meanwhile and reports its longest
+ *               write() during the close, to show the page writer and the
+ *               file system keep going. Reports only; fails on error.
  * Every byte is a function of (file seed, offset), so a page that was
  * discarded too early reads back as zeros or stale data and is reported.
  * Output: "PASS <mode> ..." or "FAIL <mode> ...". Exit status 0 pass, 1 fail.
  */
 
 #include <errno.h>
+#include <pthread.h>
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -251,6 +258,80 @@ mode_pressure(const char* dir, size_t rounds)
 }
 
 
+static volatile int sCloseDone = 0;
+static volatile int sCloseStarted = 0;
+static double sWorstDuring = 0;
+static double sWorstBefore = 0;
+static long sWritesDuring = 0;
+
+
+static void*
+side_writer(void* _dir)
+{
+	char path[1024];
+	snprintf(path, sizeof(path), "%s/closelat1303_side.dat", (char*)_dir);
+	int fd = open(path, O_RDWR | O_CREAT | O_TRUNC, 0644);
+	if (fd < 0)
+		return NULL;
+	static uint8_t buf[CHUNK];
+	fill(buf, CHUNK, 99, 0);
+	off_t off = 0;
+	while (!sCloseDone) {
+		double t0 = now_s();
+		if (pwrite(fd, buf, CHUNK, off) != CHUNK)
+			break;
+		double took = now_s() - t0;
+		if (sCloseStarted) {
+			sWritesDuring++;
+			if (took > sWorstDuring)
+				sWorstDuring = took;
+		} else if (took > sWorstBefore)
+			sWorstBefore = took;
+		off += CHUNK;
+		if (off >= (off_t)256 * MIB)
+			off = 0;
+	}
+	close(fd);
+	unlink(path);
+	return NULL;
+}
+
+
+static int
+mode_closelat(const char* dir, size_t mib)
+{
+	char path[1024];
+	snprintf(path, sizeof(path), "%s/closelat1303.dat", dir);
+	unlink(path);
+	int fd = open(path, O_RDWR | O_CREAT | O_TRUNC, 0644);
+	if (fd < 0) {
+		printf("FAIL closelat: open: %s\n", strerror(errno));
+		return 1;
+	}
+	double w0 = now_s();
+	if (write_pattern(fd, 5, 0, mib))
+		return 1;
+	double wrote = now_s() - w0;
+	if (unlink(path) != 0) {
+		printf("FAIL closelat: unlink: %s\n", strerror(errno));
+		return 1;
+	}
+	pthread_t side;
+	pthread_create(&side, NULL, side_writer, (void*)dir);
+	sleep(2);
+	sCloseStarted = 1;
+	double c0 = now_s();
+	close(fd);
+	double closeTook = now_s() - c0;
+	sCloseDone = 1;
+	pthread_join(side, NULL);
+	printf("PASS closelat %zu MiB written in %.2f s, close() %.3f s; side "
+		"writer: %ld writes during the close, worst %.3f s (before %.3f s)\n",
+		mib, wrote, closeTook, sWritesDuring, sWorstDuring, sWorstBefore);
+	return 0;
+}
+
+
 int
 main(int argc, char** argv)
 {
@@ -269,6 +350,8 @@ main(int argc, char** argv)
 		return mode_mmap(argv[2], mib, 0);
 	if (strcmp(mode, "pressure") == 0)
 		return mode_pressure(argv[2], mib);
+	if (strcmp(mode, "closelat") == 0)
+		return mode_closelat(argv[2], mib);
 	fprintf(stderr, "unknown mode %s\n", mode);
 	return 1;
 }
