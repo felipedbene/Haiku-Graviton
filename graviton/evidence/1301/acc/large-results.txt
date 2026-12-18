@@ -1,0 +1,91 @@
+### acc-old
+R version aws_cli-2.44.0-5-arm64.hpkg
+R cpus 2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+R limits soft=256 hard=8192
+R sha_f430 d65d8ce98a9f580a9e1b1db7e1fae5da2b5949931c872f661a9b5875596c762f
+R old_1m_up_at_256 rc/peak/s=0 3 1.76 loops=3 err=AWS_ERROR_SUCCESS 
+R old_1m_up_at_256 rc/peak/s=0 3 1.69 loops=3
+R ref_sha a447b9da376e5362ad8920e88b407c281b6a71b8c8732226a23b2ed9d87713aa
+R ab_old_get_1 rc/peak/s=0 3 3.25 limit=256 sha=a447b9da376e5362
+R ab_old_put_1 rc/peak/s=0 3 3.85 limit=256
+R ab_old_get_2 rc/peak/s=0 3 4.68 limit=256 sha=a447b9da376e5362
+R ab_old_put_2 rc/peak/s=0 3 3.64 limit=256
+R ab_old_get_3 rc/peak/s=0 3 6.17 limit=256 sha=a447b9da376e5362
+R ab_old_put_3 rc/peak/s=0 3 3.86 limit=256
+### acc-new
+R version aws_cli-2.44.0-6-arm64.hpkg
+R cpus 2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+R limits soft=256 hard=8192
+R sha_f430 d65d8ce98a9f580a9e1b1db7e1fae5da2b5949931c872f661a9b5875596c762f
+R new_1m_up_direct_256 rc/peak/s=0 27 1.86 loops=3
+R new_1m_down_direct_256 rc/peak/s=0 18 1.88 loops=3 match=yes
+R new_430_rt_1 up rc/peak/s=0 39 3.66 | down rc/peak/s=0 40 6.54 | match=yes
+R new_430_rt_2 up rc/peak/s=0 39 3.83 | down rc/peak/s=0 40 10.48 | match=yes
+R new_430_rt_3 up rc/peak/s=0 39 3.80 | down rc/peak/s=0 40 11.69 | match=yes
+R new_430_rt_4 up rc/peak/s=0 39 3.90 | down rc/peak/s=0 40 11.03 | match=yes
+R new_430_rt_5 up rc/peak/s=0 39 4.04 | down rc/peak/s=0 40 10.51 | match=yes
+R new_sync_up rc/peak/s=0 39 2.52
+R new_sync_down rc/peak/s=0 61 3.12
+R new_sync_diff DIFFERENT n=500
+R ab_new_get_1 rc/peak/s=0 40 12.10 limit=256 sha=a447b9da376e5362
+R ab_new_put_1 rc/peak/s=0 39 3.77 limit=256
+R ab_new_get_2 rc/peak/s=0 40 11.93 limit=256 sha=a447b9da376e5362
+R ab_new_put_2 rc/peak/s=0 39 3.90 limit=256
+R ab_new_get_3 rc/peak/s=0 41 11.42 limit=256 sha=a447b9da376e5362
+R ab_new_put_3 rc/peak/s=0 39 3.90 limit=256
+R new_hbw_get_launcher rc/peak/s=0 69 8.73 sha=a447b9da376e5362 err=
+R new_hbw_put_launcher rc/peak/s=0 67 3.76 err=
+R new_hbw_get_direct_256 rc/peak/s=0 69 12.08 sha=a447b9da376e5362 err=
+### acc-ab2
+R version aws_cli-2.44.0-6-arm64.hpkg
+R cpus 2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+R limits soft=256 hard=8192
+R sha_f430 d65d8ce98a9f580a9e1b1db7e1fae5da2b5949931c872f661a9b5875596c762f
+R sync_sums identical-500
+R old5_tree old5/data/aws_cli/dist/lib/awscrt d5a7e64d0f771947 new=4ca6bd7f20e4bc2a
+R ab2_old_loops rc/peak/s=0 17 2.21 loops=3
+R ab2_old_get_1 rc/peak/s=0 40 5.74 limit=256 sha=a447b9da376e5362
+R ab2_new_get_1 rc/peak/s=0 40 11.29 limit=256 sha=a447b9da376e5362
+R ab2_old_put_1 rc/peak/s=0 39 2.99 limit=256
+R ab2_new_put_1 rc/peak/s=0 39 3.96 limit=256
+R ab2_old_get_2 rc/peak/s=0 40 9.83 limit=256 sha=a447b9da376e5362
+R ab2_new_get_2 rc/peak/s=0 40 10.25 limit=256 sha=a447b9da376e5362
+R ab2_old_put_2 rc/peak/s=0 39 2.87 limit=256
+R ab2_new_put_2 rc/peak/s=0 39 3.74 limit=256
+R ab2_old_get_3 rc/peak/s=0 40 9.11 limit=256 sha=a447b9da376e5362
+R ab2_new_get_3 rc/peak/s=0 40 11.12 limit=256 sha=a447b9da376e5362
+R ab2_old_put_3 rc/peak/s=0 39 3.08 limit=256
+R ab2_new_put_3 rc/peak/s=0 39 3.93 limit=256
+### acc-ab3
+R version aws_cli-2.44.0-6-arm64.hpkg
+R cpus 2 ARM Neoverse-V3, revision 410fd841 running at 3296MHz
+R limits soft=256 hard=8192
+R sha_f430 d65d8ce98a9f580a9e1b1db7e1fae5da2b5949931c872f661a9b5875596c762f
+R trees old=d5a7e64d0f771947 new=4ca6bd7f20e4bc2a installed=4ca6bd7f20e4bc2a
+R ab3_new_loops rc/peak/s=0 17 1.99 loops=3
+R ab3_old_get_1 rc/peak/s=0 40 6.03 limit=256 sha=a447b9da376e5362
+R ab3_new_get_1 rc/peak/s=0 40 10.82 limit=256 sha=a447b9da376e5362
+R ab3_old_put_1 rc/peak/s=0 39 3.07 limit=256
+R ab3_new_put_1 rc/peak/s=0 39 2.96 limit=256
+R ab3_old_get_2 rc/peak/s=0 40 10.46 limit=256 sha=a447b9da376e5362
+R ab3_new_get_2 rc/peak/s=0 40 9.64 limit=256 sha=a447b9da376e5362
+R ab3_old_put_2 rc/peak/s=0 39 2.97 limit=256
+R ab3_new_put_2 rc/peak/s=0 38 2.95 limit=256
+R ab3_old_get_3 rc/peak/s=0 40 10.32 limit=256 sha=a447b9da376e5362
+R ab3_new_get_3 rc/peak/s=0 40 10.86 limit=256 sha=a447b9da376e5362
+R ab3_old_put_3 rc/peak/s=0 39 2.75 limit=256
+R ab3_new_put_3 rc/peak/s=0 39 2.78 limit=256
+R ab3_old_get_4 rc/peak/s=0 41 10.73 limit=256 sha=a447b9da376e5362
+R ab3_new_get_4 rc/peak/s=0 40 10.66 limit=256 sha=a447b9da376e5362
+R ab3_old_put_4 rc/peak/s=0 39 2.65 limit=256
+R ab3_new_put_4 rc/peak/s=0 39 2.76 limit=256
+R ab3_old_get_5 rc/peak/s=0 41 10.70 limit=256 sha=a447b9da376e5362
+R ab3_new_get_5 rc/peak/s=0 40 10.92 limit=256 sha=a447b9da376e5362
+R ab3_old_put_5 rc/peak/s=0 39 2.87 limit=256
+R ab3_new_put_5 rc/peak/s=0 39 3.01 limit=256
+### debug loop lines (new, direct at 256)
+[INFO] [2026-12-18T19:08:28Z] [000000dde82670e8] [event-loop] - id=0xdaf257f0a0: Starting event-loop thread.
+[INFO] [2026-12-18T19:08:28Z] [000000dde82670e8] [event-loop] - id=0xdaf1dc3280: Starting event-loop thread.
+[INFO] [2026-12-18T19:08:28Z] [000000dde82670e8] [event-loop] - id=0xdaf1dc32d0: Starting event-loop thread.
+### pkg
+aws_cli-2.44.0-6-arm64.hpkg
