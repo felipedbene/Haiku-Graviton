@@ -1,0 +1,1115 @@
+0f:0200
+PCI: FixupDevices: checking bus 27 behind 1d0f:0200
+PCI: FixupDevices: checking bus 28 behind 1d0f:0200
+PCI: FixupDevices: checking bus 29 behind 1d0f:0200
+PCI: FixupDevices: checking bus 30 behind 1d0f:0200
+PCI: FixupDevices: checking bus 31 behind 1d0f:0200
+PCI: FixupDevices: checking bus 32 behind 1d0f:0200
+PCI: FixupDevices: checking bus 33 behind 1d0f:0200
+PCI: FixupDevices: checking bus 34 behind 1d0f:0200
+PCI: FixupDevices: checking bus 35 behind 1d0f:0200
+PCI: dom 1, bus 1, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 2, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  0, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  0, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  0, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  0, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  1, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  1, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  1, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  1, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  1, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  1, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  1, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  1, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  2, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  2, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  2, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  2, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  2, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  2, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  2, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  2, func 7, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  3, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  3, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  3, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  3, func 3, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  3, func 4, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  3, func 5, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  3, func 6, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 1, bus 3, dev  3, func 7, changed PCI bridge control from 0x0000 to 0x0003
+finalize PCI controller from ACPI
+IRQ routing table with 2 entries
+address 0x1ffff; pin 1; source 0xffff000000c78180 0; pci 0:1 pin 2 func mask 1; bios irq: 37; gsi 37; config 0x0a
+address 0x4ffff; pin 0; source 0xffff000000c75f00 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+PCI: 1:01:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:02:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 37 device(s)
++ECAMPCIController::InitDriver()
+initialize PCI controller from ACPI
+PCI: range from ACPI [24(1),2a(1)] with length 7
+PCI: range from ACPI [88400000(1),88efffff(1)] with length b00000
+PCI: range from ACPI [400022000000(1),400025ffffff(1)] with length 4000000
+PCI: ecam region: addr 20000000, segment: 0, buses: 0-0
+PCI: ecam region: addr 20000000, segment: 0, buses: 1-23
+PCI: ecam region: addr 20000000, segment: 0, buses: 24-2a
+PCI: segment 0: IORT present, MSI DeviceIDs come from it
+PCI: ECAM at 20000000 (bus 24 base 22400000), segment 0, buses 24-2a from _CRS, 7 decoded, 7 MiB; 0 of 3 MCFG entries are other windows
+-ECAMPCIController::InitDriver()
+PCI: FixupDevices: checking bus 37 behind 1d0f:0200
+PCI: FixupDevices: checking bus 38 behind 1d0f:0200
+PCI: FixupDevices: checking bus 39 behind 1d0f:0200
+PCI: FixupDevices: checking bus 40 behind 1d0f:0200
+PCI: FixupDevices: checking bus 41 behind 1d0f:0200
+PCI: FixupDevices: checking bus 42 behind 1d0f:0200
+PCI: dom 2, bus 36, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 2, bus 37, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 2, bus 38, dev  0, func 0, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 2, bus 38, dev  0, func 1, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 2, bus 38, dev  0, func 2, changed PCI bridge control from 0x0000 to 0x0003
+PCI: dom 2, bus 38, dev  0, func 3, changed PCI bridge control from 0x0000 to 0x0003
+finalize PCI controller from ACPI
+IRQ routing table with 2 entries
+address 0x1ffff; pin 1; source 0xffff000000c78180 0; pci 0:1 pin 2 func mask 1; bios irq: 37; gsi 37; config 0x0a
+address 0x4ffff; pin 0; source 0xffff000000c75f00 0; pci 0:4 pin 1 func mask 1; bios irq: 3; gsi 35; config 0x0a
+PCI: 0:00:00.0 vendor 1d0f device 0200 class 06.00.00 rev 00
+PCI: 0:00:01.0 vendor 1d0f device 8250 class 07.00.03 rev 00
+PCI: 0:00:04.0 vendor 1d0f device 8061 class 01.08.02 rev 00
+PCI: 1:01:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:02:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:00.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:01.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:02.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.4 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.5 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.6 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 1:03:03.7 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 2:24:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 2:25:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 2:26:00.0 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 2:27:00.0 vendor 1d0f device ec20 class 02.00.00 rev 00
+PCI: 2:26:00.1 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 2:26:00.2 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 2:26:00.3 vendor 1d0f device 0200 class 06.04.00 rev 00
+PCI: 44 device(s)
+driver bus_managers/fdt/root/driver_v1 init failed: No such device
+get_boot_partitions(): boot volume message:
+KMessage: buffer: 0xffff00000240c320 (size/capacity: 360/360), flags: 0xa
+  field: "partition offset"  (LLNG): 37748736 (0x2400000)
+  field: "packaged"          (BOOL): true
+  field: "boot method"       (LONG): 0 (0x0)
+  field: "disk identifier"   (RAWT): data at 0xffff00000240c3d0, 79 bytes
+  field: "_boot_efi smbiosv2root" (LLNG): 2079064064 (0x7bec0000)
+  field: "_boot_efi smbiosv3root" (LLNG): 2078932992 (0x7bea0000)
+get_boot_partitions(): boot method type: 0
+devfs: scanned "": mode 1 -> 1, latched 1, probe No error, legacy No error
+publish device: node 0xffff000000944c40, path disk/nvme/0/raw, module drivers/disk/nvme_disk/device_v1
+devfs: scanned "disk": mode 1 -> 1, latched 1, probe No error, legacy No error
+devfs: scanned "disk/nvme": mode 1 -> 1, latched 1, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 1 -> 1, latched 1, probe No error, legacy No error
+nvme_disk: attached to NVMe device "Amazon Elastic Block Store (vol0133bbabf7f1b7077)"
+nvme_disk: 	maximum transfer size: 262144
+nvme_disk: 	qpair count: 2
+nvme_disk: 	io batch size: 8
+nvme_disk: namespace 0
+nvme_disk: 	block size: 512, stripe size: 0
+PCI: IORT: segment 0 rid 0x20 -> ITS DeviceID 0x20 on ITS id 0 (ITS group node 0x2c)
+gicv3-its: ITS id 0: mapped DeviceID 0x20, doorbell 0x10090040
+gicv3-its: ITS id 0: allocated 1 vector(s) from 1020 for DeviceID 0x20 in 762 us
+msix configured for 1 vectors
+msi-x enabled: 0x8002
+nvme_disk: using MSI-X
+io-interrupt: vector 1020 assigned to CPU 1
+DMAResource@0xffff0000008b0328: low/high 0/ffffffffffffffff, max segment count 126, align 4096, boundary 0, max transfer 262144, max segment size 18446744073709551615
+intel: Found GPT signature, ignoring.
+EFI header: EFI PART
+EFI revision: 10000
+header size: 92
+header CRC: e840d126
+absolute block: 1
+alternate block: 41943039
+first usable block: 34
+last usable block: 41943006
+disk GUID: e23e2024-4983-49fc-9ab3-064853a6e882
+entries block: 2
+entry size:  128
+entry count: 128
+entries CRC: 983768e2
+EFI header: EFI PART
+EFI revision: 10000
+header size: 92
+header CRC: 6c10da8
+absolute block: 41943039
+alternate block: 1
+first usable block: 34
+last usable block: 41943006
+disk GUID: e23e2024-4983-49fc-9ab3-064853a6e882
+entries block: 41943007
+entry size:  128
+entry count: 128
+entries CRC: 983768e2
+[  0] partition type: c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+      unique id: 83662bf2-906b-4a57-9d00-77291231e00b
+      start block: 8192
+      end block: 73727
+      size: 31.999 MB
+      attributes: 0
+      name: EFI system partition
+[  1] partition type: 42465331-3ba3-10f1-802a-4861696b7521
+      unique id: 3c798bcc-fa17-49e3-bbe6-edb3e2fcd4c6
+      start block: 73728
+      end block: 41943006
+      size: 20443.983 MB
+      attributes: 0
+      name: Haiku BFS
+identify(0, 0xffff00000087cd68)
+efi_gpt_scan_partition(cookie = 0xffff0000008a0460)
+identify(0, 0xffff00000087cdb0)
+identify(0, 0xffff00000087cdc8)
+device 0: /dev/disk/nvme/0/raw
+  media status:      No error
+  device flags:      2
+  offset:            0
+  size:              21474836480 (20480 MB)
+  content size:      21474836480
+  block size:        512
+  physical block size: 512
+  child count:       2
+  index:             -1
+  status:            0
+  flags:             5
+  volume:            -1
+  disk system:       partitioning_systems/efi_gpt/v1
+  name:              <NULL>
+  content name:      <NULL>
+  type:              <NULL>
+  content type:      GUID Partition Map
+  params:            <NULL>
+  content params:    <NULL>
+  partition 1: /dev/disk/nvme/0/0
+    offset:            4194304
+    size:              33554432 (32 MB)
+    content size:      33554432
+    block size:        512
+    physical block size: 512
+    child count:       0
+    index:             0
+    status:            0
+    flags:             2
+    volume:            -1
+    disk system:       file_systems/fat/v1
+    name:              EFI system partition
+    content name:      haiku boot
+    type:              EFI system data
+    content type:      FAT32 File System
+    params:            <NULL>
+    content params:    <NULL>
+  partition 2: /dev/disk/nvme/0/1
+    offset:            37748736
+    size:              21437070848 (20443.983 MB)
+    content size:      19922944000
+    block size:        2048
+    physical block size: 512
+    child count:       0
+    index:             1
+    status:            0
+    flags:             2
+    volume:            -1
+    disk system:       file_systems/bfs/v1
+    name:              Haiku BFS
+    content name:      Haiku
+    type:              Be File System
+    content type:      Be File System
+    params:            <NULL>
+    content params:    <NULL>
+Identified boot partition by partition offset.
+bfs: bfs grow: growing 9728000 -> 10467319 blocks (594 -> 639 bitmap blocks)
+bfs: mounted "Haiku" (root node at 524288, device = /dev/disk/nvme/0/1)
+Mounted boot partition: /dev/disk/nvme/0/1
+unknown: [3106398:    17] Adding packages from "/boot/system/packages"
+unknown: [3107058:    17] Failed to open packages activation file: No such file or directory
+unknown: [3108154:    17] Loading packages from activation file failed. Loading all packages in packages directory.
+slab memory manager: created area 0xffff00000a001000 (266)
+unknown: [6241674:    17] StringPool usage:
+unknown: [6242114:    17]   total unique strings:        6192,    65957 bytes, overhead: 99072 bytes + 65536 bytes
+unknown: [6243413:    17]   total strings with dups:    39205,   450296 bytes
+unknown: [6244343:    17]   unshared strings:             790
+unknown: [6245078:    17]   bytes saved:               219731
+unknown: [6248964:    17] Adding packages from "/boot/home/config/packages"
+unknown: [6249683:    17] Failed to open packages activation file: No such file or directory
+unknown: [6250786:    17] Loading packages from activation file failed. Loading all packages in packages directory.
+unknown: [6253910:    17] StringPool usage:
+unknown: [6254316:    17]   total unique strings:        6192,    65957 bytes, overhead: 99072 bytes + 65536 bytes
+unknown: [6255606:    17]   total strings with dups:    39216,   450361 bytes
+unknown: [6256541:    17]   unshared strings:             784
+unknown: [6257281:    17]   bytes saved:               219796
+module_init_post_boot_device() failed to normalize path of module image 0xffff00000080fde0, "fat"
+module: Search for file_cache/launch_speedup/v1 failed.
+publish device: node 0xffff000000946ea0, path disk/virtual/ram/control, module drivers/disk/virtual/ram_disk/control/device_v1
+usb_modeswitch: init_hardware()
+usb_modeswitch: init_driver()
+usb_modeswitch: trying module bus_managers/usb/v3.1
+usb_modeswitch: publish_devices()
+usb_modeswitch: uninit_driver()
+loaded driver /boot/system/add-ons/kernel/drivers/dev/usb_modeswitch
+loaded driver /boot/system/add-ons/kernel/drivers/dev/pty
+loaded driver /boot/system/add-ons/kernel/drivers/dev/null
+loaded driver /boot/system/add-ons/kernel/drivers/dev/dprintf
+con_init: trying module console/frame_buffer/v1
+con_init: trying module console/vga_text/v1
+module: Search for bus_managers/isa/v1 failed.
+text module_init: no isa bus found..
+devfs: scanned "": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/nvme": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/nvme/0": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/virtual": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/virtual/ram": mode 2 -> 2, latched 2, probe No error, legacy No error
+identify(5, 0xffff0000ddb73690)
+io-interrupt: vector 23 assigned to CPU 0
+arm64_pmu: sampling overflow interrupt on INTID 23 (madt gicc performance gsiv), counter [1] cpu-cycles, period 10000000 cycles
+no valid cpufreq module found
+no valid cpuidle module found
+kernel debugger extension "debugger/usb_keyboard/v1": loaded
+kernel debugger extension "debugger/run_on_exit/v1": loaded
+kernel debugger extension "debugger/invalidate_on_exit/v1": loaded
+kernel debugger extension "debugger/hangman/v1": loaded
+publish device: node 0xffff00000094cee0, path random, module bus_managers/random/device_v1
+publish device: node 0xffff00000094cee0, path urandom, module bus_managers/random/device_v1
+driver bus_managers/fdt/root/driver_v1 init failed: No such device
+pl061: pin 3 -> _E03 (edge triggered, active high)
+pl061: pin 4 -> _E04 (edge triggered, active high)
+io-interrupt: vector 39 assigned to CPU 1
+pl061: \_SB_.GPO0: 2 event pin(s) armed on irq 39
+publish device: node 0xffff00000094d340, path power/button/power, module drivers/power/acpi_button/device_v1
+publish device: node 0xffff00000094d520, path power/button/sleep, module drivers/power/acpi_button/device_v1
+slab memory manager: created area 0xffff00000a801000 (4726)
+net stack: receive FIFO sojourn discipline active (codel target 500 us, interval 10000 us, min 65536 bytes)
+network/stack: rxdiag-1 receive drop attribution active
+register_domain(9, unix)
+register_domain(5, internet6)
+register_domain(1, internet)
+unregister_domain(0xffff00000092d180, 9, unix)
+unregister_domain(0xffff00000092d700, 1, internet)
+unregister_domain(0xffff00000092d680, 5, internet6)
+register_domain(5, internet6)
+unregister_domain(0xffff00000092da00, 5, internet6)
+register_domain(1, internet)
+REG: Failed to open shadow passwd DB file "/etc/shadow": No such file or directory
+package_daemon: [9728994:    41] root at "/boot" (device: 3, node: 524288) registered
+package_daemon: [9729863:    41] volume at "/boot/system" registered
+package_daemon: [9730692:    41] volume at "/boot/home/config" registered
+register_domain(4, link)
+register_domain(5, internet6)
+ena: found an ENA device
+publish device: node 0xffff00000a2e17c8, path net/ena/0, module drivers/network/ena/device_v1
+Test: and [file_exists [/system/bin/FirstBootPrompt], or [not [file_exists [/boot/home/config/settings/Locale settings]], readonly ]] -> 0
+loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_rndis
+usb_davicom:00.09.772:init_driver::ver.0.9.5
+devfs: scanned "power": mode 2 -> 2, latched 2, probe No error, legacy No error
+loaded driver /boot/system/add-ons/kernel/drivers/dev/net/usb_davicom
+devfs: scanned "power/button": mode 2 -> 2, latched 2, probe No error, legacy No error
+etherpci: init_driver init_driver: etherpci not found
+devfs: scanned "net": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "net/ena": mode 2 -> 2, latched 2, probe No error, legacy No error
+ena: driver build rxbuf-1920, compiled Dec 19 2026 17:00:20 (hrev59996)
+ena: ena_com_validate_version(): ENA device version: 0.10
+ena: ena_com_validate_version(): ENA controller version: 0.0.1 implementation version 1
+ena: device drives 48 physical address bits
+ena: queue counts (ext v1): tx_sq 2 tx_cq 2 rx_sq 2 rx_cq 2, per-packet tx 17 rx 12, max_tx_header 96
+ena: supported_features 0xd4205df6, capabilities 0x1f
+ena: device reports AENQ supported_groups 0xff
+ena: configuring AENQ groups 0x9f
+ena: MAC 0a:ff:f0:e0:7d:8d, device MTU limit 9216
+ena: offloads: tx 0x3, rx supported 0x7, rx enabled 0x0
+ena: LLQ negotiation: max_llq_num 2, max_llq_depth 1024, max_wide_llq_depth 512, entry_size_recommended 1, entry_size_supported 0x5, accel_mode supported 0x3
+ena: LLQ configured: 128 byte entries, 8 descriptors per entry, max 8 per burst, transmit header limit 96
+ena: offload: tx 0x3 (ipv4 l3 csum 1, ipv4 l4 csum part 1 full 0, ipv6 l4 csum part 0 full 0, tso v4 0 v6 0), rx supported 0x7, rx enabled 0x0
+ena: transmit checksum offload: advertising 0x1
+ena: ring sizes: 512 tx, 1024 rx (device limits: 1024 tx, 2048 rx, queue-ext feature yes)
+ena: MTU 9001 (device limit 9216, stack ceiling 9001, chain capacity 15090); a frame may span 8 receive and 8 transmit descriptors; receive refill batch 128
+PCI: IORT: segment 0 rid 0x2700 -> ITS DeviceID 0x2700 on ITS id 0 (ITS group node 0x2c)
+gicv3-its: ITS id 0: mapped DeviceID 0x2700, doorbell 0x10090040
+gicv3-its: ITS id 0: allocated 2 vector(s) from 1021 for DeviceID 0x2700 in 809 us
+msix configured for 2 vectors
+msi-x enabled: 0x8005
+ena: using MSI-X, management irq 1021, io irq 1022
+io-interrupt: vector 1021 assigned to CPU 0
+io-interrupt: vector 1022 assigned to CPU 1
+ena: interrupt moderation feature not advertised
+ena: interrupt delay resolution 0; rx interval 20, tx interval 50
+ena: first management interrupt delivered
+ena: link is up
+ena: creating queue pair: tx depth 512, rx depth 1024, msix vector 1, tx placement device, tx max header 96
+ena: cdesc sizes: tx 8 bytes (2 words), rx 16 bytes (4 words)
+ena: set device MTU 9001 after queue creation (matching what we report to the stack): ok
+ena: watchdog running: 6000 ms keep-alive timeout, 1000 ms cadence
+ena: attached [build Dec 19 2026 17:00:20]; interrupts so far: 12 management, 0 io
+/dev/net/ena/0: transmit checksum offload 0x1
+ena: first io interrupt delivered
+package_daemon: [9930900:    50] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+package_daemon: [9932685:    50] The latest volume state is also the currently active one
+slab memory manager: created area 0xffff00000c001000 (5675)
+package_daemon: [9934104:    50] Volume::InitPackages Requesting delayed first boot processing for packages dir /boot/system/packages.
+package_daemon: [9936605:    50] Volume::InitialVerify((nil), (nil))
+package_daemon: [9950818:    50] Volume::InitialVerify(): volume at "/boot/system" is consistent
+package_daemon: [9951955:    50] Failed to get activated packages info from activated packages file. Assuming all package files in package directory are activated.
+package_daemon: [9954007:    50] The latest volume state is also the currently active one
+package_daemon: [9955379:    50] Volume::InitPackages Requesting delayed first boot processing for packages dir /boot/home/config/packages.
+package_daemon: [9956847:    50] Volume::InitialVerify(0x8c7ca1f200, (nil))
+package_daemon: [9958153:    50] Launching x-vnd.haiku-media_server failed: No such file or directory
+Volume::InitialVerify(): volume at "/boot/home/config" is consistent
+register_domain(9, unix)
+package_daemon: [9964107:    50] Starting First Boot Processing for 27 packages in /boot/system/packages/administrative/transaction-1.
+package_daemon: [9965954:    50] Doing first boot processing #0 for package noto-20170202_bootstrap-7-any.hpkg.
+package_daemon: [9967265:    50] Doing first boot processing #1 for package debeos_cloudwatch-0.1.0-2-arm64.hpkg.
+package_daemon: [9968623:    50] Doing first boot processing #2 for package haiku-r1~beta6_hrev59996-1-arm64.hpkg.
+package_daemon: [9969966:    50] Doing first boot processing #3 for package grep-3.11_bootstrap-1-arm64.hpkg.
+package_daemon: [9971264:    50] Doing first boot processing #4 for package ca_root_certificates-2026_07_16-1-any.hpkg.
+package_daemon: [9972675:    50] Doing first boot processing #5 for package zstd-1.5.7-1-arm64.hpkg.
+package_daemon: [9973897:    50] Doing first boot processing #6 for package bash-5.3_bootstrap-1-arm64.hpkg.
+package_daemon: [9975712:    50] Doing first boot processing #7 for package libpng16-1.6.53-1-arm64.hpkg.
+package_daemon: [9976956:    50] Doing first boot processing #8 for package gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg.
+package_daemon: [9978492:    50] Doing first boot processing #9 for package ncurses6-6.6-1-arm64.hpkg.
+package_daemon: [9979713:    50] Doing first boot processing #10 for package less-668_bootstrap-1-arm64.hpkg.
+package_daemon: [9981088:    50] Doing first boot processing #11 for package gawk-3.1.8_bootstrap-2-arm64.hpkg.
+package_daemon: [9982581:    50] Doing first boot processing #12 for package freetype-2.6.3_bootstrap-1-arm64.hpkg.
+package_daemon: [9983928:    50] Doing first boot processing #13 for package tiff-4.7.0-1-arm64.hpkg.
+package_daemon: [9985147:    50] Doing first boot processing #14 for package openssh_debeos-10.4p1-1-arm64.hpkg.
+package_daemon: [9986481:    50] Doing first boot processing #15 for package icu74-74.1-6-arm64.hpkg.
+package_daemon: [9987672:    50] Doing first boot processing #16 for package haiku_datatranslators-r1~beta6_hrev59996-1-arm64.hpkg.
+package_daemon: [9989225:    50] Doing first boot processing #17 for package sed-4.9_bootstrap-1-arm64.hpkg.
+package_daemon: [9990522:    50] Doing first boot processing #18 for package openssl3-3.5.9-3-arm64.hpkg.
+package_daemon: [9991763:    50] Doing first boot processing #19 for package zlib-1.3.2-1-arm64.hpkg.
+package_daemon: [9992965:    50] Doing first boot processing #20 for package jasper-2.0.33-2-arm64.hpkg.
+package_daemon: [9994204:    50] Doing first boot processing #21 for package amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg.
+package_daemon: [9995609:    50] Doing first boot processing #22 for package findutils-4.9.0_bootstrap-1-arm64.hpkg.
+package_daemon: [9997008:    50] Doing first boot processing #23 for package openssl3_man-3.5.9-3-any.hpkg.
+package_daemon: [9998269:    50] Doing first boot processing #24 for package libjpeg_turbo-3.1.4.1-1-arm64.hpkg.
+package_daemon: [9999604:    50] Doing first boot processing #25 for package coreutils-9.9_bootstrap-1-arm64.hpkg.
+package_daemon: [10000965:    50] Doing first boot processing #26 for package haiku_loader-r1~beta6_hrev59996-1-arm64.hpkg.
+Running first login script /boot/system/boot/first-login/default_deskbar_items.sh ...
+framebuffer: init_hardware()
+devfs: scanned "graphics": mode 2 -> 2, latched 2, probe No error, legacy No error
+RemoteHWInterface: session cookie for port 10900 published in /boot/system/settings/remote_desktop/session_cookie.10900
+loaded driver /boot/system/add-ons/kernel/drivers/dev/input/wacom
+loaded driver /boot/system/add-ons/kernel/drivers/dev/input/usb_hid
+ps2_hid: init_hardware
+ps2_hid: init_driver
+module: Search for bus_managers/ps2/v1 failed.
+devfs: scanned "input": mode 2 -> 2, latched 2, probe No error, legacy No error
+AddOnManager::_RegisterAddOn(): InitCheck() in "/boot/system/add-ons/input_server/devices/virtio" returned No such file or directory
+runtime_loader: Cannot open file libscreensaver.so (needed by /boot/system/add-ons/input_server/filters/screen_saver): No such file or directory
+load addon /boot/system/add-ons/input_server/filters/screen_saver failed
+slab memory manager: created area 0xffff00000c801000 (12210)
+ena: rx offload observed after 1000 frames: l4_csum_checked 628, l4_csum_err 0, l3_proto==ipv4 996, l3_csum_err 0 (rx_supported 0x7, rx_enabled 0x0)
+interrupts: rebalanced vector 1022 from CPU 1 to CPU 0
+interrupts: rebalanced vector 1022 from CPU 0 to CPU 1
+interrupts: rebalanced vector 1022 from CPU 1 to CPU 0
+ena: rx offload observed after 50000 frames: l4_csum_checked 49627, l4_csum_err 0, l3_proto==ipv4 49995, l3_csum_err 0 (rx_supported 0x7, rx_enabled 0x0)
+interrupts: rebalanced vector 1022 from CPU 0 to CPU 1
+package_daemon: [229204054:    50] CommitTransactionHandler::_ChangePackageActivation(): activating 15, deactivating 0 packages
+unknown: [229205533:    50] Volume::_ChangeActivation(): 15 new packages, 0 old packages
+slab memory manager: created area 0xffff00000d001000 (18729)
+unknown: [229357305:    50] package "sqlite-3.50.4.0-1-arm64.hpkg" activated
+unknown: [229358098:    50] package "file-5.43-2-arm64.hpkg" activated
+unknown: [229363128:    50] package "python3.14-3.14.7-1-arm64.hpkg" activated
+unknown: [229379729:    50] package "aws_cli-2.44.0-6-arm64.hpkg" activated
+unknown: [229380565:    50] package "mandoc-1.14.6-1-arm64.hpkg" activated
+unknown: [229381391:    50] package "libiconv-1.18-1-arm64.hpkg" activated
+unknown: [229384161:    50] package "bzip2-1.0.8-3-arm64.hpkg" activated
+unknown: [229384903:    50] package "expat-2.8.2-1-arm64.hpkg" activated
+unknown: [229385749:    50] package "libedit-20230828_3.1-1-arm64.hpkg" activated
+unknown: [229386697:    50] package "libffi-3.4.6-1-arm64.hpkg" activated
+unknown: [229387671:    50] package "xz_utils-5.8.3-1-arm64.hpkg" activated
+unknown: [229388481:    50] package "file_data-5.43-2-any.hpkg" activated
+unknown: [229389360:    50] package "readline-8.3.003-1-arm64.hpkg" activated
+unknown: [229390884:    50] package "gettext_libintl-1.0-1-arm64.hpkg" activated
+unknown: [229392968:    50] package "groff-1.23.0-2-arm64.hpkg" activated
+package_daemon: [229704066:    50] Volume::_PackagesEntryCreated("mandoc-1.14.6-1-arm64.hpkg")
+package_daemon: [229705037:    50] Volume::_PackagesEntryCreated("libiconv-1.18-1-arm64.hpkg")
+package_daemon: [229706151:    50] Volume::_PackagesEntryCreated("bzip2-1.0.8-3-arm64.hpkg")
+package_daemon: [229707749:    50] Volume::_PackagesEntryCreated("expat-2.8.2-1-arm64.hpkg")
+package_daemon: [229708872:    50] Volume::_PackagesEntryCreated("libedit-20230828_3.1-1-arm64.hpkg")
+package_daemon: [229712391:    50] Volume::_PackagesEntryCreated("libffi-3.4.6-1-arm64.hpkg")
+package_daemon: [229713499:    50] Volume::_PackagesEntryCreated("xz_utils-5.8.3-1-arm64.hpkg")
+package_daemon: [229714646:    50] Volume::_PackagesEntryCreated("file_data-5.43-2-any.hpkg")
+package_daemon: [229715760:    50] Volume::_PackagesEntryCreated("readline-8.3.003-1-arm64.hpkg")
+package_daemon: [229716898:    50] Volume::_PackagesEntryCreated("gettext_libintl-1.0-1-arm64.hpkg")
+package_daemon: [229718133:    50] Volume::_PackagesEntryCreated("groff-1.23.0-2-arm64.hpkg")
+package_daemon: [229719248:    50] Volume::_PackagesEntryCreated("file-5.43-2-arm64.hpkg")
+package_daemon: [229721405:    50] Volume::_PackagesEntryCreated("sqlite-3.50.4.0-1-arm64.hpkg")
+package_daemon: [229722938:    50] Volume::_PackagesEntryCreated("python3.14-3.14.7-1-arm64.hpkg")
+package_daemon: [229724238:    50] Volume::_PackagesEntryCreated("aws_cli-2.44.0-6-arm64.hpkg")
+slab memory manager: created area 0xffff00000d801000 (28089)
+slab memory manager: created area 0xffff00000e001000 (28090)
+slab memory manager: created area 0xffff00000e801000 (28092)
+slab memory manager: created area 0xffff00000f001000 (28093)
+slab memory manager: created area 0xffff00000f801000 (28094)
+slab memory manager: created area 0xffff000010001000 (28095)
+slab memory manager: created area 0xffff000010801000 (28098)
+slab memory manager: created area 0xffff000011001000 (28099)
+ena: tx: 100000 frames, 100000 doorbells (+0 forced per frame), burst left min 6, exhausted 0, csum offloaded 99853 rejected 0 (8 entries per burst, 2 descs before header, 8 descs per entry; this frame 288 bytes in 1 descriptors)
+slab memory manager: created area 0xffff000011801000 (29452)
+slab memory manager: created area 0xffff000012001000 (29491)
+ena: tx: 200000 frames, 200000 doorbells (+0 forced per frame), burst left min 6, exhausted 0, csum offloaded 199812 rejected 0 (8 entries per burst, 2 descs before header, 8 descs per entry; this frame 66 bytes in 1 descriptors)
+slab memory manager: created area 0xffff000012801000 (32653)
+slab memory manager: created area 0xffff000013001000 (32657)
+interrupts: rebalanced vector 1022 from CPU 1 to CPU 0
+ena: tx: 300000 frames, 300000 doorbells (+0 forced per frame), burst left min 6, exhausted 0, csum offloaded 299738 rejected 0 (8 entries per burst, 2 descs before header, 8 descs per entry; this frame 66 bytes in 1 descriptors)
+slab memory manager: created area 0xffff000013801000 (34464)
+slab memory manager: created area 0xffff000014001000 (34465)
+devfs: scanned "disk/virtual/files": mode 2 -> 2, latched 2, probe No error, legacy No error
+devfs: scanned "disk/virtual/files/3": mode 2 -> 2, latched 2, probe No error, legacy No error
+identify(36, 0xffff00000c763b40)
+dosfs_initialize(36, , 'fat1283', '<NULL>', 536870912)
+dosfs: bios geometry: 1 heads, 1048576 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs: device geometry: 1 heads, 1048576 cylinders, 1 sectors/track, 512 bytes/sector
+dosfs Warning: couldn't get partition information
+dosfs: size = 536870912 bytes (1048576 sectors), 524288 KB, 512 MB, 0 GB
+dosfs: sector size = 512 bytes
+dosfs: bios drive id: 0xf8
+dosfs: fatbits = 16, clustersize = 8192
+dosfs: FAT size is 256 sectors
+dosfs: disk label: FAT1283    
+dosfs: Writing FAT
+dosfs: Writing boot block
+dosfs: Writing first FAT sector
+dosfs: Writing root directory
+identify(38, 0xffff00000ce47420)
+Launching x-vnd.haiku-cddb_lookup failed: No such file or directory
+HUNT1283: case=minimal/fatauto/512MiB (FAT16) raw=/dev/disk/virtual/files/3/raw
+Launching x-vnd.haiku-cddb_lookup failed: No such file or directory
+HUNT1283: case=minimal/fatauto/512MiB mkdir /fat1283/t (exists)
+Launching x-vnd.haiku-cddb_lookup failed: No such file or directory
+HUNT1283: case=minimal/fatauto/512MiB done
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb4bc53f000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1926
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb46af34000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1931
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb5007b4000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1932
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb4f7110000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1932
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb466e05000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1931
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb472a07000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1931
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb467df5000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1931
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb695761000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1938
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb68bef2000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1937
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb695845000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1938
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xa293305000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1940
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xa29022d000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 1940
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xb3be9cc000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 2003
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xa040b60000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 2002
+vm_page_fault: vm_soft_fault returned error 'Device/File/Resource busy' on fault at 0xa03789e000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 2002
+vm_soft_fault: va 0x8a19fff000 not covered by area in address space
+vm_page_fault: vm_soft_fault returned error 'Bad address' on fault at 0x8a19fff000, ip 0xffff0000001a79c0, write 0, kernel, exec 0, thread 2095
+vm_soft_fault: va 0x8b2af32000 not covered by area in address space
+vm_page_fault: vm_soft_fault returned error 'Bad address' on fault at 0x8b2af32000, ip 0xffff0000001a7bd0, write 0, kernel, exec 0, thread 2095
+wiredtrunc1282 sem round 1: truncating
+wiredtrunc1282 sem round 2: truncating
+wiredtrunc1282 sem round 3: truncating
+wiredtrunc1282 sem round 4: truncating
+wiredtrunc1282 sem round 5: truncating
+wiredtrunc1282 sem round 6: truncating
+wiredtrunc1282 sem round 7: truncating
+wiredtrunc1282 sem round 8: truncating
+wiredtrunc1282 sem round 9: truncating
+wiredtrunc1282 sem round 10: truncating
+wiredtrunc1282 sem round 11: truncating
+wiredtrunc1282 sem round 12: truncating
+wiredtrunc1282 sem round 13: truncating
+wiredtrunc1282 sem round 14: truncating
+wiredtrunc1282 sem round 15: truncating
+wiredtrunc1282 sem round 16: truncating
+wiredtrunc1282 sem round 17: truncating
+wiredtrunc1282 sem round 18: truncating
+wiredtrunc1282 sem round 19: truncating
+wiredtrunc1282 sem round 20: truncating
+wiredtrunc1282 mlock round 1
+wiredtrunc1282 mlock round 11
+wiredtrunc1282 mlock round 21
+wiredtrunc1282 mlock round 31
+wiredtrunc1282 mlock round 41
+wiredtrunc1282 mlock round 51
+wiredtrunc1282 mlock round 61
+wiredtrunc1282 mlock round 71
+wiredtrunc1282 mlock round 81
+wiredtrunc1282 mlock round 91
+wiredtrunc1282 mlock round 101
+wiredtrunc1282 mlock round 111
+wiredtrunc1282 mlock round 121
+wiredtrunc1282 mlock round 131
+wiredtrunc1282 mlock round 141
+wiredtrunc1282 mlock round 151
+wiredtrunc1282 mlock round 161
+wiredtrunc1282 mlock round 171
+wiredtrunc1282 mlock round 181
+wiredtrunc1282 mlock round 191
+wiredtrunc1282 mlock round 201
+wiredtrunc1282 mlock round 211
+wiredtrunc1282 mlock round 221
+wiredtrunc1282 mlock round 231
+wiredtrunc1282 mlock round 241
+wiredtrunc1282 mlock round 251
+wiredtrunc1282 mlock round 261
+wiredtrunc1282 mlock round 271
+wiredtrunc1282 mlock round 281
+wiredtrunc1282 mlock round 291
+faulttrunc1287 cold pass 1 step 0 cut 268189696
+faulttrunc1287 cold pass 1 step 10 cut 266510336
+faulttrunc1287 cold pass 1 step 20 cut 264863744
+faulttrunc1287 cold pass 1 step 30 cut 263262208
+faulttrunc1287 cold pass 1 step 40 cut 261627904
+faulttrunc1287 cold pass 1 step 50 cut 260247552
+faulttrunc1287 cold pass 1 step 60 cut 258420736
+faulttrunc1287 cold pass 1 step 70 cut 256630784
+faulttrunc1287 cold pass 1 step 80 cut 254885888
+faulttrunc1287 cold pass 1 step 90 cut 253333504
+faulttrunc1287 cold pass 1 step 100 cut 251408384
+faulttrunc1287 cold pass 1 step 110 cut 249688064
+faulttrunc1287 cold pass 1 step 120 cut 248209408
+faulttrunc1287 cold pass 1 step 130 cut 246726656
+faulttrunc1287 cold pass 1 step 140 cut 245235712
+faulttrunc1287 cold pass 1 step 150 cut 243720192
+faulttrunc1287 cold pass 1 step 160 cut 242016256
+faulttrunc1287 cold pass 1 step 170 cut 240644096
+faulttrunc1287 cold pass 1 step 180 cut 239341568
+faulttrunc1287 cold pass 1 step 190 cut 237666304
+faulttrunc1287 cold pass 1 step 200 cut 236134400
+faulttrunc1287 cold pass 1 step 210 cut 234422272
+faulttrunc1287 cold pass 1 step 220 cut 232706048
+faulttrunc1287 cold pass 1 step 230 cut 231063552
+faulttrunc1287 cold pass 1 step 240 cut 229339136
+faulttrunc1287 cold pass 1 step 250 cut 227946496
+faulttrunc1287 cold pass 1 step 260 cut 226099200
+faulttrunc1287 cold pass 1 step 270 cut 224382976
+faulttrunc1287 cold pass 1 step 280 cut 222920704
+faulttrunc1287 cold pass 1 step 290 cut 221433856
+faulttrunc1287 cold pass 1 step 300 cut 219725824
+faulttrunc1287 cold pass 1 step 310 cut 218066944
+faulttrunc1287 cold pass 1 step 320 cut 216543232
+faulttrunc1287 cold pass 1 step 330 cut 214675456
+faulttrunc1287 cold pass 1 step 340 cut 213172224
+faulttrunc1287 cold pass 1 step 350 cut 211259392
+faulttrunc1287 cold pass 1 step 360 cut 209256448
+faulttrunc1287 cold pass 1 step 370 cut 207380480
+faulttrunc1287 cold pass 1 step 380 cut 205725696
+faulttrunc1287 cold pass 1 step 390 cut 204324864
+faulttrunc1287 cold pass 1 step 400 cut 202678272
+faulttrunc1287 cold pass 1 step 410 cut 201162752
+faulttrunc1287 cold pass 1 step 420 cut 199696384
+faulttrunc1287 cold pass 1 step 430 cut 198168576
+faulttrunc1287 cold pass 1 step 440 cut 196849664
+faulttrunc1287 cold pass 1 step 450 cut 195432448
+faulttrunc1287 cold pass 1 step 460 cut 193900544
+faulttrunc1287 cold pass 1 step 470 cut 191893504
+faulttrunc1287 cold pass 1 step 480 cut 190500864
+faulttrunc1287 cold pass 1 step 490 cut 189030400
+faulttrunc1287 cold pass 1 step 500 cut 187396096
+faulttrunc1287 cold pass 1 step 510 cut 185892864
+faulttrunc1287 cold pass 1 step 520 cut 184352768
+faulttrunc1287 cold pass 1 step 530 cut 182628352
+faulttrunc1287 cold pass 1 step 540 cut 180711424
+faulttrunc1287 cold pass 1 step 550 cut 179003392
+faulttrunc1287 cold pass 1 step 560 cut 177057792
+faulttrunc1287 cold pass 1 step 570 cut 175222784
+faulttrunc1287 cold pass 1 step 580 cut 173514752
+faulttrunc1287 cold pass 1 step 590 cut 171638784
+faulttrunc1287 cold pass 1 step 600 cut 169943040
+faulttrunc1287 cold pass 1 step 610 cut 168214528
+faulttrunc1287 cold pass 1 step 620 cut 166297600
+faulttrunc1287 cold pass 1 step 630 cut 164614144
+faulttrunc1287 cold pass 1 step 640 cut 162848768
+faulttrunc1287 cold pass 1 step 650 cut 161198080
+faulttrunc1287 cold pass 1 step 660 cut 159580160
+faulttrunc1287 cold pass 1 step 670 cut 157577216
+faulttrunc1287 cold pass 1 step 680 cut 156180480
+faulttrunc1287 cold pass 1 step 690 cut 154333184
+faulttrunc1287 cold pass 1 step 700 cut 152944640
+faulttrunc1287 cold pass 1 step 710 cut 151285760
+faulttrunc1287 cold pass 1 step 720 cut 149872640
+faulttrunc1287 cold pass 1 step 730 cut 148369408
+faulttrunc1287 cold pass 1 step 740 cut 146649088
+faulttrunc1287 cold pass 1 step 750 cut 144875520
+faulttrunc1287 cold pass 1 step 760 cut 143523840
+faulttrunc1287 cold pass 1 step 770 cut 142102528
+faulttrunc1287 cold pass 1 step 780 cut 140132352
+faulttrunc1287 cold pass 1 step 790 cut 138698752
+faulttrunc1287 cold pass 1 step 800 cut 137031680
+faulttrunc1287 cold pass 1 step 810 cut 135323648
+faulttrunc1287 cold pass 1 step 820 cut 133976064
+faulttrunc1287 cold pass 1 step 830 cut 132501504
+faulttrunc1287 cold pass 1 step 840 cut 130813952
+faulttrunc1287 cold pass 1 step 850 cut 129683456
+faulttrunc1287 cold pass 1 step 860 cut 128024576
+faulttrunc1287 cold pass 1 step 870 cut 126472192
+faulttrunc1287 cold pass 1 step 880 cut 125030400
+faulttrunc1287 cold pass 1 step 890 cut 123699200
+faulttrunc1287 cold pass 1 step 900 cut 122118144
+faulttrunc1287 cold pass 1 step 910 cut 120430592
+faulttrunc1287 cold pass 1 step 920 cut 118730752
+faulttrunc1287 cold pass 1 step 930 cut 117137408
+faulttrunc1287 cold pass 1 step 940 cut 115286016
+faulttrunc1287 cold pass 1 step 950 cut 113672192
+faulttrunc1287 cold pass 1 step 960 cut 112340992
+faulttrunc1287 cold pass 1 step 970 cut 110710784
+faulttrunc1287 cold pass 1 step 980 cut 109277184
+faulttrunc1287 cold pass 1 step 990 cut 107675648
+faulttrunc1287 cold pass 1 step 1000 cut 106106880
+faulttrunc1287 cold pass 1 step 1010 cut 104566784
+faulttrunc1287 cold pass 1 step 1020 cut 102793216
+faulttrunc1287 cold pass 1 step 1030 cut 101195776
+faulttrunc1287 cold pass 1 step 1040 cut 99397632
+faulttrunc1287 cold pass 1 step 1050 cut 97611776
+faulttrunc1287 cold pass 1 step 1060 cut 96235520
+faulttrunc1287 cold pass 1 step 1070 cut 94539776
+faulttrunc1287 cold pass 1 step 1080 cut 92860416
+faulttrunc1287 cold pass 1 step 1090 cut 91246592
+faulttrunc1287 cold pass 1 step 1100 cut 89640960
+faulttrunc1287 cold pass 1 step 1110 cut 87920640
+faulttrunc1287 cold pass 1 step 1120 cut 86454272
+faulttrunc1287 cold pass 1 step 1130 cut 84910080
+faulttrunc1287 cold pass 1 step 1140 cut 83664896
+faulttrunc1287 cold pass 1 step 1150 cut 82014208
+faulttrunc1287 cold pass 1 step 1160 cut 80699392
+faulttrunc1287 cold pass 1 step 1170 cut 79081472
+faulttrunc1287 cold pass 1 step 1180 cut 77201408
+faulttrunc1287 cold pass 1 step 1190 cut 75665408
+faulttrunc1287 cold pass 1 step 1200 cut 74072064
+faulttrunc1287 cold pass 1 step 1210 cut 72437760
+faulttrunc1287 cold pass 1 step 1220 cut 70729728
+faulttrunc1287 cold pass 1 step 1230 cut 69083136
+faulttrunc1287 cold pass 1 step 1240 cut 67407872
+faulttrunc1287 cold pass 1 step 1250 cut 65589248
+faulttrunc1287 cold pass 1 step 1260 cut 64417792
+faulttrunc1287 cold pass 1 step 1270 cut 62828544
+faulttrunc1287 cold pass 1 step 1280 cut 61493248
+faulttrunc1287 cold pass 1 step 1290 cut 59850752
+faulttrunc1287 cold pass 1 step 1300 cut 58179584
+faulttrunc1287 cold pass 1 step 1310 cut 56680448
+faulttrunc1287 cold pass 1 step 1320 cut 54800384
+faulttrunc1287 cold pass 1 step 1330 cut 53080064
+faulttrunc1287 cold pass 1 step 1340 cut 51343360
+faulttrunc1287 cold pass 1 step 1350 cut 49635328
+faulttrunc1287 cold pass 1 step 1360 cut 48050176
+faulttrunc1287 cold pass 1 step 1370 cut 46559232
+faulttrunc1287 cold pass 1 step 1380 cut 44867584
+faulttrunc1287 cold pass 1 step 1390 cut 43192320
+faulttrunc1287 cold pass 1 step 1400 cut 41508864
+faulttrunc1287 cold pass 1 step 1410 cut 39989248
+faulttrunc1287 cold pass 1 step 1420 cut 38387712
+faulttrunc1287 cold pass 1 step 1430 cut 36671488
+faulttrunc1287 cold pass 1 step 1440 cut 35393536
+faulttrunc1287 cold pass 1 step 1450 cut 33484800
+faulttrunc1287 cold pass 1 step 1460 cut 32145408
+faulttrunc1287 cold pass 1 step 1470 cut 30375936
+faulttrunc1287 cold pass 1 step 1480 cut 28807168
+faulttrunc1287 cold pass 1 step 1490 cut 26841088
+faulttrunc1287 cold pass 1 step 1500 cut 25206784
+faulttrunc1287 cold pass 1 step 1510 cut 23576576
+faulttrunc1287 cold pass 1 step 1520 cut 21987328
+faulttrunc1287 cold pass 1 step 1530 cut 20410368
+faulttrunc1287 cold pass 1 step 1540 cut 18812928
+faulttrunc1287 cold pass 1 step 1550 cut 17027072
+faulttrunc1287 cold pass 1 step 1560 cut 15425536
+faulttrunc1287 cold pass 1 step 1570 cut 13430784
+faulttrunc1287 cold pass 1 step 1580 cut 11751424
+faulttrunc1287 cold pass 1 step 1590 cut 10182656
+faulttrunc1287 cold pass 1 step 1600 cut 8540160
+faulttrunc1287 cold pass 1 step 1610 cut 6856704
+faulttrunc1287 cold pass 1 step 1620 cut 5525504
+faulttrunc1287 cold pass 1 step 1630 cut 3907584
+faulttrunc1287 cold pass 1 step 1640 cut 2195456
+faulttrunc1287 cold pass 2 step 0 cut 268234752
+faulttrunc1287 cold pass 2 step 10 cut 266760192
+faulttrunc1287 cold pass 2 step 20 cut 265023488
+faulttrunc1287 cold pass 2 step 30 cut 263163904
+faulttrunc1287 cold pass 2 step 40 cut 261718016
+faulttrunc1287 cold pass 2 step 50 cut 260272128
+faulttrunc1287 cold pass 2 step 60 cut 258699264
+faulttrunc1287 cold pass 2 step 70 cut 256909312
+faulttrunc1287 cold pass 2 step 80 cut 255270912
+faulttrunc1287 cold pass 2 step 90 cut 253870080
+faulttrunc1287 cold pass 2 step 100 cut 252272640
+faulttrunc1287 cold pass 2 step 110 cut 251092992
+faulttrunc1287 cold pass 2 step 120 cut 249520128
+faulttrunc1287 cold pass 2 step 130 cut 247599104
+faulttrunc1287 cold pass 2 step 140 cut 245780480
+faulttrunc1287 cold pass 2 step 150 cut 244199424
+faulttrunc1287 cold pass 2 step 160 cut 242323456
+faulttrunc1287 cold pass 2 step 170 cut 240648192
+faulttrunc1287 cold pass 2 step 180 cut 239034368
+faulttrunc1287 cold pass 2 step 190 cut 237629440
+faulttrunc1287 cold pass 2 step 200 cut 236032000
+faulttrunc1287 cold pass 2 step 210 cut 234233856
+faulttrunc1287 cold pass 2 step 220 cut 232493056
+faulttrunc1287 cold pass 2 step 230 cut 230846464
+faulttrunc1287 cold pass 2 step 240 cut 229228544
+faulttrunc1287 cold pass 2 step 250 cut 227360768
+faulttrunc1287 cold pass 2 step 260 cut 225984512
+faulttrunc1287 cold pass 2 step 270 cut 224477184
+faulttrunc1287 cold pass 2 step 280 cut 222789632
+faulttrunc1287 cold pass 2 step 290 cut 221007872
+faulttrunc1287 cold pass 2 step 300 cut 219222016
+faulttrunc1287 cold pass 2 step 310 cut 217731072
+faulttrunc1287 cold pass 2 step 320 cut 216129536
+faulttrunc1287 cold pass 2 step 330 cut 214392832
+faulttrunc1287 cold pass 2 step 340 cut 212852736
+faulttrunc1287 cold pass 2 step 350 cut 211591168
+faulttrunc1287 cold pass 2 step 360 cut 209858560
+faulttrunc1287 cold pass 2 step 370 cut 208326656
+faulttrunc1287 cold pass 2 step 380 cut 206884864
+faulttrunc1287 cold pass 2 step 390 cut 205135872
+faulttrunc1287 cold pass 2 step 400 cut 203427840
+faulttrunc1287 cold pass 2 step 410 cut 201678848
+faulttrunc1287 cold pass 2 step 420 cut 200380416
+faulttrunc1287 cold pass 2 step 430 cut 199053312
+faulttrunc1287 cold pass 2 step 440 cut 197349376
+faulttrunc1287 cold pass 2 step 450 cut 195768320
+faulttrunc1287 cold pass 2 step 460 cut 194068480
+faulttrunc1287 cold pass 2 step 470 cut 192487424
+faulttrunc1287 cold pass 2 step 480 cut 191070208
+faulttrunc1287 cold pass 2 step 490 cut 189816832
+faulttrunc1287 cold pass 2 step 500 cut 187944960
+faulttrunc1287 cold pass 2 step 510 cut 186515456
+faulttrunc1287 cold pass 2 step 520 cut 184659968
+faulttrunc1287 cold pass 2 step 530 cut 183115776
+faulttrunc1287 cold pass 2 step 540 cut 181424128
+faulttrunc1287 cold pass 2 step 550 cut 179834880
+faulttrunc1287 cold pass 2 step 560 cut 178204672
+faulttrunc1287 cold pass 2 step 570 cut 176713728
+faulttrunc1287 cold pass 2 step 580 cut 175083520
+faulttrunc1287 cold pass 2 step 590 cut 173412352
+faulttrunc1287 cold pass 2 step 600 cut 171769856
+faulttrunc1287 cold pass 2 step 610 cut 170065920
+faulttrunc1287 cold pass 2 step 620 cut 168288256
+faulttrunc1287 cold pass 2 step 630 cut 166633472
+faulttrunc1287 cold pass 2 step 640 cut 164962304
+faulttrunc1287 cold pass 2 step 650 cut 163487744
+faulttrunc1287 cold pass 2 step 660 cut 161906688
+faulttrunc1287 cold pass 2 step 670 cut 160370688
+faulttrunc1287 cold pass 2 step 680 cut 158896128
+faulttrunc1287 cold pass 2 step 690 cut 156827648
+faulttrunc1287 cold pass 2 step 700 cut 155164672
+faulttrunc1287 cold pass 2 step 710 cut 153493504
+faulttrunc1287 cold pass 2 step 720 cut 151867392
+faulttrunc1287 cold pass 2 step 730 cut 150036480
+faulttrunc1287 cold pass 2 step 740 cut 148680704
+faulttrunc1287 cold pass 2 step 750 cut 147021824
+faulttrunc1287 cold pass 2 step 760 cut 145514496
+faulttrunc1287 cold pass 2 step 770 cut 143659008
+faulttrunc1287 cold pass 2 step 780 cut 142086144
+faulttrunc1287 cold pass 2 step 790 cut 140836864
+faulttrunc1287 cold pass 2 step 800 cut 139059200
+faulttrunc1287 cold pass 2 step 810 cut 137510912
+faulttrunc1287 cold pass 2 step 820 cut 135720960
+faulttrunc1287 cold pass 2 step 830 cut 134156288
+faulttrunc1287 cold pass 2 step 840 cut 132481024
+faulttrunc1287 cold pass 2 step 850 cut 130744320
+faulttrunc1287 cold pass 2 step 860 cut 129396736
+faulttrunc1287 cold pass 2 step 870 cut 127840256
+faulttrunc1287 cold pass 2 step 880 cut 126341120
+faulttrunc1287 cold pass 2 step 890 cut 124710912
+faulttrunc1287 cold pass 2 step 900 cut 123236352
+faulttrunc1287 cold pass 2 step 910 cut 121724928
+faulttrunc1287 cold pass 2 step 920 cut 119963648
+faulttrunc1287 cold pass 2 step 930 cut 118562816
+faulttrunc1287 cold pass 2 step 940 cut 116916224
+faulttrunc1287 cold pass 2 step 950 cut 115396608
+faulttrunc1287 cold pass 2 step 960 cut 113901568
+faulttrunc1287 cold pass 2 step 970 cut 112152576
+faulttrunc1287 cold pass 2 step 980 cut 110551040
+faulttrunc1287 cold pass 2 step 990 cut 108933120
+faulttrunc1287 cold pass 2 step 1000 cut 107614208
+faulttrunc1287 cold pass 2 step 1010 cut 106065920
+faulttrunc1287 cold pass 2 step 1020 cut 104341504
+faulttrunc1287 cold pass 2 step 1030 cut 102928384
+faulttrunc1287 cold pass 2 step 1040 cut 101240832
+faulttrunc1287 cold pass 2 step 1050 cut 99815424
+faulttrunc1287 cold pass 2 step 1060 cut 98402304
+faulttrunc1287 cold pass 2 step 1070 cut 96595968
+faulttrunc1287 cold pass 2 step 1080 cut 94863360
+faulttrunc1287 cold pass 2 step 1090 cut 93278208
+faulttrunc1287 cold pass 2 step 1100 cut 91783168
+faulttrunc1287 cold pass 2 step 1110 cut 90140672
+faulttrunc1287 cold pass 2 step 1120 cut 88502272
+faulttrunc1287 cold pass 2 step 1130 cut 86937600
+faulttrunc1287 cold pass 2 step 1140 cut 85336064
+faulttrunc1287 cold pass 2 step 1150 cut 83501056
+faulttrunc1287 cold pass 2 step 1160 cut 81891328
+faulttrunc1287 cold pass 2 step 1170 cut 80220160
+faulttrunc1287 cold pass 2 step 1180 cut 78802944
+faulttrunc1287 cold pass 2 step 1190 cut 77418496
+faulttrunc1287 cold pass 2 step 1200 cut 75931648
+faulttrunc1287 cold pass 2 step 1210 cut 74309632
+faulttrunc1287 cold pass 2 step 1220 cut 72626176
+faulttrunc1287 cold pass 2 step 1230 cut 70889472
+faulttrunc1287 cold pass 2 step 1240 cut 68984832
+faulttrunc1287 cold pass 2 step 1250 cut 67145728
+faulttrunc1287 cold pass 2 step 1260 cut 65634304
+faulttrunc1287 cold pass 2 step 1270 cut 63803392
+faulttrunc1287 cold pass 2 step 1280 cut 62492672
+faulttrunc1287 cold pass 2 step 1290 cut 60747776
+faulttrunc1287 cold pass 2 step 1300 cut 58937344
+faulttrunc1287 cold pass 2 step 1310 cut 57630720
+faulttrunc1287 cold pass 2 step 1320 cut 55939072
+faulttrunc1287 cold pass 2 step 1330 cut 54472704
+faulttrunc1287 cold pass 2 step 1340 cut 52817920
+faulttrunc1287 cold pass 2 step 1350 cut 50966528
+faulttrunc1287 cold pass 2 step 1360 cut 49254400
+faulttrunc1287 cold pass 2 step 1370 cut 47493120
+faulttrunc1287 cold pass 2 step 1380 cut 45879296
+faulttrunc1287 cold pass 2 step 1390 cut 44052480
+faulttrunc1287 cold pass 2 step 1400 cut 42430464
+faulttrunc1287 cold pass 2 step 1410 cut 41086976
+faulttrunc1287 cold pass 2 step 1420 cut 39682048
+faulttrunc1287 cold pass 2 step 1430 cut 37900288
+faulttrunc1287 cold pass 2 step 1440 cut 36282368
+faulttrunc1287 cold pass 2 step 1450 cut 34668544
+faulttrunc1287 cold pass 2 step 1460 cut 33230848
+faulttrunc1287 cold pass 2 step 1470 cut 31358976
+faulttrunc1287 cold pass 2 step 1480 cut 29724672
+faulttrunc1287 cold pass 2 step 1490 cut 28422144
+faulttrunc1287 cold pass 2 step 1500 cut 26759168
+faulttrunc1287 cold pass 2 step 1510 cut 25120768
+faulttrunc1287 cold pass 2 step 1520 cut 23646208
+faulttrunc1287 cold pass 2 step 1530 cut 21782528
+faulttrunc1287 cold pass 2 step 1540 cut 20242432
+faulttrunc1287 cold pass 2 step 1550 cut 18501632
+faulttrunc1287 cold pass 2 step 1560 cut 16822272
+faulttrunc1287 cold pass 2 step 1570 cut 15060992
+faulttrunc1287 cold pass 2 step 1580 cut 13492224
+faulttrunc1287 cold pass 2 step 1590 cut 11853824
+faulttrunc1287 cold pass 2 step 1600 cut 10137600
+faulttrunc1287 cold pass 2 step 1610 cut 8388608
+faulttrunc1287 cold pass 2 step 1620 cut 6856704
+faulttrunc1287 cold pass 2 step 1630 cut 5173248
+faulttrunc1287 cold pass 2 step 1640 cut 3133440
+faulttrunc1287 cold pass 2 step 1650 cut 1724416
+faulttrunc1287 cold pass 3 step 0 cut 268201984
+faulttrunc1287 cold pass 3 step 10 cut 266620928
+faulttrunc1287 cold pass 3 step 20 cut 264888320
+faulttrunc1287 cold pass 3 step 30 cut 263409664
+faulttrunc1287 cold pass 3 step 40 cut 261865472
+faulttrunc1287 cold pass 3 step 50 cut 260415488
+faulttrunc1287 cold pass 3 step 60 cut 258740224
+faulttrunc1287 cold pass 3 step 70 cut 257454080
+faulttrunc1287 cold pass 3 step 80 cut 255868928
+faulttrunc1287 cold pass 3 step 90 cut 254300160
+faulttrunc1287 cold pass 3 step 100 cut 252297216
+faulttrunc1287 cold pass 3 step 110 cut 250515456
+faulttrunc1287 cold pass 3 step 120 cut 248819712
+faulttrunc1287 cold pass 3 step 130 cut 247377920
+faulttrunc1287 cold pass 3 step 140 cut 245407744
+faulttrunc1287 cold pass 3 step 150 cut 243621888
+faulttrunc1287 cold pass 3 step 160 cut 241963008
+faulttrunc1287 cold pass 3 step 170 cut 240508928
+faulttrunc1287 cold pass 3 step 180 cut 238845952
+faulttrunc1287 cold pass 3 step 190 cut 237129728
+faulttrunc1287 cold pass 3 step 200 cut 235397120
+faulttrunc1287 cold pass 3 step 210 cut 233869312
+faulttrunc1287 cold pass 3 step 220 cut 232288256
+faulttrunc1287 cold pass 3 step 230 cut 230821888
+faulttrunc1287 cold pass 3 step 240 cut 229101568
+faulttrunc1287 cold pass 3 step 250 cut 227557376
+faulttrunc1287 cold pass 3 step 260 cut 226152448
+faulttrunc1287 cold pass 3 step 270 cut 224731136
+faulttrunc1287 cold pass 3 step 280 cut 223420416
+faulttrunc1287 cold pass 3 step 290 cut 221818880
+faulttrunc1287 cold pass 3 step 300 cut 220553216
+faulttrunc1287 cold pass 3 step 310 cut 219029504
+faulttrunc1287 cold pass 3 step 320 cut 217268224
+faulttrunc1287 cold pass 3 step 330 cut 215576576
+faulttrunc1287 cold pass 3 step 340 cut 213843968
+faulttrunc1287 cold pass 3 step 350 cut 212246528
+faulttrunc1287 cold pass 3 step 360 cut 210755584
+faulttrunc1287 cold pass 3 step 370 cut 209682432
+faulttrunc1287 cold pass 3 step 380 cut 208175104
+faulttrunc1287 cold pass 3 step 390 cut 206548992
+faulttrunc1287 cold pass 3 step 400 cut 205008896
+faulttrunc1287 cold pass 3 step 410 cut 203530240
+faulttrunc1287 cold pass 3 step 420 cut 201830400
+faulttrunc1287 cold pass 3 step 430 cut 200364032
+faulttrunc1287 cold pass 3 step 440 cut 198565888
+faulttrunc1287 cold pass 3 step 450 cut 196575232
+faulttrunc1287 cold pass 3 step 460 cut 195239936
+faulttrunc1287 cold pass 3 step 470 cut 193593344
+faulttrunc1287 cold pass 3 step 480 cut 192356352
+faulttrunc1287 cold pass 3 step 490 cut 190693376
+faulttrunc1287 cold pass 3 step 500 cut 189358080
+faulttrunc1287 cold pass 3 step 510 cut 187777024
+faulttrunc1287 cold pass 3 step 520 cut 185815040
+faulttrunc1287 cold pass 3 step 530 cut 184107008
+faulttrunc1287 cold pass 3 step 540 cut 182591488
+faulttrunc1287 cold pass 3 step 550 cut 180674560
+faulttrunc1287 cold pass 3 step 560 cut 178987008
+faulttrunc1287 cold pass 3 step 570 cut 177336320
+faulttrunc1287 cold pass 3 step 580 cut 175575040
+faulttrunc1287 cold pass 3 step 590 cut 173907968
+faulttrunc1287 cold pass 3 step 600 cut 172310528
+faulttrunc1287 cold pass 3 step 610 cut 170934272
+faulttrunc1287 cold pass 3 step 620 cut 169123840
+faulttrunc1287 cold pass 3 step 630 cut 167747584
+faulttrunc1287 cold pass 3 step 640 cut 166236160
+faulttrunc1287 cold pass 3 step 650 cut 164450304
+faulttrunc1287 cold pass 3 step 660 cut 162590720
+faulttrunc1287 cold pass 3 step 670 cut 161116160
+faulttrunc1287 cold pass 3 step 680 cut 159477760
+faulttrunc1287 cold pass 3 step 690 cut 157769728
+faulttrunc1287 cold pass 3 step 700 cut 156188672
+faulttrunc1287 cold pass 3 step 710 cut 154370048
+faulttrunc1287 cold pass 3 step 720 cut 152780800
+faulttrunc1287 cold pass 3 step 730 cut 151351296
+faulttrunc1287 cold pass 3 step 740 cut 149909504
+faulttrunc1287 cold pass 3 step 750 cut 148180992
+faulttrunc1287 cold pass 3 step 760 cut 146636800
+faulttrunc1287 cold pass 3 step 770 cut 144904192
+faulttrunc1287 cold pass 3 step 780 cut 143159296
+faulttrunc1287 cold pass 3 step 790 cut 141385728
+faulttrunc1287 cold pass 3 step 800 cut 139780096
+faulttrunc1287 cold pass 3 step 810 cut 137973760
+faulttrunc1287 cold pass 3 step 820 cut 136458240
+faulttrunc1287 cold pass 3 step 830 cut 135045120
+faulttrunc1287 cold pass 3 step 840 cut 133554176
+faulttrunc1287 cold pass 3 step 850 cut 131866624
+faulttrunc1287 cold pass 3 step 860 cut 129929216
+faulttrunc1287 cold pass 3 step 870 cut 128507904
+faulttrunc1287 cold pass 3 step 880 cut 126615552
+faulttrunc1287 cold pass 3 step 890 cut 125190144
+faulttrunc1287 cold pass 3 step 900 cut 123387904
+faulttrunc1287 cold pass 3 step 910 cut 121741312
+faulttrunc1287 cold pass 3 step 920 cut 120238080
+faulttrunc1287 cold pass 3 step 930 cut 118640640
+faulttrunc1287 cold pass 3 step 940 cut 117014528
+faulttrunc1287 cold pass 3 step 950 cut 115519488
+faulttrunc1287 cold pass 3 step 960 cut 113795072
+faulttrunc1287 cold pass 3 step 970 cut 112078848
+faulttrunc1287 cold pass 3 step 980 cut 110551040
+faulttrunc1287 cold pass 3 step 990 cut 109002752
+faulttrunc1287 cold pass 3 step 1000 cut 107008000
+faulttrunc1287 cold pass 3 step 1010 cut 105627648
+faulttrunc1287 cold pass 3 step 1020 cut 103862272
+faulttrunc1287 cold pass 3 step 1030 cut 102313984
+faulttrunc1287 cold pass 3 step 1040 cut 100814848
+faulttrunc1287 cold pass 3 step 1050 cut 99135488
+faulttrunc1287 cold pass 3 step 1060 cut 97619968
+faulttrunc1287 cold pass 3 step 1070 cut 96350208
+faulttrunc1287 cold pass 3 step 1080 cut 94593024
+faulttrunc1287 cold pass 3 step 1090 cut 93200384
+faulttrunc1287 cold pass 3 step 1100 cut 91615232
+faulttrunc1287 cold pass 3 step 1110 cut 89780224
+faulttrunc1287 cold pass 3 step 1120 cut 87953408
+faulttrunc1287 cold pass 3 step 1130 cut 86257664
+faulttrunc1287 cold pass 3 step 1140 cut 84602880
+faulttrunc1287 cold pass 3 step 1150 cut 82792448
+faulttrunc1287 cold pass 3 step 1160 cut 81297408
+faulttrunc1287 cold pass 3 step 1170 cut 79564800
+faulttrunc1287 cold pass 3 step 1180 cut 77811712
+faulttrunc1287 cold pass 3 step 1190 cut 76128256
+faulttrunc1287 cold pass 3 step 1200 cut 74407936
+faulttrunc1287 cold pass 3 step 1210 cut 72454144
+faulttrunc1287 cold pass 3 step 1220 cut 71073792
+faulttrunc1287 cold pass 3 step 1230 cut 69332992
+faulttrunc1287 cold pass 3 step 1240 cut 67452928
+faulttrunc1287 cold pass 3 step 1250 cut 65789952
+faulttrunc1287 cold pass 3 step 1260 cut 64188416
+faulttrunc1287 cold pass 3 step 1270 cut 62578688
+faulttrunc1287 cold pass 3 step 1280 cut 60923904
+faulttrunc1287 cold pass 3 step 1290 cut 59080704
+faulttrunc1287 cold pass 3 step 1300 cut 57196544
+faulttrunc1287 cold pass 3 step 1310 cut 55750656
+faulttrunc1287 cold pass 3 step 1320 cut 54362112
+faulttrunc1287 cold pass 3 step 1330 cut 52789248
+faulttrunc1287 cold pass 3 step 1340 cut 51404800
+faulttrunc1287 cold pass 3 step 1350 cut 49680384
+faulttrunc1287 cold pass 3 step 1360 cut 48279552
+faulttrunc1287 cold pass 3 step 1370 cut 46657536
+faulttrunc1287 cold pass 3 step 1380 cut 45289472
+faulttrunc1287 cold pass 3 step 1390 cut 43327488
+faulttrunc1287 cold pass 3 step 1400 cut 41377792
+faulttrunc1287 cold pass 3 step 1410 cut 39600128
+faulttrunc1287 cold pass 3 step 1420 cut 37724160
+faulttrunc1287 cold pass 3 step 1430 cut 35770368
+faulttrunc1287 cold pass 3 step 1440 cut 34283520
+faulttrunc1287 cold pass 3 step 1450 cut 32432128
+faulttrunc1287 cold pass 3 step 1460 cut 30367744
+faulttrunc1287 cold pass 3 step 1470 cut 28811264
+faulttrunc1287 cold pass 3 step 1480 cut 27013120
+faulttrunc1287 cold pass 3 step 1490 cut 25419776
+faulttrunc1287 cold pass 3 step 1500 cut 23793664
+faulttrunc1287 cold pass 3 step 1510 cut 22278144
+faulttrunc1287 cold pass 3 step 1520 cut 20848640
+faulttrunc1287 cold pass 3 step 1530 cut 19402752
+faulttrunc1287 cold pass 3 step 1540 cut 17797120
+faulttrunc1287 cold pass 3 step 1550 cut 16379904
+faulttrunc1287 cold pass 3 step 1560 cut 14774272
+faulttrunc1287 cold pass 3 step 1570 cut 13045760
+faulttrunc1287 cold pass 3 step 1580 cut 11272192
+faulttrunc1287 cold pass 3 step 1590 cut 9531392
+faulttrunc1287 cold pass 3 step 1600 cut 7610368
+faulttrunc1287 cold pass 3 step 1610 cut 5718016
+faulttrunc1287 cold pass 3 step 1620 cut 4083712
+faulttrunc1287 cold pass 3 step 1630 cut 2473984
+faulttrunc1287 cold pass 3 step 1640 cut 1122304
+

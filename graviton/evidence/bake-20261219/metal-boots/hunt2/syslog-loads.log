@@ -1,0 +1,2 @@
+2026-12-19T19:23:53Z after [2026-12-19T19:23:51Z boot 1 via reboot: good, SSM +270s, she] syslog: marker=line4426 loads=1 unixunreg=1 setupenv_timeout=0 panic=0 team=861 
+2026-12-19T19:28:58Z after [2026-12-19T19:28:55Z boot 2 via guest: good, SSM +259s, shel] syslog: marker=none loads>=1 

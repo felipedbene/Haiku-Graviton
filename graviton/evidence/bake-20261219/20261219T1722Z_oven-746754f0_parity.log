@@ -1,0 +1,158 @@
+[Container] 2026/12/19 17:16:23.410290 Running on CodeBuild On-demand
+[Container] 2026/12/19 17:16:23.410306 Waiting for agent ping
+[Container] 2026/12/19 17:16:24.539796 Waiting for DOWNLOAD_SOURCE
+[Container] 2026/12/19 17:17:35.171779 Phase is DOWNLOAD_SOURCE
+[Container] 2026/12/19 17:17:35.414099 CODEBUILD_SRC_DIR=/codebuild/output/src2936/src/codestar-connections.us-east-2.amazonaws.com/git-http/668984504585/us-east-2/3892c48a-3d86-47a7-ae4c-5563fa7b43aa/felipedbene/Haiku-Graviton
+[Container] 2026/12/19 17:17:35.416539 CODEBUILD_SRC_DIR_RawImage=/codebuild/output/src2936/src/s3/01
+[Container] 2026/12/19 17:17:35.442112 YAML location is /codebuild/output/src2936/src/codestar-connections.us-east-2.amazonaws.com/git-http/668984504585/us-east-2/3892c48a-3d86-47a7-ae4c-5563fa7b43aa/felipedbene/Haiku-Graviton/graviton/pipeline/buildspecs/native-parity.yml
+[Container] 2026/12/19 17:17:35.444038 Setting HTTP client timeout to higher timeout for S3 source
+[Container] 2026/12/19 17:17:35.448707 Processing environment variables
+[Container] 2026/12/19 17:17:35.524729 No runtime version selected in buildspec.
+[Container] 2026/12/19 17:17:35.891139 Moving to directory /codebuild/output/src2936/src/codestar-connections.us-east-2.amazonaws.com/git-http/668984504585/us-east-2/3892c48a-3d86-47a7-ae4c-5563fa7b43aa/felipedbene/Haiku-Graviton
+[Container] 2026/12/19 17:17:35.891174 Cache is not defined in the buildspec
+[Container] 2026/12/19 17:17:35.930681 Skip cache due to: no paths specified to be cached
+[Container] 2026/12/19 17:17:35.933724 Registering with agent
+[Container] 2026/12/19 17:17:35.960252 Phases found in YAML: 3
+[Container] 2026/12/19 17:17:35.960275  INSTALL: 2 commands
+[Container] 2026/12/19 17:17:35.960278  BUILD: 9 commands
+[Container] 2026/12/19 17:17:35.960281  POST_BUILD: 1 commands
+[Container] 2026/12/19 17:17:35.960510 Phase complete: DOWNLOAD_SOURCE State: SUCCEEDED
+[Container] 2026/12/19 17:17:35.960521 Phase context status code:  Message: 
+[Container] 2026/12/19 17:17:36.042379 Entering phase INSTALL
+[Container] 2026/12/19 17:17:36.071076 Running command python3 -c 'import boto3' 2>/dev/null || python3 -m pip install --quiet boto3
+
+[Container] 2026/12/19 17:17:37.830254 Running command python3 -c 'import boto3; print("boto3", boto3.__version__)'
+boto3 1.44.19
+
+[Container] 2026/12/19 17:17:38.094433 Phase complete: INSTALL State: SUCCEEDED
+[Container] 2026/12/19 17:17:38.094458 Phase context status code:  Message: 
+[Container] 2026/12/19 17:17:38.125465 Entering phase PRE_BUILD
+[Container] 2026/12/19 17:17:38.133033 Phase complete: PRE_BUILD State: SUCCEEDED
+[Container] 2026/12/19 17:17:38.133049 Phase context status code:  Message: 
+[Container] 2026/12/19 17:17:38.163860 Entering phase BUILD
+[Container] 2026/12/19 17:17:38.164692 Running command set -euo pipefail
+
+[Container] 2026/12/19 17:17:38.174269 Running command export AWS_REGION="${AWS_REGION:-$AWS_DEFAULT_REGION}"
+
+[Container] 2026/12/19 17:17:38.182158 Running command export HG_RESULT_FILE=/tmp/native-parity-result
+
+[Container] 2026/12/19 17:17:38.189726 Running command export HG_SOURCE_COMMIT="$CODEBUILD_RESOLVED_SOURCE_VERSION"
+
+[Container] 2026/12/19 17:17:38.197474 Running command export HG_REFERENCE_RAW="${CODEBUILD_SRC_DIR_RawImage:-$CODEBUILD_SRC_DIR}/haiku-ec2.raw"
+
+[Container] 2026/12/19 17:17:38.205113 Running command test -n "${RAW_S3_KEY:-}" || { echo "RAW_S3_KEY not provided by the NativeBake action" >&2; exit 1; }
+
+[Container] 2026/12/19 17:17:38.212548 Running command bash "$CODEBUILD_SRC_DIR/graviton/scripts/haiku-native-bake-driver" parity
+native-bake: GPT disk GUIDs: native 24203ee28349fc499ab3064853a6e882, codebuild dd9d33632e0fb44eabb227c1a28ad867
+native-bake: pool digests: 92 hpkg(s) of s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/hpkg-pool/, at the versions both bakes synced
+native-bake: subnets: subnet-0df64575553052055 subnet-0f6d62f98eda8c2e8 subnet-01a0fd2b6d6a78cd9
+native-bake: writing both raws into snapshots (budget 3600s for both)
+raw-to-snapshot: started snap-03fc8325fea9752c0 (20 GiB, 40960 blocks) from s3://haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw/import/haiku-ec2-native-1797699389-haiku-oven-native-bake-35b70862-e7ec-433a-bfac-96808ed72c3b.raw
+raw-to-snapshot: 256/2560 chunks, 14 data blocks, 4s
+raw-to-snapshot: 512/2560 chunks, 214 data blocks, 8s
+raw-to-snapshot: 768/2560 chunks, 218 data blocks, 12s
+raw-to-snapshot: 1024/2560 chunks, 221 data blocks, 16s
+raw-to-snapshot: 1280/2560 chunks, 222 data blocks, 20s
+raw-to-snapshot: 1536/2560 chunks, 222 data blocks, 24s
+raw-to-snapshot: 1792/2560 chunks, 222 data blocks, 28s
+raw-to-snapshot: 2048/2560 chunks, 222 data blocks, 32s
+raw-to-snapshot: 2304/2560 chunks, 222 data blocks, 36s
+raw-to-snapshot: 2560/2560 chunks, 223 data blocks, 40s
+raw-to-snapshot: sealed snap-03fc8325fea9752c0: 223 data blocks of 40960 written in 40s
+SNAPSHOT-DONE snap-03fc8325fea9752c0 blocks=223 bytes=21474836480 secs=50
+raw-to-snapshot: started snap-0e744075810f242ef (20 GiB, 40960 blocks) from /codebuild/output/src2936/src/s3/01/haiku-ec2.raw
+raw-to-snapshot: 256/2560 chunks, 14 data blocks, 4s
+raw-to-snapshot: 512/2560 chunks, 215 data blocks, 9s
+raw-to-snapshot: 768/2560 chunks, 219 data blocks, 14s
+raw-to-snapshot: 1024/2560 chunks, 222 data blocks, 19s
+raw-to-snapshot: 1280/2560 chunks, 223 data blocks, 24s
+raw-to-snapshot: 1536/2560 chunks, 223 data blocks, 29s
+raw-to-snapshot: 1792/2560 chunks, 223 data blocks, 35s
+raw-to-snapshot: 2048/2560 chunks, 223 data blocks, 40s
+raw-to-snapshot: 2304/2560 chunks, 223 data blocks, 45s
+raw-to-snapshot: 2560/2560 chunks, 224 data blocks, 50s
+raw-to-snapshot: sealed snap-0e744075810f242ef: 224 data blocks of 40960 written in 50s
+SNAPSHOT-DONE snap-0e744075810f242ef blocks=224 bytes=21474836480 secs=60
+native-bake: snapshots: native snap-03fc8325fea9752c0, codebuild snap-0e744075810f242ef (after 198s)
+native-bake: launched haiku-native-parity i-0d73c9fa9f47b0f46 (c8g.xlarge in subnet-0df64575553052055, from ami-08d98825dd913c94c)
+native-bake: waiting for i-0d73c9fa9f47b0f46 to register with SSM (budget 900s)
+native-bake: i-0d73c9fa9f47b0f46 is Online after 24s
+  USERDATA-WATCHDOG armed 1797700881 3600
+  watchdog (bootstrap) armed: power-off in 2700 s
+  native disk /dev/disk/nvme/1, codebuild disk /dev/disk/nvme/2
+  mounted /dev/disk/nvme/1/1 on /native-image
+  mounted /dev/disk/nvme/2/1 on /codebuild-image
+  A: /native-image
+  B: /codebuild-image
+  files: A 128, B 128    packages: A 27, B 27
+  
+  size drift (information only, never a failure): 9 of 27 packages
+    package                          same-size     payload A     payload B  payload contain.
+    bash                            150/150         13484222      13484222   +0.00%   +0.62%
+    coreutils                       214/214         21224510      21224510   +0.00%   +1.13%
+    freetype                         11/11           3158833       3158833   +0.00%   +1.67%
+    gawk                             39/39           1967465       1967465   +0.00%   +0.34%
+    gcc_syslibs                      17/17          22364307      22364307   +0.00%   +1.12%
+    haiku                          2995/3340       112883231     112875743   -0.01%   +0.49%
+    haiku_datatranslators           644/661          5392774       5392366   -0.01%   +0.70%
+    noto                             14/14           3642525       3642525   +0.00%   +0.14%
+    openssh_debeos                   30/44           9744149       9809349   +0.67%   +2.20%
+  
+  pool content (sha256 against --pool-sha256):
+    A: 14 package(s) checked, 0 differ; 13 not in the pool
+    B: 14 package(s) checked, 0 differ; 13 not in the pool
+    rewritten by revendor and checked against its record: gcc_syslibs-13.3.0_2026_03_29_bootstrap-1-arm64.hpkg
+  
+  zero runs (>= 1048576 bytes, every package): A: 27 scanned, 0 with a run; B: 27 scanned, 0 with a run
+  
+  PASS: same file list, same package set and versions, same entry names in every hpkg, no zero run of 1048576 bytes or more in any hpkg, and every pool package matches the pool or, if revendor rewrote it, its record
+  PARITY-RC 0
+native-bake: PARITY PASS: native and CodeBuild images have the same file list, package set and hpkg entry names, no hpkg holds a run of 1 MiB or more of zero bytes, and every pool package matches the pool or, if revendor rewrote it, that bake's revendor record
+native-bake: terminating i-0d73c9fa9f47b0f46
+  shutting-down
+native-bake: deleting parity snapshot snap-03fc8325fea9752c0
+native-bake: deleting parity snapshot snap-0e744075810f242ef
+native-bake: reaped: i-0d73c9fa9f47b0f46 (terminated)
+
+[Container] 2026/12/19 17:22:10.138192 Running command export PARITY="$(sed -n 's/^PARITY=//p' "$HG_RESULT_FILE" | tail -n 1)"
+
+[Container] 2026/12/19 17:22:10.147343 Running command export USERDATA_WATCHDOG="$(sed -n 's/^USERDATA_WATCHDOG=//p' "$HG_RESULT_FILE" | tail -n 1)"
+
+[Container] 2026/12/19 17:22:10.174505 Phase complete: BUILD State: SUCCEEDED
+[Container] 2026/12/19 17:22:10.174532 Phase context status code:  Message: 
+[Container] 2026/12/19 17:22:10.209173 Entering phase POST_BUILD
+[Container] 2026/12/19 17:22:10.209971 Running command set +e
+rid="$(printf '%s' "${CODEBUILD_BUILD_ID:-}" | tr -c 'A-Za-z0-9._:/=+@-' '-')"
+[ -n "$rid" ] || { echo "no CODEBUILD_BUILD_ID; skipping the straggler sweep"; exit 0; }
+left=$(aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 describe-instances \
+  --filters "Name=tag:Name,Values=haiku-native-parity" "Name=tag:ephemeral,Values=true" \
+            "Name=tag:run-id,Values=$rid" \
+            "Name=instance-state-name,Values=running,pending,stopping,stopped" \
+  --query 'Reservations[].Instances[].InstanceId' --output text 2>/dev/null)
+if [ -n "$left" ]; then
+  echo "sweeping leaked parity hosts: $left"
+  aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 terminate-instances --instance-ids $left >/dev/null 2>&1
+fi
+snaps=$(aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 describe-snapshots --owner-ids self \
+  --filters "Name=tag:parity-reference,Values=true" "Name=tag:run-id,Values=$rid" \
+  --query 'Snapshots[].SnapshotId' --output text 2>/dev/null)
+for s in $snaps; do
+  echo "deleting leaked parity snapshot $s"
+  aws --region "${AWS_REGION:-$AWS_DEFAULT_REGION}" ec2 delete-snapshot --snapshot-id "$s" >/dev/null 2>&1
+done
+exit 0
+
+
+[Container] 2026/12/19 17:22:12.131526 Phase complete: POST_BUILD State: SUCCEEDED
+[Container] 2026/12/19 17:22:12.131546 Phase context status code:  Message: 
+[Container] 2026/12/19 17:22:12.181841 Set report auto-discover timeout to 5 seconds
+[Container] 2026/12/19 17:22:12.183410 Expanding base directory path:  .
+[Container] 2026/12/19 17:22:12.185709 Assembling file list
+[Container] 2026/12/19 17:22:12.185719 Expanding .
+[Container] 2026/12/19 17:22:12.187943 Expanding file paths for base directory .
+[Container] 2026/12/19 17:22:12.187955 Assembling file list
+[Container] 2026/12/19 17:22:12.187957 Expanding **/*
+[Container] 2026/12/19 17:22:12.526829 Found 2 file(s)
+[Container] 2026/12/19 17:22:12.526876 Report auto-discover file discovery took 0.345036 seconds
+[Container] 2026/12/19 17:22:12.528471 Phase complete: UPLOAD_ARTIFACTS State: SUCCEEDED
+[Container] 2026/12/19 17:22:12.528487 Phase context status code:  Message: 

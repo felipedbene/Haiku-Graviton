@@ -1,0 +1,6 @@
+## large-boot1-launch i-08b42f84a18ec1e0f t0=2026-12-19T17:31:38Z
+17:31:47 +7s ec2=[pending	not-applicable	not-applicable] ssm=[None] cmd=[ ]
+17:31:55 +15s ec2=[running	initializing	initializing] ssm=[None] cmd=[ ]
+17:32:07 +23s ec2=[running	initializing	initializing] ssm=[Online	2026-12-19T17:32:00.788000+00:00] cmd=[Success devmtime=1797701513 now=1797701523 ]
+SSM-ANSWER +23s (fresh boot: /dev created +15s)
+SetupEnvironment-lines: 0

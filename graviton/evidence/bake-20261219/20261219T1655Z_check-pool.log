@@ -1,0 +1,44 @@
+425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b  amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+b7795a204c27df5869cd72876a1bd05eb5ca7e28279b96c1bc6b890b29d9cad7  debeos_cloudwatch-0.1.0-2-arm64.hpkg
+== haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw --package amazon_ssm_agent (trunk fc89ec3168) 2026-12-19T16:55:36Z
+ok: amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg was built from this tree's source (sha256:065d4a6ee8263f0a6229e39adaf6f876e164acba65fb48c02b3a9385c53b8491)
+rc=0
+== haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw --package debeos_cloudwatch (trunk fc89ec3168) 2026-12-19T16:55:37Z
+ok: debeos_cloudwatch-0.1.0-2-arm64.hpkg was built from this tree's source (sha256:7531ee729e8efde51918d78a0a509cc5591a8184d76f3c0ffee27b99c815b486)
+rc=0
+== haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw --package aws_cli (trunk fc89ec3168) 2026-12-19T16:55:37Z
+FATAL: pool /home/benfelip/.kiro/crew/scratch/6c6b9d61/pools1219/haikugravitonbakepipeline-workbucketf885502b-9cwdxek3cljw holds no aws_cli-*.hpkg
+rc=1
+425b6e420c8fac2e27e2d1ff68ad626fa01ff56e3ba547f0a091c2c5c44a6a6b  amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg
+9f9124ae8ebedeff66ec9c18aeefb7cde2a03b217ff5183ed3307c3e61f143b6  aws_cli-2.44.0-3-arm64.hpkg
+b7795a204c27df5869cd72876a1bd05eb5ca7e28279b96c1bc6b890b29d9cad7  debeos_cloudwatch-0.1.0-2-arm64.hpkg
+== haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw --package amazon_ssm_agent (trunk fc89ec3168) 2026-12-19T16:55:38Z
+ok: amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg was built from this tree's source (sha256:065d4a6ee8263f0a6229e39adaf6f876e164acba65fb48c02b3a9385c53b8491)
+rc=0
+== haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw --package debeos_cloudwatch (trunk fc89ec3168) 2026-12-19T16:55:38Z
+ok: debeos_cloudwatch-0.1.0-2-arm64.hpkg was built from this tree's source (sha256:7531ee729e8efde51918d78a0a509cc5591a8184d76f3c0ffee27b99c815b486)
+rc=0
+== haikugravitonovenpipeline-workbucketf885502b-4hygknb3vxrw --package aws_cli (trunk fc89ec3168) 2026-12-19T16:55:38Z
+FATAL: aws_cli-2.44.0-3-arm64.hpkg was built from source digest sha256:c6a5a34ede54f125518b541cd94d330f070ed114c080614717f95045d46c0417, but this tree's aws_cli source digest is sha256:ea19dea259ea9b8c38cd42d5218121df2b499f21d8feb027f80df3d4373c75ee. Trunk carries aws_cli source that the pool's package does not.
+This tree's manifest:
+  debeos-source-manifest 1
+  package aws_cli
+  upstream github.com/aws/aws-cli 2.44.0
+  fork https://github.com/felipedbene/aws-cli haiku/2.44.0 3c84704e8028d6ec622d8827913f8fbeaae950e5
+  crt-fork https://github.com/felipedbene/aws-crt-python v0.38.3-haiku.1 4bcc1c61e62568d0beb2467abe1123a52b665a88
+  crt-io-fork https://github.com/felipedbene/aws-c-io v1.1.4-haiku.1 3671cfa6fcdd110dab64b4ad371ec940d1f039cb
+  file aws-cli/SOURCE 6b0c52f7932e9f80a9297e3c0a2329421eb3f8080917af03ceca1eae5ba19c64
+  file aws-cli/package/launch-aws ef9ed9188ff7179f3e7fa00cac8af2af95dc3e554dac1185eb79a7b3dfad6a4c
+  file aws-cli/package/aws-config 4919c30c2a3c38a87adcf74f8cbb18b0606a221611da97289caf19926f69e290
+To ship trunk's aws_cli source (graviton/go-arm64/aws-cli/README.md):
+  1. bump the revision in graviton/go-arm64/aws-cli/package/aws_cli.PackageInfo
+  2. on a DeBeOS arm64 box, build the install tree from the pins in
+     graviton/go-arm64/aws-cli/SOURCE (it clones the aws-cli fork and the
+     aws-crt-python fork at their pinned commits, builds awscrt and the AWS CLI
+     v2 install tree, and writes $BINDIR/SOURCE-MANIFEST):
+       sh graviton/go-arm64/aws-cli/build-install-tree.sh $BINDIR
+  3. from a checkout of the same tree, on the box: sh package/build-hpkg.sh
+     (it stamps the source digest into the package)
+  4. REPLACE (not add) the file in s3://<work-bucket>/hpkg-pool/ of every bake
+     pool, then rerun check-pool against the merged tree.
+rc=1
