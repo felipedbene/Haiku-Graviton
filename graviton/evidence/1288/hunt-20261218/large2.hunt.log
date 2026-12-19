@@ -1,0 +1,41 @@
+2026-12-18T22:48:42Z boot 1 via reboot [serial.1]: reboot: HANG | trigger 22:44:10 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T22:48:43Z boot 1: console quiet but SSM Online after the trigger -- good
+2026-12-18T22:53:12Z boot 2 via guest [serial.1]: guest: HANG | trigger 22:48:44 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T22:53:12Z boot 2: console quiet but SSM Online after the trigger -- good
+2026-12-18T22:58:16Z boot 3 via write [serial.1]: reboot: HANG | trigger 22:53:39 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T22:58:16Z boot 3: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:02:49Z boot 4 via reboot [serial.1]: reboot: HANG | trigger 22:58:17 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:02:49Z boot 4: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:07:18Z boot 5 via guest [serial.1]: guest: HANG | trigger 23:02:50 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:07:19Z boot 5: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:12:17Z boot 6 via write [serial.1]: reboot: HANG | trigger 23:07:45 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:12:18Z boot 6: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:16:45Z boot 7 via reboot [serial.1]: reboot: HANG | trigger 23:12:18 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:16:46Z boot 7: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:21:15Z boot 8 via guest [serial.1]: guest: HANG | trigger 23:16:47 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:21:15Z boot 8: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:26:19Z boot 9 via write [serial.1]: reboot: HANG | trigger 23:21:42 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:26:19Z boot 9: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:30:52Z boot 10 via reboot [serial.1]: reboot: HANG | trigger 23:26:20 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:30:52Z boot 10: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:35:21Z boot 11 via guest [serial.1]: guest: HANG | trigger 23:30:53 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:35:22Z boot 11: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:40:25Z boot 12 via write [serial.1]: reboot: HANG | trigger 23:35:49 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:40:26Z boot 12: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:44:59Z boot 13 via reboot [serial.1]: reboot: HANG | trigger 23:40:27 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:44:59Z boot 13: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:49:28Z boot 14 via guest [serial.1]: guest: HANG | trigger 23:45:00 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:49:29Z boot 14: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:54:27Z boot 15 via write [serial.1]: reboot: HANG | trigger 23:49:55 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:54:28Z boot 15: console quiet but SSM Online after the trigger -- good
+2026-12-18T23:59:05Z boot 16 via reboot [serial.1]: reboot: HANG | trigger 23:54:28 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-18T23:59:06Z boot 16: console quiet but SSM Online after the trigger -- good
+2026-12-19T00:03:40Z boot 17 via guest [serial.1]: guest: HANG | trigger 23:59:07 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-19T00:03:40Z boot 17: console quiet but SSM Online after the trigger -- good
+2026-12-19T00:08:43Z boot 18 via write [serial.1]: reboot: HANG | trigger 00:04:07 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-19T00:08:44Z boot 18: console quiet but SSM Online after the trigger -- good
+2026-12-19T00:13:17Z boot 19 via reboot [serial.1]: reboot: HANG | trigger 00:08:45 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-19T00:13:17Z boot 19: console quiet but SSM Online after the trigger -- good
+2026-12-19T00:17:46Z boot 20 via guest [serial.1]: guest: HANG | trigger 00:13:18 (local) | ssm - | login - | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture full
+2026-12-19T00:17:47Z boot 20: console quiet but SSM Online after the trigger -- good
+2026-12-19T00:17:50Z done (20 boots)

@@ -1,0 +1,10 @@
+loader 22:33:38  home/config-consistent 22:37:52 (uptime 395933822 us)  first-login-script 22:37:54  page_run_fail 1634  usb_disk_fail 1079
+loader 22:42:14  home/config-consistent 22:46:28 (uptime 0 us)  first-login-script 22:46:30  page_run_fail 1634  usb_disk_fail 1079
+loader 22:51:21  home/config-consistent 22:55:36 (uptime 0 us)  first-login-script 22:55:38  page_run_fail 1634  usb_disk_fail 1079
+loader 23:00:06  home/config-consistent 23:04:20 (uptime 0 us)  first-login-script 23:04:22  page_run_fail 1634  usb_disk_fail 1079
+loader 23:08:52  home/config-consistent 23:13:07 (uptime 395206734 us)  first-login-script 23:13:09  page_run_fail 1634  usb_disk_fail 1079
+loader 23:17:58  home/config-consistent 23:22:12 (uptime 394513818 us)  first-login-script 23:22:14  page_run_fail 1634  usb_disk_fail 1079
+loader 23:26:43  home/config-consistent 23:30:58 (uptime 395509294 us)  first-login-script 23:31:00  page_run_fail 1634  usb_disk_fail 1079
+loader 23:35:12  home/config-consistent 23:39:27 (uptime 0 us)  first-login-script 23:39:29  page_run_fail 1634  usb_disk_fail 1079
+loader 23:44:14  home/config-consistent 23:48:29 (uptime 394262958 us)  first-login-script 23:48:30  page_run_fail 1634  usb_disk_fail 1079
+loader 23:53:01  home/config-consistent 23:57:15 (uptime 0 us)  first-login-script 23:57:18  page_run_fail 1634  usb_disk_fail 1079

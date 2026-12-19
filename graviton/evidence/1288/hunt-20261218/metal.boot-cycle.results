@@ -1,0 +1,20 @@
+22:38:06 i-0b347f34ddf4bfd80 boot 1 via reboot: good | trigger 22:29:22 (local) | ssm Online@22:37:56 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+22:38:06 i-0b347f34ddf4bfd80 done
+22:46:41 i-0b347f34ddf4bfd80 boot 1 via guest: good | trigger 22:38:06 (local) | ssm Online@22:46:32 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+22:46:41 i-0b347f34ddf4bfd80 done
+22:55:50 i-0b347f34ddf4bfd80 boot 1 via reboot: good | trigger 22:47:07 (local) | ssm Online@22:55:39 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+22:55:50 i-0b347f34ddf4bfd80 done
+23:04:35 i-0b347f34ddf4bfd80 boot 1 via reboot: good | trigger 22:55:51 (local) | ssm Online@23:04:24 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+23:04:35 i-0b347f34ddf4bfd80 done
+23:13:20 i-0b347f34ddf4bfd80 boot 1 via guest: good | trigger 23:04:35 (local) | ssm Online@23:13:11 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+23:13:20 i-0b347f34ddf4bfd80 done
+23:22:20 i-0b347f34ddf4bfd80 boot 1 via reboot: good | trigger 23:13:47 (local) | ssm Online@23:22:16 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+23:22:20 i-0b347f34ddf4bfd80 done
+23:31:04 i-0b347f34ddf4bfd80 boot 1 via reboot: good | trigger 23:22:20 (local) | ssm Online@23:31:01 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+23:31:04 i-0b347f34ddf4bfd80 done
+23:39:40 i-0b347f34ddf4bfd80 boot 1 via guest: good | trigger 23:31:05 (local) | ssm Online@23:39:31 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+23:39:40 i-0b347f34ddf4bfd80 done
+23:48:40 i-0b347f34ddf4bfd80 boot 1 via reboot: good | trigger 23:40:07 (local) | ssm Online@23:48:32 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+23:48:40 i-0b347f34ddf4bfd80 done
+23:57:24 i-0b347f34ddf4bfd80 boot 1 via reboot: good | trigger 23:48:41 (local) | ssm Online@23:57:20 | login yes | boot-to-app_server n/a | rwp-lines 0 | guard-lines 0 | capture partial: no loader banner, console attached before trigger
+23:57:24 i-0b347f34ddf4bfd80 done

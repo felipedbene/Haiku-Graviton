@@ -1,0 +1,72 @@
+#!/bin/bash
+#
+# hunt1288-nocap -- the #1288 reboot loop WITHOUT a live serial session.
+#
+# Usage: hunt1288-nocap INSTANCE-ID DIR BOOTS PATTERN   (PATTERN: reboot | write)
+#
+# A live EC2 serial session slows a c9g.metal-48xl boot from about 150 s to
+# about 400 s of kernel uptime at package_daemon (the console flood of the
+# usb_disk/PMA retry lines is paced by the session), which changes the timing
+# the hang was seen under (the 12-18 hang and its bake had no live session).
+# So this loop only polls SSM after each trigger; a boot is good when SSM
+# pings from it within 12 minutes. When it does not, get-console-output is
+# saved, then haiku-kdl-continue (KDLC_ENTER=1) enters KDL and dumps teams,
+# lock holders and every thread's stack, and the box is force-stopped and
+# started.
+#
+set -u
+export AWS_REGION=us-east-2
+D=$(cd -- "$(dirname -- "$0")" && pwd)
+[ $# -eq 4 ] || { sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
+I=$1; DIR=$2; N=$3; PAT=$4
+mkdir -p "$DIR"; LOG=$DIR/hunt.log
+log() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
+ping_after() {	# SSM Online with a ping later than epoch $1, waiting up to $2 s
+	local t=$(( $(date +%s) + $2 )) lp
+	while [ "$(date +%s)" -lt "$t" ]; do
+		lp=$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$I" \
+			--query 'InstanceInformationList[0].[PingStatus,LastPingDateTime]' --output text 2>/dev/null)
+		if [ "${lp%%[[:space:]]*}" = Online ]; then
+			e=$(date -d "${lp##*[[:space:]]}" +%s 2>/dev/null || echo 0)
+			[ "$e" -gt "$1" ] && { echo $((e - $1)); return 0; }
+		fi
+		sleep 10
+	done
+	return 1
+}
+IFS=, read -ra P <<< "$PAT"
+for k in $(seq 1 "$N"); do
+	how=${P[$(( (k - 1) % ${#P[@]} ))]}
+	if [ "$how" = write ]; then
+		"$D/ssm-run" "$I" -q -t 600 > "$DIR/write.$k.log" 2>&1 <<-'EOF'
+		for i in 1 2 3 4; do dd if=/dev/zero of=/boot/home/w1288.$i bs=1048576 count=512 2>&1 | tail -n 1; done
+		sync; echo WROTE
+		EOF
+		grep -q WROTE "$DIR/write.$k.log" || log "boot $k: write step failed"
+	fi
+	sleep 20	# let the old boot's last ping go by
+	t0=$(date +%s)
+	aws ec2 reboot-instances --instance-ids "$I"
+	if s=$(ping_after "$t0" 720); then
+		aws ec2 get-console-output --instance-id "$I" --latest --output text > "$DIR/boot$k.console.txt" 2>&1
+		se=$(grep -c "SetupEnvironment" "$DIR/boot$k.console.txt")
+		log "boot $k via $how: good, SSM +${s}s, SetupEnvironment lines in console: $se"
+		continue
+	fi
+	log "boot $k via $how: NO SSM in 720 s -- capturing"
+	for n in 1 2 3; do
+		aws ec2 get-console-output --instance-id "$I" --latest --output text > "$DIR/hang$k.console.$n.txt" 2>&1
+		[ $n -lt 3 ] && sleep 45
+	done
+	KDLC_ENTER=1 timeout 2000 "$D/haiku-kdl-continue" "$I" "$DIR/hang$k.kdl.txt" 1800 \
+		"teams;STACKS;ALLBT" >/dev/null 2>&1
+	log "boot $k: kdl capture done ($(wc -l < "$DIR/hang$k.kdl.txt") lines)"
+	aws ec2 get-console-output --instance-id "$I" --latest --output text > "$DIR/hang$k.console.after-kdl.txt" 2>&1
+	aws ec2 stop-instances --instance-ids "$I" --force >/dev/null
+	until [ "$(aws ec2 describe-instances --instance-ids "$I" \
+		--query 'Reservations[0].Instances[0].State.Name' --output text)" = stopped ]; do sleep 10; done
+	t0=$(date +%s); aws ec2 start-instances --instance-ids "$I" >/dev/null
+	if s=$(ping_after "$t0" 720); then log "recovery stop/start: good, SSM +${s}s"
+	else log "recovery failed"; exit 1; fi
+done
+log "done ($N boots)"
