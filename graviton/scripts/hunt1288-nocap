@@ -1,0 +1,139 @@
+#!/bin/bash
+#
+# hunt1288-nocap -- the #1288 reboot loop WITHOUT a live serial session.
+#
+# Usage: hunt1288-nocap INSTANCE-ID DIR BOOTS PATTERN   (PATTERN: reboot | write | guest)
+#
+#   guest = in-guest `sync; shutdown -r` over SSH (EICE), the path that does
+#           not assert the ACPI power button; if SSH fails the boot is logged
+#           as guest-FAILED and the loop falls back to reboot-instances.
+# Env: HUNT_WAIT (default 720) seconds without an SSM ping before a boot
+#      counts as hung. HUNT_DEADLINE (epoch): start no new boot within
+#      15 min of it.
+#      HUNT_EXPECT=trunk|fix (optional): checks each boot's stack-unload
+#      count (below) against the kernel under test and logs MISMATCH if
+#      trunk shows 0 or the fix shows any.
+#      Every good boot is confirmed new by its team id:
+#      the SSM shell's $$ just before the trigger must be larger than the one
+#      after (system_time is no proof on metal: the counter is not reset).
+#
+# A live EC2 serial session slows a c9g.metal-48xl boot from about 150 s to
+# about 400 s of kernel uptime at package_daemon (the console flood of the
+# usb_disk/PMA retry lines is paced by the session), which changes the timing
+# the hang was seen under (the 12-18 hang and its bake had no live session).
+# So this loop only polls SSM after each trigger; a boot is good when SSM
+# pings from it within 12 minutes. When it does not, get-console-output is
+# saved, then haiku-kdl-continue (KDLC_ENTER=1) enters KDL and dumps teams,
+# lock holders and every thread's stack, and the box is force-stopped and
+# started.
+#
+# Every boot's record also carries the network stack's load count from the
+# console (#1288). init_stack() -> init_device_interfaces() prints
+# "network/stack: rxdiag-1 receive drop attribution active" once per stack
+# load (src/add-ons/kernel/network/stack/device_interfaces.cpp:1302), so with
+# the stack still loaded at the end of the boot, loads - 1 is the number of
+# full stack unloads, each a window for the #1288 deadlock. A trunk KDEBUG
+# kernel loads it several times per boot (the 12-19 hang console: 9); a fixed
+# kernel must load it exactly once. Only lines after the boot's last
+# "Welcome to kernel debugger output!" are counted (get-console-output's
+# 64 KiB tail can still hold the previous boot); on metal the console flood
+# usually pushes that marker out of the tail, so the count is a lower bound
+# there. "unixunreg" (unregister_domain(<ptr>, 9, unix) lines) is informative
+# only: the unix domain module also unloads on its own when its last socket
+# closes, so the fixed kernel can show one or two.
+#
+set -u
+export AWS_REGION=us-east-2
+D=$(cd -- "$(dirname -- "$0")" && pwd)
+[ $# -eq 4 ] || { sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
+I=$1; DIR=$2; N=$3; PAT=$4
+mkdir -p "$DIR"; LOG=$DIR/hunt.log
+log() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
+ping_after() {	# SSM Online with a ping later than epoch $1, waiting up to $2 s
+	local t=$(( $(date +%s) + $2 )) lp
+	while [ "$(date +%s)" -lt "$t" ]; do
+		lp=$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$I" \
+			--query 'InstanceInformationList[0].[PingStatus,LastPingDateTime]' --output text 2>/dev/null)
+		if [ "${lp%%[[:space:]]*}" = Online ]; then
+			e=$(date -d "${lp##*[[:space:]]}" +%s 2>/dev/null || echo 0)
+			[ "$e" -gt "$1" ] && { echo $((e - $1)); return 0; }
+		fi
+		sleep 10
+	done
+	return 1
+}
+unloads() {	# "loads=L unixunreg=U[ MISMATCH...]" for console file $1
+	local from l u m=""
+	from=$(grep -n 'Welcome to kernel debugger output' "$1" | tail -n 1 | cut -d: -f1)
+	from=${from:-1}
+	l=$(tail -n +"$from" "$1" | grep -c 'rxdiag-1 receive drop attribution active')
+	u=$(tail -n +"$from" "$1" | grep -c 'unregister_domain(.*, 9, unix)')
+	case "${HUNT_EXPECT:-}" in
+	trunk) [ "$l" -gt 1 ] || m=" MISMATCH(trunk kernel shows no reload in the tail)" ;;
+	fix) if [ "$l" -gt 1 ]; then m=" MISMATCH(fixed kernel reloaded the stack)"
+		elif [ "$l" -eq 0 ]; then m=" (load line not in the console tail)"; fi ;;
+	esac
+	[ "$from" -gt 1 ] && m="$m (counted from line $from)"
+	echo "loads=$l unixunreg=$u$m"
+}
+IFS=, read -ra P <<< "$PAT"
+done=0
+for k in $(seq 1 "$N"); do
+	# HUNT_DEADLINE (epoch): start no new boot within 15 min of it.
+	if [ -n "${HUNT_DEADLINE:-}" ] && [ $(( $(date +%s) + 900 )) -gt "$HUNT_DEADLINE" ]; then
+		log "deadline: stopping before boot $k"; break
+	fi
+	done=$k
+	how=${P[$(( (k - 1) % ${#P[@]} ))]}
+	if [ "$how" = write ]; then
+		"$D/ssm-run" "$I" -q -t 600 > "$DIR/write.$k.log" 2>&1 <<-'EOF'
+		for i in 1 2 3 4; do dd if=/dev/zero of=/boot/home/w1288.$i bs=1048576 count=512 2>&1 | tail -n 1; done
+		sync; echo WROTE
+		EOF
+		grep -q WROTE "$DIR/write.$k.log" || log "boot $k: write step failed"
+	fi
+	pre=$("$D/ssm-run" "$I" -q -t 60 <<< 'echo TID $$' 2>/dev/null | grep -o 'TID [0-9]*' | cut -d' ' -f2)
+	sleep 20	# let the old boot's last ping go by
+	t0=$(date +%s)
+	if [ "$how" = guest ]; then
+		timeout 60 "$D/haiku-ssh" -F /dev/null -o StrictHostKeyChecking=no \
+			-o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+			-o ProxyCommand="aws --region us-east-2 ec2-instance-connect open-tunnel --instance-id $I" \
+			"baron@$I" 'sync; shutdown -r' > "$DIR/guest.$k.log" 2>&1
+		sleep 40
+		if mid=$(timeout 60 "$D/ssm-run" "$I" -q -t 20 <<< 'echo TID $$' 2>/dev/null | grep -o 'TID [0-9]*' | cut -d' ' -f2) \
+				&& [ -n "$mid" ] && [ -n "$pre" ] && [ "$mid" -gt "$pre" ]; then
+			log "boot $k: guest-FAILED (old boot still answers 40 s after shutdown -r), using reboot-instances"
+			how=guest-FAILED; t0=$(date +%s); aws ec2 reboot-instances --instance-ids "$I"
+		fi
+	else
+		aws ec2 reboot-instances --instance-ids "$I"
+	fi
+	if s=$(ping_after "$((t0 + 60))" "${HUNT_WAIT:-720}"); then s=$((s + 60))
+		aws ec2 get-console-output --instance-id "$I" --latest --output text > "$DIR/boot$k.console.txt" 2>&1
+		se=$(grep -c "SetupEnvironment" "$DIR/boot$k.console.txt")
+		post=$("$D/ssm-run" "$I" -q -t 60 <<< 'echo TID $$' 2>/dev/null | grep -o 'TID [0-9]*' | cut -d' ' -f2)
+		new=new; [ -n "$pre" ] && [ -n "$post" ] && [ "$post" -ge "$pre" ] && new=OLD-BOOT
+		[ -z "$pre" ] || [ -z "$post" ] && new="unchecked(pre=${pre:-?} post=${post:-?})"
+		log "boot $k via $how: good, SSM +${s}s, shell team $pre -> $post ($new), SetupEnvironment lines in console: $se, stack $(unloads "$DIR/boot$k.console.txt")"
+		[ $new = OLD-BOOT ] && log "boot $k via $how: trigger did not reboot the box"
+		continue
+	fi
+	log "boot $k via $how: NO SSM in ${HUNT_WAIT:-720} s -- capturing"
+	for n in 1 2 3; do
+		aws ec2 get-console-output --instance-id "$I" --latest --output text > "$DIR/hang$k.console.$n.txt" 2>&1
+		[ $n -lt 3 ] && sleep 45
+	done
+	KDLC_ENTER=1 timeout 2000 "$D/haiku-kdl-continue" "$I" "$DIR/hang$k.kdl.txt" 1800 \
+		"teams;STACKS;ALLBT" >/dev/null 2>&1
+	log "boot $k: hang console stack $(unloads "$DIR/hang$k.console.3.txt")"
+	log "boot $k: kdl capture done ($(wc -l < "$DIR/hang$k.kdl.txt") lines)"
+	aws ec2 get-console-output --instance-id "$I" --latest --output text > "$DIR/hang$k.console.after-kdl.txt" 2>&1
+	aws ec2 stop-instances --instance-ids "$I" --force >/dev/null
+	until [ "$(aws ec2 describe-instances --instance-ids "$I" \
+		--query 'Reservations[0].Instances[0].State.Name' --output text)" = stopped ]; do sleep 10; done
+	t0=$(date +%s); aws ec2 start-instances --instance-ids "$I" >/dev/null
+	if s=$(ping_after "$t0" 720); then log "recovery stop/start: good, SSM +${s}s"
+	else log "recovery failed"; exit 1; fi
+done
+log "done ($done of $N boots)"

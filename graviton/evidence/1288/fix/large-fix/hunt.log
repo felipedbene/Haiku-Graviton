@@ -1,0 +1,6 @@
+2026-12-19T04:38:35Z boot 1 via reboot: good, SSM +131s, shell team 437 -> 313 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1 (counted from line 541)
+2026-12-19T04:41:41Z boot 2 via guest: good, SSM +139s, shell team 331 -> 331 (OLD-BOOT), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1 (counted from line 541)
+2026-12-19T04:41:41Z boot 2 via guest: trigger did not reboot the box
+2026-12-19T04:44:38Z boot 3 via reboot: good, SSM +137s, shell team 350 -> 311 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1 (counted from line 538)
+2026-12-19T04:46:30Z boot 4 via guest: good, SSM +70s, shell team 330 -> 320 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1 (counted from line 541)
+2026-12-19T04:46:30Z done (4 of 4 boots)

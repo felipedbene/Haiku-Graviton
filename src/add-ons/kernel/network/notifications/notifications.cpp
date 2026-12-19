@@ -29,8 +29,6 @@ public:
 
 protected:
 	virtual	void				LastReferenceReleased();
-	virtual	void				FirstAdded();
-	virtual	void				LastRemoved();
 };
 
 
@@ -69,24 +67,6 @@ void
 NetNotificationService::LastReferenceReleased()
 {
 	// don't delete us here
-}
-
-
-void
-NetNotificationService::FirstAdded()
-{
-	// The reference counting doesn't work for us, as we'll have to
-	// ensure our module stays loaded.
-	module_info* dummy;
-	get_module(NET_NOTIFICATIONS_MODULE_NAME, &dummy);
-}
-
-
-void
-NetNotificationService::LastRemoved()
-{
-	// Give up the reference _AddListener()
-	put_module(NET_NOTIFICATIONS_MODULE_NAME);
 }
 
 
@@ -144,6 +124,10 @@ notifications_std_ops(int32 op, ...)
 			return B_OK;
 		}
 		case B_MODULE_UNINIT:
+			// Unreachable: the module is B_KEEP_LOADED (#1288), and
+			// put_module() panics before an uninit if its count ever reached
+			// 0 (module.cpp). Kept as the inverse of B_MODULE_INIT; the
+			// upstream TODO below describes this dead path.
 			TRACE("uninit\n");
 
 			unregister_generic_syscall(NET_NOTIFICATIONS_SYSCALLS, 1);
@@ -169,7 +153,16 @@ notifications_std_ops(int32 op, ...)
 net_notifications_module_info sNotificationsModule = {
 	{
 		NET_NOTIFICATIONS_MODULE_NAME,
-		0,
+		B_KEEP_LOADED,
+			// The listeners must outlive the stack, and the module must never
+			// be uninitialized: its uninit waits in
+			// unregister_generic_syscall() for callers of our syscall, and
+			// it runs under the module lock. Listeners used to pin the module
+			// with get_module() in FirstAdded(), under the service lock and
+			// from inside that syscall, which closed a lock cycle with any
+			// put_module() that reached the uninit (#1288). The old
+			// LastRemoved() put_module() could also run the uninit from
+			// inside the syscall, waiting for itself.
 		notifications_std_ops
 	},
 
