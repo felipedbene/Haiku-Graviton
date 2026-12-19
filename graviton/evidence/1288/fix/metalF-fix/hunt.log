@@ -1,0 +1,23 @@
+2026-12-19T04:40:42Z boot 1 via reboot: good, SSM +261s, shell team 838 -> 553 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T04:46:07Z boot 2 via reboot: good, SSM +280s, shell team 679 -> 611 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T04:51:33Z boot 3 via reboot: good, SSM +277s, shell team 675 -> 613 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T04:57:34Z boot 4 via reboot: good, SSM +261s, shell team 677 ->  (unchecked(pre=677 post=?)), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:02:38Z boot 5 via reboot: good, SSM +263s, shell team 624 -> 553 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:07:43Z boot 6 via reboot: good, SSM +258s, shell team 678 -> 613 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:13:40Z boot 7 via reboot: good, SSM +314s, shell team 678 -> 554 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:18:45Z boot 8 via reboot: good, SSM +264s, shell team 764 -> 613 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:24:11Z boot 9 via reboot: good, SSM +277s, shell team 677 -> 615 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:29:25Z boot 10 via reboot: good, SSM +274s, shell team 679 -> 554 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:34:40Z boot 11 via reboot: good, SSM +273s, shell team 678 -> 553 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:39:44Z boot 12 via reboot: good, SSM +257s, shell team 677 -> 614 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:44:59Z boot 13 via reboot: good, SSM +270s, shell team 679 -> 617 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:50:04Z boot 14 via reboot: good, SSM +256s, shell team 682 -> 612 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:55:29Z boot 15 via reboot: good, SSM +277s, shell team 676 -> 612 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:00:44Z boot 16 via reboot: good, SSM +274s, shell team 676 -> 554 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:06:10Z boot 17 via reboot: good, SSM +283s, shell team 679 -> 553 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:11:25Z boot 18 via reboot: good, SSM +265s, shell team 678 -> 611 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:16:39Z boot 19 via reboot: good, SSM +271s, shell team 675 -> 557 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:21:44Z boot 20 via reboot: good, SSM +257s, shell team 682 -> 614 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:26:58Z boot 21 via reboot: good, SSM +273s, shell team 677 -> 555 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:26:58Z deadline: stopping before boot 22
+2026-12-19T06:26:58Z done (21 of 60 boots)

@@ -1,0 +1,75 @@
+== kernel
+e5de95502fbc27b2ab7be24b5ef212186fab8a04d50ee925cba3195de9e2c654  /boot/system/kernel_arm64
+e950f28f44c6f635c3048c6e77e7da2fc3a847c6b5de8702d39497b9c59cf90d  /boot/system/add-ons/kernel/network/notifications
+Haiku ip-10-129-10-231.us-east-2.comp R1~beta6+development hrev59996 Dec 19 2026 04:09:56 arm64 other Haiku
+== uptime
+== ifconfig
+sh: line 2: uptime: command not found
+loop	Hardware type: Local Loopback, Address: none
+	inet addr: 127.0.0.1, Mask: 255.0.0.0
+	inet6 addr: ::1, Prefix Length: 128
+	MTU: 65536, Metric: 0, up loopback link
+	Receive: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Transmit: 0 packets, 0 errors, 0 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+/dev/net/ena/0
+	Hardware type: Ethernet, Address: 06:ff:c3:6b:70:99
+	Media type: Auto-select
+	inet addr: 10.129.10.231, Bcast: 10.129.11.255, Mask: 255.255.252.0
+	MTU: 9001, Metric: 0, up broadcast link auto-configured
+	Receive: 760 packets, 0 errors, 221970 bytes, 0 mcasts, 0 dropped
+	Transmit: 943 packets, 0 errors, 189558 bytes, 0 mcasts, 0 dropped
+	Collisions: 0
+
+== route
+IPv4 routing table:
+    Destination         Netmask         Gateway Flags  Interface
+      127.0.0.1               -               - --HL-- loop
+  10.129.10.231               -               - --HL-- /dev/net/ena/0
+     10.129.8.0   255.255.252.0               - ------ /dev/net/ena/0
+      127.0.0.0       255.0.0.0               - ------ loop
+        0.0.0.0         0.0.0.0      10.129.8.1 D----- /dev/net/ena/0
+
+IPv6 routing table:
+                            Destination                                     Gateway Flags  Interface
+                                    ::1                                           - --HL-- loop
+                                    ::1/128                                       - ------ loop
+
+== dhcp (syslog)
+DAEMON 'DHCP':   gateway: 10.129.8.1
+DAEMON 'DHCP':   nameserver[0]: 10.129.0.2
+DAEMON 'DHCP':   broadcast: 10.129.11.255
+DAEMON 'DHCP':   domain name: "us-east-2.compute.internal"
+DAEMON 'DHCP': /dev/net/ena/0: DHCP status = No error
+== dns/http
+curl-failed
+== ena
+sh: line 6: curl: command not found
+0
+7
+== checkfs
+	attr. dirs	39
+	indices		46
+
+	direct block runs		531 (1.62 GiB)
+	indirect block runs		21 (in 2 array blocks, 2.37 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+== netunload1288
+sh: line 9: which: command not found
+       50 nodes processed[1A
+      100 nodes processed[1A
+      150 nodes processed[1A
+      200 nodes processed[1A
+      250 nodes processed[1A
+      300 nodes processed[1A
+      350 nodes processed[1A
+      400 nodes processed[1A
+      450 nodes processed[1A
+      500 nodes processed[1A
+      550 nodes processed[1A
+        570 nodes checked,
+== http
+bash: line 1: python3: command not found
+== gcc
+bash: line 1: gcc: command not found

@@ -1,0 +1,77 @@
+t=1 sockets=445156 gone=4 errors=0 listeners=56671,54028,45891,45888
+t=2 sockets=891268 gone=4 errors=0 listeners=110065,107420,99284,99283
+t=3 sockets=1338380 gone=4 errors=0 listeners=168736,166089,157955,157957
+t=4 sockets=1784972 gone=4 errors=0 listeners=228185,225538,217407,217402
+t=5 sockets=2232015 gone=4 errors=0 listeners=286890,284242,276111,276108
+t=6 sockets=2678350 gone=4 errors=0 listeners=346163,343518,335382,335381
+t=7 sockets=3124991 gone=4 errors=0 listeners=404616,401971,393833,393831
+t=8 sockets=3571801 gone=4 errors=0 listeners=463006,460359,452222,452219
+t=9 sockets=4018800 gone=4 errors=0 listeners=522571,519923,511786,511782
+t=10 sockets=4465514 gone=4 errors=0 listeners=581927,579285,571147,571144
+t=11 sockets=4912275 gone=4 errors=0 listeners=641472,638827,630691,630689
+t=12 sockets=5359082 gone=4 errors=0 listeners=700302,697658,689521,689519
+t=13 sockets=5805750 gone=4 errors=0 listeners=759126,756478,748343,748338
+t=14 sockets=6252299 gone=4 errors=0 listeners=816241,813594,805459,805456
+t=15 sockets=6698435 gone=4 errors=0 listeners=873853,871204,863070,863069
+t=16 sockets=7145107 gone=4 errors=0 listeners=930895,928243,920111,920109
+t=17 sockets=7591985 gone=4 errors=0 listeners=987295,984644,976513,976512
+t=18 sockets=8038678 gone=4 errors=0 listeners=1043813,1041161,1033032,1033031
+t=19 sockets=8485594 gone=4 errors=0 listeners=1100896,1098242,1090115,1090116
+t=20 sockets=8932520 gone=4 errors=0 listeners=1157261,1154614,1146486,1146486
+t=21 sockets=9379250 gone=4 errors=0 listeners=1215881,1213233,1205103,1205106
+t=22 sockets=9826051 gone=4 errors=0 listeners=1274529,1271881,1263752,1263755
+t=23 sockets=10272719 gone=4 errors=0 listeners=1332324,1329675,1321545,1321549
+t=24 sockets=10719442 gone=4 errors=0 listeners=1391304,1388659,1380527,1380531
+t=25 sockets=11165656 gone=4 errors=0 listeners=1449802,1447161,1439026,1439032
+t=26 sockets=11612227 gone=4 errors=0 listeners=1509110,1506467,1498333,1498339
+t=27 sockets=12058994 gone=4 errors=0 listeners=1567533,1564893,1556758,1556766
+t=28 sockets=12505683 gone=4 errors=0 listeners=1626760,1624117,1615982,1615989
+t=29 sockets=12952555 gone=4 errors=0 listeners=1685719,1683078,1674945,1674950
+t=30 sockets=13399186 gone=4 errors=0 listeners=1744914,1742273,1734142,1734143
+t=31 sockets=13845747 gone=4 errors=0 listeners=1804264,1801621,1793489,1793492
+t=32 sockets=14293091 gone=4 errors=0 listeners=1861908,1859268,1851132,1851139
+t=33 sockets=14738814 gone=4 errors=0 listeners=1918979,1916338,1908207,1908210
+t=34 sockets=15184874 gone=4 errors=0 listeners=1977383,1974742,1966612,1966615
+t=35 sockets=15630681 gone=4 errors=0 listeners=2035548,2032905,2024778,2024781
+t=36 sockets=16076594 gone=4 errors=0 listeners=2093958,2091316,2083184,2083189
+t=37 sockets=16522572 gone=4 errors=0 listeners=2153893,2151254,2143118,2143125
+t=38 sockets=16968279 gone=4 errors=0 listeners=2213140,2210498,2202365,2202370
+t=39 sockets=17414332 gone=4 errors=0 listeners=2273107,2270464,2262332,2262338
+t=40 sockets=17860275 gone=4 errors=0 listeners=2333587,2330945,2322812,2322818
+t=41 sockets=18306614 gone=4 errors=0 listeners=2394514,2391874,2383739,2383743
+t=42 sockets=18752790 gone=4 errors=0 listeners=2454985,2452345,2444211,2444215
+t=43 sockets=19198959 gone=4 errors=0 listeners=2516256,2513620,2505482,2505489
+t=44 sockets=19645224 gone=4 errors=0 listeners=2576412,2573775,2565639,2565644
+t=45 sockets=20091386 gone=4 errors=0 listeners=2636447,2633811,2625674,2625677
+t=46 sockets=20537613 gone=4 errors=0 listeners=2697749,2695112,2686976,2686980
+t=47 sockets=20983789 gone=4 errors=0 listeners=2758793,2756159,2748021,2748024
+t=48 sockets=21429962 gone=4 errors=0 listeners=2819429,2816796,2808659,2808660
+t=49 sockets=21875739 gone=4 errors=0 listeners=2878021,2875388,2867252,2867252
+t=50 sockets=22321812 gone=4 errors=0 listeners=2937459,2934826,2926687,2926690
+t=51 sockets=22767792 gone=4 errors=0 listeners=2997780,2995145,2987010,2987011
+t=52 sockets=23214030 gone=4 errors=0 listeners=3057643,3055009,3046875,3046875
+t=53 sockets=23660255 gone=4 errors=0 listeners=3117434,3114799,3106665,3106667
+t=54 sockets=24106616 gone=4 errors=0 listeners=3178137,3175502,3167363,3167362
+t=55 sockets=24552097 gone=4 errors=0 listeners=3238772,3236139,3228002,3228002
+t=56 sockets=24998064 gone=4 errors=0 listeners=3297633,3294997,3286859,3286859
+t=57 sockets=25443935 gone=4 errors=0 listeners=3357755,3355117,3346977,3346981
+t=58 sockets=25889769 gone=4 errors=0 listeners=3417210,3414571,3406426,3406434
+t=59 sockets=26335275 gone=4 errors=0 listeners=3474736,3472095,3463951,3463957
+t=60 sockets=26781018 gone=4 errors=0 listeners=3532755,3530117,3521969,3521977
+RESULT GONE: the notifications syscall went missing 4 times in 60 s; the stack unloaded
+exit=3
+== checkfs summary
+        571 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	10048 blocks could be freed
+
+	files		211
+	directories	194
+	attributes	81
+	attr. dirs	39
+	indices		46
+
+	direct block runs		532 (1.62 GiB)
+	indirect block runs		21 (in 2 array blocks, 2.37 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)

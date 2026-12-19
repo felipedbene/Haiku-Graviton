@@ -1,0 +1,16 @@
+2026-12-19T05:22:26Z boot 1 via reboot: good, SSM +272s, shell team 682 -> 552 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:27:30Z boot 2 via reboot: good, SSM +256s, shell team 677 -> 615 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:32:45Z boot 3 via reboot: good, SSM +274s, shell team 680 -> 554 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:37:49Z boot 4 via reboot: good, SSM +261s, shell team 678 -> 551 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:43:16Z boot 5 via reboot: good, SSM +278s, shell team 677 -> 613 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:48:31Z boot 6 via reboot: good, SSM +275s, shell team 678 -> 551 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:53:57Z boot 7 via reboot: good, SSM +284s, shell team 676 -> 557 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T05:59:11Z boot 8 via reboot: good, SSM +268s, shell team 682 -> 615 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:05:08Z boot 9 via reboot: good, SSM +312s, shell team 679 -> 611 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:10:13Z boot 10 via reboot: good, SSM +257s, shell team 676 -> 703 (OLD-BOOT), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:10:13Z boot 10 via reboot: trigger did not reboot the box
+2026-12-19T06:15:38Z boot 11 via reboot: good, SSM +275s, shell team 768 -> 612 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:20:54Z boot 12 via reboot: good, SSM +273s, shell team 677 -> 552 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:26:19Z boot 13 via reboot: good, SSM +282s, shell team 677 -> 554 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T06:26:19Z deadline: stopping before boot 14
+2026-12-19T06:26:19Z done (13 of 60 boots)
