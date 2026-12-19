@@ -127,3 +127,78 @@ scroll captures above (same page/window), and additionally run the text workload
 is not regressed, plus a mid-scroll `rdcapture` connect to confirm it still receives a
 correct full frame. Expected: scroll `RP_DRAW_BITMAP` plain B/notch drops materially
 (the coalesced repairs removed), text and connect-correctness unchanged.
+
+---
+
+## A/B COMPLETED — stock vs fixed app_server (2026-12-19, box i-0b67712c5e37862de)
+
+The A/B was completed on a fresh builder box (`c9g.8xlarge`, builder AMI
+`ami-08d98825dd913c94c`, us-east-2). `app_server` rebuilt from this branch
+(`jam -q -j32 app_server`, EXIT=0) is byte-identical to the earlier build
+(sha256 `7826c391…5864e5`); stock packaged `app_server` is `627723…24ed`. The fixed
+binary was installed via the launch override
+(`/boot/system/non-packaged/servers/app_server` + a user `launch` service pointing at it)
+and the box was **rebooted from the AWS control plane** (`aws ec2 reboot-instances`),
+which the prior in-guest `shutdown`/`reboot` could not achieve. After reboot
+`listimage` confirmed the running image was `/boot/system/non-packaged/servers/app_server`
+(sha `7826c391…`), and the remote listener was up on `:10900`.
+
+### Method (identical to `622-gate.md`, so numbers are gate-comparable)
+
+ladybird `2026.51.1-2` from the live repo (carries the #622/622b paint-side fix, refine
+ON — the published default), the **danluu gate page**, window `1200×760`, `rdcapture --zstd`,
+metric = `global_op_bytes["RP_DRAW_BITMAP"]` (plain) idle-subtracted, `÷30` notches / `÷88`
+keys. The idle keyframe reproduced the gate's deterministic value **exactly**
+(`2,343,332 B`), confirming page+geometry+method match. Typing uses a focused-textarea page
+(`typing.html`).
+
+### Result
+
+| workload | metric | STOCK `627723…` | FIXED `7826c391…` | #1311 gate |
+|---|---|---:|---:|---:|
+| idle (danluu) | RP_DRAW_BITMAP B | 2,343,332 | 2,343,332 | — |
+| scroll run 1 | RP_DRAW_BITMAP B | 14,214,102 | 14,217,196 | — |
+| scroll run 2 | RP_DRAW_BITMAP B | 14,079,522 | 14,059,286 | — |
+| **scroll** | **B / notch** (idle-sub, mean of 2) | **393,449** | **393,163** | ≤ 302,422 |
+| scroll | RP_DRAW_BITMAP ops | 679 | 692 | — |
+| scroll | RP_COPY_RECT_NO_CLIPPING ops | 220 | 220 | — |
+| **typing** | **B / keystroke** (idle-sub) | **644** | **653** | ≤ ~958 |
+| mid-scroll joiner | full frame delivered | — | 2,565,178 B / 23 bitmap ops | full frame |
+
+### Verdict against the #1311 Done-when
+
+- **scroll ≤ 302,422 B/notch → FAIL.** Both stock and fixed sit at ~393 k B/notch (1.30×
+  over the gate). **The fix produces no reduction** (Δ = −0.07 %, inside run-to-run spread;
+  op counts 679 vs 692 are likewise unchanged).
+- **typing ≤ ~958 B/key → PASS**, and unchanged by the fix (644 → 653).
+- **no artifacts → PASS.** Scroll, typing and the mid-scroll joiner frames are clean (danluu
+  renders correctly, no ghosting/stale rows/corruption).
+- **mid-scroll joiner full frame → PASS.** A second `rdcapture` client connecting ~3 s into an
+  active scroll received a complete desktop repaint (2.57 MB, 23 `RP_DRAW_BITMAP`), i.e. the
+  connect/resync path (untouched by this change) still delivers a correct full frame.
+
+### What the numbers say about the fix
+
+Under the gate's own method the per-notch traffic is **~680 small incremental scroll bitmaps
+(~21 KB mean)** that ladybird's 2026.51.1 paint path emits and `app_server` forwards — not a
+storm of full-desktop keyframes. The flow-control-collapse→`_RepairIfOwed` path this change
+coalesces is **not the cost in this configuration**: a fast loopback `rdcapture` client drains
+the stream without driving the flow queue to its bound, so there are few/no collapse-repairs to
+defer, and stock≡fixed. The change is therefore **correctness-neutral but ineffective for the
+#1311 scroll gate as measured**. The diagnosis above (collapse-repairs add ~183 k B/notch) is
+**not confirmed by this A/B** — with the gate's fast client the extra-over-idle bytes are
+ladybird's incremental damage, which app_server cannot coalesce without a damage-aware
+compositor change. If the collapse path only engages under a congested/slow client, the gate
+method does not reproduce that congestion; either way the published gate method shows no
+improvement and scroll still fails.
+
+**Recommendation:** do not treat #1311 as fixed by this change. The remaining ~183 k B/notch
+gap is attributable to ladybird's coarse per-notch damage on the 2026.51.1 engine (the
+paint-side `ladybird-622.patch` floor noted in `622-gate.md`), not to app_server repair
+coalescing. Reducing it needs a damage-side change (coarse-band → row-level shrink on scroll)
+rather than the event-thread repair defer implemented here.
+
+Evidence (PNG + JSON) staged at
+`s3://haiku-graviton-668984504585-us-east-2/staging/haiku-1311/evidence/`
+(`stock-scroll.*`, `fixed-scroll.*`, `fixed-text.*`, `joiner-B-join.*`, idle baselines).
+Build box `i-0b67712c5e37862de` terminated.
