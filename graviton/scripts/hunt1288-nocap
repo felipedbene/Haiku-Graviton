@@ -2,7 +2,17 @@
 #
 # hunt1288-nocap -- the #1288 reboot loop WITHOUT a live serial session.
 #
-# Usage: hunt1288-nocap INSTANCE-ID DIR BOOTS PATTERN   (PATTERN: reboot | write)
+# Usage: hunt1288-nocap INSTANCE-ID DIR BOOTS PATTERN   (PATTERN: reboot | write | guest)
+#
+#   guest = in-guest `sync; shutdown -r` over SSH (EICE), the path that does
+#           not assert the ACPI power button; if SSH fails the boot is logged
+#           as guest-FAILED and the loop falls back to reboot-instances.
+# Env: HUNT_WAIT (default 720) seconds without an SSM ping before a boot
+#      counts as hung. HUNT_DEADLINE (epoch): start no new boot within
+#      15 min of it.
+#      Every good boot is confirmed new by its team id:
+#      the SSM shell's $$ just before the trigger must be larger than the one
+#      after (system_time is no proof on metal: the counter is not reset).
 #
 # A live EC2 serial session slows a c9g.metal-48xl boot from about 150 s to
 # about 400 s of kernel uptime at package_daemon (the console flood of the
@@ -35,7 +45,13 @@ ping_after() {	# SSM Online with a ping later than epoch $1, waiting up to $2 s
 	return 1
 }
 IFS=, read -ra P <<< "$PAT"
+done=0
 for k in $(seq 1 "$N"); do
+	# HUNT_DEADLINE (epoch): start no new boot within 15 min of it.
+	if [ -n "${HUNT_DEADLINE:-}" ] && [ $(( $(date +%s) + 900 )) -gt "$HUNT_DEADLINE" ]; then
+		log "deadline: stopping before boot $k"; break
+	fi
+	done=$k
 	how=${P[$(( (k - 1) % ${#P[@]} ))]}
 	if [ "$how" = write ]; then
 		"$D/ssm-run" "$I" -q -t 600 > "$DIR/write.$k.log" 2>&1 <<-'EOF'
@@ -44,16 +60,34 @@ for k in $(seq 1 "$N"); do
 		EOF
 		grep -q WROTE "$DIR/write.$k.log" || log "boot $k: write step failed"
 	fi
+	pre=$("$D/ssm-run" "$I" -q -t 60 <<< 'echo TID $$' 2>/dev/null | grep -o 'TID [0-9]*' | cut -d' ' -f2)
 	sleep 20	# let the old boot's last ping go by
 	t0=$(date +%s)
-	aws ec2 reboot-instances --instance-ids "$I"
-	if s=$(ping_after "$t0" 720); then
+	if [ "$how" = guest ]; then
+		timeout 60 "$D/haiku-ssh" -F /dev/null -o StrictHostKeyChecking=no \
+			-o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+			-o ProxyCommand="aws --region us-east-2 ec2-instance-connect open-tunnel --instance-id $I" \
+			"baron@$I" 'sync; shutdown -r' > "$DIR/guest.$k.log" 2>&1
+		sleep 40
+		if mid=$(timeout 60 "$D/ssm-run" "$I" -q -t 20 <<< 'echo TID $$' 2>/dev/null | grep -o 'TID [0-9]*' | cut -d' ' -f2) \
+				&& [ -n "$mid" ] && [ -n "$pre" ] && [ "$mid" -gt "$pre" ]; then
+			log "boot $k: guest-FAILED (old boot still answers 40 s after shutdown -r), using reboot-instances"
+			how=guest-FAILED; t0=$(date +%s); aws ec2 reboot-instances --instance-ids "$I"
+		fi
+	else
+		aws ec2 reboot-instances --instance-ids "$I"
+	fi
+	if s=$(ping_after "$((t0 + 60))" "${HUNT_WAIT:-720}"); then s=$((s + 60))
 		aws ec2 get-console-output --instance-id "$I" --latest --output text > "$DIR/boot$k.console.txt" 2>&1
 		se=$(grep -c "SetupEnvironment" "$DIR/boot$k.console.txt")
-		log "boot $k via $how: good, SSM +${s}s, SetupEnvironment lines in console: $se"
+		post=$("$D/ssm-run" "$I" -q -t 60 <<< 'echo TID $$' 2>/dev/null | grep -o 'TID [0-9]*' | cut -d' ' -f2)
+		new=new; [ -n "$pre" ] && [ -n "$post" ] && [ "$post" -ge "$pre" ] && new=OLD-BOOT
+		[ -z "$pre" ] || [ -z "$post" ] && new="unchecked(pre=${pre:-?} post=${post:-?})"
+		log "boot $k via $how: good, SSM +${s}s, shell team $pre -> $post ($new), SetupEnvironment lines in console: $se"
+		[ $new = OLD-BOOT ] && log "boot $k via $how: trigger did not reboot the box"
 		continue
 	fi
-	log "boot $k via $how: NO SSM in 720 s -- capturing"
+	log "boot $k via $how: NO SSM in ${HUNT_WAIT:-720} s -- capturing"
 	for n in 1 2 3; do
 		aws ec2 get-console-output --instance-id "$I" --latest --output text > "$DIR/hang$k.console.$n.txt" 2>&1
 		[ $n -lt 3 ] && sleep 45
@@ -69,4 +103,4 @@ for k in $(seq 1 "$N"); do
 	if s=$(ping_after "$t0" 720); then log "recovery stop/start: good, SSM +${s}s"
 	else log "recovery failed"; exit 1; fi
 done
-log "done ($N boots)"
+log "done ($done of $N boots)"

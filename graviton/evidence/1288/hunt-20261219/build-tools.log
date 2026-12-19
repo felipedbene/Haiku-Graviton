@@ -1,0 +1,10 @@
+## 2026-12-19T01:45Z built on builder-AMI box i-034f99dfda84efa64 (c9g.large, ami-08d98825dd913c94c, now terminated): cc -O2 -Wall -o <t> <t>.c -lpthread, sources from hunt/1288-boot-hang 992b9f497d; binaries byte-identical to bake-20261218b/20261218T2025Z_build-tools.log
+8508935778a9ae544648daa3e5e1f83fe618c971c8f5cfc344e625f16e80c8a9  cacherace1279.c
+29fb85c3bd3b97c52747d0ced18279fdd16781cbbdc8a62a6558d2e0f7721f55  pwjournal1303.c
+ace745deda9468f531c3cb44689565606c17d8f04b0c3895eb65ab48492d16aa  readgap1275.c
+ad3d9888db508fb5a99a560553b6e2d3eeabb7f9b46576f1811a0a08c5b24d86  wiredtrunc1282.c
+4f997e0fe121acca457a61050ceac97d0fce34f36d387fe7bb8cc33146ea21cb  pwjournal1303
+d7f53a3fcd08d840f4d71701489fc42c9711a5c753f923990b42a380983e4239  readgap1275
+f8a0491f201f3613d3476b4a27f89f1f64b417aa5c2ad9a6e573daf113508656  cacherace1279
+a440ba761c67612a1de0e7f5c626fe5d4052b91445bd0cadb259ba38e9f66f1a  wiredtrunc1282
+UPLOADED
