@@ -60,7 +60,7 @@ extern status_t _kern_generic_syscall(const char* subsystem, uint32 function,
 	void* buffer, size_t bufferSize);
 #	define NET_NOTIFICATIONS_SYSCALLS "network/notifications"
 #	define NET_NOTIFICATIONS_CONTROL_WATCHING 1
-#	define SYSCALL_INFO 0xffffffffUL	/* B_SYSCALL_INFO */
+#	define SYSCALL_INFO 0x80000000UL	/* B_SYSCALL_INFO, generic_syscall_defs.h:11 */
 struct net_notifications_control {
 	uint32	flags;
 	port_id	port;
