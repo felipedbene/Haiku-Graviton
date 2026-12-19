@@ -1,0 +1,3 @@
+2026-12-19T19:23:51Z boot 1 via reboot: good, SSM +270s, shell team 992 -> 553 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T19:28:55Z boot 2 via guest: good, SSM +259s, shell team 788 -> 553 (new), SetupEnvironment lines in console: 0, stack loads=1 unixunreg=1
+2026-12-19T19:28:55Z done (2 of 2 boots)

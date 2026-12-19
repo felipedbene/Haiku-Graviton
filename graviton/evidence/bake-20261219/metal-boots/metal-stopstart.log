@@ -1,0 +1,50 @@
+## stop-instances (graceful) to stopped: 273 s
+SSM-ANSWER +24s (fresh boot: /dev created +14s)
+SetupEnvironment-lines: 0
+## syslog: marker=line1082 loads=1 unixunreg=1 setupenv_timeout=0 panic=0 team=608
+== ulimit -Sn 1024 -Hn 8192
+== checkfs -c /boot (after the boot loop and stop/start, full output)
+       50 nodes processed[1A
+      100 nodes processed[1A
+      150 nodes processed[1A
+      200 nodes processed[1A
+      250 nodes processed[1A
+      300 nodes processed[1A
+      350 nodes processed[1A
+      400 nodes processed[1A
+      450 nodes processed[1A
+      500 nodes processed[1A
+      550 nodes processed[1A
+      600 nodes processed[1A
+      650 nodes processed[1A
+      700 nodes processed[1A
+      750 nodes processed[1A
+      800 nodes processed[1A
+      850 nodes processed[1A
+      900 nodes processed[1A
+      950 nodes processed[1A
+     1000 nodes processed[1A
+     1050 nodes processed[1A
+     1100 nodes processed[1A
+     1150 nodes processed[1A
+     1200 nodes processed[1A
+     1250 nodes processed[1A
+        1287 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+
+	files		624
+	directories	514
+	attributes	72
+	attr. dirs	33
+	indices		44
+
+	direct block runs		1090 (1.67 GiB)
+	indirect block runs		29 (in 1 array blocks, 3.43 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+== remote_broker / app_server
+/boot/system/servers/remote_broker -q                232        2    0    0 
+/boot/system/servers/app_server                      375       16    0    0 
+## console: rxdiag=0 app_server-crash=0 panic=0
+STOPSTART-DONE

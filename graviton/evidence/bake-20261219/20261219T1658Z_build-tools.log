@@ -1,0 +1,21 @@
+## 2026-12-19T16:58Z test tools built on builder-AMI box i-0d8e8119190c069f5 (c9g.large, ami-08d98825dd913c94c), terminated
+## cc -O2 -Wall -o <t> <t>.c -lpthread; g++ -O2 -Wall -o setsize1278 setsize1278.cpp -lbe; cc -O2 -Wall -Wextra -o netunload1288 netunload1288.c -lpthread -lnetwork (the header's command lacks -lnetwork: first link failed on socket())
+## sources (trunk fc89ec3168 graviton/scripts/; all but netunload1288.c unchanged since 96ffad01a1)
+8508935778a9ae544648daa3e5e1f83fe618c971c8f5cfc344e625f16e80c8a9  cacherace1279.c
+5015495b08a4573dfd1bae586ef3dd22da5ca6c01a2afa733a3be01d29c28d46  faulttrunc1287.c
+ebda7a71f59e6e8ae9ec1cd02dd8ab404e6507b508e0cf0d67a65aed5258ac84  netunload1288.c
+29fb85c3bd3b97c52747d0ced18279fdd16781cbbdc8a62a6558d2e0f7721f55  pwjournal1303.c
+ace745deda9468f531c3cb44689565606c17d8f04b0c3895eb65ab48492d16aa  readgap1275.c
+ad3d9888db508fb5a99a560553b6e2d3eeabb7f9b46576f1811a0a08c5b24d86  wiredtrunc1282.c
+ec6cde17eebece38014a624654a841d1a988c2640a81817f42c5c445878e9794  setsize1278.cpp
+3faf51aab5d58dc2c9e4ad264f5fe6a0b757aeff714ce2fdb30af4508f796296  fatmkdir1283.sh
+## binaries
+4f997e0fe121acca457a61050ceac97d0fce34f36d387fe7bb8cc33146ea21cb  pwjournal1303
+d7f53a3fcd08d840f4d71701489fc42c9711a5c753f923990b42a380983e4239  readgap1275
+f8a0491f201f3613d3476b4a27f89f1f64b417aa5c2ad9a6e573daf113508656  cacherace1279
+a440ba761c67612a1de0e7f5c626fe5d4052b91445bd0cadb259ba38e9f66f1a  wiredtrunc1282
+5a46595d931fa20c2fb54734685a3210feaef04da5b40b9bbce3a85c3223ddb0  faulttrunc1287
+5e0ab9ccc1e4e323297e0cc33618f08bbf3ff79777829d6bc36b4e7baa787d8c  setsize1278
+800e8f190e60af07d8cde0a1c22661d74cc93ede5037b69991547f9b755d0f69  netunload1288
+## the six older binaries are byte-identical to the 12-18 and 12-18b builds
+UPLOADED

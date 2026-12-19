@@ -1,0 +1,96 @@
+{
+    "PlatformDetails": "Linux/UNIX",
+    "UsageOperation": "RunInstances",
+    "BlockDeviceMappings": [
+        {
+            "Ebs": {
+                "DeleteOnTermination": true,
+                "SnapshotId": "snap-0b15cffcb3abdf557",
+                "VolumeSize": 20,
+                "VolumeType": "gp3",
+                "Encrypted": false
+            },
+            "DeviceName": "/dev/xvda"
+        }
+    ],
+    "Description": "DeBeOS (arm64) -- ARM-first OS descended from Haiku/BeOS; @minimum-mmc + OpenSSH, baked by CDK pipeline",
+    "EnaSupport": true,
+    "Hypervisor": "xen",
+    "Name": "haiku-oven-1797700979",
+    "RootDeviceName": "/dev/xvda",
+    "RootDeviceType": "ebs",
+    "Tags": [
+        {
+            "Key": "baked-by",
+            "Value": "cdk-pipeline"
+        },
+        {
+            "Key": "perf-mtu",
+            "Value": "9001"
+        },
+        {
+            "Key": "bake-path",
+            "Value": "native"
+        },
+        {
+            "Key": "Name",
+            "Value": "haiku-oven-1797700979"
+        },
+        {
+            "Key": "source-branch",
+            "Value": "unknown"
+        },
+        {
+            "Key": "perf-tx-mbps",
+            "Value": "5715.1"
+        },
+        {
+            "Key": "source-commit",
+            "Value": "fc89ec3168346250fac59ab4a5d2f19a7c495cd7"
+        },
+        {
+            "Key": "haiku-revision",
+            "Value": "hrev59996"
+        },
+        {
+            "Key": "oven",
+            "Value": "true"
+        },
+        {
+            "Key": "perf-gate",
+            "Value": "pass"
+        },
+        {
+            "Key": "candidate",
+            "Value": "true"
+        },
+        {
+            "Key": "debeos-revision",
+            "Value": "debeos-r70985-gfc89ec3168"
+        },
+        {
+            "Key": "perf-gate-at",
+            "Value": "2026-12-19T17:35:15Z"
+        },
+        {
+            "Key": "perf-rx-mbps",
+            "Value": "6227.4"
+        },
+        {
+            "Key": "project",
+            "Value": "haiku-graviton"
+        }
+    ],
+    "VirtualizationType": "hvm",
+    "BootMode": "uefi",
+    "DeregistrationProtection": "disabled",
+    "FreeTierEligible": true,
+    "ImageId": "ami-0cf70e1ff134ff1f6",
+    "ImageLocation": "668984504585/haiku-oven-1797700979",
+    "State": "available",
+    "OwnerId": "668984504585",
+    "CreationDate": "2026-12-19T17:31:16.000Z",
+    "Public": false,
+    "Architecture": "arm64",
+    "ImageType": "machine"
+}

@@ -1,0 +1,7 @@
+## metal-stopstart-boot i-091a0f32eb5dc6549 t0=2026-12-19T19:33:53Z
+19:33:56 +1s ec2=[pending	not-applicable	not-applicable] ssm=[None] cmd=[ ]
+19:34:03 +9s ec2=[running	initializing	initializing] ssm=[None] cmd=[ ]
+19:34:11 +16s ec2=[running	initializing	initializing] ssm=[None] cmd=[ ]
+19:34:23 +24s ec2=[running	initializing	initializing] ssm=[None] cmd=[Success devmtime=1797708847 now=1797708858 ]
+SSM-ANSWER +24s (fresh boot: /dev created +14s)
+SetupEnvironment-lines: 0

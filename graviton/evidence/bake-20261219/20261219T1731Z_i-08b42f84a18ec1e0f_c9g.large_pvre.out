@@ -1,0 +1,10 @@
+assoc:
+AccountGuardian-PvreInventoryCollectionDoc-DO-NOT-DELETE	Success	2026-12-19T17:32:41.155000+00:00	2 out of 2 plugins processed, 2 success, 0 failed, 0 timedout, 0 skipped. 
+EpoxyChronicleInstallationDocument	Success	2026-12-19T17:32:26.463000+00:00	None
+## 2026-12-19T17:34:43Z list-compliance-items Association
+## resource compliance summary
+AWS:Application entries 27
+[{'ApplicationType': 'Unspecified', 'Architecture': 'arm64', 'Epoch': '0', 'InstalledTime': '2026-12-19T17:05:21Z', 'Name': 'amazon_ssm_agent', 'PackageId': 'amazon_ssm_agent-3.3.3270.0-11-arm64.hpkg', 'Publisher': 'DeBeOS', 'Release': '11', 'Summary': 'AWS Systems Manager Agent (amazon-ssm-agent) for DeBeOS on Graviton', 'URL': 'https://github.com/aws/amazon-ssm-agent', 'Version': '3.3.3270.0'}]
+ControlCloudWatchAgentLinux Failed 1 CloudWatch Agent not installed.  Please install it using the AWS-ConfigureAWSPackage SSM Document. |  | ----------ERROR------- | failed to run commands: exit status 1
+ControlCloudWatchAgentWindows Success 0 Step execution skipped due to unsatisfied preconditions: '"StringEquals": [platformType, Windows]'. Step name: ControlCloudWatchAgentWindows
+ControlCloudWatchAgentMacOS Success 0 Step execution skipped due to unsatisfied preconditions: '"StringEquals": [platformType, MacOS]'. Step name: ControlCloudWatchAgentMacOS
