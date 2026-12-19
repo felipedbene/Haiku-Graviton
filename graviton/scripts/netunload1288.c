@@ -1,47 +1,45 @@
 /*
- * netunload1288 -- network stack unload vs. network notification listeners
- * (issue 1288).
+ * netunload1288 -- SMOKE TEST for the network notifications syscall after the
+ * #1288 fix. It does not reproduce #1288 and cannot tell trunk from the fix.
  *
- * On a KDEBUG kernel without the #1288 fix, closing the last socket in the
- * system unloads the network stack. The stack's uninit puts the
- * network/notifications module; when that drops its last reference, the
- * module's uninit waits in unregister_generic_syscall() for every caller of
- * the "network/notifications" generic syscall to leave, while put_module()
- * holds the module lock. A start_watching_network() caller inside that
- * syscall adds the first listener, and NetNotificationService::FirstAdded()
- * calls get_module() under the service lock: it waits for the module lock.
- * Neither side moves, and everything that next needs the module lock, the
- * "network" service lock or the "teams" notification lock (every process
- * exit) piles up behind them. That is the boot hang in #1288.
+ * #1288 (fixed by keeping the network stack loaded and the network/notifications
+ * module B_KEEP_LOADED): on a KDEBUG kernel, closing the last socket in the
+ * system unloaded the stack; the stack's uninit put network/notifications,
+ * whose uninit waited in unregister_generic_syscall() under the module lock
+ * for a start_watching_network() caller that was itself waiting for the
+ * module lock in NetNotificationService::FirstAdded().
+ *
+ * Why this cannot reach that race on a booted box: the "network" service
+ * keeps two listeners for the whole boot, launch_daemon's NetworkWatcher
+ * (src/servers/launch/NetworkWatcher.cpp:47) and net_server's
+ * AutoconfigLooper (src/servers/net/AutoconfigLooper.cpp:136). So the
+ * listener list is never empty, and the adds and removes here never run
+ * FirstAdded() or LastRemoved(). Daemons also keep sockets open, so the
+ * stack never unloads. The per-boot signal that does tell trunk from the fix
+ * is the count of full stack unloads in the boot console, which
+ * hunt1288-nocap records ("unregister_domain(<ptr>, 9, unix)": >0 on trunk,
+ * 0 with the fix).
+ *
+ * What it does check: one thread opens and closes a UDP socket in a loop
+ * while <listeners> threads (default 4) add and remove a network
+ * notification listener through the generic syscall start_watching_network()
+ * uses (libnetapi notifications.cpp). With the fix the syscall must stay
+ * registered and answer throughout, and nothing may stall.
  *
  * Usage: netunload1288 <secs> [<listeners>]
- *   One thread opens and closes a UDP socket in a loop, so whenever no other
- *   process holds a socket the stack loads and unloads over and over.
- *   <listeners> threads (default 4) each add and remove a network
- *   notification listener in a loop, through the same generic syscall
- *   launch_daemon uses (start_watching_network() in libnetapi), so each
- *   round runs FirstAdded() and LastRemoved().
+ *   Prints the round counters every second. "gone" counts listener rounds
+ *   that found the syscall missing (the notifications module unloaded).
  *
- *   Every second it prints the round counters. A thread whose counter does
- *   not move for 20 s is reported as STALL and the run ends with exit 2;
- *   on an affected kernel the box is wedged by then and only the printed
- *   lines survive, so run it with output to a file on disk or the console.
- *   "unloads" counts the times a listener found the syscall missing, i.e.
- *   saw the stack (and with it the notifications module) unloaded.
- *
- *   RESULT PASS     no stall, and unloads > 0: the race window was open.
- *   RESULT STALL    a thread stopped moving: the deadlock (exit 2).
- *   RESULT NOTREACHED  no stall and unloads == 0: the stack never unloaded
- *                   during the run. Expected with the fix, which keeps the
- *                   stack loaded; on an unfixed kernel it means another
- *                   process held a socket the whole time (net_server's
- *                   sockets are transient, but amazon-ssm-agent, remote_broker,
- *                   debeos-cloudwatch and others keep theirs open), so the
- *                   run proves nothing there (exit 3).
+ *   RESULT PASS   no thread stalled and the syscall never went missing
+ *                 (exit 0).
+ *   RESULT STALL  a thread made no progress for 20 s (exit 2). On a wedged
+ *                 kernel only the printed lines survive, so send the output
+ *                 to a file on disk or the console.
+ *   RESULT GONE   the syscall went missing at least once (exit 3): the stack
+ *                 and notifications module unloaded, which the fix forbids.
  *
  * Build (on the box): cc -O2 -Wall -Wextra -o netunload1288 netunload1288.c
- *   -lnetwork -lpthread   (-lpthread is a no-op on Haiku; -lnetwork for
- *   socket()).
+ *   -lnetwork
  */
 
 #include <pthread.h>
@@ -76,7 +74,7 @@ struct net_notifications_control {
 static volatile int sStop;
 static volatile uint64_t sSocketRounds;
 static volatile uint64_t sListenerRounds[MAX_LISTENERS];
-static volatile uint64_t sUnloads;
+static volatile uint64_t sGone;
 static volatile uint64_t sErrors;
 
 
@@ -114,13 +112,15 @@ listener_thread(void* arg)
 			SYSCALL_INFO, &version, sizeof(version));
 		if (status != B_OK) {
 			if (wasAvailable)
-				__sync_fetch_and_add(&sUnloads, 1);
+				__sync_fetch_and_add(&sGone, 1);
 			wasAvailable = 0;
 		} else {
 			struct net_notifications_control control;
 			wasAvailable = 1;
 
-			/* Add: the list is empty, so this runs FirstAdded(). */
+			/* Add. The service's boot-long listeners (launch_daemon,
+			 * net_server) keep the list non-empty, so this does not run
+			 * FirstAdded(). */
 			control.flags = 0x000f;	/* B_WATCH_NETWORK_INTERFACE_CHANGES */
 			control.port = port;
 			control.token = (uint32)index;
@@ -128,7 +128,8 @@ listener_thread(void* arg)
 				NET_NOTIFICATIONS_CONTROL_WATCHING, &control,
 				sizeof(control));
 
-			/* Remove: flags 0 drops it again, LastRemoved(). */
+			/* Remove: flags 0 drops it again (not LastRemoved(), as
+			 * above). */
 			control.flags = 0;
 			_kern_generic_syscall(NET_NOTIFICATIONS_SYSCALLS,
 				NET_NOTIFICATIONS_CONTROL_WATCHING, &control,
@@ -186,8 +187,8 @@ main(int argc, char** argv)
 		for (i = 0; i < listeners; i++)
 			now[i + 1] = sListenerRounds[i];
 
-		printf("t=%d sockets=%llu unloads=%llu errors=%llu listeners=", t,
-			(unsigned long long)now[0], (unsigned long long)sUnloads,
+		printf("t=%d sockets=%llu gone=%llu errors=%llu listeners=", t,
+			(unsigned long long)now[0], (unsigned long long)sGone,
 			(unsigned long long)sErrors);
 		for (i = 0; i <= listeners; i++) {
 			if (i > 0) {
@@ -205,10 +206,9 @@ main(int argc, char** argv)
 	}
 
 	if (stalled >= 0) {
-		printf("RESULT STALL: %s %d made no progress for %d s "
-			"(unloads=%llu); the #1288 deadlock\n",
-			stalled == 0 ? "socket thread" : "listener", stalled,
-			STALL_SECS, (unsigned long long)sUnloads);
+		printf("RESULT STALL: %s %d made no progress for %d s (gone=%llu)\n",
+			stalled == 0 ? "socket thread" : "listener", stalled, STALL_SECS,
+			(unsigned long long)sGone);
 		fsync(1);
 		_exit(2);
 	}
@@ -218,15 +218,14 @@ main(int argc, char** argv)
 	for (i = 0; i < listeners; i++)
 		pthread_join(listenerThreads[i], NULL);
 
-	if (sUnloads == 0) {
-		printf("RESULT NOTREACHED: the stack never unloaded in %d s "
-			"(sockets=%llu); a fixed kernel keeps it loaded, an unfixed one "
-			"had another socket open\n", secs,
-			(unsigned long long)sSocketRounds);
+	if (sGone != 0) {
+		printf("RESULT GONE: the notifications syscall went missing %llu "
+			"times in %d s; the stack unloaded\n",
+			(unsigned long long)sGone, secs);
 		return 3;
 	}
-	printf("RESULT PASS: %d s, unloads=%llu, sockets=%llu, no stall\n", secs,
-		(unsigned long long)sUnloads, (unsigned long long)sSocketRounds);
+	printf("RESULT PASS: %d s, sockets=%llu, no stall, syscall always "
+		"present\n", secs, (unsigned long long)sSocketRounds);
 	return 0;
 #endif
 }
