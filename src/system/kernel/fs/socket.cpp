@@ -80,20 +80,15 @@ get_stack_interface_module()
 static void
 put_stack_interface_module()
 {
-	if (atomic_add(&sStackInterfaceConsumers, -1) != 1)
-		return;
-
-	// Keep the stack loaded on non-KDEBUG kernels.
-#if KDEBUG
-	WriteLocker _(sLock);
-	if (atomic_get(&sStackInterfaceConsumers) > 0)
-		return;
-	if (sStackInterface == NULL)
-		return;
-
-	put_module(NET_STACK_INTERFACE_MODULE_NAME);
-	sStackInterface = NULL;
-#endif
+	// Once loaded, the stack stays loaded, on every kernel. KDEBUG kernels
+	// used to unload it when the last socket closed, but that unload can
+	// deadlock the system (#1288): put_module() holds the module lock while
+	// the stack's uninit puts the network notifications module, whose uninit
+	// waits in unregister_generic_syscall() for a concurrent
+	// start_watching_network() caller, which in turn waits for the module
+	// lock in NetNotificationService::FirstAdded(). DeBeOS ships KDEBUG
+	// kernels, so this was not a debug-only problem.
+	atomic_add(&sStackInterfaceConsumers, -1);
 }
 
 
