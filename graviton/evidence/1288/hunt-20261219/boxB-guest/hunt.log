@@ -1,0 +1,22 @@
+2026-12-19T02:01:19Z test set done; loop starts
+2026-12-19T02:06:34Z boot 1 via guest: good, SSM +261s, shell team 3393 -> 625 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:11:50Z boot 2 via guest: good, SSM +264s, shell team 798 -> 621 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:17:05Z boot 3 via guest: good, SSM +271s, shell team 795 -> 564 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:22:31Z boot 4 via guest: good, SSM +280s, shell team 798 -> 561 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:27:57Z boot 5 via guest: good, SSM +276s, shell team 923 -> 620 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:33:23Z boot 6 via guest: good, SSM +274s, shell team 918 -> 623 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:38:27Z boot 7 via guest: good, SSM +258s, shell team 924 -> 561 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:43:53Z boot 8 via guest: good, SSM +271s, shell team 794 -> 690 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:49:08Z boot 9 via guest: good, SSM +267s, shell team 1024 -> 560 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:54:34Z boot 10 via guest: good, SSM +274s, shell team 796 -> 623 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:00:00Z boot 11 via guest: good, SSM +274s, shell team 924 -> 621 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:05:15Z boot 12 via guest: good, SSM +271s, shell team 921 -> 559 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:10:31Z boot 13 via guest: good, SSM +265s, shell team 794 -> 618 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:15:46Z boot 14 via guest: good, SSM +268s, shell team 793 -> 564 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:21:12Z boot 15 via guest: good, SSM +274s, shell team 799 -> 618 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:27:09Z boot 16 via guest: good, SSM +308s, shell team 917 -> 561 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:32:35Z boot 17 via guest: good, SSM +277s, shell team 797 -> 563 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:38:01Z boot 18 via guest: good, SSM +273s, shell team 924 -> 621 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:43:49Z boot 19 via guest: good, SSM +299s, shell team 922 -> 558 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:43:49Z deadline: stopping before boot 20
+2026-12-19T03:43:49Z done (19 of 40 boots)

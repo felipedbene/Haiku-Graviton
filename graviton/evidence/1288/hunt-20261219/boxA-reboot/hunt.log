@@ -1,0 +1,18 @@
+2026-12-19T01:59:56Z test set done; loop starts
+2026-12-19T02:05:05Z boot 1 via reboot: good, SSM +264s, shell team 3170 -> 561 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:11:17Z boot 2 via reboot: good, SSM +318s, shell team 794 -> 620 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:21:48Z boot 3 via reboot: NO SSM in 600 s -- capturing
+2026-12-19T02:37:57Z boot 3: kdl capture done (2133 lines)
+2026-12-19T02:46:59Z recovery stop/start: good, SSM +25s
+2026-12-19T02:52:35Z boot 4 via reboot: good, SSM +280s, shell team 724 -> 623 (new), SetupEnvironment lines in console: 0
+2026-12-19T02:57:54Z boot 5 via reboot: good, SSM +267s, shell team 798 -> 623 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:03:14Z boot 6 via reboot: good, SSM +269s, shell team 798 -> 621 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:08:33Z boot 7 via reboot: good, SSM +272s, shell team 796 -> 559 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:14:03Z boot 8 via reboot: good, SSM +276s, shell team 793 -> 622 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:19:23Z boot 9 via reboot: good, SSM +270s, shell team 796 -> 560 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:24:31Z boot 10 via reboot: good, SSM +262s, shell team 795 -> 563 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:29:52Z boot 11 via reboot: good, SSM +269s, shell team 799 -> 622 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:35:54Z boot 12 via reboot: good, SSM +309s, shell team 797 -> 620 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:41:14Z boot 13 via reboot: good, SSM +272s, shell team 794 -> 560 (new), SetupEnvironment lines in console: 0
+2026-12-19T03:41:14Z deadline: stopping before boot 14
+2026-12-19T03:41:14Z done (13 of 40 boots)

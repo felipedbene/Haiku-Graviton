@@ -1,0 +1,103 @@
+## box Haiku ip-10-129-8-46.us-east-2.comput R1~beta6+development hrev59996 Dec 18 2026 20:23:32 arm64 other Haiku kernel dfa5d4e9a2d0fb73
+4f997e0fe121acca457a61050ceac97d0fce34f36d387fe7bb8cc33146ea21cb  pwjournal1303
+d7f53a3fcd08d840f4d71701489fc42c9711a5c753f923990b42a380983e4239  readgap1275
+f8a0491f201f3613d3476b4a27f89f1f64b417aa5c2ad9a6e573daf113508656  cacherace1279
+a440ba761c67612a1de0e7f5c626fe5d4052b91445bd0cadb259ba38e9f66f1a  wiredtrunc1282
+## pwjournal1303 start 1797644746 01:45:46: ./pwjournal1303 /boot/home/t1288b/d 15 2048 8 8 0 0 1 2>&1 | tail -n 20
+round 1: 2048 MiB in 13.6 s (150.9 MiB/s), max write 3.26 s at #152
+round 2: 2048 MiB in 28.1 s (73.0 MiB/s), max write 2.22 s at #121
+round 3: 2048 MiB in 15.1 s (136.1 MiB/s), max write 5.15 s at #111
+round 4: 2048 MiB in 26.0 s (78.7 MiB/s), max write 3.15 s at #208
+round 5: 2048 MiB in 12.5 s (163.2 MiB/s), max write 5.08 s at #164
+round 6: 2048 MiB in 25.4 s (80.6 MiB/s), max write 2.20 s at #221
+round 7: 2048 MiB in 16.1 s (127.1 MiB/s), max write 4.97 s at #159
+round 8: 2048 MiB in 25.6 s (80.0 MiB/s), max write 3.47 s at #84
+round 9: 2048 MiB in 16.3 s (125.7 MiB/s), max write 4.88 s at #133
+round 10: 2048 MiB in 25.2 s (81.3 MiB/s), max write 4.47 s at #86
+round 11: 2048 MiB in 14.9 s (137.3 MiB/s), max write 4.81 s at #157
+round 12: 2048 MiB in 24.4 s (84.0 MiB/s), max write 5.89 s at #87
+round 13: 2048 MiB in 14.7 s (139.6 MiB/s), max write 4.73 s at #159
+round 14: 2048 MiB in 24.5 s (83.4 MiB/s), max write 6.01 s at #89
+round 15: 2048 MiB in 14.4 s (142.6 MiB/s), max write 4.65 s at #160
+RESULT stalls=0 rounds=15 first_stall_round=0
+## pwjournal1303 end 1797645043 rc=0
+## rg0 start 1797645043 01:50:43: ./readgap1275 /boot/home/t1288b/d 5 256 2 0 1024 2>&1 | grep -v '^LEAK at' | grep -v '^BAD WORD' | tail -n 4
+round 2: clean (283 reads)
+round 3: clean (206 reads)
+round 4: clean (362 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 0, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 1394 reads, 0 mmap retries, 0 pages evicted)
+## rg0 end 1797645100 rc=0
+## rg1 start 1797645100 01:51:40: ./readgap1275 /boot/home/t1288b/d 5 256 2 1 1024 2>&1 | grep -v '^LEAK at' | grep -v '^BAD WORD' | tail -n 4
+round 2: clean (6214 reads)
+round 3: clean (5397 reads)
+round 4: clean (5326 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 1, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 28028 reads, 0 mmap retries, 0 pages evicted)
+## rg1 end 1797645157 rc=0
+## rg2 start 1797645157 01:52:37: ./readgap1275 /boot/home/t1288b/d 5 256 2 2 1024 2>&1 | grep -v '^LEAK at' | grep -v '^BAD WORD' | tail -n 4
+round 2: clean (142186 reads)
+round 3: clean (191160 reads)
+round 4: clean (123605 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 2, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 539856 reads, 30 mmap retries, 0 pages evicted)
+## rg2 end 1797645223 rc=0
+## rg3 start 1797645223 01:53:43: ./readgap1275 /boot/home/t1288b/d 5 256 2 3 1024 2>&1 | grep -v '^LEAK at' | grep -v '^BAD WORD' | tail -n 4
+round 2: clean (255 reads)
+round 3: clean (314 reads)
+round 4: clean (295 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 3, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 1424 reads, 0 mmap retries, 0 pages evicted)
+## rg3 end 1797645284 rc=0
+## rg4 start 1797645284 01:54:44: ./readgap1275 /boot/home/t1288b/d 5 256 2 4 1024 2>&1 | grep -v '^LEAK at' | grep -v '^BAD WORD' | tail -n 4
+round 2: clean (38 reads)
+round 3: clean (40 reads)
+round 4: clean (34 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 4, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 145 reads, 0 mmap retries, 0 pages evicted)
+## rg4 end 1797645364 rc=0
+## rg5 start 1797645364 01:56:04: ./readgap1275 /boot/home/t1288b/d 5 256 2 5 1024 2>&1 | grep -v '^LEAK at' | grep -v '^BAD WORD' | tail -n 4
+round 2: clean (267711 reads)
+round 3: clean (231883 reads)
+round 4: clean (224064 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 5, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 1155606 reads, 30 mmap retries, 0 pages evicted)
+## rg5 end 1797645452 rc=0
+## rg6 start 1797645452 01:57:32: ./readgap1275 /boot/home/t1288b/d 5 256 2 6 1024 2>&1 | grep -v '^LEAK at' | grep -v '^BAD WORD' | tail -n 4
+round 2: clean (259 reads)
+round 3: clean (293 reads)
+round 4: clean (316 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 6, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 1215 reads, 0 mmap retries, 0 pages evicted)
+## rg6 end 1797645539 rc=0
+## rg8 start 1797645539 01:58:59: ./readgap1275 /boot/home/t1288b/d 5 256 2 8 1024 2>&1 | grep -v '^LEAK at' | grep -v '^BAD WORD' | tail -n 4
+round 2: clean (292146 reads)
+round 3: clean (325033 reads)
+round 4: clean (273087 reads)
+readgap1275: 0 of 5 rounds leaked stale data or read zeros early (mode 8, size 256 MiB, readers 2, poison 1024 MiB, hog 0 MiB; 0 words leaked, 0 poison, 1550031 reads, 26 mmap retries, 0 pages evicted)
+## rg8 end 1797645628 rc=0
+## cacherace1279-unmapped start 1797645628 02:00:28: ./cacherace1279 unmapped /boot/home/t1288b/d 256 2>&1 | tail -n 4
+  pwrite(unmapped, 262144, 0) = -1 (Bad address); file size 0; 0 RAM-poison words, 0 other non-zero words
+  pwrite(unmapped, 262144, 100) = -1 (Bad address); file size 0; 0 RAM-poison words, 0 other non-zero words
+cacherace1279 unmapped: PASS, 256 KiB, 0 writes reported full success, 0 RAM-poison words, 0 other non-zero words
+## cacherace1279-unmapped end 1797645628 rc=0
+## wiredtrunc1282-sem start 1797645628 02:00:28: ./wiredtrunc1282 sem /boot/home/t1288b/d 20 2>&1 | tail -n 3
+round 19 ok (sem_timedwait: Operation timed out)
+round 20 ok (sem_timedwait: Operation timed out)
+sem: 20 rounds ok
+## wiredtrunc1282-sem end 1797645634 rc=0
+## wiredtrunc1282-mlock start 1797645634 02:00:34: ./wiredtrunc1282 mlock /boot/home/t1288b/d 300 2>&1 | tail -n 3
+round 250 ok (mlock calls 266045, failures 266045)
+round 300 ok (mlock calls 319595, failures 319595)
+mlock: 300 rounds ok
+## wiredtrunc1282-mlock end 1797645636 rc=0
+## checkfs-after start 1797645636 02:00:36: checkfs -c /boot 2>&1 | tail -n 14
+        553 nodes checked,
+	0 blocks not allocated,
+	0 blocks already set,
+	1 blocks could be freed
+
+	files		213
+	directories	191
+	attributes	72
+	attr. dirs	33
+	indices		44
+
+	direct block runs		503 (1.67 GiB)
+	indirect block runs		28 (in 1 array blocks, 3.45 GiB)
+	double indirect block runs	0 (in 0 array blocks, 0 bytes)
+## checkfs-after end 1797645637 rc=0
+ALL-DONE
