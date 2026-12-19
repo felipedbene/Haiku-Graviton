@@ -538,8 +538,9 @@ common_accept(int fd, struct sockaddr *address, socklen_t *_addressLength, int f
 	// Acquire the consumer reference for the new FD *before* create_socket_fd()
 	// publishes it, mirroring common_socket(). Publishing first left a window in
 	// which a concurrent close() of the accepted fd would put() a reference the
-	// fd never acquired, corrupting sStackInterfaceConsumers and, under KDEBUG,
-	// unloading the net stack while the listening socket was still live.
+	// fd never acquired, corrupting sStackInterfaceConsumers (which, before
+	// #1288 kept the stack loaded, could unload the net stack under KDEBUG
+	// while the listening socket was still live).
 	get_stack_interface_module();
 
 	// allocate the FD
@@ -711,8 +712,9 @@ common_socketpair(int family, int type, int protocol, int fds[2], bool kernel)
 		// function). Taking the second reference only after the publish loop
 		// left a window in which a concurrent close() of the second fd would
 		// put() a reference the fd never acquired, corrupting
-		// sStackInterfaceConsumers and, under KDEBUG, unloading the net stack
-		// while the first fd was still live.
+		// sStackInterfaceConsumers (which, before #1288 kept the stack loaded,
+		// could unload the net stack under KDEBUG while the first fd was
+		// still live).
 		if (i > 0)
 			get_stack_interface_module();
 
