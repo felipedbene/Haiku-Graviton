@@ -124,6 +124,10 @@ notifications_std_ops(int32 op, ...)
 			return B_OK;
 		}
 		case B_MODULE_UNINIT:
+			// Unreachable: the module is B_KEEP_LOADED (#1288), and
+			// put_module() panics before an uninit if its count ever reached
+			// 0 (module.cpp). Kept as the inverse of B_MODULE_INIT; the
+			// upstream TODO below describes this dead path.
 			TRACE("uninit\n");
 
 			unregister_generic_syscall(NET_NOTIFICATIONS_SYSCALLS, 1);
