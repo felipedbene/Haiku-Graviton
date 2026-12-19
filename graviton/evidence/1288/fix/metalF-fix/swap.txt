@@ -1,0 +1,8 @@
+== stock
+dfa5d4e9a2d0fb73f7051609c4f71184ef267a571c8eb00a25026ccd9bf580ee  x/kernel_arm64
+0e6ceab4d5e23cf0cc4f615ba2b8baaa4a6bd76e02e43802645fe94cf572e346  x/add-ons/kernel/network/notifications
+== swapped
+e5de95502fbc27b2ab7be24b5ef212186fab8a04d50ee925cba3195de9e2c654  x/kernel_arm64
+e950f28f44c6f635c3048c6e77e7da2fc3a847c6b5de8702d39497b9c59cf90d  x/add-ons/kernel/network/notifications
+09d39db222bb3849fb921e1deec8d5a57eca28fb1560fcf42ba2e0126099fd27  /boot/system/packages/haiku-r1~beta6_hrev59996-1-arm64.hpkg
+rebooting

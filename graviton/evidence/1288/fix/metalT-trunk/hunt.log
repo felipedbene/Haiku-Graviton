@@ -1,0 +1,2 @@
+2026-12-19T04:14:42Z boot 1 via reboot: good, SSM +267s, shell team 759 -> 566 (new), SetupEnvironment lines in console: 0, stack unloads=4 loads=5
+2026-12-19T04:19:58Z boot 2 via reboot: good, SSM +276s, shell team 689 -> 563 (new), SetupEnvironment lines in console: 0, stack unloads=12 loads=13
