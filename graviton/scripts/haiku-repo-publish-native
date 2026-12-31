@@ -149,6 +149,25 @@ export PKG_TOOL='$PKG_TOOL'
 export PACKAGE_REPO_TOOL='$PACKAGE_REPO_TOOL'
 export PATH="/boot/home/config/non-packaged/bin:\$PATH"
 workdir=\$(mktemp -d)
+# set -e means a failing haiku-repo-add below exits this shell immediately, so
+# an explicit rm after it never runs on the failure path -- every failed
+# publish used to leave the decoded tools in the box's /tmp. The trap cleans
+# up on every exit and preserves the exit code.
+trap 'rm -rf "\$workdir"' EXIT
+# SSM runs this with an EMPTY HOME on DeBeOS, so aws-cli v2 resolves
+# ~/.aws/config to /.aws/config (packagefs: read-only, nonexistent), silently
+# ignores any config on the box, and falls back to its built-in default -- the
+# CRT transfer client, which opens enough fds mirroring the full pool to blow
+# the box's 256-fd limit (AWS_ERROR_MAX_FDS_EXCEEDED, issue 1315). Pin the
+# classic client with capped concurrency through AWS_CONFIG_FILE, which
+# aws-cli honours regardless of HOME.
+cat > "\$workdir/aws-config" <<'AWSCFG'
+[default]
+s3 =
+  preferred_transfer_client = classic
+  max_concurrent_requests = 10
+AWSCFG
+export AWS_CONFIG_FILE="\$workdir/aws-config"
 printf '%s' '$addb64'  | base64 -d > "\$workdir/haiku-repo-add"
 printf '%s' '$awsb64'  | base64 -d > "\$workdir/haiku-aws"
 # The #164 concurrency lock lib MUST sit beside haiku-repo-add so its source finds it.
@@ -161,9 +180,6 @@ printf '%s' '$metab64' | base64 -d > "\$workdir/hpkg_meta.py"
 printf '%s' '$baseb64' | base64 -d > "\$workdir/haiku-repo-coherence.baseline"
 chmod +x "\$workdir/haiku-repo-add" "\$workdir/haiku-aws" "\$workdir/haiku-repo-coherence"
 bash "\$workdir/haiku-repo-add"
-rc=\$?
-rm -rf "\$workdir"
-exit \$rc
 EOF
 
 log "done -- repo updated with $# package(s) from a native Haiku publish (no Linux peer)"
