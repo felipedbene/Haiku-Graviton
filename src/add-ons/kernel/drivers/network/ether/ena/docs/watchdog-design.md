@@ -29,6 +29,8 @@ their repo-root paths, exactly as the driver's own comments cite them.
 |---|---|
 | Keep-alive liveness check | **Implemented.** 1000 ms cadence, 6000 ms deadline, consecutive-miss requirement |
 | Device reset and re-bring-up | **Implemented**, single ordering shared with attach |
+| Recoverable reset (retry + backoff on a failed bring-up) | **Implemented** (#1226). A failed bring-up no longer latches the device inert; it backs off and retries, bounded to `ENA_MAX_RESET_ATTEMPTS`. See §3 and §5 |
+| Non-contiguous packet-buffer fallback | **Implemented** (#1226). The buffer pool falls back to a paged (B_FULL_LOCK) allocation when the contiguous run fails on fragmentation. See §5 |
 | Spurious resets of a healthy NIC | **Known defect, mitigated, not closed.** See §7 and `graviton/docs/archive/ena-keepalive-watchdog-false-reset.md` |
 | Admin-queue wedge, missing-TX-completion, RX stall, `DEVICE_REQUEST_RESET`, `NOTIFICATION`/hardware hints, reset-reason coverage, post-reset validation, queue-size backoff, uninit teardown order | **Not implemented.** Nine gaps, #105 |
 | Reset-vs-teardown race guards | **Verified by code reading only** — the weakest result in §8 |
@@ -93,11 +95,20 @@ Per tick, in order:
    how double entry into the reset path is prevented **by construction**, rather
    than by a flag test at the trigger.
 3. **Traffic sample.** `rxFrames + txFrames` against `watchdogLastTraffic`, giving
-   a boolean "did the datapath move during the interval just ended". Sampled
-   every tick, before the age test, so it describes the interval whether or not a
-   deadline was missed in it. Read without either datapath lock on purpose: the
-   question is only *did this change*, and a torn or stale read costs at most one
-   interval's worth of patience.
+   both a boolean "did the datapath move during the interval just ended" and the
+   frame delta. Sampled every tick, before the age test, so it describes the
+   interval whether or not a deadline was missed in it. Read without either
+   datapath lock on purpose: the question is only *did this change*, and a torn or
+   stale read costs at most one interval's worth of patience. **The miss traces
+   print the delta, not a bare idle/moving word (#1226).** `moving` is derived
+   from the *frame* counters, which plateau the instant completions and
+   submissions stall under memory pressure even while the device is under active
+   load — so the old `(datapath idle)` label was indistinguishable from a quiet
+   link, which is exactly what confused the #1226 investigation (the log read
+   "idle" on miss 1 while the operator knew the box was saturated). The trace now
+   says `datapath made no progress this interval: +0 rx+tx frames` versus
+   `datapath moving: +N`, so a load-induced plateau and a genuinely quiet link
+   are told apart in the log instead of guessed at.
 4. **Age test.** `system_time() - lastKeepAlive` against
    `ENA_KEEP_ALIVE_TIMEOUT_US`. Within the deadline, a non-zero miss run is
    logged as recovered and cleared. That log line exists because a fix that is
@@ -135,10 +146,23 @@ end of `ena_device_bringup()` (so both attach and the tail of a reset), and
 NIC six seconds into every boot; a stale value in `ena_open()` means a reset six
 seconds after `ifconfig up` following a long down period.
 
-**`deviceDead` is the stop.** If a reset fails to bring the device back, the
-device is left inert and the watchdog stops trying. A reset loop makes the
-instance strictly worse than the wedged NIC it was trying to fix, and on a
-console-less host nobody is watching to stop it.
+**`deviceDead` is the stop — but only after a bounded retry (#1226).** A reset
+re-negotiates the device and then reallocates the packet-buffer pool; after
+hours of load that allocation can fail on physical fragmentation rather than
+exhaustion, which is transient. The original code latched `deviceDead` on the
+*first* such failure and disabled the watchdog, turning a momentary shortage
+into a permanently dead NIC on a console-less box. It now retries instead:
+`ena_reset_cycle()` leaves `resetting` set (the datapath stays off the
+half-built device), arms a doubling backoff (`ENA_RESET_RETRY_BACKOFF_US`:
+0.5 s, 1 s, 2 s, 4 s, 8 s) and returns, and `ena_watchdog()` calls
+`ena_watchdog_retry_reset()` when the window elapses. `deviceDead` is set, and
+the watchdog parked, only after `ENA_MAX_RESET_ATTEMPTS` (6) consecutive
+bring-ups have failed — so a genuinely broken device still terminates, and a
+transient one rides out the fragmentation. The bound is what keeps this from
+being the reset loop §7 calls strictly worse than a dead NIC: each retry is
+slower than the last and there is a hard cap (~15.5 s total) on attempts, not a
+tight loop. On a console-less host nobody is watching to stop a loop, which is
+exactly why the retry had to be bounded rather than open-ended.
 
 ## 4. The constants, and why they are what they are
 
@@ -168,6 +192,15 @@ the device is reset **even with traffic flowing**, because a device that
 moves frames while its management path is dead is a partial wedge and is precisely
 what a watchdog exists to catch. Traffic buys patience, never immunity.
 
+This is the standing answer to #1226 item 4 ("should the 6000 ms timeout fire at
+all while the datapath is moving?"): yes, still, because the traffic-conditioned
+bound already *is* the "be more patient while frames move" mechanism, and
+removing the reset entirely while moving would blind the watchdog to the partial
+wedge above. #1226's own case did not even exercise this — the frame counters had
+plateaued, so `moving` was false and the idle bound applied — which is why the
+fix for that report was the recoverable reset path (§5) and the honest trace
+(§3), not a change to this policy.
+
 `ENA_KEEP_ALIVE_MISSES_WITH_TRAFFIC` is the single constant to raise if a heavier
 load than anything measured so far overruns it — and one did: an 8×8 GiB load test
 saw the gap reach ~13 s on a healthy NIC, which the old 8-miss (~13 s) bound reset,
@@ -182,9 +215,12 @@ logged, a cadence that starts creeping becomes visible before it becomes a reset
 
 ## 5. The reset, and the ordering that is not stylistic
 
-`ena_watchdog_reset()` runs under `resetLock`, publishes `resetting` **before**
-dismantling anything, then tears down and calls `ena_device_bringup()` — the same
-function attach uses. Three orderings in it are correctness, not taste:
+The reset is in three functions since #1226: `ena_watchdog_reset()` is the entry
+(lock, bow out of a teardown race, publish `resetting`), `ena_watchdog_retry_reset()`
+is the entry for a retry after a failed bring-up, and both call `ena_reset_cycle()`,
+which does the one attempt. `ena_reset_cycle()` runs under `resetLock` with
+`resetting` already published, tears down and calls `ena_device_bringup()` — the
+same function attach uses. Three orderings in it are correctness, not taste:
 
 1. **`ena_com_dev_reset()` runs before the descriptor rings are freed.** After
    `ena_com_set_admin_running_state(false)`, `ena_com_submit_admin_cmd()` returns
@@ -220,13 +256,45 @@ criterion A); and, on the way back, the receive ring refilled **only if
 Cost, measured: **27–84 ms**, ~32 ms typical. `resetCount` is monotonic per
 device and is reported in both the start and completion log lines; it is the
 better witness than `grep -c` on the syslog, which silently under-reports across
-a rotation.
+a rotation. `resetCount` increments per *attempt*, so a retried reset advances it
+on each try and the start line prints `-- retry after a failed bring-up`.
+
+**A failed bring-up is recoverable, within a bound (#1226).** The bring-up can
+fail reallocating the packet-buffer pool, because that pool needs a contiguous
+physical run (1024 × 1920 B ≈ a 480-page run for receive) and after hours of
+network load physical memory is fragmented, not exhausted. Two changes keep a
+single such failure from being a permanent dead NIC:
+
+- **The buffer pool falls back to a non-contiguous allocation.**
+  `ena_allocate_buffer_area()` first tries one `B_CONTIGUOUS` area (fixed-offset
+  slots, arithmetic physical map). When that fails it allocates a `B_FULL_LOCK`
+  area instead — wired but not physically contiguous, so it only needs single
+  free pages and rides out fragmentation. Each slot is laid at most
+  `floor(B_PAGE_SIZE / ENA_PACKET_BUFFER_SIZE)` to a page so it never straddles a
+  page boundary and stays physically contiguous for the device; the slot→physical
+  map is then resolved per slot with `get_memory_map()` instead of by arithmetic.
+  The fallback carries **no** DMA `high_address` restriction on purpose: the VM
+  forces any restricted area onto `vm_page_allocate_page_run()` (the contiguous
+  allocator that just failed), so the restriction is dropped and each page is
+  instead checked against the device's DMA ceiling after the fact.
+
+- **The reset retries with bounded backoff instead of latching inert.** On a
+  bring-up failure `ena_reset_cycle()` increments `resetFailures`, leaves
+  `resetting` set so the datapath stays off the half-built device, arms
+  `resetRetryAfter` (doubling backoff, capped) and returns. `ena_watchdog()`
+  retries via `ena_watchdog_retry_reset()` when the window elapses. Only after
+  `ENA_MAX_RESET_ATTEMPTS` consecutive failures is `deviceDead` set. The backoff
+  is spent sleeping in the watchdog loop's semaphore wait, **not** holding
+  `resetLock`, so it does not extend teardown's join (below).
 
 Ordering out of the reset, `ena_watchdog_stop()`: set `watchdogExiting`, release
 the semaphore, `wait_for_thread()`. Because the thread tests `watchdogExiting`
 after taking `resetLock`, a reset already in flight completes and the join is
-bounded by the admin-command timeouts rather than being open-ended.
-`ena_uninit_device()` calls it before anything else is dismantled.
+bounded by the admin-command timeouts rather than being open-ended. A reset that
+is mid-*backoff* is between attempts, sleeping in the loop's semaphore wait with
+`resetLock` released, so releasing the semaphore wakes it and it breaks on the
+`watchdogExiting` test at the top of the loop — the backoff never delays the
+join. `ena_uninit_device()` calls it before anything else is dismantled.
 
 ## 6. Acceptance criteria for a reset
 
@@ -423,10 +491,14 @@ weaker statement than it sounds, and no amount of tuning §4 improves it.
 - **`watchdogLastTraffic` is read unlocked** — intentional, and bounded to one
   interval of extra patience if it tears; stated so it is not "fixed" into a
   lock-order problem later.
-- **`resetCount` never resets and there is no rate limit on resets.** The only
-  brake is `deviceDead` after a *failed* reset; a device that keeps wedging and
-  keeps recovering will be reset indefinitely at up to one per ~7 s. Acceptable
-  today only because §7's spurious resets are the observed case and they succeed.
+- **`resetCount` never resets, and a *successful* reset is not rate-limited.** A
+  device that keeps wedging and keeps recovering will be reset indefinitely at up
+  to one per ~7 s. Acceptable today only because §7's spurious resets are the
+  observed case and they succeed. A *failed* reset, by contrast, is now both
+  rate-limited and capped since #1226: `ena_reset_cycle()` backs off between
+  retries and sets `deviceDead` after `ENA_MAX_RESET_ATTEMPTS` (§3, §5). A rate
+  limit on successful resets — a ceiling on resets per minute regardless of
+  outcome — is still not implemented and remains the open half of this.
 
 ## 11. Related documents and issues
 
@@ -445,7 +517,8 @@ weaker statement than it sounds, and no amount of tuning §4 improves it.
   `ena_freebsd_2.8.4`; nothing in this document justifies editing it.
 - Issues: **#105** complete the watchdog (blocker) · **#91** device-watchdog
   framework · **#98** unmask after ring drain · **#106** observability /
-  ENI metrics · **#107** this document · **#108** adaptive interrupt moderation.
+  ENI metrics · **#107** this document · **#108** adaptive interrupt moderation ·
+  **#1226** recoverable reset path and non-contiguous packet buffers (§3, §5).
 
 Still dangling after this file, for whoever hits them: `ena.cpp` also cites
 **`FINDINGS.md`** (from `ena_device_bringup()`, for the ordering conjunction that
